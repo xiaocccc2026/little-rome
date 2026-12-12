@@ -9,3 +9,9 @@
 - [ ] 走路模組驗收
 - [ ] 公共/戰鬥/美術音效
 PM小C派工審查,PR流程,免費額度優先
+## Tech Stack
+- Phaser 3.90 (jsDelivr CDN,不打包)
+- JavaScript ES modules, Node test
+- GitHub Actions CI, GitHub Pages CD
+- IndexedDB 存檔(規劃), i18n 外部化(規劃)
+- Copilot 寫程式,小C PM審查
