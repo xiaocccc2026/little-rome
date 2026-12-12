@@ -7,23 +7,22 @@
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <style>
     * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at 50% 20%, #f7edcf 0, #e7d5a9 55%, #b99a68 100%);
+      min-height: 100dvh;
+      overflow: hidden;
+      background: #61744a;
       color: #493625;
       font-family: Georgia, "Microsoft JhengHei", serif;
     }
-    main { width: min(96vw, 1040px); margin: 18px auto; text-align: center; }
-    h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 5vw, 2.8rem); letter-spacing: 0.04em; }
+    main { position: fixed; inset: 0; overflow: hidden; }
     #game {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 10;
+      position: absolute;
+      inset: 0;
       overflow: hidden;
-      border: 7px solid #735438;
-      border-radius: 10px;
-      box-shadow: 0 14px 34px #49362555, inset 0 0 0 2px #c8ad77;
+      background: #93aa6d;
     }
     #game canvas { display: block; width: 100%; height: 100%; }
     #loading {
@@ -34,99 +33,300 @@
       background: #d3c18f;
       font-size: 1.2rem;
     }
-    #controls {
+    .ui {
+      position: absolute;
+      z-index: 3;
+      border: 2px solid #735438;
+      background: #f3dfadf2;
+      box-shadow: 0 4px 16px #30231855;
+    }
+    #topbar {
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-      font-size: 1rem;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 64px;
+      padding: 8px 12px;
+      border-radius: 9px;
     }
-    #version, #save-status {
-      margin: 8px 0 0;
-      font-size: 0.9rem;
+    #brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+    #brand h1 { margin: 0; font-size: 1.1rem; letter-spacing: 0.03em; }
+    #version { color: #725438; font-size: 0.75rem; }
+    #stats { display: flex; align-items: center; gap: clamp(8px, 2vw, 24px); }
+    .stat { display: grid; gap: 2px; min-width: 72px; }
+    .stat-label { color: #725438; font-size: 0.7rem; font-weight: bold; text-transform: uppercase; }
+    .stat-value { font-size: 1rem; font-weight: bold; white-space: nowrap; }
+    #top-controls { display: flex; align-items: center; gap: 7px; }
+    #side-panel {
+      top: 88px;
+      bottom: 62px;
+      left: max(10px, env(safe-area-inset-left));
+      width: min(310px, calc(100vw - 20px));
+      padding: 12px;
+      overflow: auto;
+      border-radius: 9px;
+      transition: transform 180ms ease;
     }
-    #save-status { min-height: 1.2em; }
+    #side-panel h2 { margin: 0; font-size: 1rem; }
+    .panel-heading, .panel-tabs, .panel-actions { display: flex; align-items: center; gap: 7px; }
+    .panel-heading { justify-content: space-between; margin-bottom: 10px; }
+    .panel-tabs { margin: 0 0 12px; }
+    .panel-tabs button { flex: 1; }
+    .panel-section[hidden] { display: none; }
+    .panel-section h3 { margin: 0 0 8px; font-size: 0.9rem; }
+    .panel-section p { margin: 8px 0; line-height: 1.45; }
+    .panel-section button { width: 100%; margin: 0 0 7px; text-align: left; }
+    .panel-actions button { width: auto; flex: 1; text-align: center; }
+    .field-label { display: block; margin: 8px 0 4px; font-weight: bold; }
+    #language { width: 100%; }
+    #panel-toggle {
+      position: absolute;
+      z-index: 4;
+      top: 82px;
+      right: max(10px, env(safe-area-inset-right));
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 7px;
+      font-size: 1.2rem;
+    }
+    #message-bar {
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      min-height: 40px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      line-height: 1.3;
+    }
+    #appreciation-exit {
+      position: absolute;
+      z-index: 5;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      display: none;
+    }
+    #appreciation-exit.visible { display: block; }
+    #app.appreciation .ui, #app.appreciation #panel-toggle { display: none !important; }
+    #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); }
+    #app.panel-collapsed #panel-toggle { top: 84px; }
     button, select {
+      min-height: 36px;
       border: 2px solid #735438;
       border-radius: 6px;
-      padding: 7px 10px;
+      padding: 6px 9px;
       background: #f4e5bc;
       color: #493625;
-      font: bold 0.95rem Georgia, "Microsoft JhengHei", serif;
+      font: bold 0.9rem Georgia, "Microsoft JhengHei", serif;
       cursor: pointer;
+    }
+    button:hover, select:hover { background: #fff0c7; }
+    button:focus-visible, select:focus-visible { outline: 3px solid #3f6a75; outline-offset: 2px; }
+    button[aria-pressed="true"] { background: #d6bd83; }
+    @media (max-width: 700px) {
+      #topbar { align-items: flex-start; flex-wrap: wrap; gap: 8px; padding: 8px; }
+      #brand { flex: 1; }
+      #stats { order: 2; width: 100%; justify-content: space-around; }
+      .stat { min-width: 0; }
+      #top-controls { order: 3; width: 100%; justify-content: space-between; gap: 5px; }
+      #top-controls button, #top-controls select { padding: 5px; font-size: 0.8rem; }
+      #side-panel { top: 146px; bottom: 60px; }
+      #panel-toggle { top: 148px; }
+      #app.panel-collapsed #panel-toggle { top: 148px; }
+      #message-bar { font-size: 0.85rem; }
+    }
+    @media (max-width: 380px) {
+      #brand h1 { font-size: 0.95rem; }
+      #version { font-size: 0.68rem; }
+      #stats { gap: 5px; }
+      .stat-label { font-size: 0.62rem; }
+      .stat-value { font-size: 0.88rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #side-panel { transition: none; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Little Rome</h1>
+  <main id="app">
     <div id="game"><div id="loading">Loading...</div></div>
-    <div id="controls">
-      <button id="pause" type="button">Pause</button>
-      <label><span id="speed-label">Speed</span>
-        <select id="speed" aria-label="Game speed">
-          <option value="0.25">0.25×</option>
-          <option value="0.5">0.5×</option>
-          <option value="1" selected>1×</option>
-          <option value="2">2×</option>
-          <option value="3">3×</option>
-          <option value="5">5×</option>
-        </select>
-      </label>
-      <button id="save" type="button">Save</button>
-      <label><span id="language-label">Language</span>
+    <header id="topbar" class="ui">
+      <div id="brand"><h1>Little Rome</h1><span id="version">v0.1.4</span></div>
+      <div id="stats">
+        <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
+        <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
+        <div class="stat"><span id="date-label" class="stat-label"></span><span id="date-value" class="stat-value"></span></div>
+      </div>
+      <div id="top-controls">
+        <button id="pause" type="button">Pause</button>
+        <label><span id="speed-label"></span>
+          <select id="speed" aria-label="Game speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+            <option value="5">5×</option>
+          </select>
+        </label>
+        <button id="appreciation" type="button"></button>
+      </div>
+    </header>
+    <button id="panel-toggle" type="button" aria-controls="side-panel" aria-expanded="true"></button>
+    <aside id="side-panel" class="ui" aria-labelledby="panel-title">
+      <div class="panel-heading">
+        <h2 id="panel-title"></h2>
+        <button id="panel-close" type="button" aria-label="Close panel">×</button>
+      </div>
+      <div class="panel-tabs" role="tablist">
+        <button id="orders-tab" type="button" role="tab" aria-controls="orders-section" aria-selected="true"></button>
+        <button id="advisors-tab" type="button" role="tab" aria-controls="advisors-section" aria-selected="false"></button>
+      </div>
+      <section id="orders-section" class="panel-section" role="tabpanel">
+        <h3 id="orders-heading"></h3>
+        <button type="button" data-message-key="orderRoadMessage" id="order-road"></button>
+        <button type="button" data-message-key="orderHousingMessage" id="order-housing"></button>
+        <button type="button" data-message-key="orderFarmMessage" id="order-farm"></button>
+        <h3 id="data-heading"></h3>
+        <div class="panel-actions">
+          <button id="save" type="button">Save</button>
+          <button id="load" type="button">Load</button>
+        </div>
+        <label class="field-label" for="language" id="language-label"></label>
         <select id="language" aria-label="Language">
           <option value="zh-TW">繁體中文</option>
           <option value="en">English</option>
           <option value="ja">日本語</option>
         </select>
-      </label>
-    </div>
-    <p id="save-status" role="status" aria-live="polite"></p>
-    <p id="version">v0.1.3</p>
+      </section>
+      <section id="advisors-section" class="panel-section" role="tabpanel" hidden>
+        <h3 id="advisors-heading"></h3>
+        <p id="advisor-message"></p>
+      </section>
+    </aside>
+    <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
+    <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.1.3';
+    const APP_VERSION = '0.1.4';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
         save: '儲存', language: '語言', gameSpeed: '遊戲速度',
         denarii: '第納里', population: '人口', temple: '神殿',
         theater: '劇場', walls: '城牆', legion: '軍團',
-        saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。'
+        date: '日期', panel: '城市管理', orders: '下令', advisors: '顧問',
+        ordersHeading: '城市建設', data: '存檔與語言', advisorHeading: '顧問報告',
+        advisorMessage: '城市安居樂業。請留意預算與人口，並下達新的建設命令。',
+        load: '讀取', appreciation: '欣賞城市', restore: '返回管理',
+        collapse: '收合面板', expand: '展開面板', close: '關閉面板',
+        road: '鋪設道路', housing: '建造住宅', farm: '建造農場',
+        orderRoadMessage: '已記錄鋪設道路的命令。', orderHousingMessage: '已記錄建造住宅的命令。',
+        orderFarmMessage: '已記錄建造農場的命令。',
+        saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。',
+        loaded: '城市已載入。', loadFailed: '找不到存檔或讀取失敗。',
+        noSave: '目前沒有可載入的存檔。', initialMessage: '羅馬小城欣欣向榮。'
       },
       en: {
         loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
         save: 'Save', language: 'Language', gameSpeed: 'Game speed',
         denarii: 'DENARII', population: 'POPULATION', temple: 'Temple',
         theater: 'Theater', walls: 'City walls', legion: 'Legion',
-        saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.'
+        date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
+        ordersHeading: 'Build the city', data: 'Save & language', advisorHeading: 'Advisor report',
+        advisorMessage: 'The city is thriving. Watch the budget and population, then issue new orders.',
+        load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
+        collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
+        road: 'Build road', housing: 'Build housing', farm: 'Build farm',
+        orderRoadMessage: 'Road construction order recorded.', orderHousingMessage: 'Housing construction order recorded.',
+        orderFarmMessage: 'Farm construction order recorded.',
+        saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.',
+        loaded: 'City loaded.', loadFailed: 'Could not find or load the save.',
+        noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.'
       },
       ja: {
         loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
         save: 'セーブ', language: '言語', gameSpeed: 'ゲーム速度',
         denarii: 'デナリウス', population: '人口', temple: '神殿',
         theater: '劇場', walls: '城壁', legion: '軍団',
-        saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。'
+        date: '日付', panel: '都市管理', orders: '命令', advisors: '顧問',
+        ordersHeading: '都市の建設', data: 'セーブと言語', advisorHeading: '顧問の報告',
+        advisorMessage: '都市は繁栄しています。予算と人口に注意し、新しい建設命令を出しましょう。',
+        load: 'ロード', appreciation: '都市を鑑賞', restore: '管理に戻る',
+        collapse: 'パネルを閉じる', expand: 'パネルを開く', close: 'パネルを閉じる',
+        road: '道路を建設', housing: '住宅を建設', farm: '農場を建設',
+        orderRoadMessage: '道路建設の命令を記録しました。', orderHousingMessage: '住宅建設の命令を記録しました。',
+        orderFarmMessage: '農場建設の命令を記録しました。',
+        saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。',
+        loaded: '都市を読み込みました。', loadFailed: 'セーブデータが見つからないか、読み込めませんでした。',
+        noSave: '読み込めるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。'
       }
     };
     let activeLocale = 'zh-TW';
     const loading = document.getElementById('loading');
     let speedScale = 1;
     let paused = false;
+    let denarii = 2450;
+    let population = 186;
+    let elapsedGameSeconds = 0;
+    let gameDay = 1;
     const speedInput = document.getElementById('speed');
     const pauseButton = document.getElementById('pause');
     const saveButton = document.getElementById('save');
+    const loadButton = document.getElementById('load');
     const languageInput = document.getElementById('language');
-    const saveStatus = document.getElementById('save-status');
     const languageLabel = document.getElementById('language-label');
     const speedLabel = document.getElementById('speed-label');
     const versionLabel = document.getElementById('version');
+    const app = document.getElementById('app');
+    const panelToggle = document.getElementById('panel-toggle');
+    const panelClose = document.getElementById('panel-close');
+    const appreciationButton = document.getElementById('appreciation');
+    const appreciationExit = document.getElementById('appreciation-exit');
+    const messageBar = document.getElementById('message-bar');
+    const ordersTab = document.getElementById('orders-tab');
+    const advisorsTab = document.getElementById('advisors-tab');
+    const ordersSection = document.getElementById('orders-section');
+    const advisorsSection = document.getElementById('advisors-section');
     const t = (key) => translations[activeLocale][key];
-    let hudLabels = [];
     let landmarkLabels = [];
+
+    function formatDate() {
+      const month = Math.floor(((gameDay - 1) % 360) / 30) + 1;
+      const day = ((gameDay - 1) % 30) + 1;
+      const year = 753 + Math.floor((gameDay - 1) / 360);
+      if (activeLocale === 'en') return `${day} / ${month} / ${year} AUC`;
+      if (activeLocale === 'ja') return `${year}年 ${month}月 ${day}日`;
+      return `建城第 ${year - 752} 年 ${month}月 ${day}日`;
+    }
+
+    function showMessage(key) {
+      messageBar.textContent = t(key);
+    }
+
+    function renderStats() {
+      document.getElementById('budget-value').textContent = denarii.toLocaleString(activeLocale);
+      document.getElementById('population-value').textContent = population.toLocaleString(activeLocale);
+      document.getElementById('date-value').textContent = formatDate();
+    }
+
+    function setPanelTab(tab) {
+      const showingOrders = tab === 'orders';
+      ordersSection.hidden = !showingOrders;
+      advisorsSection.hidden = showingOrders;
+      ordersTab.setAttribute('aria-selected', String(showingOrders));
+      advisorsTab.setAttribute('aria-selected', String(!showingOrders));
+    }
+
+    function setAppreciationMode(enabled) {
+      app.classList.toggle('appreciation', enabled);
+      appreciationExit.classList.toggle('visible', enabled);
+      appreciationExit.setAttribute('aria-hidden', String(!enabled));
+      if (enabled) appreciationExit.focus();
+    }
 
     function updateLanguage() {
       document.documentElement.lang = activeLocale;
@@ -137,12 +337,28 @@
       speedLabel.textContent = t('speed');
       saveButton.textContent = t('save');
       languageLabel.textContent = t('language');
-      saveStatus.textContent = '';
+      languageInput.setAttribute('aria-label', t('language'));
+      loadButton.textContent = t('load');
+      document.getElementById('budget-label').textContent = t('denarii');
+      document.getElementById('population-label').textContent = t('population');
+      document.getElementById('date-label').textContent = t('date');
+      document.getElementById('panel-title').textContent = t('panel');
+      document.getElementById('orders-tab').textContent = t('orders');
+      document.getElementById('advisors-tab').textContent = t('advisors');
+      document.getElementById('orders-heading').textContent = t('ordersHeading');
+      document.getElementById('advisors-heading').textContent = t('advisorHeading');
+      document.getElementById('advisor-message').textContent = t('advisorMessage');
+      document.getElementById('data-heading').textContent = t('data');
+      document.getElementById('order-road').textContent = t('road');
+      document.getElementById('order-housing').textContent = t('housing');
+      document.getElementById('order-farm').textContent = t('farm');
+      panelToggle.textContent = '☰';
+      panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
+      panelClose.setAttribute('aria-label', t('close'));
+      appreciationButton.textContent = t('appreciation');
+      appreciationExit.textContent = t('restore');
+      renderStats();
       versionLabel.textContent = `v${APP_VERSION}`;
-      hudLabels.forEach(({ denarii, population }) => {
-        denarii.setText(t('denarii'));
-        population.setText(t('population'));
-      });
       landmarkLabels.forEach(({ text, key }) => text.setText(t(key)));
     }
 
@@ -158,25 +374,49 @@
       updateLanguage();
     });
 
+    panelToggle.addEventListener('click', () => {
+      const collapsed = app.classList.toggle('panel-collapsed');
+      panelToggle.setAttribute('aria-expanded', String(!collapsed));
+      panelToggle.setAttribute('aria-label', collapsed ? t('expand') : t('collapse'));
+    });
+    panelClose.addEventListener('click', () => panelToggle.click());
+    ordersTab.addEventListener('click', () => setPanelTab('orders'));
+    advisorsTab.addEventListener('click', () => setPanelTab('advisors'));
+    document.querySelectorAll('[data-message-key]').forEach((button) => {
+      button.addEventListener('click', () => showMessage(button.dataset.messageKey));
+    });
+    appreciationButton.addEventListener('click', () => setAppreciationMode(true));
+    appreciationExit.addEventListener('click', () => setAppreciationMode(false));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && app.classList.contains('appreciation')) {
+        setAppreciationMode(false);
+        appreciationButton.focus();
+      }
+    });
+
+    function openSaveDatabase() {
+      if (!window.indexedDB) return Promise.reject(new Error('IndexedDB is unavailable'));
+      return new Promise((resolve, reject) => {
+        const request = window.indexedDB.open('little-rome');
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          const store = db.objectStoreNames.contains('saves')
+            ? request.transaction.objectStore('saves')
+            : db.createObjectStore('saves', { keyPath: 'id' });
+          if (!store.indexNames.contains('slot')) store.createIndex('slot', 'slot', { unique: true });
+          if (!store.indexNames.contains('updatedAt')) store.createIndex('updatedAt', 'updatedAt');
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Could not open save database'));
+        request.onblocked = () => reject(new Error('Opening the save database was blocked'));
+      });
+    }
+
     saveButton.addEventListener('click', async () => {
       saveButton.disabled = true;
-      saveStatus.textContent = '';
+      let database;
       try {
-        if (!window.indexedDB) throw new Error('IndexedDB is unavailable');
-        const database = await new Promise((resolve, reject) => {
-          const request = window.indexedDB.open('little-rome');
-          request.onupgradeneeded = () => {
-            const db = request.result;
-            const store = db.objectStoreNames.contains('saves')
-              ? request.transaction.objectStore('saves')
-              : db.createObjectStore('saves', { keyPath: 'id' });
-            if (!store.indexNames.contains('slot')) store.createIndex('slot', 'slot', { unique: true });
-            if (!store.indexNames.contains('updatedAt')) store.createIndex('updatedAt', 'updatedAt');
-          };
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error || new Error('Could not open save database'));
-          request.onblocked = () => reject(new Error('Opening the save database was blocked'));
-        });
+        database = await openSaveDatabase();
         await new Promise((resolve, reject) => {
           const transaction = database.transaction('saves', 'readwrite');
           const store = transaction.objectStore('saves');
@@ -193,25 +433,64 @@
               createdAt: existing ? existing.createdAt : now,
               updatedAt: Math.max(now, existing ? existing.updatedAt + 1 : now),
               playTimeSeconds: 0,
-              state: { funds: 2450, population: 186, speed: speedScale, paused }
+              state: { funds: denarii, population, speed: speedScale, paused, gameDay }
             });
           };
-          transaction.oncomplete = () => {
-            database.close();
-            resolve();
-          };
-          transaction.onabort = () => {
-            database.close();
-            reject(transaction.error || new Error('Save transaction was aborted'));
-          };
+          transaction.oncomplete = resolve;
+          transaction.onabort = () => reject(transaction.error || new Error('Save transaction was aborted'));
           transaction.onerror = () => reject(transaction.error || new Error('Save transaction failed'));
         });
-        saveStatus.textContent = t('saved');
+        showMessage('saved');
       } catch (error) {
         console.error('Could not save city:', error);
-        saveStatus.textContent = t('saveFailed');
+        showMessage('saveFailed');
       } finally {
+        if (database) database.close();
         saveButton.disabled = false;
+      }
+    });
+
+    loadButton.addEventListener('click', async () => {
+      loadButton.disabled = true;
+      let database;
+      try {
+        database = await openSaveDatabase();
+        const record = await new Promise((resolve, reject) => {
+          const transaction = database.transaction('saves', 'readonly');
+          const request = transaction.objectStore('saves').get('slot-0');
+          let result;
+          request.onsuccess = () => { result = request.result; };
+          request.onerror = () => reject(request.error || new Error('Could not read save'));
+          transaction.oncomplete = () => resolve(result);
+          transaction.onabort = () => reject(transaction.error || new Error('Load transaction was aborted'));
+          transaction.onerror = () => reject(transaction.error || new Error('Load transaction failed'));
+        });
+        if (!record) {
+          showMessage('noSave');
+          return;
+        }
+        const state = record.state;
+        const speeds = [0.25, 0.5, 1, 2, 3, 5];
+        if (!state || !Number.isFinite(state.funds) || !Number.isFinite(state.population)
+          || !speeds.includes(state.speed) || typeof state.paused !== 'boolean'
+          || (state.gameDay !== undefined && (!Number.isInteger(state.gameDay) || state.gameDay < 1))) {
+          throw new Error('Save data is invalid');
+        }
+        denarii = state.funds;
+        population = state.population;
+        speedScale = state.speed;
+        paused = state.paused;
+        gameDay = state.gameDay || 1;
+        elapsedGameSeconds = (gameDay - 1) * 60;
+        speedInput.value = String(speedScale);
+        updateLanguage();
+        showMessage('loaded');
+      } catch (error) {
+        console.error('Could not load city:', error);
+        showMessage('loadFailed');
+      } finally {
+        if (database) database.close();
+        loadButton.disabled = false;
       }
     });
 
@@ -388,16 +667,6 @@
           g.lineStyle(3, 0x6c4930).lineBetween(ship.x, ship.y - 4, ship.x, ship.y - 38);
           g.fillStyle(0xb04a35).fillTriangle(ship.x + 2, ship.y - 34, ship.x + 30, ship.y - 12, ship.x + 2, ship.y - 12);
 
-          // HUD, drawn above the isometric scene.
-          const panel = this.add.graphics();
-          panel.fillStyle(0xf3dfad, 0.96).fillRoundedRect(16, 16, 300, 64, 8);
-          panel.lineStyle(3, 0x735438).strokeRoundedRect(16, 16, 300, 64, 8);
-          const denariiLabel = this.add.text(30, 27, t('denarii'), { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
-          this.add.text(30, 48, '2,450', { fontFamily: 'Georgia', fontSize: '24px', color: '#493625', fontStyle: 'bold' });
-          panel.fillStyle(0xe3c58b, 1).fillRoundedRect(145, 24, 1, 48, 1);
-          const populationLabel = this.add.text(160, 27, t('population'), { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
-          this.add.text(160, 48, '186', { fontFamily: 'Georgia', fontSize: '24px', color: '#493625', fontStyle: 'bold' });
-          hudLabels = [{ denarii: denariiLabel, population: populationLabel }];
           landmarkLabels = [
             { key: 'temple', text: this.add.text(iso(2, 2).x, iso(2, 2).y - 57, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
             { key: 'theater', text: this.add.text(iso(10, 4).x, iso(10, 4).y - 31, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
@@ -429,6 +698,10 @@
 
           this.events.on('update', (_, delta) => {
             if (paused) return;
+            const previousDay = gameDay;
+            elapsedGameSeconds += delta * speedScale / 1000;
+            gameDay = Math.floor(elapsedGameSeconds / 60) + 1;
+            if (gameDay !== previousDay) renderStats();
             const step = 38 * speedScale * delta / 1000;
             walkers.forEach((walker) => {
               const targetGrid = walker.route[walker.index];
@@ -453,6 +726,7 @@
         }
       }
     });
+    showMessage('initialMessage');
     updateLanguage();
   </script>
 </body>
