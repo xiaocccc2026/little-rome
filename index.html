@@ -154,7 +154,7 @@
   <main id="app">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1><span id="version">v0.1.6</span></div>
+      <div id="brand"><h1>Little Rome</h1><span id="version">v0.1.7</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -173,6 +173,7 @@
           </select>
         </label>
         <button id="ambient-sound" type="button" aria-pressed="false"></button>
+        <button id="detail-labels" type="button" aria-pressed="false"></button>
         <button id="appreciation" type="button"></button>
       </div>
     </header>
@@ -212,7 +213,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.1.5';
+    const APP_VERSION = '0.1.7';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -233,7 +234,7 @@
         roadToRome: '通往羅馬', residents: '居民', construction: '施工',
         foundation: '地基', wallsStage: '牆體', roofStage: '屋頂', market: '市場',
         staffing: '人力', idle: '閒置', efficiency: '效率', recruiter: '招募員',
-        ambientOn: '環境音開', ambientOff: '環境音關'
+        ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關'
       },
       en: {
         loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
@@ -254,7 +255,7 @@
         roadToRome: 'Road to Rome', residents: 'Residents', construction: 'Building',
         foundation: 'Foundation', wallsStage: 'Walls', roofStage: 'Roof', market: 'Market',
         staffing: 'Staff', idle: 'Idle', efficiency: 'Efficiency', recruiter: 'Recruiter',
-        ambientOn: 'Ambient on', ambientOff: 'Ambient off'
+        ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off'
       },
       ja: {
         loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
@@ -275,7 +276,7 @@
         roadToRome: 'ローマへの道', residents: '住民', construction: '建設中',
         foundation: '基礎', wallsStage: '壁', roofStage: '屋根', market: '市場',
         staffing: '人員', idle: '休止', efficiency: '効率', recruiter: '採用係',
-        ambientOn: '環境音オン', ambientOff: '環境音オフ'
+        ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示'
       }
     };
     let activeLocale = 'zh-TW';
@@ -307,6 +308,20 @@
     const advisorsSection = document.getElementById('advisors-section');
     const t = (key) => translations[activeLocale][key];
     let landmarkLabels = [];
+    let detailLabels = [];
+    let detailLabelsVisible = false;
+    const detailLabelsButton = document.getElementById('detail-labels');
+    function applyLabelVisibility() {
+      const appreciating = app.classList.contains('appreciation');
+      detailLabels.forEach((label) => label.setVisible(detailLabelsVisible && !appreciating));
+      landmarkLabels.forEach(({ text }) => text.setVisible(!appreciating));
+      detailLabelsButton.textContent = t(detailLabelsVisible ? 'labelsOn' : 'labelsOff');
+      detailLabelsButton.setAttribute('aria-pressed', String(detailLabelsVisible));
+    }
+    detailLabelsButton.addEventListener('click', () => {
+      detailLabelsVisible = !detailLabelsVisible;
+      applyLabelVisibility();
+    });
     let refreshSimulationLabels = () => {};
 
     function formatDate() {
@@ -340,6 +355,7 @@
       app.classList.toggle('appreciation', enabled);
       appreciationExit.classList.toggle('visible', enabled);
       appreciationExit.setAttribute('aria-hidden', String(!enabled));
+      applyLabelVisibility();
       if (enabled) appreciationExit.focus();
     }
 
@@ -376,6 +392,7 @@
       renderStats();
       versionLabel.textContent = `v${APP_VERSION}`;
       landmarkLabels.forEach(({ text, key }) => text.setText(t(key)));
+      applyLabelVisibility();
       refreshSimulationLabels();
     }
 
@@ -1413,6 +1430,13 @@
             siteLabel.setText(t('market'));
             builders.forEach((builder) => builder.container.setVisible(false));
           };
+          detailLabels = [
+            ...houses.map((house) => house.label),
+            ...facilities.map((facility) => facility.label),
+            siteLabel,
+            ...recruiters.map((recruiter) => recruiter.marker)
+          ];
+          applyLabelVisibility();
           refreshSimulationLabels = refreshSimulation;
           refreshSimulation();
 
