@@ -1,31 +1,29 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-TW">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Little Rome</title>
+  <title>Little Rome — Isometric City</title>
   <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #e9d8b5;
+      background: radial-gradient(circle at 50% 20%, #f7edcf 0, #e7d5a9 55%, #b99a68 100%);
       color: #493625;
-      font-family: Georgia, serif;
+      font-family: Georgia, "Microsoft JhengHei", serif;
     }
-    main { width: min(94vw, 680px); text-align: center; }
-    h1 { margin: 0 0 14px; font-size: clamp(2rem, 7vw, 3.2rem); }
+    main { width: min(96vw, 1040px); margin: 18px auto; text-align: center; }
+    h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 5vw, 2.8rem); letter-spacing: 0.04em; }
     #game {
       position: relative;
       width: 100%;
-      aspect-ratio: 1;
+      aspect-ratio: 16 / 10;
       overflow: hidden;
-      border: 8px solid #735438;
-      border-radius: 8px;
-      box-shadow: 0 12px 30px #49362533;
+      border: 7px solid #735438;
+      border-radius: 10px;
+      box-shadow: 0 14px 34px #49362555, inset 0 0 0 2px #c8ad77;
     }
     #game canvas { display: block; width: 100%; height: 100%; }
     #loading {
@@ -40,22 +38,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin-top: 14px;
+      gap: 10px;
+      margin-top: 10px;
       flex-wrap: wrap;
       font-size: 1rem;
     }
-    button, input { accent-color: #735438; }
-    button {
+    button, select {
       border: 2px solid #735438;
       border-radius: 6px;
-      padding: 8px 12px;
+      padding: 7px 10px;
       background: #f4e5bc;
       color: #493625;
-      font: bold 1rem Georgia, serif;
+      font: bold 0.95rem Georgia, "Microsoft JhengHei", serif;
       cursor: pointer;
     }
-    #status { min-width: 180px; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -63,108 +59,202 @@
     <h1>Little Rome</h1>
     <div id="game"><div id="loading">Loading...</div></div>
     <div id="controls">
-      <button id="route-toggle" type="button">Start Octagonal Route Test</button>
-      <label>Speed <input id="speed" type="range" min="0.25" max="2" step="0.25" value="1"></label>
-      <span id="status">Direction: Idle</span>
+      <button id="pause" type="button">Pause</button>
+      <label>Speed
+        <select id="speed" aria-label="Game speed">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="3">3×</option>
+          <option value="5">5×</option>
+        </select>
+      </label>
     </div>
   </main>
   <script>
     const loading = document.getElementById('loading');
-    let octagonal = false;
     let speedScale = 1;
-    let testCitizen;
-    const directions = ['East', 'Southeast', 'South', 'Southwest', 'West', 'Northwest', 'North', 'Northeast'];
-    const routeToggle = document.getElementById('route-toggle');
+    let paused = false;
     const speedInput = document.getElementById('speed');
-    const status = document.getElementById('status');
+    const pauseButton = document.getElementById('pause');
 
-    routeToggle.addEventListener('click', () => {
-      octagonal = !octagonal;
-      routeToggle.textContent = octagonal ? 'Stop Octagonal Route Test' : 'Start Octagonal Route Test';
-      if (testCitizen) {
-        testCitizen.testCorner = 1;
-        testCitizen.setPosition(octagonal ? 320 : 214, octagonal ? 214 : 214);
-        status.textContent = octagonal ? 'Direction: North' : 'Direction: Idle';
-      }
-    });
-    speedInput.addEventListener('input', () => {
+    speedInput.addEventListener('change', () => {
       speedScale = Number(speedInput.value);
+    });
+    pauseButton.addEventListener('click', () => {
+      paused = !paused;
+      pauseButton.textContent = paused ? 'Resume' : 'Pause';
     });
 
     const game = new Phaser.Game({
       type: Phaser.CANVAS,
-      width: 640,
-      height: 640,
+      width: 960,
+      height: 600,
       parent: 'game',
-      backgroundColor: '#a8b879',
+      backgroundColor: '#93aa6d',
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       scene: {
         create() {
           loading.remove();
-          const ground = this.add.graphics();
-          ground.fillStyle(0x9ab071).fillRect(0, 0, 640, 640);
-          ground.fillStyle(0x8ca568).fillRect(42, 42, 556, 556);
-          ground.lineStyle(92, 0xc9ad78, 1).strokeRect(168, 168, 304, 304);
-          ground.lineStyle(4, 0xe7d2a3, 0.8);
-          for (let x = 186; x < 454; x += 34) {
-            ground.lineBetween(x, 320, x + 17, 320);
-            ground.lineBetween(x, 168, x + 17, 168);
-            ground.lineBetween(x, 472, x + 17, 472);
-          }
-          for (let y = 186; y < 454; y += 34) {
-            ground.lineBetween(168, y, 168, y + 17);
-            ground.lineBetween(472, y, 472, y + 17);
-          }
-
-          const route = [
-            { x: 214, y: 214 }, { x: 426, y: 214 },
-            { x: 426, y: 426 }, { x: 214, y: 426 }
+          const tw = 56;
+          const th = 28;
+          const ox = 480;
+          const oy = 82;
+          const iso = (x, y) => ({
+            x: ox + (x - y) * tw / 2,
+            y: oy + (x + y) * th / 2
+          });
+          const diamond = (x, y) => [
+            { x, y },
+            { x: x + tw / 2, y: y + th / 2 },
+            { x, y: y + th },
+            { x: x - tw / 2, y: y + th / 2 }
           ];
-          const octagonRoute = [
-            { x: 320, y: 214 }, { x: 395, y: 245 },
-            { x: 426, y: 320 }, { x: 395, y: 395 },
-            { x: 320, y: 426 }, { x: 245, y: 395 },
-            { x: 214, y: 320 }, { x: 245, y: 245 }
-          ];
-          const citizen = this.add.rectangle(route[0].x, route[0].y, 22, 34, 0x9d3f32)
-            .setStrokeStyle(3, 0xf1d6a5);
-          citizen.testCorner = 1;
-          testCitizen = citizen;
 
-          this.events.on('update', (_, delta) => {
-            const path = octagonal ? octagonRoute : route;
-            let corner = citizen.testCorner;
-            const speed = 64 * speedScale;
-            let distance = speed * delta / 1000;
-            while (distance > 0) {
-              const target = path[corner];
-              const dx = target.x - citizen.x;
-              const dy = target.y - citizen.y;
-              const remaining = Math.hypot(dx, dy);
-              if (remaining <= distance) {
-                citizen.setPosition(target.x, target.y);
-                distance -= remaining;
-                corner = (corner + 1) % path.length;
-                citizen.testCorner = corner;
-              } else {
-                citizen.x += dx / remaining * distance;
-                citizen.y += dy / remaining * distance;
-                distance = 0;
-              }
-              if (octagonal) {
-                const next = path[corner];
-                const vx = next.x - citizen.x;
-                const vy = next.y - citizen.y;
-                if (vx || vy) {
-                  const angle = Math.atan2(vy, vx);
-                  const index = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
-                  status.textContent = 'Direction: ' + directions[index];
-                  citizen.setRotation(Math.atan2(vy, vx) + Math.PI / 2);
-                }
-              } else {
-                status.textContent = 'Direction: Idle';
+          const g = this.add.graphics();
+          g.fillStyle(0x93aa6d).fillRect(0, 0, 960, 600);
+          g.fillStyle(0x75adc2).fillRect(0, 438, 960, 162);
+
+          for (let y = 0; y < 14; y++) {
+            for (let x = 0; x < 14; x++) {
+              const p = iso(x, y);
+              const shore = x >= 11 || y >= 11;
+              g.fillStyle(shore ? 0xb9a96f : ((x + y) % 2 ? 0x87a95f : 0x91b267), 1);
+              g.fillPoints(diamond(p.x, p.y), true);
+              g.lineStyle(1, shore ? 0xc2ae74 : 0xb5a66e, 0.9);
+              g.strokePoints(diamond(p.x, p.y), true);
+              if ((x * 7 + y * 11) % 19 === 0 && !shore) {
+                g.fillStyle(0x4f7e35, 0.8).fillCircle(p.x - 8, p.y + 12, 2);
+                g.fillCircle(p.x + 7, p.y + 10, 2);
               }
             }
+          }
+
+          const roadKeys = new Set();
+          const addRoad = (x, y) => roadKeys.add(`${x},${y}`);
+          for (let x = 2; x <= 9; x++) addRoad(x, 6);
+          for (let y = 2; y <= 9; y++) addRoad(5, y);
+          for (let y = 5; y <= 8; y++) addRoad(9, y);
+          for (let x = 8; x <= 10; x++) addRoad(x, 9);
+
+          for (const key of roadKeys) {
+            const [x, y] = key.split(',').map(Number);
+            const p = iso(x, y);
+            g.fillStyle(0xd1b980, 1);
+            g.fillPoints(diamond(p.x, p.y), true);
+            g.lineStyle(1, 0xa98d5e, 0.75);
+            g.strokePoints(diamond(p.x, p.y), true);
+          }
+
+          const drawHouse = (x, y, tone) => {
+            const p = iso(x, y);
+            g.fillStyle(0x75624d).fillEllipse(p.x, p.y + 24, 42, 12);
+            g.fillStyle(0xe6c68a).fillRect(p.x - 19, p.y - 8, 38, 32);
+            g.lineStyle(2, 0x7a5a3d).strokeRect(p.x - 19, p.y - 8, 38, 32);
+            g.fillStyle(tone).fillTriangle(p.x - 24, p.y - 9, p.x, p.y - 28, p.x + 24, p.y - 9);
+            g.lineStyle(2, 0x704634).strokeTriangle(p.x - 24, p.y - 9, p.x, p.y - 28, p.x + 24, p.y - 9);
+            g.fillStyle(0x5e3d2c).fillRect(p.x - 5, p.y + 8, 10, 16);
+          };
+          [[3,5],[4,4],[6,5],[7,4],[3,7],[4,8],[6,8],[7,7],[8,3]].forEach(([x, y], i) =>
+            drawHouse(x, y, i % 2 ? 0xb84f38 : 0xc06745));
+
+          const drawGranary = (x, y) => {
+            const p = iso(x, y);
+            g.fillStyle(0x76624a).fillEllipse(p.x, p.y + 31, 66, 16);
+            g.fillStyle(0xe3c58b).fillRect(p.x - 28, p.y - 12, 56, 44);
+            g.lineStyle(3, 0x80613e).strokeRect(p.x - 28, p.y - 12, 56, 44);
+            g.fillStyle(0xa85b35).fillTriangle(p.x - 34, p.y - 12, p.x, p.y - 39, p.x + 34, p.y - 12);
+            g.lineStyle(3, 0x704230).strokeTriangle(p.x - 34, p.y - 12, p.x, p.y - 39, p.x + 34, p.y - 12);
+            g.fillStyle(0x6a4a32).fillRect(p.x - 7, p.y + 11, 14, 21);
+            g.fillStyle(0xd8a94b).fillEllipse(p.x - 30, p.y + 27, 18, 8);
+          };
+          drawGranary(7, 2);
+
+          const drawWarehouse = (x, y) => {
+            const p = iso(x, y);
+            g.fillStyle(0x6e604b).fillEllipse(p.x, p.y + 34, 70, 16);
+            g.fillStyle(0xd7c08b).fillRect(p.x - 34, p.y - 8, 68, 42);
+            g.lineStyle(3, 0x75613f).strokeRect(p.x - 34, p.y - 8, 68, 42);
+            g.fillStyle(0x8b4a32).fillTriangle(p.x - 40, p.y - 8, p.x, p.y - 34, p.x + 40, p.y - 8);
+            g.lineStyle(3, 0x60392b).strokeTriangle(p.x - 40, p.y - 8, p.x, p.y - 34, p.x + 40, p.y - 8);
+            g.fillStyle(0x70452f).fillRect(p.x - 12, p.y + 10, 24, 24);
+            g.fillStyle(0xb66f38).fillRect(p.x - 29, p.y + 20, 12, 12);
+            g.fillRect(p.x + 17, p.y + 20, 12, 12);
+          };
+          drawWarehouse(3, 9);
+
+          const drawDock = (x, y) => {
+            const p = iso(x, y);
+            g.fillStyle(0x6d4b32).fillRect(p.x - 9, p.y - 2, 78, 10);
+            g.lineStyle(3, 0x4d3525).strokeRect(p.x - 9, p.y - 2, 78, 10);
+            g.fillStyle(0x8b5e3a).fillRect(p.x - 3, p.y + 8, 8, 18);
+            g.fillRect(p.x + 55, p.y + 8, 8, 18);
+            g.fillStyle(0x4e3325).fillEllipse(p.x + 52, p.y + 38, 58, 14);
+            g.fillStyle(0xc19b68).fillTriangle(p.x + 52, p.y + 3, p.x + 78, p.y + 28, p.x + 26, p.y + 28);
+          };
+          drawDock(10, 10);
+
+          const ship = iso(12, 12);
+          g.fillStyle(0x4e3325).fillEllipse(ship.x, ship.y + 6, 62, 18);
+          g.fillStyle(0xe6d6a8).fillEllipse(ship.x, ship.y, 54, 12);
+          g.lineStyle(3, 0x6c4930).lineBetween(ship.x, ship.y - 4, ship.x, ship.y - 38);
+          g.fillStyle(0xb04a35).fillTriangle(ship.x + 2, ship.y - 34, ship.x + 30, ship.y - 12, ship.x + 2, ship.y - 12);
+
+          // HUD, drawn above the isometric scene.
+          const panel = this.add.graphics();
+          panel.fillStyle(0xf3dfad, 0.96).fillRoundedRect(16, 16, 300, 64, 8);
+          panel.lineStyle(3, 0x735438).strokeRoundedRect(16, 16, 300, 64, 8);
+          this.add.text(30, 27, 'DENARI', { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
+          this.add.text(30, 48, '2,450', { fontFamily: 'Georgia', fontSize: '24px', color: '#493625', fontStyle: 'bold' });
+          panel.fillStyle(0xe3c58b, 1).fillRoundedRect(145, 24, 1, 48, 1);
+          this.add.text(160, 27, 'POPULATION', { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
+          this.add.text(160, 48, '186', { fontFamily: 'Georgia', fontSize: '24px', color: '#493625', fontStyle: 'bold' });
+
+          const routes = [
+            [[5,2],[5,6],[3,6],[3,9],[5,9],[5,6]],
+            [[7,2],[7,5],[9,5],[9,8],[7,8],[7,5]],
+            [[3,5],[5,5],[7,5],[7,7],[5,7],[3,7]],
+            [[9,9],[9,7],[6,7],[6,5],[9,5],[9,9]],
+            [[8,3],[8,6],[10,6],[10,9],[8,9],[8,6]],
+            [[4,8],[4,6],[2,6],[2,8],[4,8]]
+          ];
+          const colors = [0x9d3f32,0x3f6a75,0xd3a33d,0x6e4c78,0x7d6b3d,0xb84f38];
+          const walkers = routes.map((route, i) => {
+            const start = iso(route[0][0], route[0][1]);
+            const container = this.add.container(start.x, start.y);
+            const shadow = this.add.ellipse(0, 8, 14, 6, 0x4f5737, 0.35);
+            const leftLeg = this.add.line(-3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
+            const rightLeg = this.add.line(3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
+            const body = this.add.rectangle(0, 1, 8, 13, colors[i]).setStrokeStyle(1, 0xf1d6a5);
+            const head = this.add.circle(0, -9, 5, 0xe1bd91).setStrokeStyle(1, 0x74513b);
+            container.add([shadow, leftLeg, rightLeg, body, head]);
+            container.setDepth(start.y);
+            return { container, route, index: 1, phase: i * 0.8 };
+          });
+
+          this.events.on('update', (_, delta) => {
+            if (paused) return;
+            const step = 38 * speedScale * delta / 1000;
+            walkers.forEach((walker) => {
+              const targetGrid = walker.route[walker.index];
+              const target = iso(targetGrid[0], targetGrid[1]);
+              const dx = target.x - walker.container.x;
+              const dy = target.y - walker.container.y;
+              const remaining = Math.hypot(dx, dy);
+              walker.phase += delta * 0.012 * speedScale;
+              const stride = Math.sin(walker.phase) * 3;
+              walker.container.list[1].setRotation(stride * 0.12);
+              walker.container.list[2].setRotation(-stride * 0.12);
+              if (remaining <= step) {
+                walker.container.setPosition(target.x, target.y);
+                walker.index = (walker.index + 1) % walker.route.length;
+              } else if (remaining > 0) {
+                walker.container.x += dx / remaining * step;
+                walker.container.y += dy / remaining * step;
+              }
+              walker.container.setDepth(walker.container.y);
+            });
           });
         }
       }
