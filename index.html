@@ -154,7 +154,7 @@
   <main id="app">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1><span id="version">v0.1.4</span></div>
+      <div id="brand"><h1>Little Rome</h1><span id="version">v0.1.5</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -211,7 +211,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.1.4';
+    const APP_VERSION = '0.1.5';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -228,7 +228,10 @@
         orderFarmMessage: '已記錄建造農場的命令。',
         saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。',
         loaded: '城市已載入。', loadFailed: '找不到存檔或讀取失敗。',
-        noSave: '目前沒有可載入的存檔。', initialMessage: '羅馬小城欣欣向榮。'
+        noSave: '目前沒有可載入的存檔。', initialMessage: '羅馬小城欣欣向榮。',
+        roadToRome: '通往羅馬', residents: '居民', construction: '施工',
+        foundation: '地基', wallsStage: '牆體', roofStage: '屋頂', market: '市場',
+        staffing: '人力', idle: '閒置', efficiency: '效率', recruiter: '招募員'
       },
       en: {
         loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
@@ -245,7 +248,10 @@
         orderFarmMessage: 'Farm construction order recorded.',
         saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.',
         loaded: 'City loaded.', loadFailed: 'Could not find or load the save.',
-        noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.'
+        noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.',
+        roadToRome: 'Road to Rome', residents: 'Residents', construction: 'Building',
+        foundation: 'Foundation', wallsStage: 'Walls', roofStage: 'Roof', market: 'Market',
+        staffing: 'Staff', idle: 'Idle', efficiency: 'Efficiency', recruiter: 'Recruiter'
       },
       ja: {
         loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
@@ -262,7 +268,10 @@
         orderFarmMessage: '農場建設の命令を記録しました。',
         saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。',
         loaded: '都市を読み込みました。', loadFailed: 'セーブデータが見つからないか、読み込めませんでした。',
-        noSave: '読み込めるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。'
+        noSave: '読み込めるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。',
+        roadToRome: 'ローマへの道', residents: '住民', construction: '建設中',
+        foundation: '基礎', wallsStage: '壁', roofStage: '屋根', market: '市場',
+        staffing: '人員', idle: '休止', efficiency: '効率', recruiter: '採用係'
       }
     };
     let activeLocale = 'zh-TW';
@@ -293,6 +302,7 @@
     const advisorsSection = document.getElementById('advisors-section');
     const t = (key) => translations[activeLocale][key];
     let landmarkLabels = [];
+    let refreshSimulationLabels = () => {};
 
     function formatDate() {
       const month = Math.floor(((gameDay - 1) % 360) / 30) + 1;
@@ -360,6 +370,7 @@
       renderStats();
       versionLabel.textContent = `v${APP_VERSION}`;
       landmarkLabels.forEach(({ text, key }) => text.setText(t(key)));
+      refreshSimulationLabels();
     }
 
     speedInput.addEventListener('change', () => {
@@ -544,6 +555,15 @@
           for (let y = 2; y <= 9; y++) addRoad(5, y);
           for (let y = 5; y <= 8; y++) addRoad(9, y);
           for (let x = 8; x <= 10; x++) addRoad(x, 9);
+          for (let x = 9; x <= 14; x++) addRoad(x, 6);
+          for (let x = 8; x <= 9; x++) addRoad(x, 4);
+
+          const housingPlots = [
+            [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
+            [4,8,20],[6,8,20],[7,7,20],[8,3,21]
+          ].map(([x, y, residents]) => ({
+            x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
+          }));
 
           for (const key of roadKeys) {
             const [x, y] = key.split(',').map(Number);
@@ -563,8 +583,8 @@
             g.lineStyle(2, 0x704634).strokeTriangle(p.x - 24, p.y - 9, p.x, p.y - 28, p.x + 24, p.y - 9);
             g.fillStyle(0x5e3d2c).fillRect(p.x - 5, p.y + 8, 10, 16);
           };
-          [[3,5],[4,4],[6,5],[7,4],[3,7],[4,8],[6,8],[7,7],[8,3]].forEach(([x, y], i) =>
-            drawHouse(x, y, i % 2 ? 0xb84f38 : 0xc06745));
+          housingPlots.forEach((plot, i) =>
+            drawHouse(plot.x, plot.y, i % 2 ? 0xb84f38 : 0xc06745));
 
           const drawGranary = (x, y) => {
             const p = iso(x, y);
@@ -591,39 +611,41 @@
           };
           drawWarehouse(3, 9);
 
-          const drawTemple = (x, y) => {
+          const templeArtwork = this.add.graphics();
+          const drawTemple = (x, y, graphics = g) => {
             const p = iso(x, y);
-            g.fillStyle(0x75624d).fillEllipse(p.x, p.y + 28, 76, 17);
-            g.fillStyle(0xc9ae78).fillRect(p.x - 35, p.y + 12, 70, 9);
-            g.lineStyle(2, 0x80613f).strokeRect(p.x - 35, p.y + 12, 70, 9);
-            g.fillStyle(0xe4d2a6).fillRect(p.x - 30, p.y - 5, 60, 19);
-            g.lineStyle(2, 0x80613f).strokeRect(p.x - 30, p.y - 5, 60, 19);
+            graphics.fillStyle(0x75624d).fillEllipse(p.x, p.y + 28, 76, 17);
+            graphics.fillStyle(0xc9ae78).fillRect(p.x - 35, p.y + 12, 70, 9);
+            graphics.lineStyle(2, 0x80613f).strokeRect(p.x - 35, p.y + 12, 70, 9);
+            graphics.fillStyle(0xe4d2a6).fillRect(p.x - 30, p.y - 5, 60, 19);
+            graphics.lineStyle(2, 0x80613f).strokeRect(p.x - 30, p.y - 5, 60, 19);
             for (let column = -22; column <= 22; column += 11) {
-              g.fillStyle(0xf0dfb8).fillRect(p.x + column - 3, p.y - 24, 6, 20);
-              g.lineStyle(1, 0x9c8056).strokeRect(p.x + column - 3, p.y - 24, 6, 20);
+              graphics.fillStyle(0xf0dfb8).fillRect(p.x + column - 3, p.y - 24, 6, 20);
+              graphics.lineStyle(1, 0x9c8056).strokeRect(p.x + column - 3, p.y - 24, 6, 20);
             }
-            g.fillStyle(0xe9d8b2).fillRect(p.x - 34, p.y - 29, 68, 7);
-            g.lineStyle(2, 0x80613f).strokeRect(p.x - 34, p.y - 29, 68, 7);
-            g.fillStyle(0xb66b43).fillTriangle(p.x - 38, p.y - 30, p.x, p.y - 52, p.x + 38, p.y - 30);
-            g.lineStyle(2, 0x704634).strokeTriangle(p.x - 38, p.y - 30, p.x, p.y - 52, p.x + 38, p.y - 30);
+            graphics.fillStyle(0xe9d8b2).fillRect(p.x - 34, p.y - 29, 68, 7);
+            graphics.lineStyle(2, 0x80613f).strokeRect(p.x - 34, p.y - 29, 68, 7);
+            graphics.fillStyle(0xb66b43).fillTriangle(p.x - 38, p.y - 30, p.x, p.y - 52, p.x + 38, p.y - 30);
+            graphics.lineStyle(2, 0x704634).strokeTriangle(p.x - 38, p.y - 30, p.x, p.y - 52, p.x + 38, p.y - 30);
           };
-          drawTemple(2, 2);
+          drawTemple(2, 2, templeArtwork);
 
-          const drawTheater = (x, y) => {
+          const theaterArtwork = this.add.graphics();
+          const drawTheater = (x, y, graphics = g) => {
             const p = iso(x, y);
-            g.fillStyle(0x76624a).fillEllipse(p.x, p.y + 26, 82, 18);
+            graphics.fillStyle(0x76624a).fillEllipse(p.x, p.y + 26, 82, 18);
             for (let tier = 0; tier < 4; tier += 1) {
               const width = 70 - tier * 12;
               const top = p.y - 26 + tier * 8;
-              g.fillStyle(tier % 2 ? 0xb9a078 : 0xd4bd8c);
-              g.fillRect(p.x - width / 2, top, width, 8);
-              g.lineStyle(1, 0x80613f).strokeRect(p.x - width / 2, top, width, 8);
+              graphics.fillStyle(tier % 2 ? 0xb9a078 : 0xd4bd8c);
+              graphics.fillRect(p.x - width / 2, top, width, 8);
+              graphics.lineStyle(1, 0x80613f).strokeRect(p.x - width / 2, top, width, 8);
             }
-            g.fillStyle(0x85543a).fillRect(p.x - 15, p.y + 7, 30, 18);
-            g.lineStyle(2, 0x60392b).strokeRect(p.x - 15, p.y + 7, 30, 18);
-            g.fillStyle(0xe0c993).fillTriangle(p.x - 20, p.y + 7, p.x, p.y - 4, p.x + 20, p.y + 7);
+            graphics.fillStyle(0x85543a).fillRect(p.x - 15, p.y + 7, 30, 18);
+            graphics.lineStyle(2, 0x60392b).strokeRect(p.x - 15, p.y + 7, 30, 18);
+            graphics.fillStyle(0xe0c993).fillTriangle(p.x - 20, p.y + 7, p.x, p.y - 4, p.x + 20, p.y + 7);
           };
-          drawTheater(10, 4);
+          drawTheater(10, 4, theaterArtwork);
 
           const drawWall = (x, y) => {
             const p = iso(x, y);
@@ -674,6 +696,235 @@
             { key: 'legion', text: this.add.text(iso(1, 6).x + 20, iso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
           ];
 
+          const houses = housingPlots.map((plot) => ({
+            ...plot,
+            label: this.add.text(iso(plot.x, plot.y).x, iso(plot.x, plot.y).y - 38, '', {
+              fontSize: '10px',
+              color: '#493625',
+              backgroundColor: '#f3dfad',
+              padding: { x: 3, y: 1 }
+            }).setOrigin(0.5)
+          }));
+          const facilities = [
+            { name: 'temple', x: 2, y: 2, workersRequired: 6, workersAssigned: 0, artwork: templeArtwork, route: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]] },
+            { name: 'theater', x: 10, y: 4, workersRequired: 8, workersAssigned: 0, artwork: theaterArtwork, route: [[9,5],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5]] }
+          ].map((facility) => ({
+            ...facility,
+            label: this.add.text(iso(facility.x, facility.y).x,
+              iso(facility.x, facility.y).y - (facility.name === 'temple' ? 78 : 52), '', {
+              fontSize: '11px',
+              color: '#493625',
+              backgroundColor: '#f3dfad',
+              padding: { x: 4, y: 2 }
+            }).setOrigin(0.5)
+          }));
+
+          const site = { x: 10, y: 7, access: [9,7], progress: 0, complete: false };
+          const sitePosition = iso(site.x, site.y);
+          const siteArtwork = this.add.graphics().setDepth(sitePosition.y + 1);
+          const siteLabel = this.add.text(sitePosition.x, sitePosition.y - 42, '', {
+            fontSize: '12px',
+            color: '#493625',
+            backgroundColor: '#f3dfad',
+            padding: { x: 4, y: 2 }
+          }).setOrigin(0.5).setDepth(sitePosition.y + 2);
+          const drawSiteProgress = () => {
+            siteArtwork.clear();
+            siteArtwork.fillStyle(0x75624d).fillEllipse(sitePosition.x, sitePosition.y + 16, 48, 12);
+            siteArtwork.fillStyle(0xc9ae78).fillRect(sitePosition.x - 20, sitePosition.y + 3, 40, 7);
+            siteArtwork.lineStyle(2, 0x80613f).strokeRect(sitePosition.x - 20, sitePosition.y + 3, 40, 7);
+            if (site.progress >= 30 && site.progress < 68) {
+              const height = 25 * Math.min(1, (site.progress - 30) / 38);
+              siteArtwork.fillStyle(0xe4d2a6).fillRect(sitePosition.x - 17, sitePosition.y + 2 - height, 34, height);
+              siteArtwork.lineStyle(2, 0x80613f).strokeRect(sitePosition.x - 17, sitePosition.y + 2 - height, 34, height);
+              if (height > 18) {
+                siteArtwork.fillStyle(0x76513a).fillRect(sitePosition.x - 5, sitePosition.y - 8, 10, 10);
+                siteArtwork.fillStyle(0x6d9aa0).fillRect(sitePosition.x + 7, sitePosition.y - 16, 7, 7);
+              }
+            } else if (site.progress >= 68) {
+              siteArtwork.fillStyle(0xe4d2a6).fillRect(sitePosition.x - 17, sitePosition.y - 23, 34, 25);
+              siteArtwork.lineStyle(2, 0x80613f).strokeRect(sitePosition.x - 17, sitePosition.y - 23, 34, 25);
+              siteArtwork.fillStyle(0x76513a).fillRect(sitePosition.x - 5, sitePosition.y - 8, 10, 10);
+              siteArtwork.fillStyle(0x6d9aa0).fillRect(sitePosition.x + 7, sitePosition.y - 16, 7, 7);
+              const roofProgress = Math.min(1, (site.progress - 68) / 32);
+              const roofRise = 16 * roofProgress;
+              siteArtwork.fillStyle(0xb66b43).fillTriangle(
+                sitePosition.x - 22, sitePosition.y - 22,
+                sitePosition.x, sitePosition.y - 22 - roofRise,
+                sitePosition.x + 22, sitePosition.y - 22
+              );
+              siteArtwork.lineStyle(2, 0x704634).strokeTriangle(
+                sitePosition.x - 22, sitePosition.y - 22,
+                sitePosition.x, sitePosition.y - 22 - roofRise,
+                sitePosition.x + 22, sitePosition.y - 22
+              );
+            }
+          };
+          const updateSiteLabel = () => {
+            const stage = site.progress < 30 ? t('foundation')
+              : site.progress < 68 ? t('wallsStage') : t('roofStage');
+            siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
+          };
+          drawSiteProgress();
+          const roadLabelPosition = iso(14, 6);
+          const roadLabel = this.add.text(roadLabelPosition.x, roadLabelPosition.y - 25, t('roadToRome'), {
+            fontSize: '12px',
+            color: '#493625',
+            backgroundColor: '#f3dfad',
+            padding: { x: 4, y: 2 }
+          }).setOrigin(0.5);
+
+          const makePerson = (gridX, gridY, color) => {
+            const point = iso(gridX, gridY);
+            const container = this.add.container(point.x, point.y);
+            const shadow = this.add.ellipse(0, 8, 14, 6, 0x4f5737, 0.35);
+            const leftLeg = this.add.line(-3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
+            const rightLeg = this.add.line(3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
+            const body = this.add.rectangle(0, 1, 8, 13, color).setStrokeStyle(1, 0xf1d6a5);
+            const head = this.add.circle(0, -9, 5, 0xe1bd91).setStrokeStyle(1, 0x74513b);
+            container.add([shadow, leftLeg, rightLeg, body, head]);
+            container.setDepth(point.y + 3);
+            return { container, route: [], index: 1, phase: 0 };
+          };
+          const roadNeighbors = ([x, y]) => [[x + 1,y],[x - 1,y],[x,y + 1],[x,y - 1]]
+            .filter(([nx, ny]) => roadKeys.has(`${nx},${ny}`));
+          const findRoadPath = (start, end) => {
+            const queue = [[start]];
+            const visited = new Set([`${start[0]},${start[1]}`]);
+            while (queue.length) {
+              const path = queue.shift();
+              const current = path[path.length - 1];
+              if (current[0] === end[0] && current[1] === end[1]) return path;
+              roadNeighbors(current).forEach((next) => {
+                const key = `${next[0]},${next[1]}`;
+                if (!visited.has(key)) {
+                  visited.add(key);
+                  queue.push([...path, next]);
+                }
+              });
+            }
+            return [];
+          };
+          const accessRoadFor = (plot) => roadNeighbors([plot.x, plot.y])[0];
+          const immigrants = [];
+          const chooseImmigrantHome = () => {
+            const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
+            return houses
+              .filter((house) => house.residents + pendingFor(house) < house.capacity)
+              .sort((a, b) =>
+                (a.residents + pendingFor(a)) / a.capacity -
+                (b.residents + pendingFor(b)) / b.capacity)[0];
+          };
+          const builders = [];
+          const recruiters = facilities.map((facility, index) => {
+            const sprite = makePerson(facility.route[0][0], facility.route[0][1], 0x76518d);
+            sprite.route = facility.route;
+            sprite.index = 1;
+            sprite.facility = facility;
+            sprite.phase = index * 0.8;
+            sprite.marker = this.add.text(sprite.container.x, sprite.container.y - 23, t('recruiter'), {
+              fontSize: '9px',
+              color: '#493625',
+              backgroundColor: '#f3dfad',
+              padding: { x: 2, y: 1 }
+            }).setOrigin(0.5).setDepth(sprite.container.depth + 1);
+            return sprite;
+          });
+          let immigrantsArrived = 0;
+          let immigrationTimer = 4;
+          let builderCrewDispatched = false;
+          const refreshSimulation = () => {
+            houses.forEach((house) =>
+              house.label.setText(`${t('residents')} ${house.residents}/${house.capacity}`));
+            facilities.forEach((facility) => {
+              const ratio = facility.workersAssigned / facility.workersRequired;
+              facility.artwork.setAlpha(0.35 + ratio * 0.65);
+              const status = ratio < 1 ? ` · ${t('idle')}` : '';
+              facility.label.setText(`${t(facility.name)} · ${t('staffing')} ${facility.workersAssigned}/${facility.workersRequired} · ${t('efficiency')} ${Math.round(ratio * 100)}%${status}`);
+            });
+            recruiters.forEach((recruiter) => recruiter.marker.setText(t('recruiter')));
+            roadLabel.setText(t('roadToRome'));
+            if (site.complete) siteLabel.setText(t('market'));
+            else updateSiteLabel();
+          };
+          const recruitAtRoad = (recruiter, gridX, gridY) => {
+            const facility = recruiter.facility;
+            if (facility.workersAssigned >= facility.workersRequired) return;
+            houses.forEach((house) => {
+              if (facility.workersAssigned >= facility.workersRequired) return;
+              const adjacent = Math.abs(house.x - gridX) + Math.abs(house.y - gridY) === 1;
+              if (adjacent && house.workersRecruited + house.buildersAssigned < house.residents) {
+                house.workersRecruited += 1;
+                facility.workersAssigned += 1;
+                refreshSimulation();
+              }
+            });
+          };
+          const movePerson = (person, step) => {
+            const targetGrid = person.route[person.index];
+            if (!targetGrid) return true;
+            const target = iso(targetGrid[0], targetGrid[1]);
+            const dx = target.x - person.container.x;
+            const dy = target.y - person.container.y;
+            const remaining = Math.hypot(dx, dy);
+            person.phase += step * 0.3;
+            const stride = Math.sin(person.phase) * 3;
+            person.container.list[1].setRotation(stride * 0.12);
+            person.container.list[2].setRotation(-stride * 0.12);
+            if (remaining <= step) {
+              person.container.setPosition(target.x, target.y);
+              person.container.setDepth(target.y + 3);
+              person.index += 1;
+              return person.index >= person.route.length;
+            }
+            if (remaining > 0) {
+              person.container.x += dx / remaining * step;
+              person.container.y += dy / remaining * step;
+              person.container.setDepth(person.container.y + 3);
+            }
+            return false;
+          };
+          const dispatchBuilders = () => {
+            builderCrewDispatched = true;
+            immigrantHomes.slice(0, 3).forEach((house, index) => {
+              const access = accessRoadFor(house);
+              const path = access && findRoadPath(access, site.access);
+              if (!path || path.length === 0) return;
+              const builder = makePerson(house.x, house.y, [0x9d3f32,0xd3a33d,0x3f6a75][index]);
+              builder.route = [[house.x, house.y], ...path, [site.x, site.y]];
+              builder.index = 1;
+              builder.arrived = false;
+              builders.push(builder);
+            });
+          };
+          const immigrantHomes = [];
+          const launchImmigrant = () => {
+            if (immigrants.length >= 2) return;
+            const home = chooseImmigrantHome();
+            const access = home && accessRoadFor(home);
+            const path = access && findRoadPath([14,6], access);
+            if (!home || !path || path.length === 0) return;
+            const immigrant = makePerson(14, 6, 0x3f6a75);
+            immigrant.route = [...path, [home.x, home.y]];
+            immigrant.index = 1;
+            immigrants.push({ sprite: immigrant, home });
+          };
+          const drawMarket = () => {
+            const artwork = this.add.graphics().setDepth(sitePosition.y + 1);
+            artwork.fillStyle(0x75624d).fillEllipse(sitePosition.x, sitePosition.y + 24, 48, 12);
+            artwork.fillStyle(0xe6c68a).fillRect(sitePosition.x - 19, sitePosition.y - 8, 38, 32);
+            artwork.lineStyle(2, 0x7a5a3d).strokeRect(sitePosition.x - 19, sitePosition.y - 8, 38, 32);
+            artwork.fillStyle(0xb84f38).fillTriangle(sitePosition.x - 24, sitePosition.y - 9, sitePosition.x, sitePosition.y - 28, sitePosition.x + 24, sitePosition.y - 9);
+            artwork.lineStyle(2, 0x704634).strokeTriangle(sitePosition.x - 24, sitePosition.y - 9, sitePosition.x, sitePosition.y - 28, sitePosition.x + 24, sitePosition.y - 9);
+            artwork.fillStyle(0x5e3d2c).fillRect(sitePosition.x - 5, sitePosition.y + 8, 10, 16);
+            site.complete = true;
+            siteArtwork.setVisible(false);
+            siteLabel.setText(t('market'));
+            builders.forEach((builder) => builder.container.setVisible(false));
+          };
+          refreshSimulationLabels = refreshSimulation;
+          refreshSimulation();
+
           const routes = [
             [[5,2],[5,6],[3,6],[3,9],[5,9],[5,6]],
             [[7,2],[7,5],[9,5],[9,8],[7,8],[7,5]],
@@ -699,10 +950,50 @@
           this.events.on('update', (_, delta) => {
             if (paused) return;
             const previousDay = gameDay;
-            elapsedGameSeconds += delta * speedScale / 1000;
+            const gameDelta = delta * speedScale / 1000;
+            elapsedGameSeconds += gameDelta;
             gameDay = Math.floor(elapsedGameSeconds / 60) + 1;
             if (gameDay !== previousDay) renderStats();
             const step = 38 * speedScale * delta / 1000;
+            immigrationTimer -= gameDelta;
+            if (immigrationTimer <= 0) {
+              launchImmigrant();
+              immigrationTimer = 8;
+            }
+            immigrants.forEach((immigrant, index) => {
+              if (!movePerson(immigrant.sprite, step)) return;
+              immigrant.home.residents += 1;
+              population += 1;
+              immigrantsArrived += 1;
+              if (immigrantsArrived <= 3) immigrant.home.buildersAssigned += 1;
+              immigrantHomes.push(immigrant.home);
+              immigrant.sprite.container.destroy();
+              immigrants.splice(index, 1);
+              renderStats();
+              refreshSimulation();
+              if (immigrantsArrived >= 3 && !builderCrewDispatched) dispatchBuilders();
+            });
+            recruiters.forEach((recruiter) => {
+              const previousIndex = recruiter.index;
+              const finishedRoute = movePerson(recruiter, step);
+              if (recruiter.index !== previousIndex) {
+                const reached = recruiter.route[previousIndex];
+                if (reached) recruitAtRoad(recruiter, reached[0], reached[1]);
+              }
+              if (finishedRoute) recruiter.index = 1;
+              const markerY = recruiter.container.y - 23;
+              recruiter.marker.setPosition(recruiter.container.x, markerY);
+              recruiter.marker.setDepth(recruiter.container.depth + 1);
+            });
+            builders.forEach((builder) => {
+              if (!builder.arrived && movePerson(builder, step)) builder.arrived = true;
+            });
+            if (!site.complete && builders.length > 0 && builders.every((builder) => builder.arrived)) {
+              site.progress = Math.min(100, site.progress + gameDelta * builders.length * 0.4);
+              drawSiteProgress();
+              updateSiteLabel();
+              if (site.progress >= 100) drawMarket();
+            }
             walkers.forEach((walker) => {
               const targetGrid = walker.route[walker.index];
               const target = iso(targetGrid[0], targetGrid[1]);
