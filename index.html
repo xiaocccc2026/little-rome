@@ -43,6 +43,11 @@
       flex-wrap: wrap;
       font-size: 1rem;
     }
+    #version, #save-status {
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+    }
+    #save-status { min-height: 1.2em; }
     button, select {
       border: 2px solid #735438;
       border-radius: 6px;
@@ -60,7 +65,7 @@
     <div id="game"><div id="loading">Loading...</div></div>
     <div id="controls">
       <button id="pause" type="button">Pause</button>
-      <label>Speed
+      <label><span id="speed-label">Speed</span>
         <select id="speed" aria-label="Game speed">
           <option value="0.25">0.25×</option>
           <option value="0.5">0.5×</option>
@@ -70,21 +75,144 @@
           <option value="5">5×</option>
         </select>
       </label>
+      <button id="save" type="button">Save</button>
+      <label><span id="language-label">Language</span>
+        <select id="language" aria-label="Language">
+          <option value="zh-TW">繁體中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+        </select>
+      </label>
     </div>
+    <p id="save-status" role="status" aria-live="polite"></p>
+    <p id="version">v0.1.3</p>
   </main>
   <script>
+    const APP_VERSION = '0.1.3';
+    const translations = {
+      'zh-TW': {
+        loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
+        save: '儲存', language: '語言', gameSpeed: '遊戲速度',
+        denarii: '第納里', population: '人口', temple: '神殿',
+        theater: '劇場', walls: '城牆', legion: '軍團',
+        saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。'
+      },
+      en: {
+        loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
+        save: 'Save', language: 'Language', gameSpeed: 'Game speed',
+        denarii: 'DENARII', population: 'POPULATION', temple: 'Temple',
+        theater: 'Theater', walls: 'City walls', legion: 'Legion',
+        saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.'
+      },
+      ja: {
+        loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
+        save: 'セーブ', language: '言語', gameSpeed: 'ゲーム速度',
+        denarii: 'デナリウス', population: '人口', temple: '神殿',
+        theater: '劇場', walls: '城壁', legion: '軍団',
+        saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。'
+      }
+    };
+    let activeLocale = 'zh-TW';
     const loading = document.getElementById('loading');
     let speedScale = 1;
     let paused = false;
     const speedInput = document.getElementById('speed');
     const pauseButton = document.getElementById('pause');
+    const saveButton = document.getElementById('save');
+    const languageInput = document.getElementById('language');
+    const saveStatus = document.getElementById('save-status');
+    const languageLabel = document.getElementById('language-label');
+    const speedLabel = document.getElementById('speed-label');
+    const versionLabel = document.getElementById('version');
+    const t = (key) => translations[activeLocale][key];
+    let hudLabels = [];
+    let landmarkLabels = [];
+
+    function updateLanguage() {
+      document.documentElement.lang = activeLocale;
+      document.title = `Little Rome — ${activeLocale === 'zh-TW' ? '羅馬小城' : activeLocale === 'ja' ? '小さなローマ' : 'Isometric City'}`;
+      loading.textContent = t('loading');
+      pauseButton.textContent = paused ? t('resume') : t('pause');
+      speedInput.setAttribute('aria-label', t('gameSpeed'));
+      speedLabel.textContent = t('speed');
+      saveButton.textContent = t('save');
+      languageLabel.textContent = t('language');
+      saveStatus.textContent = '';
+      versionLabel.textContent = `v${APP_VERSION}`;
+      hudLabels.forEach(({ denarii, population }) => {
+        denarii.setText(t('denarii'));
+        population.setText(t('population'));
+      });
+      landmarkLabels.forEach(({ text, key }) => text.setText(t(key)));
+    }
 
     speedInput.addEventListener('change', () => {
       speedScale = Number(speedInput.value);
     });
     pauseButton.addEventListener('click', () => {
       paused = !paused;
-      pauseButton.textContent = paused ? 'Resume' : 'Pause';
+      pauseButton.textContent = paused ? t('resume') : t('pause');
+    });
+    languageInput.addEventListener('change', () => {
+      activeLocale = languageInput.value;
+      updateLanguage();
+    });
+
+    saveButton.addEventListener('click', async () => {
+      saveButton.disabled = true;
+      saveStatus.textContent = '';
+      try {
+        if (!window.indexedDB) throw new Error('IndexedDB is unavailable');
+        const database = await new Promise((resolve, reject) => {
+          const request = window.indexedDB.open('little-rome');
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            const store = db.objectStoreNames.contains('saves')
+              ? request.transaction.objectStore('saves')
+              : db.createObjectStore('saves', { keyPath: 'id' });
+            if (!store.indexNames.contains('slot')) store.createIndex('slot', 'slot', { unique: true });
+            if (!store.indexNames.contains('updatedAt')) store.createIndex('updatedAt', 'updatedAt');
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error('Could not open save database'));
+          request.onblocked = () => reject(new Error('Opening the save database was blocked'));
+        });
+        await new Promise((resolve, reject) => {
+          const transaction = database.transaction('saves', 'readwrite');
+          const store = transaction.objectStore('saves');
+          const lookup = store.get('slot-0');
+          lookup.onsuccess = () => {
+            const now = Date.now();
+            const existing = lookup.result;
+            store.put({
+              id: 'slot-0',
+              slot: 0,
+              appVersion: APP_VERSION,
+              saveSchemaVersion: 1,
+              locale: activeLocale,
+              createdAt: existing ? existing.createdAt : now,
+              updatedAt: Math.max(now, existing ? existing.updatedAt + 1 : now),
+              playTimeSeconds: 0,
+              state: { funds: 2450, population: 186, speed: speedScale, paused }
+            });
+          };
+          transaction.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+          transaction.onabort = () => {
+            database.close();
+            reject(transaction.error || new Error('Save transaction was aborted'));
+          };
+          transaction.onerror = () => reject(transaction.error || new Error('Save transaction failed'));
+        });
+        saveStatus.textContent = t('saved');
+      } catch (error) {
+        console.error('Could not save city:', error);
+        saveStatus.textContent = t('saveFailed');
+      } finally {
+        saveButton.disabled = false;
+      }
     });
 
     const game = new Phaser.Game({
@@ -184,6 +312,65 @@
           };
           drawWarehouse(3, 9);
 
+          const drawTemple = (x, y) => {
+            const p = iso(x, y);
+            g.fillStyle(0x75624d).fillEllipse(p.x, p.y + 28, 76, 17);
+            g.fillStyle(0xc9ae78).fillRect(p.x - 35, p.y + 12, 70, 9);
+            g.lineStyle(2, 0x80613f).strokeRect(p.x - 35, p.y + 12, 70, 9);
+            g.fillStyle(0xe4d2a6).fillRect(p.x - 30, p.y - 5, 60, 19);
+            g.lineStyle(2, 0x80613f).strokeRect(p.x - 30, p.y - 5, 60, 19);
+            for (let column = -22; column <= 22; column += 11) {
+              g.fillStyle(0xf0dfb8).fillRect(p.x + column - 3, p.y - 24, 6, 20);
+              g.lineStyle(1, 0x9c8056).strokeRect(p.x + column - 3, p.y - 24, 6, 20);
+            }
+            g.fillStyle(0xe9d8b2).fillRect(p.x - 34, p.y - 29, 68, 7);
+            g.lineStyle(2, 0x80613f).strokeRect(p.x - 34, p.y - 29, 68, 7);
+            g.fillStyle(0xb66b43).fillTriangle(p.x - 38, p.y - 30, p.x, p.y - 52, p.x + 38, p.y - 30);
+            g.lineStyle(2, 0x704634).strokeTriangle(p.x - 38, p.y - 30, p.x, p.y - 52, p.x + 38, p.y - 30);
+          };
+          drawTemple(2, 2);
+
+          const drawTheater = (x, y) => {
+            const p = iso(x, y);
+            g.fillStyle(0x76624a).fillEllipse(p.x, p.y + 26, 82, 18);
+            for (let tier = 0; tier < 4; tier += 1) {
+              const width = 70 - tier * 12;
+              const top = p.y - 26 + tier * 8;
+              g.fillStyle(tier % 2 ? 0xb9a078 : 0xd4bd8c);
+              g.fillRect(p.x - width / 2, top, width, 8);
+              g.lineStyle(1, 0x80613f).strokeRect(p.x - width / 2, top, width, 8);
+            }
+            g.fillStyle(0x85543a).fillRect(p.x - 15, p.y + 7, 30, 18);
+            g.lineStyle(2, 0x60392b).strokeRect(p.x - 15, p.y + 7, 30, 18);
+            g.fillStyle(0xe0c993).fillTriangle(p.x - 20, p.y + 7, p.x, p.y - 4, p.x + 20, p.y + 7);
+          };
+          drawTheater(10, 4);
+
+          const drawWall = (x, y) => {
+            const p = iso(x, y);
+            g.fillStyle(0x8d7959).fillRect(p.x - 11, p.y - 13, 22, 18);
+            g.lineStyle(2, 0x65533b).strokeRect(p.x - 11, p.y - 13, 22, 18);
+            g.fillStyle(0xc4ad7e).fillRect(p.x - 13, p.y - 17, 26, 6);
+            g.lineStyle(1, 0x65533b).strokeRect(p.x - 13, p.y - 17, 26, 6);
+            g.fillStyle(0x756044).fillRect(p.x - 1, p.y - 12, 2, 16);
+          };
+          for (let x = 2; x <= 9; x += 1) drawWall(x, 1);
+
+          const drawLegionnaire = (x, y) => {
+            const p = iso(x, y);
+            g.fillStyle(0x4f5737, 0.45).fillEllipse(p.x, p.y + 10, 19, 7);
+            g.fillStyle(0x914233).fillRect(p.x - 5, p.y - 7, 10, 16);
+            g.lineStyle(1, 0x59382d).strokeRect(p.x - 5, p.y - 7, 10, 16);
+            g.fillStyle(0xdac394).fillCircle(p.x, p.y - 12, 5);
+            g.fillStyle(0xc19b55).fillRect(p.x - 7, p.y - 17, 14, 3);
+            g.fillStyle(0x9a6d3b).fillRect(p.x - 10, p.y - 4, 5, 11);
+            g.lineStyle(1, 0x5d402c).strokeRect(p.x - 10, p.y - 4, 5, 11);
+            g.lineStyle(2, 0x5f4b35).lineBetween(p.x + 8, p.y - 18, p.x + 8, p.y + 8);
+          };
+          drawLegionnaire(1, 6);
+          drawLegionnaire(1, 7);
+          drawLegionnaire(2, 7);
+
           const drawDock = (x, y) => {
             const p = iso(x, y);
             g.fillStyle(0x6d4b32).fillRect(p.x - 9, p.y - 2, 78, 10);
@@ -205,11 +392,18 @@
           const panel = this.add.graphics();
           panel.fillStyle(0xf3dfad, 0.96).fillRoundedRect(16, 16, 300, 64, 8);
           panel.lineStyle(3, 0x735438).strokeRoundedRect(16, 16, 300, 64, 8);
-          this.add.text(30, 27, 'DENARI', { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
+          const denariiLabel = this.add.text(30, 27, t('denarii'), { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
           this.add.text(30, 48, '2,450', { fontFamily: 'Georgia', fontSize: '24px', color: '#493625', fontStyle: 'bold' });
           panel.fillStyle(0xe3c58b, 1).fillRoundedRect(145, 24, 1, 48, 1);
-          this.add.text(160, 27, 'POPULATION', { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
+          const populationLabel = this.add.text(160, 27, t('population'), { fontFamily: 'Georgia', fontSize: '15px', color: '#725438' });
           this.add.text(160, 48, '186', { fontFamily: 'Georgia', fontSize: '24px', color: '#493625', fontStyle: 'bold' });
+          hudLabels = [{ denarii: denariiLabel, population: populationLabel }];
+          landmarkLabels = [
+            { key: 'temple', text: this.add.text(iso(2, 2).x, iso(2, 2).y - 57, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'theater', text: this.add.text(iso(10, 4).x, iso(10, 4).y - 31, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'walls', text: this.add.text(iso(6, 1).x, iso(6, 1).y - 29, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'legion', text: this.add.text(iso(1, 6).x + 20, iso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
+          ];
 
           const routes = [
             [[5,2],[5,6],[3,6],[3,9],[5,9],[5,6]],
@@ -259,6 +453,7 @@
         }
       }
     });
+    updateLanguage();
   </script>
 </body>
 </html>
