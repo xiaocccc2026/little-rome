@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Little Rome</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #e9d8b5;
+      color: #493625;
+      font-family: Georgia, serif;
+    }
+    main { width: min(94vw, 680px); text-align: center; }
+    h1 { margin: 0 0 14px; font-size: clamp(2rem, 7vw, 3.2rem); }
+    #game {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      overflow: hidden;
+      border: 8px solid #735438;
+      border-radius: 8px;
+      box-shadow: 0 12px 30px #49362533;
+    }
+    #game canvas { display: block; width: 100%; height: 100%; }
+    #loading {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #d3c18f;
+      font-size: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Little Rome</h1>
+    <div id="game"><div id="loading">Loading...</div></div>
+  </main>
+  <script>
+    const loading = document.getElementById('loading');
+    const game = new Phaser.Game({
+      type: Phaser.CANVAS,
+      width: 640,
+      height: 640,
+      parent: 'game',
+      backgroundColor: '#a8b879',
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: {
+        create() {
+          loading.remove();
+          const ground = this.add.graphics();
+          ground.fillStyle(0x9ab071).fillRect(0, 0, 640, 640);
+          ground.fillStyle(0x8ca568).fillRect(42, 42, 556, 556);
+          ground.lineStyle(92, 0xc9ad78, 1).strokeRect(168, 168, 304, 304);
+          ground.lineStyle(4, 0xe7d2a3, 0.8);
+          for (let x = 186; x < 454; x += 34) {
+            ground.lineBetween(x, 320, x + 17, 320);
+            ground.lineBetween(x, 168, x + 17, 168);
+            ground.lineBetween(x, 472, x + 17, 472);
+          }
+          for (let y = 186; y < 454; y += 34) {
+            ground.lineBetween(168, y, 168, y + 17);
+            ground.lineBetween(472, y, 472, y + 17);
+          }
+
+          const route = [
+            { x: 214, y: 214 }, { x: 426, y: 214 },
+            { x: 426, y: 426 }, { x: 214, y: 426 }
+          ];
+          const citizen = this.add.rectangle(route[0].x, route[0].y, 22, 34, 0x9d3f32)
+            .setStrokeStyle(3, 0xf1d6a5);
+          let corner = 1;
+          let speed = 64;
+
+          this.events.on('update', (_, delta) => {
+            let distance = speed * delta / 1000;
+            while (distance > 0) {
+              const target = route[corner];
+              const dx = target.x - citizen.x;
+              const dy = target.y - citizen.y;
+              const remaining = Math.hypot(dx, dy);
+              if (remaining <= distance) {
+                citizen.setPosition(target.x, target.y);
+                distance -= remaining;
+                corner = (corner + 1) % route.length;
+              } else {
+                citizen.x += dx / remaining * distance;
+                citizen.y += dy / remaining * distance;
+                distance = 0;
+              }
+              const next = route[corner];
+              citizen.setRotation(next.x === citizen.x ? Math.PI / 2 : 0);
+            }
+          });
+        }
+      }
+    });
+  </script>
+</body>
+</html>
