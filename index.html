@@ -155,7 +155,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1><span id="version">v0.1.9</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.0</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -214,7 +214,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.1.9';
+    const APP_VERSION = '0.2.0';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -902,14 +902,49 @@
           camera.centerOn(ox, oy + 218);
           this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
 
+          let targetZoom = camera.zoom;
+          let lastPointer = { x: 0, y: 0 };
+          let zoomAnchor = { x: 0, y: 0 };
           let dragState = null;
+          let pinchActive = false;
+          let pinchLastDistance = 0;
+          const activePointers = new Set();
+          const pointerPositions = new Map();
           const stopDragging = (pointer) => {
             if (!dragState || pointer.id !== dragState.pointerId) return;
             dragState = null;
             this.game.canvas.parentElement.classList.remove('is-dragging');
           };
+          const endPinch = () => {
+            pinchActive = false;
+            pinchLastDistance = 0;
+            if (activePointers.size === 1) {
+              const id = [...activePointers][0];
+              const pos = pointerPositions.get(id);
+              if (pos) {
+                dragState = {
+                  pointerId: id,
+                  x: pos.x,
+                  y: pos.y,
+                  scrollX: camera.scrollX,
+                  scrollY: camera.scrollY
+                };
+                this.game.canvas.parentElement.classList.add('is-dragging');
+              }
+            }
+          };
           this.input.on('pointerdown', (pointer) => {
             if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
+            activePointers.add(pointer.id);
+            pointerPositions.set(pointer.id, { x: pointer.x, y: pointer.y });
+            lastPointer = { x: pointer.x, y: pointer.y };
+            if (activePointers.size === 2) {
+              pinchActive = true;
+              dragState = null;
+              pinchLastDistance = 0;
+              this.game.canvas.parentElement.classList.remove('is-dragging');
+              return;
+            }
             dragState = {
               pointerId: pointer.id,
               x: pointer.x,
@@ -920,18 +955,49 @@
             this.game.canvas.parentElement.classList.add('is-dragging');
           });
           this.input.on('pointermove', (pointer) => {
+            pointerPositions.set(pointer.id, { x: pointer.x, y: pointer.y });
+            lastPointer = { x: pointer.x, y: pointer.y };
+            if (pinchActive && activePointers.size === 2) {
+              const [idA, idB] = [...activePointers];
+              const a = pointerPositions.get(idA);
+              const b = pointerPositions.get(idB);
+              if (!a || !b) return;
+              const midX = (a.x + b.x) / 2;
+              const midY = (a.y + b.y) / 2;
+              const distance = Math.hypot(b.x - a.x, b.y - a.y);
+              zoomAnchor = { x: midX, y: midY };
+              if (pinchLastDistance) {
+                targetZoom = Phaser.Math.Clamp(targetZoom * (distance / pinchLastDistance), 0.6, 2);
+              }
+              pinchLastDistance = distance;
+              return;
+            }
             if (!dragState || pointer.id !== dragState.pointerId || !pointer.isDown) return;
             camera.scrollX = dragState.scrollX - (pointer.x - dragState.x) / camera.zoom;
             camera.scrollY = dragState.scrollY - (pointer.y - dragState.y) / camera.zoom;
           });
-          this.input.on('pointerup', stopDragging);
-          this.input.on('pointerupoutside', stopDragging);
+          this.input.on('pointerup', (pointer) => {
+            activePointers.delete(pointer.id);
+            pointerPositions.delete(pointer.id);
+            if (pinchActive) {
+              endPinch();
+              return;
+            }
+            stopDragging(pointer);
+          });
+          this.input.on('pointerupoutside', (pointer) => {
+            activePointers.delete(pointer.id);
+            pointerPositions.delete(pointer.id);
+            if (pinchActive) {
+              endPinch();
+              return;
+            }
+            stopDragging(pointer);
+          });
           this.input.on('wheel', (pointer, _, deltaX, deltaY) => {
-            const worldPoint = camera.getWorldPoint(pointer.x, pointer.y);
-            camera.setZoom(Phaser.Math.Clamp(camera.zoom - deltaY * 0.001, 0.6, 2));
-            const zoomedWorldPoint = camera.getWorldPoint(pointer.x, pointer.y);
-            camera.scrollX += worldPoint.x - zoomedWorldPoint.x;
-            camera.scrollY += worldPoint.y - zoomedWorldPoint.y;
+            lastPointer = { x: pointer.x, y: pointer.y };
+            zoomAnchor = { x: pointer.x, y: pointer.y };
+            targetZoom = Phaser.Math.Clamp(targetZoom * Math.exp(-deltaY * 0.0015), 0.6, 2);
           });
 
           const g = this.add.graphics();
@@ -1534,6 +1600,15 @@
           });
 
           this.events.on('update', (_, delta) => {
+            const zoomLerp = 1 - Math.exp(-delta * 0.012);
+            const nextZoom = Phaser.Math.Clamp(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp), 0.6, 2);
+            if (nextZoom !== camera.zoom) {
+              const worldBefore = camera.getWorldPoint(zoomAnchor.x, zoomAnchor.y);
+              camera.zoom = nextZoom;
+              const worldAfter = camera.getWorldPoint(zoomAnchor.x, zoomAnchor.y);
+              camera.scrollX += worldBefore.x - worldAfter.x;
+              camera.scrollY += worldBefore.y - worldAfter.y;
+            }
             if (paused) return;
             const previousDay = gameDay;
             const gameDelta = delta * speedScale / 1000;
