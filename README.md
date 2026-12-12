@@ -1,17 +1,18 @@
 # 《羅馬小城》Little Rome
-成品: https://xiaocccc2026.github.io/little-rome/
+成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.0
 ## 進度 2026-12-13
-- [x] Phaser 方形路+8方向測試 Pages
-- [x] 設計/數據/計劃/票格式/i-have-adhd 入repo
-- [x] #5 城市骨架 PR#8 Copilot寫,測試7過
-- [x] #6 供應鏈 PR#9 Copilot寫,測試7過
-- [x] #7 走路免費方案 PR#10 Copilot寫
-- [ ] 走路模組驗收
-- [ ] 公共/戰鬥/美術音效
-PM小C派工審查,PR流程,免費額度優先
+- [x] v0.1.5 系統運作 PR#23 / v0.1.6 美術 PR#24 / v0.1.7 環境音+標籤修復 PR#25/#26
+- [x] v0.1.8 地圖鋪滿 PR#29(#27已關) / v0.1.9 拖曳 PR#30 / v0.2.0 縮放 PR#31,CI綠,Pages部署成功
+- [x] 2026-12-13 目視驗收 v0.2.0:地圖填滿、面板收合、標籤預設關、河岸自然
+- [ ] #32 v0.2.1 人物縮小(人<門高)+城鎮密度 Owner:Copilot
+- [ ] #33 v0.2.2 河流水紋收窄 Owner:Aider
+- [ ] #28 v0.2.3 季節節慶 Owner:Open Claude Code
+- [ ] #22 建築地形換圖 / #3 走路免費驗證 / #4 本體遷入CD
+版號規則:未到99不往上跳(v0.2.1→v0.2.2依序),畫面顯示版號,連結帶版號參數破快取
+PM小C派工審查,PR流程,免費額度優先,交付前截圖目視
 ## Tech Stack
 - Phaser 3.90 (jsDelivr CDN,不打包)
 - JavaScript ES modules, Node test
 - GitHub Actions CI, GitHub Pages CD
 - IndexedDB 存檔(規劃), i18n 外部化(規劃)
-- Copilot 寫程式,小C PM審查
+- Copilot/Aider/Open Claude Code 寫程式,小C PM審查
