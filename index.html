@@ -36,15 +36,61 @@
       background: #d3c18f;
       font-size: 1.2rem;
     }
+    #controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      font-size: 1rem;
+    }
+    button, input { accent-color: #735438; }
+    button {
+      border: 2px solid #735438;
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: #f4e5bc;
+      color: #493625;
+      font: bold 1rem Georgia, serif;
+      cursor: pointer;
+    }
+    #status { min-width: 180px; font-weight: bold; }
   </style>
 </head>
 <body>
   <main>
     <h1>Little Rome</h1>
     <div id="game"><div id="loading">Loading...</div></div>
+    <div id="controls">
+      <button id="route-toggle" type="button">Start Octagonal Route Test</button>
+      <label>Speed <input id="speed" type="range" min="0.25" max="2" step="0.25" value="1"></label>
+      <span id="status">Direction: Idle</span>
+    </div>
   </main>
   <script>
     const loading = document.getElementById('loading');
+    let octagonal = false;
+    let speedScale = 1;
+    let testCitizen;
+    const directions = ['East', 'Southeast', 'South', 'Southwest', 'West', 'Northwest', 'North', 'Northeast'];
+    const routeToggle = document.getElementById('route-toggle');
+    const speedInput = document.getElementById('speed');
+    const status = document.getElementById('status');
+
+    routeToggle.addEventListener('click', () => {
+      octagonal = !octagonal;
+      routeToggle.textContent = octagonal ? 'Stop Octagonal Route Test' : 'Start Octagonal Route Test';
+      if (testCitizen) {
+        testCitizen.testCorner = 1;
+        testCitizen.setPosition(octagonal ? 320 : 214, octagonal ? 214 : 214);
+        status.textContent = octagonal ? 'Direction: North' : 'Direction: Idle';
+      }
+    });
+    speedInput.addEventListener('input', () => {
+      speedScale = Number(speedInput.value);
+    });
+
     const game = new Phaser.Game({
       type: Phaser.CANVAS,
       width: 640,
@@ -74,29 +120,50 @@
             { x: 214, y: 214 }, { x: 426, y: 214 },
             { x: 426, y: 426 }, { x: 214, y: 426 }
           ];
+          const octagonRoute = [
+            { x: 320, y: 214 }, { x: 395, y: 245 },
+            { x: 426, y: 320 }, { x: 395, y: 395 },
+            { x: 320, y: 426 }, { x: 245, y: 395 },
+            { x: 214, y: 320 }, { x: 245, y: 245 }
+          ];
           const citizen = this.add.rectangle(route[0].x, route[0].y, 22, 34, 0x9d3f32)
             .setStrokeStyle(3, 0xf1d6a5);
-          let corner = 1;
-          let speed = 64;
+          citizen.testCorner = 1;
+          testCitizen = citizen;
 
           this.events.on('update', (_, delta) => {
+            const path = octagonal ? octagonRoute : route;
+            let corner = citizen.testCorner;
+            const speed = 64 * speedScale;
             let distance = speed * delta / 1000;
             while (distance > 0) {
-              const target = route[corner];
+              const target = path[corner];
               const dx = target.x - citizen.x;
               const dy = target.y - citizen.y;
               const remaining = Math.hypot(dx, dy);
               if (remaining <= distance) {
                 citizen.setPosition(target.x, target.y);
                 distance -= remaining;
-                corner = (corner + 1) % route.length;
+                corner = (corner + 1) % path.length;
+                citizen.testCorner = corner;
               } else {
                 citizen.x += dx / remaining * distance;
                 citizen.y += dy / remaining * distance;
                 distance = 0;
               }
-              const next = route[corner];
-              citizen.setRotation(next.x === citizen.x ? Math.PI / 2 : 0);
+              if (octagonal) {
+                const next = path[corner];
+                const vx = next.x - citizen.x;
+                const vy = next.y - citizen.y;
+                if (vx || vy) {
+                  const angle = Math.atan2(vy, vx);
+                  const index = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+                  status.textContent = 'Direction: ' + directions[index];
+                  citizen.setRotation(Math.atan2(vy, vx) + Math.PI / 2);
+                }
+              } else {
+                status.textContent = 'Direction: Idle';
+              }
             }
           });
         }
