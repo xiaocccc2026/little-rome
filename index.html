@@ -155,11 +155,12 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.2</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.3</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
         <div class="stat"><span id="date-label" class="stat-label"></span><span id="date-value" class="stat-value"></span></div>
+        <div class="stat"><span id="season-label" class="stat-label"></span><span id="season-value" class="stat-value"></span></div>
       </div>
       <div id="top-controls">
         <button id="pause" type="button">Pause</button>
@@ -214,7 +215,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.2';
+    const APP_VERSION = '0.2.3';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -235,7 +236,14 @@
         roadToRome: '通往羅馬', residents: '居民', construction: '施工',
         foundation: '地基', wallsStage: '牆體', roofStage: '屋頂', market: '市場',
         staffing: '人力', idle: '閒置', efficiency: '效率', recruiter: '招募員',
-        ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關'
+        ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關',
+        spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季',
+        season: '季節',
+        festivalLudiRomani: '羅馬競技大典', festivalLudiRomaniDeco: '競技場旗幟與觀賽人潮',
+        festivalSaturnalia: '薩圖爾納利亞', festivalSaturnaliaDeco: '蠟燭與常綠裝飾、角色互換',
+        festivalFloralia: '弗洛拉花祭', festivalFloraliaDeco: '花環與花瓣飄落',
+        festivalVestalia: '維斯塔節', festivalVestaliaDeco: '聖火與麵包供品',
+        festivalCeres: '刻瑞斯節', festivalCeresDeco: '穀穗飾帶與豐收祭壇'
       },
       en: {
         loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
@@ -256,7 +264,14 @@
         roadToRome: 'Road to Rome', residents: 'Residents', construction: 'Building',
         foundation: 'Foundation', wallsStage: 'Walls', roofStage: 'Roof', market: 'Market',
         staffing: 'Staff', idle: 'Idle', efficiency: 'Efficiency', recruiter: 'Recruiter',
-        ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off'
+        ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off',
+        spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
+        season: 'Season',
+        festivalLudiRomani: 'Ludi Romani', festivalLudiRomaniDeco: 'Arena banners & cheering crowds',
+        festivalSaturnalia: 'Saturnalia', festivalSaturnaliaDeco: 'Candles, evergreens & role reversal',
+        festivalFloralia: 'Floralia', festivalFloraliaDeco: 'Garlands & falling petals',
+        festivalVestalia: 'Vestalia', festivalVestaliaDeco: 'Sacred fire & bread offerings',
+        festivalCeres: 'Cerealia', festivalCeresDeco: 'Wheat garlands & harvest altar'
       },
       ja: {
         loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
@@ -277,7 +292,14 @@
         roadToRome: 'ローマへの道', residents: '住民', construction: '建設中',
         foundation: '基礎', wallsStage: '壁', roofStage: '屋根', market: '市場',
         staffing: '人員', idle: '休止', efficiency: '効率', recruiter: '採用係',
-        ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示'
+        ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示',
+        spring: '春', summer: '夏', autumn: '秋', winter: '冬',
+        season: '季節',
+        festivalLudiRomani: 'ローマ大競技祭', festivalLudiRomaniDeco: '闘技場の旗と観衆',
+        festivalSaturnalia: 'サトゥルナリア', festivalSaturnaliaDeco: 'ろうそくと常緑樹、役割逆転',
+        festivalFloralia: 'フロラリス祭', festivalFloraliaDeco: '花輪と舞う花びら',
+        festivalVestalia: 'ウェスタリア祭', festivalVestaliaDeco: '聖火とパンの供物',
+        festivalCeres: 'ケレス祭', festivalCeresDeco: '穀穗の飾りと収穫の祭壇'
       }
     };
     let activeLocale = 'zh-TW';
@@ -288,6 +310,129 @@
     let population = 186;
     let elapsedGameSeconds = 0;
     let gameDay = 1;
+
+    const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+    const SEASON_LENGTH = 90;
+    let currentSeason = 'spring';
+    let seasonProgress = 0;
+    let targetSeason = 'spring';
+    let seasonTransition = 0;
+    let seasonTransitioning = false;
+    let festivalActive = null;
+    let festivalProgress = 0;
+
+    const FESTIVALS = [
+      { id: 'ludi_romani', season: 'autumn', day: 45, duration: 12, nameKey: 'festivalLudiRomani', decoKey: 'festivalLudiRomaniDeco' },
+      { id: 'saturnalia', season: 'winter', day: 15, duration: 7, nameKey: 'festivalSaturnalia', decoKey: 'festivalSaturnaliaDeco' },
+      { id: 'floralia', season: 'spring', day: 30, duration: 6, nameKey: 'festivalFloralia', decoKey: 'festivalFloraliaDeco' },
+      { id: 'vestalia', season: 'summer', day: 10, duration: 8, nameKey: 'festivalVestalia', decoKey: 'festivalVestaliaDeco' },
+      { id: 'ceres', season: 'spring', day: 60, duration: 5, nameKey: 'festivalCeres', decoKey: 'festivalCeresDeco' }
+    ];
+
+    const seasonPalettes = {
+      spring: {
+        ground: [0x7aa85b, 0x82a660, 0x88a863, 0x7d9f5c, 0x8da665],
+        groundDark: [0x657d49, 0x6b854e, 0x718a52, 0x68824b, 0x748d55],
+        treeTrunk: 0x654b32,
+        treeCanopy: [0x78a94e, 0x98c568, 0xb4d57c],
+        treeCanopyDark: [0x527b3c, 0x709a4c, 0x8aac5b],
+        riverWater: 0x5c929c,
+        riverBank: [0x9ba574, 0xc4b27c, 0xb29b67],
+        buildingLight: 0xe2d2ad,
+        buildingDark: 0xc2b38f,
+        roofColor: 0xb66b43,
+        wallColor: 0x8e8067,
+        ambientTint: 0xdff0c5
+      },
+      summer: {
+        ground: [0x8aa85b, 0x92a660, 0x98a863, 0x8d9f5c, 0x9da665],
+        groundDark: [0x758d49, 0x7b954e, 0x819a52, 0x78924b, 0x849d55],
+        treeTrunk: 0x5d4530,
+        treeCanopy: [0x315c2d, 0x477938, 0x639442],
+        treeCanopyDark: [0x244724, 0x355d2d, 0x4b7736],
+        riverWater: 0x4aa8b2,
+        riverBank: [0x8d9a68, 0xb8a56f, 0xa58e5c],
+        buildingLight: 0xf0e2b8,
+        buildingDark: 0xcec098,
+        roofColor: 0xa85b35,
+        wallColor: 0x958565,
+        ambientTint: 0xb9da91
+      },
+      autumn: {
+        ground: [0x987a4b, 0x9f7f50, 0xa58453, 0x96784c, 0xa28155],
+        groundDark: [0x7a5c3a, 0x81623f, 0x876742, 0x785d3b, 0x846544],
+        treeTrunk: 0x5a3d2b,
+        treeCanopy: [0xc87a3a, 0xd49a4a, 0xe0b85a, 0xb86a30, 0xa85a28],
+        treeCanopyDark: [0x9a5a2a, 0xa57a38, 0xb08a44, 0x8a4a22, 0x7a3a1e],
+        riverWater: 0x6a8a92,
+        riverBank: [0x8d7a58, 0xa89870, 0x988460],
+        buildingLight: 0xe8d8b0,
+        buildingDark: 0xc8b890,
+        roofColor: 0x9a5b30,
+        wallColor: 0x887657,
+        ambientTint: 0xf0bc72
+      },
+      winter: {
+        ground: [0x8a9a8a, 0x92a292, 0x9aa89a, 0x889888, 0x95a595],
+        groundDark: [0x6a7a6a, 0x728272, 0x7a8a7a, 0x687868, 0x758575],
+        treeTrunk: 0x4a3d35,
+        treeCanopy: [0xc5d2d7, 0xdce5e8, 0xf0f3f4],
+        treeCanopyDark: [0x83969e, 0xa6b8bf, 0xcbd6da],
+        riverWater: 0x4a6a7a,
+        riverBank: [0x7a8a7a, 0x8a9a8a, 0x7a8878],
+        buildingLight: 0xe0e0e0,
+        buildingDark: 0xc0c0c0,
+        roofColor: 0x7a7a7a,
+        wallColor: 0x7a6a5a,
+        ambientTint: 0xc8dced
+      }
+    };
+
+    const festivalDecorations = {
+      ludi_romani: { color: 0xc84a3a, bannerColor: 0xffd84a, particleColor: 0xff6a3a },
+      saturnalia: { color: 0x8a4a8a, bannerColor: 0xffd84a, particleColor: 0xaa6a8a },
+      floralia: { color: 0xc86a8a, bannerColor: 0xffd8a8, particleColor: 0xe88aa8 },
+      vestalia: { color: 0xf8d84a, bannerColor: 0xfff8a8, particleColor: 0xf8c84a },
+      ceres: { color: 0x8ab85a, bannerColor: 0xd8f88a, particleColor: 0x8ac85a }
+    };
+
+    let seasonTransitionFrom = 'spring';
+    let refreshSeasonalVisuals = () => {};
+    let refreshFestivalVisuals = () => {};
+    function updateSeasonState(delta = 0) {
+      const seasonIndex = Math.floor((gameDay - 1) / SEASON_LENGTH) % SEASONS.length;
+      const nextSeason = SEASONS[seasonIndex];
+      if (nextSeason !== currentSeason) {
+        seasonTransitionFrom = currentSeason;
+        targetSeason = nextSeason;
+        currentSeason = nextSeason;
+        seasonTransition = 0;
+        seasonTransitioning = true;
+      }
+      if (seasonTransitioning) {
+        seasonTransition = Math.min(1, seasonTransition + delta / 6000);
+        if (seasonTransition >= 1) seasonTransitioning = false;
+      }
+      seasonProgress = ((gameDay - 1) % SEASON_LENGTH) / SEASON_LENGTH;
+      const seasonDay = ((gameDay - 1) % SEASON_LENGTH) + 1;
+      festivalActive = FESTIVALS.find((festival) =>
+        festival.season === currentSeason
+        && seasonDay >= festival.day
+        && seasonDay < festival.day + festival.duration) || null;
+      festivalProgress = festivalActive
+        ? (seasonDay - festivalActive.day) / festivalActive.duration
+        : 0;
+    }
+
+    function mixColor(from, to, amount) {
+      const channel = (shift) => {
+        const start = (from >> shift) & 0xff;
+        const end = (to >> shift) & 0xff;
+        return Math.round(start + (end - start) * amount);
+      };
+      return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+    }
+
     const speedInput = document.getElementById('speed');
     const pauseButton = document.getElementById('pause');
     const saveButton = document.getElementById('save');
@@ -342,6 +487,9 @@
       document.getElementById('budget-value').textContent = denarii.toLocaleString(activeLocale);
       document.getElementById('population-value').textContent = population.toLocaleString(activeLocale);
       document.getElementById('date-value').textContent = formatDate();
+      const seasonName = t(currentSeason);
+      const festivalName = festivalActive ? ` · ${t(festivalActive.nameKey)}` : '';
+      document.getElementById('season-value').textContent = `${seasonName}${festivalName}`;
     }
 
     function setPanelTab(tab) {
@@ -361,6 +509,7 @@
     }
 
     function updateLanguage() {
+      updateSeasonState();
       document.documentElement.lang = activeLocale;
       document.title = `Little Rome — ${activeLocale === 'zh-TW' ? '羅馬小城' : activeLocale === 'ja' ? '小さなローマ' : 'Isometric City'}`;
       loading.textContent = t('loading');
@@ -374,6 +523,7 @@
       document.getElementById('budget-label').textContent = t('denarii');
       document.getElementById('population-label').textContent = t('population');
       document.getElementById('date-label').textContent = t('date');
+      document.getElementById('season-label').textContent = t('season');
       document.getElementById('panel-title').textContent = t('panel');
       document.getElementById('orders-tab').textContent = t('orders');
       document.getElementById('advisors-tab').textContent = t('advisors');
@@ -391,6 +541,8 @@
       appreciationExit.textContent = t('restore');
       updateAmbientSoundButton();
       renderStats();
+      refreshSeasonalVisuals();
+      refreshFestivalVisuals();
       versionLabel.textContent = `v${APP_VERSION}`;
       landmarkLabels.forEach(({ text, key }) => text.setText(t(key)));
       applyLabelVisibility();
@@ -1615,6 +1767,142 @@
             return { container, route, index: 1, phase: i * 0.8 };
           });
 
+          const seasonalCanopies = this.add.graphics().setDepth(70);
+          const ambientTintOverlay = this.add.graphics().setDepth(71);
+          const festivalArtwork = this.add.graphics().setDepth(72);
+          const treeSites = [[1,2,1.15],[9,2,1.1],[1,9,1.05],[12,3,1.15],[2,11,1],[11,8,1]]
+            .map(([x, y, scale]) => {
+              const point = iso(x, y);
+              return { x: point.x, y: point.y + 17, scale };
+            });
+
+          refreshSeasonalVisuals = () => {
+            const from = seasonPalettes[seasonTransitionFrom];
+            const to = seasonPalettes[targetSeason];
+            const rawProgress = seasonTransitioning ? seasonTransition : 1;
+            const blend = rawProgress * rawProgress * (3 - 2 * rawProgress);
+            const ambientColor = mixColor(from.ambientTint, to.ambientTint, blend);
+            ambientTintOverlay.clear().fillStyle(ambientColor, 0.2)
+              .fillRect(0, 0, worldWidth, worldHeight);
+            seasonalCanopies.clear();
+            treeSites.forEach(({ x, y, scale }) => {
+              const dark = from.treeCanopyDark.map((color, index) =>
+                mixColor(color, to.treeCanopyDark[index], blend));
+              const leaves = from.treeCanopy.map((color, index) =>
+                mixColor(color, to.treeCanopy[index], blend));
+              const snowAlpha = seasonTransitionFrom === 'winter'
+                ? 1 - blend
+                : targetSeason === 'winter' ? blend : 0;
+              polygon(seasonalCanopies, [
+                { x: x - 14 * scale, y: y - 11 * scale }, { x: x - 10 * scale, y: y - 25 * scale },
+                { x: x - 2 * scale, y: y - 36 * scale }, { x: x + 9 * scale, y: y - 31 * scale },
+                { x: x + 15 * scale, y: y - 17 * scale }, { x: x + 7 * scale, y: y - 8 * scale },
+                { x: x - 8 * scale, y: y - 7 * scale }
+              ], dark[0], 1, dark[1], 0.85);
+              polygon(seasonalCanopies, [
+                { x: x - 9 * scale, y: y - 20 * scale }, { x: x - 3 * scale, y: y - 34 * scale },
+                { x: x + 5 * scale, y: y - 30 * scale }, { x: x + 11 * scale, y: y - 18 * scale },
+                { x: x + 3 * scale, y: y - 13 * scale }, { x: x - 7 * scale, y: y - 12 * scale }
+              ], leaves[1]);
+              polygon(seasonalCanopies, [
+                { x: x - 10 * scale, y: y - 12 * scale }, { x: x - 5 * scale, y: y - 21 * scale },
+                { x: x + 1 * scale, y: y - 17 * scale }, { x: x + 4 * scale, y: y - 9 * scale },
+                { x: x - 5 * scale, y: y - 7 * scale }
+              ], leaves[2]);
+              if (snowAlpha > 0) {
+                seasonalCanopies.lineStyle(2 * scale, 0xf4f8fa, snowAlpha * 0.82)
+                  .lineBetween(x - 9 * scale, y - 24 * scale, x + 7 * scale, y - 24 * scale)
+                  .lineBetween(x - 5 * scale, y - 15 * scale, x + 9 * scale, y - 15 * scale);
+              }
+            });
+          };
+
+          const festivalSites = [[0,4],[15,4],[7,11]].map(([x, y]) => {
+            const point = cityIso(x, y);
+            return { x: point.x, y: point.y + 12 };
+          });
+          const drawFestivalFlag = (site, decoration, index) => {
+            const x = site.x + (index - 1) * 9;
+            const top = site.y - 42;
+            festivalArtwork.lineStyle(2, 0x705238, 0.95).lineBetween(x, top, x, site.y);
+            polygon(festivalArtwork, [
+              { x, y: top + 1 }, { x: x + 15, y: top + 5 },
+              { x: x + 11, y: top + 13 }, { x, y: top + 11 }
+            ], index % 2 ? decoration.color : decoration.bannerColor, 1, 0x705238, 0.75);
+            festivalArtwork.fillStyle(decoration.particleColor, 0.9)
+              .fillCircle(x + 5 + Math.sin(elapsedGameSeconds + index) * 3, top - 4, 2);
+          };
+
+          refreshFestivalVisuals = () => {
+            festivalArtwork.clear();
+            if (!festivalActive) return;
+            const decoration = festivalDecorations[festivalActive.id];
+            const pulse = 0.78 + Math.sin(elapsedGameSeconds * 3) * 0.12;
+            festivalSites.forEach((site, index) => {
+              const x = site.x;
+              const y = site.y;
+              if (festivalActive.id === 'ludi_romani') {
+                drawFestivalFlag(site, decoration, index);
+              } else if (festivalActive.id === 'saturnalia') {
+                festivalArtwork.lineStyle(4, decoration.color, 0.95)
+                  .strokeCircle(x, y - 18, 12);
+                festivalArtwork.fillStyle(decoration.particleColor, 0.95)
+                  .fillCircle(x - 8, y - 25, 2).fillCircle(x + 8, y - 11, 2);
+                [-5, 5].forEach((offset) => {
+                  festivalArtwork.fillStyle(decoration.color, 0.85).fillRect(x + offset - 2, y - 9, 4, 10);
+                  festivalArtwork.fillStyle(decoration.bannerColor, pulse)
+                    .fillCircle(x + offset, y - 12, 4);
+                  polygon(festivalArtwork, [
+                    { x: x + offset, y: y - 21 }, { x: x + offset - 4, y: y - 13 },
+                    { x: x + offset + 4, y: y - 13 }
+                  ], decoration.bannerColor, pulse);
+                });
+              } else if (festivalActive.id === 'floralia') {
+                festivalArtwork.lineStyle(3, decoration.color, 0.95)
+                  .lineBetween(x - 17, y - 16, x - 9, y - 7)
+                  .lineBetween(x - 9, y - 7, x, y - 15)
+                  .lineBetween(x, y - 15, x + 9, y - 7)
+                  .lineBetween(x + 9, y - 7, x + 17, y - 16);
+                for (let petal = 0; petal < 5; petal += 1) {
+                  const px = x - 13 + petal * 7;
+                  const py = y - 14 + (petal % 2) * 5;
+                  festivalArtwork.fillStyle(decoration.bannerColor, 1)
+                    .fillCircle(px, py, 3);
+                  festivalArtwork.fillStyle(decoration.particleColor, pulse)
+                    .fillCircle(px + Math.sin(elapsedGameSeconds + petal) * 4, py - 8, 2);
+                }
+              } else if (festivalActive.id === 'vestalia') {
+                festivalArtwork.fillStyle(decoration.color, 0.95)
+                  .fillRect(x - 12, y - 12, 24, 8);
+                festivalArtwork.fillStyle(decoration.bannerColor, pulse)
+                  .fillCircle(x, y - 20, 10);
+                for (const offset of [-7, 0, 7]) {
+                  polygon(festivalArtwork, [
+                    { x: x + offset, y: y - 41 },
+                    { x: x + offset - 4, y: y - 24 },
+                    { x: x + offset + 4, y: y - 24 }
+                  ], decoration.bannerColor, pulse);
+                }
+                festivalArtwork.fillStyle(decoration.particleColor, 1)
+                  .fillEllipse(x - 7, y - 7, 9, 5).fillEllipse(x + 7, y - 7, 9, 5);
+              } else if (festivalActive.id === 'ceres') {
+                festivalArtwork.fillStyle(decoration.color, 0.95)
+                  .fillRect(x - 14, y - 8, 28, 8);
+                festivalArtwork.fillStyle(decoration.bannerColor, 1)
+                  .fillTriangle(x - 16, y - 9, x, y - 15, x + 16, y - 9);
+                for (let stalk = -2; stalk <= 2; stalk += 1) {
+                  const stalkX = x + stalk * 6;
+                  festivalArtwork.lineStyle(2, decoration.bannerColor, 1)
+                    .lineBetween(stalkX, y - 13, stalkX + stalk * 2, y - 35);
+                  festivalArtwork.fillStyle(decoration.particleColor, 1)
+                    .fillEllipse(stalkX + stalk * 2, y - 35, 4, 7);
+                }
+              }
+            });
+          };
+          refreshSeasonalVisuals();
+          refreshFestivalVisuals();
+
           this.events.on('update', (_, delta) => {
             const zoomLerp = 1 - Math.exp(-delta * 0.012);
             const nextZoom = Phaser.Math.Clamp(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp), 0.6, 2);
@@ -1630,7 +1918,10 @@
             const gameDelta = delta * speedScale / 1000;
             elapsedGameSeconds += gameDelta;
             gameDay = Math.floor(elapsedGameSeconds / 60) + 1;
+            updateSeasonState(delta);
             if (gameDay !== previousDay) renderStats();
+            refreshSeasonalVisuals();
+            refreshFestivalVisuals();
             const step = 38 * speedScale * delta / 1000;
             immigrationTimer -= gameDelta;
             if (immigrationTimer <= 0) {
