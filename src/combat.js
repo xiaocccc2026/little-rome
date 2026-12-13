@@ -188,17 +188,20 @@ function issueDefenseOrder(combat, legionId, order, targetInvasionId = null) {
 function launchInvasion(combat, {
   infantry = 0,
   cavalry = 0,
-  javelin = 0
+  javelin = 0,
+  arrivalDay = null
 } = {}) {
   assertCombat(combat);
   for (const [unit, count] of Object.entries({ infantry, cavalry, javelin })) {
     assertNonNegativeInteger(count, unit);
   }
+  if (arrivalDay !== null) assertNonNegativeInteger(arrivalDay, 'arrivalDay');
   const size = infantry + cavalry + javelin;
   if (size === 0) throw new RangeError('An invasion wave must contain at least one unit');
   const invasion = {
     id: `invasion-${combat.nextInvasionId++}`,
     wave: combat.invasions.length + 1,
+    arrivalDay,
     units: { infantry, cavalry, javelin },
     size,
     strength: infantry * UNIT_TYPES.infantry.power +
@@ -210,6 +213,29 @@ function launchInvasion(combat, {
   combat.invasions.push(invasion);
   refreshPeaceRating(combat);
   return invasion;
+}
+
+function getInvasionWarning(combat, currentDay) {
+  assertCombat(combat);
+  assertNonNegativeInteger(currentDay, 'currentDay');
+
+  const invasion = combat.invasions
+    .filter((item) => item.status === 'active' &&
+      Number.isSafeInteger(item.arrivalDay) && item.arrivalDay >= currentDay)
+    .reduce((nearest, item) =>
+      !nearest || item.arrivalDay < nearest.arrivalDay ? item : nearest, null);
+  if (!invasion) {
+    return { daysRemaining: null, level: 'none', recommendedLegions: 0 };
+  }
+
+  const daysRemaining = invasion.arrivalDay - currentDay;
+  const level = daysRemaining <= 2 ? 'imminent' :
+    daysRemaining <= 6 ? 'alert' : 'watch';
+  return {
+    daysRemaining,
+    level,
+    recommendedLegions: Math.ceil(invasion.strength / 60)
+  };
 }
 
 function resolveInvasion(combat, invasionId) {
@@ -289,6 +315,7 @@ module.exports = {
   recruitLegion,
   issueDefenseOrder,
   launchInvasion,
+  getInvasionWarning,
   resolveInvasion,
   repairStructure,
   getPeaceRating
