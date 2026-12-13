@@ -155,7 +155,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.3</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.4</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -215,7 +215,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.3';
+    const APP_VERSION = '0.2.4';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -908,7 +908,12 @@
             y: oy + (x + y) * th / 2
           });
           const cityIso = (x, y) => iso(x + 4, y);
-          const personScale = 0.42;
+          const personScale = 0.47;
+          const terrainNoise = (x, y, salt = 0) => {
+            let hash = Math.imul(x + salt * 31, 0x45d9f3b) ^ Math.imul(y - salt * 17, 0x119de1f3);
+            hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+            return (hash ^ (hash >>> 16)) >>> 0;
+          };
           const diamond = (x, y) => [
             { x, y },
             { x: x + tw / 2, y: y + th / 2 },
@@ -974,10 +979,6 @@
               graphics.lineStyle(row % 2 ? 1 : 2, row % 2 ? 0x713f30 : 0xc17551, 0.68)
                 .lineBetween(x - width / 2 + inset, y - depth * (1 - t) / 2,
                   x + width / 2 - inset, y + depth * (1 - t) / 2);
-            }
-            for (let seam = -2; seam <= 2; seam += 1) {
-              const seamX = x + seam * width / 7;
-              graphics.lineStyle(1, 0x633b2c, 0.45).lineBetween(seamX, eaveY, x + seam * width / 14, eaveY - rise);
             }
           };
           const doorWindow = (graphics, x, top, doorHeight, windowColor = 0x526d6b) => {
@@ -1053,8 +1054,9 @@
 
           const camera = this.cameras.main;
           camera.setBounds(0, 0, worldWidth, worldHeight);
-          camera.setZoom(1.1);
-          camera.centerOn(ox, oy + 218);
+          camera.setZoom(1.35);
+          const cityCenter = cityIso(8, 6);
+          camera.centerOn(cityCenter.x, cityCenter.y + 3);
           this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
 
           let targetZoom = camera.zoom;
@@ -1167,12 +1169,12 @@
               const x = (sum + diff) / 2;
               const y = (sum - diff) / 2;
               const p = iso(x, y);
-              const variation = ((x * 17 + y * 23) % 5 + 5) % 5;
-              g.fillStyle([0x82985b, 0x899f60, 0x8da463, 0x849b5c, 0x91a765][variation], 1);
+              const variation = terrainNoise(x, y) % 7;
+              g.fillStyle([0x82985b, 0x899f60, 0x8da463, 0x849b5c, 0x91a765, 0x879a5a, 0x8da05f][variation], 1);
               g.fillPoints(diamond(p.x, p.y), true);
               for (let tuft = 0; tuft < 3; tuft += 1) {
-                const gx = p.x - 18 + ((x * 13 + y * 9 + tuft * 17) % 37);
-                const gy = p.y + 8 + ((x * 5 + y * 7 + tuft * 3) % 15);
+                const gx = p.x - 18 + (terrainNoise(x, y, tuft + 1) % 37);
+                const gy = p.y + 8 + (terrainNoise(x, y, tuft + 4) % 15);
                 g.lineStyle(1, tuft % 2 ? 0x657d49 : 0xa9b476, 0.6)
                   .lineBetween(gx, gy + 3, gx - 2, gy)
                   .lineBetween(gx, gy + 3, gx + 2, gy - 1);
@@ -1231,13 +1233,15 @@
           for (let x = 5; x <= 10; x++) addRoad(x, 9);
           for (let x = 9; x <= 14; x++) addRoad(x, 6);
           for (let x = 8; x <= 9; x++) addRoad(x, 4);
+          for (let offset = 1; offset <= 6; offset += 1) addRoad(14 + offset, 6 + offset);
 
           const housingPlots = [
             [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
             [4,8,20],[6,8,20],[7,7,20],[8,3,21],
             [2,5,0],[2,7,0],[4,3,0],[4,5,0],[4,7,0],
             [6,4,0],[6,7,0],[4,2,0],[8,8,0],[8,5,0],
-            [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0]
+            [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0],
+            [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0]
           ].map(([x, y, residents]) => ({
             x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
           }));
@@ -1246,6 +1250,22 @@
             const [x, y] = key.split(',').map(Number);
             const p = cityIso(x, y);
             drawCobbleRoad(g, p.x, p.y);
+          }
+          const bridgeStart = cityIso(14, 6);
+          const bridgeEnd = cityIso(20, 12);
+          for (const offset of [-18, 18]) {
+            g.lineStyle(4, 0x593b2b, 0.95)
+              .lineBetween(bridgeStart.x + offset, bridgeStart.y, bridgeEnd.x + offset, bridgeEnd.y);
+            g.lineStyle(1, 0xb18452, 0.9)
+              .lineBetween(bridgeStart.x + offset, bridgeStart.y, bridgeEnd.x + offset, bridgeEnd.y);
+          }
+          for (let post = 0; post <= 6; post += 1) {
+            const ratio = post / 6;
+            const x = bridgeStart.x + ratio * (bridgeEnd.x - bridgeStart.x);
+            const y = bridgeStart.y + ratio * (bridgeEnd.y - bridgeStart.y);
+            for (const offset of [-18, 18]) {
+              g.fillStyle(0x65462e).fillRect(x + offset - 2, y - 2, 4, 5);
+            }
           }
 
           const drawHouse = (x, y, tone) => {
@@ -1333,21 +1353,35 @@
             groundShadow(graphics, p.x, base + 3, 88, 27);
             const box = isoBox(graphics, p.x, base, 61, 30, 42, 0xd3c19b, 0xb6a37d);
             wallTexture(graphics, box, 42, 0x887657);
-            for (let tier = 0; tier < 4; tier += 1) {
-              const half = 29 - tier * 6;
-              const y = base - 5 - tier * 8;
-              polygon(graphics, [
-                { x: p.x - half, y }, { x: p.x, y: y - 5 },
-                { x: p.x + half, y }, { x: p.x + half - 3, y: y + 4 },
-                { x: p.x - half + 3, y: y + 4 }
-              ], tier % 2 ? 0xb6a27d : 0xd2c09b, 1, 0x78694e, 0.85);
-              graphics.lineStyle(1, 0xe2d2ae, 0.7).lineBetween(p.x - half + 4, y + 1, p.x + half - 4, y + 1);
+            const seatCenterY = base - 24;
+            for (let tier = 0; tier < 5; tier += 1) {
+              const outerX = 38 - tier * 6;
+              const outerY = 25 - tier * 3;
+              const innerX = outerX - 5;
+              const innerY = outerY - 3;
+              const points = [];
+              for (let step = 0; step <= 8; step += 1) {
+                const angle = Math.PI + Math.PI * step / 8;
+                points.push({
+                  x: p.x + Math.cos(angle) * outerX,
+                  y: seatCenterY + Math.sin(angle) * outerY
+                });
+              }
+              for (let step = 8; step >= 0; step -= 1) {
+                const angle = Math.PI + Math.PI * step / 8;
+                points.push({
+                  x: p.x + Math.cos(angle) * innerX,
+                  y: seatCenterY + Math.sin(angle) * innerY
+                });
+              }
+              polygon(graphics, points, tier % 2 ? 0xb6a27d : 0xd2c09b, 1, 0x78694e, 0.9);
+              graphics.lineStyle(1, 0xe2d2ae, 0.7)
+                .lineBetween(p.x - outerX + 4, seatCenterY - 2, p.x + outerX - 4, seatCenterY - 2);
             }
-            graphics.fillStyle(0x8e4d35).fillRect(p.x - 18, base - 40, 36, 8);
-            graphics.fillStyle(0xd0bd93).fillRect(p.x - 22, base - 43, 44, 4);
-            drawColumns(graphics, p.x, base - 5, 4, 10, 28);
-            graphics.fillStyle(0x6d4130).fillRect(p.x - 8, base - 12, 16, 20);
-            graphics.fillStyle(0x9e7547).fillRect(p.x - 9, base - 14, 18, 3);
+            graphics.fillStyle(0x8e4d35).fillRect(p.x - 17, base - 10, 34, 8);
+            graphics.fillStyle(0xd0bd93).fillRect(p.x - 20, base - 13, 40, 4);
+            graphics.fillStyle(0x6d4130).fillRect(p.x - 7, base - 7, 14, 12);
+            graphics.fillStyle(0x9e7547).fillRect(p.x - 8, base - 9, 16, 3);
           };
           drawTheater(10, 4, theaterArtwork);
 
@@ -1439,7 +1473,19 @@
           };
           drawDock(10, 10);
 
+          const dockPosition = cityIso(10, 10);
           const ship = cityIso(12, 12);
+          polygon(g, [
+            { x: dockPosition.x + 25, y: dockPosition.y + 34 },
+            { x: dockPosition.x + 35, y: dockPosition.y + 31 },
+            { x: ship.x + 34, y: ship.y + 8 },
+            { x: ship.x + 24, y: ship.y + 11 }
+          ], 0x795638, 1, 0x4d3525, 1);
+          for (const offset of [27, 33]) {
+            g.lineStyle(1, 0xb18452, 0.9)
+              .lineBetween(dockPosition.x + offset, dockPosition.y + 34,
+                ship.x + offset - 1, ship.y + 9);
+          }
           groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
           polygon(g, [
             { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
@@ -1551,7 +1597,7 @@
             siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
           };
           drawSiteProgress();
-          const roadLabelPosition = cityIso(14, 6);
+          const roadLabelPosition = cityIso(20, 12);
           const roadLabel = this.add.text(roadLabelPosition.x, roadLabelPosition.y - 25, t('roadToRome'), {
             fontSize: '12px',
             color: '#493625',
