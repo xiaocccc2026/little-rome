@@ -155,7 +155,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.0</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.1</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -214,7 +214,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.0';
+    const APP_VERSION = '0.2.1';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -755,6 +755,8 @@
             x: ox + (x - y) * tw / 2,
             y: oy + (x + y) * th / 2
           });
+          const cityIso = (x, y) => iso(x + 4, y);
+          const personScale = 0.42;
           const diamond = (x, y) => [
             { x, y },
             { x: x + tw / 2, y: y + th / 2 },
@@ -899,6 +901,7 @@
 
           const camera = this.cameras.main;
           camera.setBounds(0, 0, worldWidth, worldHeight);
+          camera.setZoom(1.1);
           camera.centerOn(ox, oy + 218);
           this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
 
@@ -1053,7 +1056,7 @@
             g.fillStyle(0xd8c48d, 0.72).fillRect(x + 4, grainY, 3, 1);
             g.fillStyle(0xa99769, 0.65).fillRect(x + 12, grainY + 5, 2, 1);
           }
-          [[1,2,1],[9,2,0.9],[1,9,0.9],[12,3,1],[2,11,0.8],[11,8,0.75]]
+          [[1,2,1.15],[9,2,1.1],[1,9,1.05],[12,3,1.15],[2,11,1],[11,8,1]]
             .forEach(([x, y, scale]) => {
               const p = iso(x, y);
               drawTree(g, p.x, p.y + 17, scale);
@@ -1080,12 +1083,12 @@
 
           for (const key of roadKeys) {
             const [x, y] = key.split(',').map(Number);
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             drawCobbleRoad(g, p.x, p.y);
           }
 
           const drawHouse = (x, y, tone) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             const base = p.y + 14;
             groundShadow(g, p.x, base + 1, 35, 12);
             const box = isoBox(g, p.x, base, 25, 12, 18, 0xe2d2ad, 0xc2b38f);
@@ -1098,7 +1101,7 @@
             drawHouse(plot.x, plot.y, i % 2 ? 0xb84f38 : 0xc06745));
 
           const drawGranary = (x, y) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             const base = p.y + 15;
             groundShadow(g, p.x, base + 1, 56, 19);
             const box = isoBox(g, p.x, base, 39, 20, 31, 0xe1cfaa, 0xc0ad85);
@@ -1119,7 +1122,7 @@
           drawGranary(7, 2);
 
           const drawWarehouse = (x, y) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             const base = p.y + 15;
             groundShadow(g, p.x, base + 2, 62, 20);
             const box = isoBox(g, p.x, base, 46, 22, 29, 0xd8c69f, 0xbba982);
@@ -1139,7 +1142,7 @@
 
           const templeArtwork = this.add.graphics();
           const drawTemple = (x, y, graphics = g) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             const base = p.y + 13;
             groundShadow(graphics, p.x, base + 3, 83, 27);
             polygon(graphics, [
@@ -1152,26 +1155,26 @@
               { x: p.x + 31, y: base + 4 }, { x: p.x + 25, y: base + 10 },
               { x: p.x - 24, y: base + 10 }
             ], 0xd1bf98, 1, 0x897755, 0.9);
-            const box = isoBox(graphics, p.x, base, 56, 27, 38, 0xe4d8b9, 0xc3b691);
-            wallTexture(graphics, box, 38, 0x958565);
-            drawColumns(graphics, p.x, base - 1, 5, 11, 40);
-            graphics.fillStyle(0xc9b58e).fillRect(p.x - 33, base - 40, 66, 5);
-            graphics.fillStyle(0xe7d8b7).fillRect(p.x - 35, base - 44, 70, 4);
-            roofTiles(graphics, p.x, base - 44, 76, 32, 18, 0xb66b43);
+            const box = isoBox(graphics, p.x, base, 56, 27, 52, 0xe4d8b9, 0xc3b691);
+            wallTexture(graphics, box, 52, 0x958565);
+            drawColumns(graphics, p.x, base - 1, 5, 11, 54);
+            graphics.fillStyle(0xc9b58e).fillRect(p.x - 33, base - 56, 66, 5);
+            graphics.fillStyle(0xe7d8b7).fillRect(p.x - 35, base - 60, 70, 4);
+            roofTiles(graphics, p.x, base - 60, 76, 32, 22, 0xb66b43);
             graphics.lineStyle(1, 0x9c8056, 0.55).lineBetween(p.x - 22, base - 17, p.x + 22, base - 17);
           };
           drawTemple(2, 2, templeArtwork);
 
           const theaterArtwork = this.add.graphics();
           const drawTheater = (x, y, graphics = g) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             const base = p.y + 12;
             groundShadow(graphics, p.x, base + 3, 88, 27);
-            const box = isoBox(graphics, p.x, base, 61, 30, 30, 0xd3c19b, 0xb6a37d);
-            wallTexture(graphics, box, 30, 0x887657);
+            const box = isoBox(graphics, p.x, base, 61, 30, 42, 0xd3c19b, 0xb6a37d);
+            wallTexture(graphics, box, 42, 0x887657);
             for (let tier = 0; tier < 4; tier += 1) {
               const half = 29 - tier * 6;
-              const y = base - 5 - tier * 6;
+              const y = base - 5 - tier * 8;
               polygon(graphics, [
                 { x: p.x - half, y }, { x: p.x, y: y - 5 },
                 { x: p.x + half, y }, { x: p.x + half - 3, y: y + 4 },
@@ -1179,40 +1182,40 @@
               ], tier % 2 ? 0xb6a27d : 0xd2c09b, 1, 0x78694e, 0.85);
               graphics.lineStyle(1, 0xe2d2ae, 0.7).lineBetween(p.x - half + 4, y + 1, p.x + half - 4, y + 1);
             }
-            graphics.fillStyle(0x8e4d35).fillRect(p.x - 18, base - 31, 36, 8);
-            graphics.fillStyle(0xd0bd93).fillRect(p.x - 22, base - 34, 44, 4);
-            drawColumns(graphics, p.x, base - 5, 4, 10, 21);
+            graphics.fillStyle(0x8e4d35).fillRect(p.x - 18, base - 40, 36, 8);
+            graphics.fillStyle(0xd0bd93).fillRect(p.x - 22, base - 43, 44, 4);
+            drawColumns(graphics, p.x, base - 5, 4, 10, 28);
             graphics.fillStyle(0x6d4130).fillRect(p.x - 8, base - 12, 16, 20);
             graphics.fillStyle(0x9e7547).fillRect(p.x - 9, base - 14, 18, 3);
           };
           drawTheater(10, 4, theaterArtwork);
 
           const drawWall = (x, y) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             const base = p.y + 13;
-            const box = isoBox(g, p.x, base, 48, 18, 19, 0xa99976, 0x887754);
-            wallTexture(g, box, 19, 0x6f6045);
+            const box = isoBox(g, p.x, base, 48, 18, 28, 0xa99976, 0x887754);
+            wallTexture(g, box, 28, 0x6f6045);
             polygon(g, [
-              { x: p.x - 28, y: base - 18 }, { x: p.x - 5, y: base - 24 },
-              { x: p.x + 28, y: base - 18 }, { x: p.x + 5, y: base - 12 }
+              { x: p.x - 28, y: base - 27 }, { x: p.x - 5, y: base - 33 },
+              { x: p.x + 28, y: base - 27 }, { x: p.x + 5, y: base - 21 }
             ], 0xb9a47c, 1, 0x6f6045, 0.9);
             for (let merlon = -2; merlon <= 2; merlon += 1) {
               const mx = p.x + merlon * 10;
-              g.fillStyle(0xc5b38f).fillRect(mx - 3, base - 26, 6, 8);
-              g.lineStyle(1, 0x756448).strokeRect(mx - 3, base - 26, 6, 8);
+              g.fillStyle(0xc5b38f).fillRect(mx - 3, base - 35, 6, 8);
+              g.lineStyle(1, 0x756448).strokeRect(mx - 3, base - 35, 6, 8);
             }
           };
           for (let x = 2; x <= 9; x += 1) drawWall(x, 1);
           const drawWallTower = (x, y) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             const base = p.y + 13;
             groundShadow(g, p.x, base + 2, 49, 18);
-            const tower = isoBox(g, p.x, base, 28, 22, 37, 0xc1b08a, 0x93815d);
-            wallTexture(g, tower, 37, 0x716246);
-            g.fillStyle(0xa58f68).fillRect(p.x - 15, base - 39, 30, 5);
+            const tower = isoBox(g, p.x, base, 28, 22, 48, 0xc1b08a, 0x93815d);
+            wallTexture(g, tower, 48, 0x716246);
+            g.fillStyle(0xa58f68).fillRect(p.x - 15, base - 50, 30, 5);
             for (let merlon = -1; merlon <= 1; merlon += 1) {
-              g.fillStyle(0xcbbb98).fillRect(p.x + merlon * 9 - 3, base - 45, 6, 8);
-              g.lineStyle(1, 0x756448).strokeRect(p.x + merlon * 9 - 3, base - 45, 6, 8);
+              g.fillStyle(0xcbbb98).fillRect(p.x + merlon * 9 - 3, base - 56, 6, 8);
+              g.lineStyle(1, 0x756448).strokeRect(p.x + merlon * 9 - 3, base - 56, 6, 8);
             }
             g.fillStyle(0x665039).fillRect(p.x - 3, base - 20, 6, 11);
           };
@@ -1220,26 +1223,29 @@
           drawWallTower(9, 1);
 
           const drawLegionnaire = (x, y) => {
-            const p = iso(x, y);
-            groundShadow(g, p.x, p.y + 10, 20, 8, 0.25);
-            g.fillStyle(0x914233).fillRect(p.x - 5, p.y - 7, 10, 16);
-            g.lineStyle(1, 0x59382d).strokeRect(p.x - 5, p.y - 7, 10, 16);
-            polygon(g, [
-              { x: p.x - 4, y: p.y - 15 }, { x: p.x, y: p.y - 19 },
-              { x: p.x + 5, y: p.y - 15 }, { x: p.x + 4, y: p.y - 10 },
-              { x: p.x - 4, y: p.y - 10 }
+            const p = cityIso(x, y);
+            const container = this.add.container(p.x, p.y).setDepth(p.y).setScale(personScale);
+            const figure = this.add.graphics();
+            groundShadow(figure, 0, 10, 20, 8, 0.25);
+            figure.fillStyle(0x914233).fillRect(-5, -7, 10, 16);
+            figure.lineStyle(1, 0x59382d).strokeRect(-5, -7, 10, 16);
+            polygon(figure, [
+              { x: -4, y: -15 }, { x: 0, y: -19 },
+              { x: 5, y: -15 }, { x: 4, y: -10 },
+              { x: -4, y: -10 }
             ], 0xdac394, 1, 0x745a3b, 0.9);
-            g.fillStyle(0xc19b55).fillRect(p.x - 7, p.y - 17, 14, 3);
-            g.fillStyle(0x9a6d3b).fillRect(p.x - 10, p.y - 4, 5, 11);
-            g.lineStyle(1, 0x5d402c).strokeRect(p.x - 10, p.y - 4, 5, 11);
-            g.lineStyle(2, 0x5f4b35).lineBetween(p.x + 8, p.y - 18, p.x + 8, p.y + 8);
+            figure.fillStyle(0xc19b55).fillRect(-7, -17, 14, 3);
+            figure.fillStyle(0x9a6d3b).fillRect(-10, -4, 5, 11);
+            figure.lineStyle(1, 0x5d402c).strokeRect(-10, -4, 5, 11);
+            figure.lineStyle(2, 0x5f4b35).lineBetween(8, -18, 8, 8);
+            container.add(figure);
           };
           drawLegionnaire(1, 6);
           drawLegionnaire(1, 7);
           drawLegionnaire(2, 7);
 
           const drawDock = (x, y) => {
-            const p = iso(x, y);
+            const p = cityIso(x, y);
             polygon(g, [
               { x: p.x - 14, y: p.y - 2 }, { x: p.x + 28, y: p.y - 14 },
               { x: p.x + 65, y: p.y - 3 }, { x: p.x + 24, y: p.y + 10 }
@@ -1272,7 +1278,7 @@
           };
           drawDock(10, 10);
 
-          const ship = iso(12, 12);
+          const ship = cityIso(12, 12);
           groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
           polygon(g, [
             { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
@@ -1297,15 +1303,15 @@
           ], 0xe6d6a8, 1, 0x9d835d, 0.9);
 
           landmarkLabels = [
-            { key: 'temple', text: this.add.text(iso(2, 2).x, iso(2, 2).y - 57, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-            { key: 'theater', text: this.add.text(iso(10, 4).x, iso(10, 4).y - 31, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-            { key: 'walls', text: this.add.text(iso(6, 1).x, iso(6, 1).y - 29, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-            { key: 'legion', text: this.add.text(iso(1, 6).x + 20, iso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
+            { key: 'temple', text: this.add.text(cityIso(2, 2).x, cityIso(2, 2).y - 76, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'theater', text: this.add.text(cityIso(10, 4).x, cityIso(10, 4).y - 43, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'walls', text: this.add.text(cityIso(6, 1).x, cityIso(6, 1).y - 38, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'legion', text: this.add.text(cityIso(1, 6).x + 20, cityIso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
           ];
 
           const houses = housingPlots.map((plot) => ({
             ...plot,
-            label: this.add.text(iso(plot.x, plot.y).x, iso(plot.x, plot.y).y - 38, '', {
+            label: this.add.text(cityIso(plot.x, plot.y).x, cityIso(plot.x, plot.y).y - 38, '', {
               fontSize: '10px',
               color: '#493625',
               backgroundColor: '#f3dfad',
@@ -1317,8 +1323,8 @@
             { name: 'theater', x: 10, y: 4, workersRequired: 8, workersAssigned: 0, artwork: theaterArtwork, route: [[9,5],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5]] }
           ].map((facility) => ({
             ...facility,
-            label: this.add.text(iso(facility.x, facility.y).x,
-              iso(facility.x, facility.y).y - (facility.name === 'temple' ? 78 : 52), '', {
+            label: this.add.text(cityIso(facility.x, facility.y).x,
+              cityIso(facility.x, facility.y).y - (facility.name === 'temple' ? 78 : 52), '', {
               fontSize: '11px',
               color: '#493625',
               backgroundColor: '#f3dfad',
@@ -1327,7 +1333,7 @@
           }));
 
           const site = { x: 10, y: 7, access: [9,7], progress: 0, complete: false };
-          const sitePosition = iso(site.x, site.y);
+          const sitePosition = cityIso(site.x, site.y);
           const siteArtwork = this.add.graphics().setDepth(sitePosition.y + 1);
           const siteLabel = this.add.text(sitePosition.x, sitePosition.y - 42, '', {
             fontSize: '12px',
@@ -1384,7 +1390,7 @@
             siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
           };
           drawSiteProgress();
-          const roadLabelPosition = iso(14, 6);
+          const roadLabelPosition = cityIso(14, 6);
           const roadLabel = this.add.text(roadLabelPosition.x, roadLabelPosition.y - 25, t('roadToRome'), {
             fontSize: '12px',
             color: '#493625',
@@ -1393,8 +1399,8 @@
           }).setOrigin(0.5);
 
           const makePerson = (gridX, gridY, color) => {
-            const point = iso(gridX, gridY);
-            const container = this.add.container(point.x, point.y);
+            const point = cityIso(gridX, gridY);
+            const container = this.add.container(point.x, point.y).setScale(personScale);
             const shadow = this.add.graphics();
             polygon(shadow, [
               { x: -7, y: 8 }, { x: 0, y: 5 }, { x: 8, y: 7 },
@@ -1444,7 +1450,7 @@
             sprite.index = 1;
             sprite.facility = facility;
             sprite.phase = index * 0.8;
-            sprite.marker = this.add.text(sprite.container.x, sprite.container.y - 23, t('recruiter'), {
+            sprite.marker = this.add.text(sprite.container.x, sprite.container.y - 13, t('recruiter'), {
               fontSize: '9px',
               color: '#493625',
               backgroundColor: '#f3dfad',
@@ -1485,7 +1491,7 @@
           const movePerson = (person, step) => {
             const targetGrid = person.route[person.index];
             if (!targetGrid) return true;
-            const target = iso(targetGrid[0], targetGrid[1]);
+            const target = cityIso(targetGrid[0], targetGrid[1]);
             const dx = target.x - person.container.x;
             const dy = target.y - person.container.y;
             const remaining = Math.hypot(dx, dy);
@@ -1583,7 +1589,7 @@
             0x8c633e,0x53734a,0xa65748,0x78643e,0x50687a,0xb07d42
           ];
           const walkers = routes.map((route, i) => {
-            const start = iso(route[0][0], route[0][1]);
+            const start = cityIso(route[0][0], route[0][1]);
             const container = this.add.container(start.x, start.y);
             const shadow = this.add.graphics();
             polygon(shadow, [
@@ -1595,6 +1601,7 @@
             const body = this.add.rectangle(0, 1, 8, 13, colors[i]).setStrokeStyle(1, 0xf1d6a5);
             const head = this.add.rectangle(0, -9, 8, 8, 0xe1bd91).setStrokeStyle(1, 0x74513b);
             container.add([shadow, leftLeg, rightLeg, body, head]);
+            container.setScale(personScale);
             container.setDepth(start.y);
             return { container, route, index: 1, phase: i * 0.8 };
           });
@@ -1642,7 +1649,7 @@
                 if (reached) recruitAtRoad(recruiter, reached[0], reached[1]);
               }
               if (finishedRoute) recruiter.index = 1;
-              const markerY = recruiter.container.y - 23;
+              const markerY = recruiter.container.y - 13;
               recruiter.marker.setPosition(recruiter.container.x, markerY);
               recruiter.marker.setDepth(recruiter.container.depth + 1);
             });
@@ -1657,7 +1664,7 @@
             }
             walkers.forEach((walker) => {
               const targetGrid = walker.route[walker.index];
-              const target = iso(targetGrid[0], targetGrid[1]);
+              const target = cityIso(targetGrid[0], targetGrid[1]);
               const dx = target.x - walker.container.x;
               const dy = target.y - walker.container.y;
               const remaining = Math.hypot(dx, dy);
