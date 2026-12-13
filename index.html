@@ -155,7 +155,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.4</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.5</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -215,7 +215,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.4';
+    const APP_VERSION = '0.2.5';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -1185,39 +1185,89 @@
           const riverY = oy + 428;
           for (let x = -40; x <= worldWidth + 40; x += 16) {
             const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-            riverSamples.push({ x, centerY });
+            const northEdge = centerY - 54 - Math.sin(x / 79) * 9 - Math.sin(x / 37) * 4;
+            const southEdge = centerY + 45 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 47) * 5;
+            riverSamples.push({
+              x,
+              centerY,
+              northEdge,
+              southEdge,
+              northShore: 17 + Math.sin(x / 61 + 0.8) * 6 + Math.sin(x / 29) * 3,
+              southShore: 21 + Math.sin(x / 73 + 2.2) * 8 + Math.sin(x / 41) * 3
+            });
           }
-          const riverBand = (innerOffset, outerOffset) => [
-            ...riverSamples.map(({ x, centerY }) => ({ x, y: centerY + innerOffset })),
-            ...riverSamples.slice().reverse().map(({ x, centerY }) => ({ x, y: centerY + outerOffset }))
+          const riverBand = (upperEdge, lowerEdge) => [
+            ...riverSamples.map((sample) => ({ x: sample.x, y: upperEdge(sample) })),
+            ...riverSamples.slice().reverse().map((sample) => ({ x: sample.x, y: lowerEdge(sample) }))
           ];
-          g.fillStyle(0x9ba574, 0.9).fillPoints(riverBand(-112, -94), true);
-          g.fillStyle(0xc4b27c, 1).fillPoints(riverBand(-94, -70), true);
-          g.fillStyle(0xb29b67, 1).fillPoints(riverBand(-70, -58), true);
-          g.fillGradientStyle(0x57939a, 0x57939a, 0x376f7a, 0x376f7a, 1)
-            .fillPoints(riverBand(-58, 38), true);
-          g.fillStyle(0xb29b67, 1).fillPoints(riverBand(38, 52), true);
-          g.fillStyle(0xc4b27c, 1).fillPoints(riverBand(52, 76), true);
-          g.fillStyle(0x9ba574, 0.9).fillPoints(riverBand(76, 98), true);
-          for (let current = 0; current < 34; current += 1) {
-            const x = 42 + current * (worldWidth - 84) / 33;
+          g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
+            (sample) => sample.northEdge - sample.northShore - 14,
+            (sample) => sample.northEdge - sample.northShore
+          ), true);
+          g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge - sample.northShore,
+            (sample) => sample.northEdge - 19
+          ), true);
+          g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge - 19,
+            (sample) => sample.northEdge
+          ), true);
+          g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
+            (sample) => sample.southEdge + sample.southShore,
+            (sample) => sample.southEdge + sample.southShore + 14
+          ), true);
+          g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
+            (sample) => sample.southEdge + 19,
+            (sample) => sample.southEdge + sample.southShore
+          ), true);
+          g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
+            (sample) => sample.southEdge,
+            (sample) => sample.southEdge + 19
+          ), true);
+
+          g.fillStyle(0x1b626e, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge,
+            (sample) => sample.southEdge
+          ), true);
+          g.fillStyle(0x58a39e, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge,
+            (sample) => sample.northEdge + 17
+          ), true);
+          g.fillStyle(0x34858a, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge + 17,
+            (sample) => sample.centerY - 13
+          ), true);
+          g.fillStyle(0x18535f, 1).fillPoints(riverBand(
+            (sample) => sample.centerY - 13,
+            (sample) => sample.centerY + 13
+          ), true);
+          g.fillStyle(0x347f85, 1).fillPoints(riverBand(
+            (sample) => sample.centerY + 13,
+            (sample) => sample.southEdge - 17
+          ), true);
+          g.fillStyle(0x56a09b, 1).fillPoints(riverBand(
+            (sample) => sample.southEdge - 17,
+            (sample) => sample.southEdge
+          ), true);
+
+          for (let current = 0; current < Math.floor(worldWidth / 38); current += 1) {
+            const x = 34 + ((current * 73 + current * current * 17) % (worldWidth - 68));
             const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-            const yOffset = -48 + (current * 31 % 76);
-            const length = 24 + (current * 17 % 42);
-            const color = current % 4 === 0 ? 0x2c6874 : 0xb1d1c5;
-            const alpha = current % 4 === 0 ? 0.2 : 0.28;
-            g.lineStyle(current % 5 === 0 ? 2 : 1, color, alpha);
+            const northEdge = centerY - 54 - Math.sin(x / 79) * 9 - Math.sin(x / 37) * 4;
+            const southEdge = centerY + 45 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 47) * 5;
+            const wavePosition = ((current * 29 + current * current * 7) % 71) / 70;
+            const y = northEdge + 9 + wavePosition * (southEdge - northEdge - 18);
+            const length = 17 + (current * 19 % 43);
+            const color = current % 4 === 0 ? 0x14515d : 0x8ac3b5;
+            const alpha = current % 4 === 0 ? 0.2 : 0.22;
+            g.lineStyle(1, color, alpha);
             g.beginPath();
-            g.moveTo(x, centerY + yOffset);
-            g.lineTo(x + length * 0.34, centerY + yOffset + Math.sin(current) * 1.2);
-            g.lineTo(x + length * 0.68, centerY + yOffset + Math.sin(current + 1) * 1.2);
-            g.lineTo(x + length, centerY + yOffset + Math.sin(current + 2) * 1.2);
+            g.moveTo(x, y);
+            g.lineTo(x + length * 0.2, y + Math.sin(current * 1.7) * 2.5);
+            g.lineTo(x + length * 0.47, y + Math.sin(current * 1.7 + 1.2) * 3.5);
+            g.lineTo(x + length * 0.73, y + Math.sin(current * 1.7 + 2.1) * 2.5);
+            g.lineTo(x + length, y + Math.sin(current * 1.7 + 3.2) * 1.5);
             g.strokePath();
-          }
-          for (const { x, centerY } of riverSamples) {
-            const grainY = centerY - 82;
-            g.fillStyle(0xd8c48d, 0.72).fillRect(x + 4, grainY, 3, 1);
-            g.fillStyle(0xa99769, 0.65).fillRect(x + 12, grainY + 5, 2, 1);
           }
           [[1,2,1.15],[9,2,1.1],[1,9,1.05],[12,3,1.15],[2,11,1],[11,8,1]]
             .forEach(([x, y, scale]) => {
@@ -1577,13 +1627,29 @@
                   .lineBetween(sitePosition.x + 11, base - wallHeight + 4, sitePosition.x + 11, base - wallHeight + 12);
               }
               const scaffoldHeight = Math.max(12, wallHeight + (site.progress >= 68 ? 12 : 5));
-              for (const scaffoldX of [sitePosition.x - 24, sitePosition.x + 23]) {
-                siteArtwork.fillStyle(0x76543a).fillRect(scaffoldX, base - scaffoldHeight, 3, scaffoldHeight + 2);
-                siteArtwork.fillStyle(0x9a7148).fillRect(scaffoldX - 2, base - scaffoldHeight, 7, 3);
-                siteArtwork.lineStyle(2, 0x76543a, 0.95)
-                  .lineBetween(scaffoldX + 2, base - scaffoldHeight + 7, scaffoldX + 15, base - scaffoldHeight + 18)
-                  .lineBetween(scaffoldX + 2, base - scaffoldHeight + 18, scaffoldX + 15, base - scaffoldHeight + 29)
-                  .lineBetween(scaffoldX, base - scaffoldHeight / 2, scaffoldX + 3, base - scaffoldHeight / 2);
+              for (const scaffoldX of [sitePosition.x - 25, sitePosition.x + 22]) {
+                siteArtwork.fillStyle(0x68472f, 1).fillRect(scaffoldX, base - scaffoldHeight, 4, scaffoldHeight + 2);
+                siteArtwork.fillStyle(0xa77b4e, 1).fillRect(scaffoldX - 2, base - scaffoldHeight, 8, 4);
+                siteArtwork.lineStyle(2, 0x765137, 1)
+                  .lineBetween(scaffoldX + 3, base - scaffoldHeight + 7, scaffoldX + 15, base - scaffoldHeight + 18)
+                  .lineBetween(scaffoldX + 3, base - scaffoldHeight + 18, scaffoldX + 15, base - scaffoldHeight + 29);
+              }
+              for (let level = 0; level < 3; level += 1) {
+                const platformY = base - scaffoldHeight + 9 + level * 13;
+                if (platformY >= base - 3) continue;
+                siteArtwork.fillStyle(0xb18452, 1).fillRect(sitePosition.x - 24, platformY, 50, 4);
+                siteArtwork.lineStyle(1, 0x68472f, 0.95)
+                  .lineBetween(sitePosition.x - 24, platformY + 4, sitePosition.x + 26, platformY + 4)
+                  .lineBetween(sitePosition.x - 8, platformY, sitePosition.x - 8, platformY + 4)
+                  .lineBetween(sitePosition.x + 9, platformY, sitePosition.x + 9, platformY + 4);
+              }
+              for (let board = 0; board < 3; board += 1) {
+                const boardX = sitePosition.x + 27 + board * 2;
+                const boardY = base + 1 - board * 4;
+                siteArtwork.fillStyle(board % 2 ? 0x9b7045 : 0xb18452, 1)
+                  .fillRect(boardX, boardY, 16, 3);
+                siteArtwork.lineStyle(1, 0x68472f, 0.9)
+                  .lineBetween(boardX + 2, boardY + 1, boardX + 14, boardY + 1);
               }
               if (site.progress >= 68) {
                 const roofRise = 16 * Math.min(1, (site.progress - 68) / 32);
