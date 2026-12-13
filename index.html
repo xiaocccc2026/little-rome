@@ -98,10 +98,11 @@
       left: max(10px, env(safe-area-inset-left));
       right: max(10px, env(safe-area-inset-right));
       bottom: max(10px, env(safe-area-inset-bottom));
-      min-height: 40px;
-      padding: 10px 14px;
+      min-height: 32px;
+      padding: 6px 12px;
       border-radius: 8px;
       line-height: 1.3;
+      background: #f3dfadb8;
     }
     #appreciation-exit {
       position: absolute;
@@ -155,7 +156,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.6</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.8</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -215,7 +216,8 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.6';
+    const APP_VERSION = '0.2.8';
+    const SAVE_SCHEMA_VERSION = 2;
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -223,6 +225,7 @@
         denarii: '第納里', population: '人口', temple: '神殿',
         theater: '劇場', walls: '城牆', legion: '軍團',
         date: '日期', panel: '城市管理', orders: '下令', advisors: '顧問',
+        versionNote: '含 v0.2.7 存檔遷移', migrated: '已遷移 v0.2.7 存檔。',
         ordersHeading: '城市建設', data: '存檔與語言', advisorHeading: '顧問報告',
         advisorMessage: '城市安居樂業。請留意預算與人口，並下達新的建設命令。',
         load: '讀取', appreciation: '欣賞城市', restore: '返回管理',
@@ -251,6 +254,7 @@
         denarii: 'DENARII', population: 'POPULATION', temple: 'Temple',
         theater: 'Theater', walls: 'City walls', legion: 'Legion',
         date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
+        versionNote: 'Includes v0.2.7 save migration', migrated: 'Migrated the v0.2.7 save.',
         ordersHeading: 'Build the city', data: 'Save & language', advisorHeading: 'Advisor report',
         advisorMessage: 'The city is thriving. Watch the budget and population, then issue new orders.',
         load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
@@ -279,6 +283,7 @@
         denarii: 'デナリウス', population: '人口', temple: '神殿',
         theater: '劇場', walls: '城壁', legion: '軍団',
         date: '日付', panel: '都市管理', orders: '命令', advisors: '顧問',
+        versionNote: 'v0.2.7 セーブデータの移行を含む', migrated: 'v0.2.7 のセーブデータを移行しました。',
         ordersHeading: '都市の建設', data: 'セーブと言語', advisorHeading: '顧問の報告',
         advisorMessage: '都市は繁栄しています。予算と人口に注意し、新しい建設命令を出しましょう。',
         load: 'ロード', appreciation: '都市を鑑賞', restore: '管理に戻る',
@@ -544,6 +549,8 @@
       refreshSeasonalVisuals();
       refreshFestivalVisuals();
       versionLabel.textContent = `v${APP_VERSION}`;
+      versionLabel.title = t('versionNote');
+      versionLabel.setAttribute('aria-label', `${versionLabel.textContent}. ${t('versionNote')}`);
       landmarkLabels.forEach(({ text, key }) => text.setText(t(key)));
       applyLabelVisibility();
       refreshSimulationLabels();
@@ -819,7 +826,7 @@
               id: 'slot-0',
               slot: 0,
               appVersion: APP_VERSION,
-              saveSchemaVersion: 1,
+              saveSchemaVersion: SAVE_SCHEMA_VERSION,
               locale: activeLocale,
               createdAt: existing ? existing.createdAt : now,
               updatedAt: Math.max(now, existing ? existing.updatedAt + 1 : now),
@@ -847,10 +854,22 @@
       try {
         database = await openSaveDatabase();
         const record = await new Promise((resolve, reject) => {
-          const transaction = database.transaction('saves', 'readonly');
-          const request = transaction.objectStore('saves').get('slot-0');
+          const transaction = database.transaction('saves', 'readwrite');
+          const store = transaction.objectStore('saves');
+          const request = store.get('slot-0');
           let result;
-          request.onsuccess = () => { result = request.result; };
+          request.onsuccess = () => {
+            result = request.result;
+            if (result && result.saveSchemaVersion === 1) {
+              result = {
+                ...result,
+                appVersion: APP_VERSION,
+                saveSchemaVersion: SAVE_SCHEMA_VERSION,
+                migratedFrom: 1
+              };
+              store.put(result);
+            }
+          };
           request.onerror = () => reject(request.error || new Error('Could not read save'));
           transaction.oncomplete = () => resolve(result);
           transaction.onabort = () => reject(transaction.error || new Error('Load transaction was aborted'));
@@ -875,7 +894,7 @@
         elapsedGameSeconds = (gameDay - 1) * 60;
         speedInput.value = String(speedScale);
         updateLanguage();
-        showMessage('loaded');
+        showMessage(record.migratedFrom === 1 ? 'migrated' : 'loaded');
       } catch (error) {
         console.error('Could not load city:', error);
         showMessage('loadFailed');
@@ -1317,10 +1336,9 @@
           for (let x = 5; x <= 10; x++) addRoad(x, 9);
           for (let x = 9; x <= 14; x++) addRoad(x, 6);
           for (let x = 8; x <= 9; x++) addRoad(x, 4);
-          for (let offset = 1; offset <= 4; offset += 1) addRoad(14 + offset, 6 + offset);
-          addRoad(15, 6);
           addRoad(19, 10);
           for (let y = 11; y <= 22; y += 1) addRoad(19, y);
+          addRoad(11, 9);
 
           const housingPlots = [
             [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
@@ -1330,7 +1348,7 @@
             [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0],
             [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
             [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
-            [7,11,0],[9,11,0],[11,3,0],[12,4,0],[14,8,0]
+            [7,11,0],[11,3,0],[12,4,0],[14,8,0]
           ].map(([x, y, residents]) => ({
             x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
           }));
@@ -1340,34 +1358,40 @@
             const p = cityIso(x, y);
             drawCobbleRoad(g, p.x, p.y);
           }
-          const bridgeStart = cityIso(15, 7);
+          const bridgeStart = cityIso(14, 6);
           const bridgeEnd = cityIso(19, 10);
+          const bridgeDx = bridgeEnd.x - bridgeStart.x;
+          const bridgeDy = bridgeEnd.y - bridgeStart.y;
+          const bridgeLength = Math.hypot(bridgeDx, bridgeDy);
+          const bridgeNormal = { x: -bridgeDy / bridgeLength, y: bridgeDx / bridgeLength };
           const bridgePoint = (ratio, offset = 0) => ({
-            x: bridgeStart.x + ratio * (bridgeEnd.x - bridgeStart.x) + offset,
-            y: bridgeStart.y + ratio * (bridgeEnd.y - bridgeStart.y)
+            x: bridgeStart.x + ratio * bridgeDx + bridgeNormal.x * offset,
+            y: bridgeStart.y + ratio * bridgeDy + bridgeNormal.y * offset
           });
-          for (const ratio of [0.25, 0.5, 0.75]) {
+          for (const ratio of [0.22, 0.5, 0.78]) {
             const support = bridgePoint(ratio);
-            g.fillStyle(0x624a35, 0.9).fillRect(support.x - 4, support.y + 2, 8, 17);
+            g.fillStyle(0x624a35, 0.9).fillRect(support.x - 4, support.y + 2, 8, 28);
           }
-          for (let segment = 0; segment < 8; segment += 1) {
-            const from = bridgePoint(segment / 8);
-            const to = bridgePoint((segment + 1) / 8);
-            g.lineStyle(13, 0x573d2b, 1).lineBetween(from.x, from.y, to.x, to.y);
-            g.lineStyle(9, segment % 2 ? 0xa47a4d : 0xb28a58, 1)
+          for (let segment = 0; segment < 10; segment += 1) {
+            const from = bridgePoint(segment / 10);
+            const to = bridgePoint((segment + 1) / 10);
+            g.lineStyle(53, 0x573d2b, 1).lineBetween(from.x, from.y, to.x, to.y);
+            g.lineStyle(47, segment % 2 ? 0xa47a4d : 0xb28a58, 1)
               .lineBetween(from.x, from.y, to.x, to.y);
-            const seam = bridgePoint((segment + 0.5) / 8);
-            g.lineStyle(1, 0x674a31, 0.9)
-              .lineBetween(seam.x - 15, seam.y, seam.x + 15, seam.y);
+            const seamStart = bridgePoint((segment + 0.5) / 10, -21);
+            const seamEnd = bridgePoint((segment + 0.5) / 10, 21);
+            g.lineStyle(1, 0x674a31, 0.9).lineBetween(seamStart.x, seamStart.y, seamEnd.x, seamEnd.y);
           }
-          for (const offset of [-19, 19]) {
+          for (const offset of [-25, 25]) {
             const start = bridgePoint(0, offset);
             const end = bridgePoint(1, offset);
-            g.lineStyle(4, 0x5b3e2a, 1).lineBetween(start.x, start.y - 7, end.x, end.y - 7);
-            g.lineStyle(2, 0xb18a58, 1).lineBetween(start.x, start.y - 8, end.x, end.y - 8);
+            g.lineStyle(4, 0x5b3e2a, 1).lineBetween(start.x, start.y - 6, end.x, end.y - 6);
+            g.lineStyle(2, 0xb18a58, 1).lineBetween(start.x, start.y - 7, end.x, end.y - 7);
             for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
-              const post = bridgePoint(ratio, offset);
-              g.fillStyle(0x65462e).fillRect(post.x - 2, post.y - 11, 4, 12);
+              const deck = bridgePoint(ratio, offset);
+              const rail = { x: deck.x, y: deck.y - 6 };
+              g.lineStyle(3, 0x65462e, 1).lineBetween(deck.x, deck.y, rail.x, rail.y);
+              g.fillStyle(0x65462e).fillRect(rail.x - 2, rail.y - 1, 4, 5);
             }
           }
 
@@ -1562,36 +1586,32 @@
 
           const drawDock = (x, y) => {
             const p = cityIso(x, y);
+            const start = { x: p.x, y: p.y };
+            const end = { x: p.x + 40, y: p.y + 60 };
+            const side = { x: -12, y: 8 };
             polygon(g, [
-              { x: p.x - 17, y: p.y - 5 }, { x: p.x + 6, y: p.y - 13 },
-              { x: p.x + 37, y: p.y - 4 }, { x: p.x + 14, y: p.y + 5 }
+              { x: start.x + side.x, y: start.y + side.y },
+              { x: start.x - side.x, y: start.y - side.y },
+              { x: end.x - side.x, y: end.y - side.y },
+              { x: end.x + side.x, y: end.y + side.y }
             ], 0x795638, 1, 0x4d3525, 0.9);
             for (let plank = 0; plank < 6; plank += 1) {
-              const offset = plank * 5;
+              const ratio = plank / 5;
+              const center = { x: start.x + (end.x - start.x) * ratio, y: start.y + (end.y - start.y) * ratio };
               g.lineStyle(1, plank % 2 ? 0xb18452 : 0x9a7045, 0.8)
-                .lineBetween(p.x - 12 + offset, p.y - 3 - offset * 0.24,
-                  p.x + 10 + offset, p.y + 4 - offset * 0.24);
+                .lineBetween(center.x + side.x, center.y + side.y,
+                  center.x - side.x, center.y - side.y);
             }
-            for (const postX of [p.x - 10, p.x + 26]) {
-              g.fillStyle(0x65462e).fillRect(postX, p.y + 1, 5, 18);
-              g.fillStyle(0xa77b4e).fillRect(postX - 1, p.y, 7, 3);
+            for (const ratio of [0.35, 0.78]) {
+              const postX = start.x + (end.x - start.x) * ratio;
+              const postY = start.y + (end.y - start.y) * ratio;
+              g.fillStyle(0x65462e).fillRect(postX - 2, postY - 2, 5, 30);
+              g.fillStyle(0xa77b4e).fillRect(postX - 3, postY - 3, 7, 3);
             }
           };
-          drawDock(10, 10);
+          drawDock(12, 10);
 
-          const dockPosition = cityIso(10, 10);
-          const ship = cityIso(12, 12);
-          polygon(g, [
-            { x: dockPosition.x + 10, y: dockPosition.y + 7 },
-            { x: dockPosition.x + 19, y: dockPosition.y + 4 },
-            { x: ship.x + 31, y: ship.y + 5 },
-            { x: ship.x + 23, y: ship.y + 12 }
-          ], 0x795638, 1, 0x4d3525, 0.9);
-          for (const offset of [-3, 5, 13]) {
-            g.lineStyle(1, 0xb18452, 0.9)
-              .lineBetween(dockPosition.x + 12 + offset, dockPosition.y + 7 - offset * 0.25,
-                ship.x + 29 + offset, ship.y + 6 - offset * 0.25);
-          }
+          const ship = cityIso(14, 11);
           groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
           polygon(g, [
             { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
@@ -1645,7 +1665,7 @@
             }).setOrigin(0.5)
           }));
 
-          const site = { x: 10, y: 7, access: [9,7], progress: 0, complete: false };
+          const site = { x: 10, y: 11, access: [11,9], progress: 0, complete: false };
           const sitePosition = cityIso(site.x, site.y);
           const siteArtwork = this.add.graphics().setDepth(sitePosition.y + 1);
           const siteLabel = this.add.text(sitePosition.x, sitePosition.y - 42, '', {
@@ -1847,8 +1867,8 @@
               const access = accessRoadFor(house);
               const path = access && findRoadPath(access, site.access);
               if (!path || path.length === 0) return;
-              const builder = makePerson(house.x, house.y, [0x9d3f32,0xd3a33d,0x3f6a75][index]);
-              builder.route = [[house.x, house.y], ...path, [site.x, site.y]];
+              const builder = makePerson(access[0], access[1], [0x9d3f32,0xd3a33d,0x3f6a75][index]);
+              builder.route = path;
               builder.index = 1;
               builder.arrived = false;
               builders.push(builder);
@@ -1862,7 +1882,7 @@
             const path = access && findRoadPath([14,6], access);
             if (!home || !path || path.length === 0) return;
             const immigrant = makePerson(14, 6, 0x3f6a75);
-            immigrant.route = [...path, [home.x, home.y]];
+            immigrant.route = path;
             immigrant.index = 1;
             immigrants.push({ sprite: immigrant, home });
           };
