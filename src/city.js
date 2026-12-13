@@ -4,6 +4,8 @@ const TILE_WIDTH = 64;
 const TILE_HEIGHT = 32;
 const ROAD_COST = 4;
 const ROAD_MONTHLY_MAINTENANCE = 0.1;
+const MAX_HOUSING_LEVEL = 20;
+const REQUIRED_HOUSING_SERVICES = Object.freeze(['water', 'food', 'market', 'temple']);
 const BUILDING_TYPES = Object.freeze({
   forum: Object.freeze({ cost: 75, monthlyMaintenance: 1, workersRequired: 6 }),
   market: Object.freeze({ cost: 40, monthlyMaintenance: 1, workersRequired: 5 }),
@@ -279,6 +281,48 @@ function getBuildingEfficiency(building) {
   return Math.min(1, building.workersAssigned / building.workersRequired);
 }
 
+function evaluateHousingUpgrade(house, services) {
+  if (!house || typeof house !== 'object' || Array.isArray(house)) {
+    throw new TypeError('A housing object is required');
+  }
+  assertInteger(house.level, 'house.level', 1);
+  if (house.level > MAX_HOUSING_LEVEL) {
+    throw new RangeError(`house.level must not exceed ${MAX_HOUSING_LEVEL}`);
+  }
+  if (!services || typeof services !== 'object' || Array.isArray(services)) {
+    throw new TypeError('Service coverage must be an object');
+  }
+
+  for (const service of REQUIRED_HOUSING_SERVICES) {
+    if (typeof services[service] !== 'boolean') {
+      throw new TypeError(`${service} coverage must be a boolean`);
+    }
+  }
+  for (const [service, covered] of Object.entries(services)) {
+    if (typeof covered !== 'boolean') {
+      throw new TypeError(`${service} coverage must be a boolean`);
+    }
+  }
+
+  const missingServices = Object.entries(services)
+    .filter(([, covered]) => !covered)
+    .map(([service]) => service);
+  const change = missingServices.length > 0 ? -1 : 1;
+  const nextLevel = house.level + change;
+  const level = Math.max(1, Math.min(MAX_HOUSING_LEVEL, nextLevel));
+  const reasons = missingServices.length > 0
+    ? missingServices.map((service) => `Missing ${service} coverage`)
+    : ['All required services are covered'];
+
+  if (level === house.level) {
+    reasons.push(change > 0
+      ? 'Housing is already at the maximum level'
+      : 'Housing is already at the minimum level');
+  }
+
+  return { level, change: level - house.level, reasons };
+}
+
 function advanceMonth(city) {
   const roadCount = city.grid.reduce((count, row) =>
     count + row.filter((tile) => tile.road).length, 0);
@@ -304,5 +348,6 @@ module.exports = {
   stepRecruiter,
   staffBuilding,
   getBuildingEfficiency,
+  evaluateHousingUpgrade,
   advanceMonth
 };
