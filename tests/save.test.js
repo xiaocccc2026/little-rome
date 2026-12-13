@@ -211,3 +211,196 @@ test('IndexedDB backend stores envelopes and survives a new store instance', asy
   assert.equal((await reopened.list()).length, 1);
   await reopened.close();
 });
+
+function makeImportPayload(saveOverrides = {}, state = { city: { population: 123 }, budget: 456 }) {
+  return JSON.stringify({
+    format: 'little-rome-save',
+    version: 1,
+    save: {
+      id: 'slot-1',
+      slot: 1,
+      appVersion: '0.1.0',
+      saveSchemaVersion: 1,
+      locale: 'en',
+      createdAt: 100,
+      updatedAt: 110,
+      playTimeSeconds: 0,
+      state,
+      ...saveOverrides
+    }
+  });
+}
+
+test('v1 import migrates to saveSchemaVersion 2 and preserves state and summary in load/list', async () => {
+  const store = createSaveStore({ locale: 'en', now: () => 200 });
+  const imported = await store.importSave(makeImportPayload());
+  assert.equal(imported.saveSchemaVersion, 2);
+  assert.equal(imported.migratedFrom, 1);
+  assert.deepEqual(imported.summary, { population: 123, budget: 456 });
+  assert.deepEqual(imported.state, { city: { population: 123 }, budget: 456 });
+
+  const loaded = await store.load(1);
+  assert.equal(loaded.saveSchemaVersion, 2);
+  assert.equal(loaded.migratedFrom, 1);
+  assert.deepEqual(loaded.summary, { population: 123, budget: 456 });
+  assert.deepEqual(loaded.state, { city: { population: 123 }, budget: 456 });
+
+  const listed = await store.list();
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].slot, 1);
+  assert.equal(listed[0].saveSchemaVersion, 2);
+  assert.equal(listed[0].migratedFrom, 1);
+  assert.deepEqual(listed[0].summary, { population: 123, budget: 456 });
+  assert.deepEqual(listed[0].state, { city: { population: 123 }, budget: 456 });
+});
+
+test('importSave rejects saveSchemaVersion 3 as unsupported', async () => {
+  const store = createSaveStore({ locale: 'en' });
+  await assert.rejects(
+    store.importSave(makeImportPayload({ saveSchemaVersion: 3 })),
+    /unsupported|version|not supported/i
+  );
+});
+
+test('importSave rejects saveSchemaVersion 0 as unsupported', async () => {
+  const store = createSaveStore({ locale: 'en' });
+  await assert.rejects(
+    store.importSave(makeImportPayload({ saveSchemaVersion: 0 })),
+    /unsupported|version|not supported/i
+  );
+});
+
+function createAsyncErrorIndexedDB() {
+  return {
+    open() {
+      const request = new FakeRequest();
+      queueMicrotask(() => {
+        request.error = new Error('boom async');
+        if (request.onerror) request.onerror({ target: request });
+      });
+      return request;
+    }
+  };
+}
+
+async function assertMemoryFallback(indexedDB) {
+  const store = createSaveStore({ indexedDB, databaseName: 'fallback-test', locale: 'en' });
+  const saved = await store.save(1, { city: { population: 5 } }, { playTimeSeconds: 1 });
+  assert.deepEqual(saved.state, { city: { population: 5 } });
+  assert.equal(store.backend, 'memory');
+  assert.equal(store.storageFallback, true);
+  assert.equal(typeof store.fallbackReason, 'string');
+  assert.ok(store.fallbackReason.length > 0);
+
+  assert.deepEqual((await store.load(1)).state, { city: { population: 5 } });
+
+  const listed = await store.list();
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].slot, 1);
+  assert.deepEqual(listed[0].state, { city: { population: 5 } });
+
+  assert.equal(await store.delete(1), true);
+  assert.equal(await store.load(1), null);
+  assert.deepEqual(await store.list(), []);
+
+  await assert.doesNotReject(() => store.close());
+  return store;
+}
+
+test('memory fallback when indexedDB.open throws synchronously', async () => {
+  const store = await assertMemoryFallback({
+    open() {
+      throw new Error('boom');
+    }
+  });
+  assert.match(store.fallbackReason, /boom/);
+});
+
+test('memory fallback when indexedDB.open reports onerror asynchronously', async () => {
+  const store = await assertMemoryFallback(createAsyncErrorIndexedDB());
+  assert.match(store.fallbackReason, /boom/);
+});
+
+test('summary is extracted from state and metadata overrides it', async () => {
+  const store = createSaveStore({ locale: 'en' });
+  const state = { city: { population: 10, treasury: 20 } };
+
+  const fromState = await store.save(0, state);
+  assert.deepEqual(fromState.summary, { population: 10, budget: 20 });
+  assert.deepEqual((await store.load(0)).summary, { population: 10, budget: 20 });
+
+  const fromMetadataSummary = await store.save(1, state, {
+    summary: { population: 111, budget: 222 }
+  });
+  assert.deepEqual(fromMetadataSummary.summary, { population: 111, budget: 222 });
+
+  const fromMetadataFields = await store.save(2, state, { population: 33, budget: 44 });
+  assert.deepEqual(fromMetadataFields.summary, { population: 33, budget: 44 });
+
+  const partialSummary = await store.save(3, state, { summary: { population: 99 } });
+  assert.deepEqual(partialSummary.summary, { population: 99, budget: 20 });
+
+  const listed = await store.list();
+  assert.deepEqual(listed.find((save) => save.slot === 0).summary, { population: 10, budget: 20 });
+  assert.deepEqual(listed.find((save) => save.slot === 1).summary, { population: 111, budget: 222 });
+  assert.deepEqual(listed.find((save) => save.slot === 2).summary, { population: 33, budget: 44 });
+  assert.deepEqual(listed.find((save) => save.slot === 3).summary, { population: 99, budget: 20 });
+});
+
+test('summary uses null for missing or non-numeric values without blocking save', async () => {
+  const store = createSaveStore({ locale: 'en' });
+
+  const missing = await store.save(0, { city: {} });
+  assert.deepEqual(missing.summary, { population: null, budget: null });
+  assert.deepEqual(missing.state, { city: {} });
+
+  const nonNumeric = await store.save(1, { city: { population: 'x', treasury: 'y' } });
+  assert.deepEqual(nonNumeric.summary, { population: null, budget: null });
+  assert.deepEqual((await store.load(1)).state, { city: { population: 'x', treasury: 'y' } });
+
+  const nonNumericMetadata = await store.save(2, { city: { population: 10, treasury: 20 } }, {
+    population: 'x',
+    budget: 'y'
+  });
+  assert.deepEqual(nonNumericMetadata.summary, { population: null, budget: null });
+
+  const listed = await store.list();
+  assert.deepEqual(
+    listed.map((save) => save.summary),
+    [
+      { population: null, budget: null },
+      { population: null, budget: null },
+      { population: null, budget: null }
+    ]
+  );
+});
+
+test('new save messages exist in zh-TW, en, and ja and interpolate parameters', () => {
+  const paramsByKey = {
+    'save.loaded': { slot: 7 },
+    'save.migrated': { slot: 7, from: 1, to: 2 },
+    'save.autosaved': {},
+    'save.error': {},
+    'save.fallbackMemory': {}
+  };
+
+  for (const locale of ['zh-TW', 'en', 'ja']) {
+    const unavailable = t('save.translationUnavailable', {}, locale);
+    for (const [key, params] of Object.entries(paramsByKey)) {
+      const message = t(key, params, locale);
+      assert.equal(typeof message, 'string', `${locale} ${key}`);
+      assert.ok(message.trim().length > 0, `${locale} ${key} should be non-empty`);
+      assert.notEqual(message, unavailable, `${locale} ${key} should not be translationUnavailable`);
+      assert.ok(!message.includes('translationUnavailable'), `${locale} ${key}`);
+      assert.ok(!message.includes('{'), `${locale} ${key} should interpolate: ${message}`);
+    }
+
+    const loaded = t('save.loaded', { slot: 7 }, locale);
+    assert.ok(loaded.includes('7'), `${locale} save.loaded should include slot 7: ${loaded}`);
+
+    const migrated = t('save.migrated', { slot: 7, from: 1, to: 2 }, locale);
+    assert.ok(migrated.includes('7'), `${locale} save.migrated should include slot 7: ${migrated}`);
+    assert.ok(migrated.includes('1'), `${locale} save.migrated should include from 1: ${migrated}`);
+    assert.ok(migrated.includes('2'), `${locale} save.migrated should include to 2: ${migrated}`);
+  }
+});
