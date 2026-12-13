@@ -155,11 +155,12 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.2</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.3</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
         <div class="stat"><span id="date-label" class="stat-label"></span><span id="date-value" class="stat-value"></span></div>
+        <div class="stat"><span id="season-label" class="stat-label"></span><span id="season-value" class="stat-value"></span></div>
       </div>
       <div id="top-controls">
         <button id="pause" type="button">Pause</button>
@@ -214,7 +215,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.2';
+    const APP_VERSION = '0.2.3';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -235,7 +236,14 @@
         roadToRome: '通往羅馬', residents: '居民', construction: '施工',
         foundation: '地基', wallsStage: '牆體', roofStage: '屋頂', market: '市場',
         staffing: '人力', idle: '閒置', efficiency: '效率', recruiter: '招募員',
-        ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關'
+        ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關',
+        spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季',
+        season: '季節',
+        festivalLudiRomani: '羅馬競技大典', festivalLudiRomaniDeco: '競技場旗幟與觀賽人潮',
+        festivalSaturnalia: '薩圖爾納利亞', festivalSaturnaliaDeco: '蠟燭與常綠裝飾、角色互換',
+        festivalFloralia: '弗洛拉花祭', festivalFloraliaDeco: '花環與花瓣飄落',
+        festivalVestalia: '維斯塔節', festivalVestaliaDeco: '聖火與麵包供品',
+        festivalCeres: '刻瑞斯節', festivalCeresDeco: '穀穗飾帶與豐收祭壇'
       },
       en: {
         loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
@@ -256,7 +264,14 @@
         roadToRome: 'Road to Rome', residents: 'Residents', construction: 'Building',
         foundation: 'Foundation', wallsStage: 'Walls', roofStage: 'Roof', market: 'Market',
         staffing: 'Staff', idle: 'Idle', efficiency: 'Efficiency', recruiter: 'Recruiter',
-        ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off'
+        ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off',
+        spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
+        season: 'Season',
+        festivalLudiRomani: 'Ludi Romani', festivalLudiRomaniDeco: 'Arena banners & cheering crowds',
+        festivalSaturnalia: 'Saturnalia', festivalSaturnaliaDeco: 'Candles, evergreens & role reversal',
+        festivalFloralia: 'Floralia', festivalFloraliaDeco: 'Garlands & falling petals',
+        festivalVestalia: 'Vestalia', festivalVestaliaDeco: 'Sacred fire & bread offerings',
+        festivalCeres: 'Cerealia', festivalCeresDeco: 'Wheat garlands & harvest altar'
       },
       ja: {
         loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
@@ -277,7 +292,14 @@
         roadToRome: 'ローマへの道', residents: '住民', construction: '建設中',
         foundation: '基礎', wallsStage: '壁', roofStage: '屋根', market: '市場',
         staffing: '人員', idle: '休止', efficiency: '効率', recruiter: '採用係',
-        ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示'
+        ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示',
+        spring: '春', summer: '夏', autumn: '秋', winter: '冬',
+        season: '季節',
+        festivalLudiRomani: 'ローマ大競技祭', festivalLudiRomaniDeco: '闘技場の旗と観衆',
+        festivalSaturnalia: 'サトゥルナリア', festivalSaturnaliaDeco: 'ろうそくと常緑樹、役割逆転',
+        festivalFloralia: 'フロラリス祭', festivalFloraliaDeco: '花輪と舞う花びら',
+        festivalVestalia: 'ウェスタリア祭', festivalVestaliaDeco: '聖火とパンの供物',
+        festivalCeres: 'ケレス祭', festivalCeresDeco: '穀穗の飾りと収穫の祭壇'
       }
     };
     let activeLocale = 'zh-TW';
@@ -288,6 +310,92 @@
     let population = 186;
     let elapsedGameSeconds = 0;
     let gameDay = 1;
+
+    const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+    const SEASON_LENGTH = 90;
+    let currentSeason = 'spring';
+    let seasonProgress = 0;
+    let targetSeason = 'spring';
+    let seasonTransition = 0;
+    let seasonTransitioning = false;
+    let festivalActive = null;
+    let festivalProgress = 0;
+
+    const FESTIVALS = [
+      { id: 'ludi_romani', season: 'autumn', day: 45, duration: 12, nameKey: 'festivalLudiRomani', decoKey: 'festivalLudiRomaniDeco' },
+      { id: 'saturnalia', season: 'winter', day: 15, duration: 7, nameKey: 'festivalSaturnalia', decoKey: 'festivalSaturnaliaDeco' },
+      { id: 'floralia', season: 'spring', day: 30, duration: 6, nameKey: 'festivalFloralia', decoKey: 'festivalFloraliaDeco' },
+      { id: 'vestalia', season: 'summer', day: 10, duration: 8, nameKey: 'festivalVestalia', decoKey: 'festivalVestaliaDeco' },
+      { id: 'ceres', season: 'spring', day: 60, duration: 5, nameKey: 'festivalCeres', decoKey: 'festivalCeresDeco' }
+    ];
+
+    const seasonPalettes = {
+      spring: {
+        ground: [0x7aa85b, 0x82a660, 0x88a863, 0x7d9f5c, 0x8da665],
+        groundDark: [0x657d49, 0x6b854e, 0x718a52, 0x68824b, 0x748d55],
+        treeTrunk: 0x654b32,
+        treeCanopy: [0x587044, 0x788b4d, 0x91a35b],
+        treeCanopyDark: [0x435936, 0x5d723a, 0x6d8a42],
+        riverWater: 0x5c929c,
+        riverBank: [0x9ba574, 0xc4b27c, 0xb29b67],
+        buildingLight: 0xe2d2ad,
+        buildingDark: 0xc2b38f,
+        roofColor: 0xb66b43,
+        wallColor: 0x8e8067,
+        ambientTint: 0xffffee
+      },
+      summer: {
+        ground: [0x8aa85b, 0x92a660, 0x98a863, 0x8d9f5c, 0x9da665],
+        groundDark: [0x758d49, 0x7b954e, 0x819a52, 0x78924b, 0x849d55],
+        treeTrunk: 0x5d4530,
+        treeCanopy: [0x4a6838, 0x6a853d, 0x82a34d],
+        treeCanopyDark: [0x38522a, 0x52682f, 0x68853f],
+        riverWater: 0x4aa8b2,
+        riverBank: [0x8d9a68, 0xb8a56f, 0xa58e5c],
+        buildingLight: 0xf0e2b8,
+        buildingDark: 0xcec098,
+        roofColor: 0xa85b35,
+        wallColor: 0x958565,
+        ambientTint: 0xfff8e0
+      },
+      autumn: {
+        ground: [0x987a4b, 0x9f7f50, 0xa58453, 0x96784c, 0xa28155],
+        groundDark: [0x7a5c3a, 0x81623f, 0x876742, 0x785d3b, 0x846544],
+        treeTrunk: 0x5a3d2b,
+        treeCanopy: [0xc87a3a, 0xd49a4a, 0xe0b85a, 0xb86a30, 0xa85a28],
+        treeCanopyDark: [0x9a5a2a, 0xa57a38, 0xb08a44, 0x8a4a22, 0x7a3a1e],
+        riverWater: 0x6a8a92,
+        riverBank: [0x8d7a58, 0xa89870, 0x988460],
+        buildingLight: 0xe8d8b0,
+        buildingDark: 0xc8b890,
+        roofColor: 0x9a5b30,
+        wallColor: 0x887657,
+        ambientTint: 0xfff0d8
+      },
+      winter: {
+        ground: [0x8a9a8a, 0x92a292, 0x9aa89a, 0x889888, 0x95a595],
+        groundDark: [0x6a7a6a, 0x728272, 0x7a8a7a, 0x687868, 0x758575],
+        treeTrunk: 0x4a3d35,
+        treeCanopy: [0x6a7a6a, 0x728272, 0x7a8a7a],
+        treeCanopyDark: [0x4a5a4a, 0x526252, 0x5a6a5a],
+        riverWater: 0x4a6a7a,
+        riverBank: [0x7a8a7a, 0x8a9a8a, 0x7a8878],
+        buildingLight: 0xe0e0e0,
+        buildingDark: 0xc0c0c0,
+        roofColor: 0x7a7a7a,
+        wallColor: 0x7a6a5a,
+        ambientTint: 0xf0f0f0
+      }
+    };
+
+    const festivalDecorations = {
+      ludi_romani: { color: 0xc84a3a, bannerColor: 0xffd84a, particleColor: 0xff6a3a },
+      saturnalia: { color: 0x8a4a8a, bannerColor: 0xffd84a, particleColor: 0xaa6a8a },
+      floralia: { color: 0xc86a8a, bannerColor: 0xffd8a8, particleColor: 0xe88aa8 },
+      vestalia: { color: 0xf8d84a, bannerColor: 0xfff8a8, particleColor: 0xf8c84a },
+      ceres: { color: 0x8ab85a, bannerColor: 0xd8f88a, particleColor: 0x8ac85a }
+    };
+
     const speedInput = document.getElementById('speed');
     const pauseButton = document.getElementById('pause');
     const saveButton = document.getElementById('save');
@@ -342,6 +450,9 @@
       document.getElementById('budget-value').textContent = denarii.toLocaleString(activeLocale);
       document.getElementById('population-value').textContent = population.toLocaleString(activeLocale);
       document.getElementById('date-value').textContent = formatDate();
+      const seasonName = t(currentSeason);
+      const festivalName = festivalActive ? ` · ${t(festivalActive.nameKey)}` : '';
+      document.getElementById('season-value').textContent = `${seasonName}${festivalName}`;
     }
 
     function setPanelTab(tab) {
@@ -374,6 +485,7 @@
       document.getElementById('budget-label').textContent = t('denarii');
       document.getElementById('population-label').textContent = t('population');
       document.getElementById('date-label').textContent = t('date');
+      document.getElementById('season-label').textContent = t('season');
       document.getElementById('panel-title').textContent = t('panel');
       document.getElementById('orders-tab').textContent = t('orders');
       document.getElementById('advisors-tab').textContent = t('advisors');
