@@ -156,7 +156,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.14</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.15</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -216,7 +216,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.14';
+    const APP_VERSION = '0.2.15';
     const SAVE_SCHEMA_VERSION = 2;
     const translations = {
       'zh-TW': {
@@ -1372,7 +1372,7 @@
             [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0],
             [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
             [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
-            [7,11,0],[11,3,0],[12,4,0],[14,8,0]
+            [7,11,0],[10,3,0],[11,3,0],[12,4,0],[14,8,0],[8,10,0]
           ].map(([x, y, residents]) => ({
             x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
           }));
@@ -1427,22 +1427,31 @@
             const p = cityIso(x, y);
             const base = p.y + 14;
             const styles = [
-              { width: 25, depth: 12, height: 18, roofWidth: 32, roofDepth: 14, roofRise: 10 },
-              { width: 29, depth: 14, height: 20, roofWidth: 36, roofDepth: 16, roofRise: 8 },
-              { width: 22, depth: 11, height: 16, roofWidth: 29, roofDepth: 15, roofRise: 13 }
+              { width: 17, depth: 9, height: 13, roofWidth: 22, roofDepth: 10, roofRise: 6 },
+              { width: 19, depth: 10, height: 14, roofWidth: 23, roofDepth: 10, roofRise: 3 },
+              { width: 15, depth: 9, height: 12, roofWidth: 20, roofDepth: 9, roofRise: 8 }
             ];
             const style = styles[variant];
-            groundShadow(graphics, p.x, base + 1, style.width + 10, style.depth + 8);
+            groundShadow(graphics, p.x, base + 1, style.width + 6, style.depth + 5);
             const box = isoBox(graphics, p.x, base, style.width, style.depth, style.height, 0xe2d2ad, 0xc2b38f);
             wallTexture(graphics, box, style.height, 0x8e8067);
             graphics.fillStyle(0xb4a17d).fillRect(p.x - style.width / 2 - 1, base - 2, style.width + 2, 3);
             doorWindow(graphics, p.x + 3, base - style.height + 6, Math.max(10, style.height - 6));
-            roofTiles(graphics, p.x, base - style.height, style.roofWidth, style.roofDepth, style.roofRise, tone);
+            const eaveY = base - style.height;
+            if (variant === 1) {
+              const north = { x: p.x, y: eaveY - style.roofDepth / 2 };
+              const east = { x: p.x + style.roofWidth / 2, y: eaveY };
+              const south = { x: p.x, y: eaveY + style.roofDepth / 2 };
+              const west = { x: p.x - style.roofWidth / 2, y: eaveY };
+              polygon(graphics, [north, west, south, east], tone, 1, 0x8e4933, 0.9);
+            } else {
+              roofTiles(graphics, p.x, eaveY, style.roofWidth, style.roofDepth, style.roofRise, tone);
+            }
           };
           housingPlots.forEach((plot, i) => {
             const position = cityIso(plot.x, plot.y);
             const artwork = this.add.graphics().setDepth(position.y + 14);
-            drawHouse(plot.x, plot.y, [0xb84f38, 0xc06745, 0x9b6242][i % 3], artwork, i % 3);
+            drawHouse(plot.x, plot.y, [0xb84f38, 0xd29a55, 0x8c5141][i % 3], artwork, i % 3);
           });
 
           const drawGranary = (x, y) => {
