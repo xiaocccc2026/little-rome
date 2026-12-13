@@ -155,7 +155,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.4</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.6</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -215,7 +215,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.4';
+    const APP_VERSION = '0.2.6';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -969,17 +969,8 @@
             const west = { x: x - width / 2, y: eaveY };
             const ridgeNorth = { x, y: north.y - rise };
             const ridgeSouth = { x, y: south.y - rise };
-            polygon(graphics, [north, west, south, ridgeSouth, ridgeNorth], color, 1, 0x704431, 0.9);
-            polygon(graphics, [north, east, south, ridgeSouth, ridgeNorth], 0x8e4933, 1, 0x633b2c, 0.9);
-            graphics.lineStyle(2, 0xd08158, 0.8).lineBetween(ridgeNorth.x, ridgeNorth.y, ridgeSouth.x, ridgeSouth.y);
-            for (let row = 1; row <= 4; row += 1) {
-              const t = row / 5;
-              const y = eaveY - rise * (1 - t);
-              const inset = width * (1 - t) / 2;
-              graphics.lineStyle(row % 2 ? 1 : 2, row % 2 ? 0x713f30 : 0xc17551, 0.68)
-                .lineBetween(x - width / 2 + inset, y - depth * (1 - t) / 2,
-                  x + width / 2 - inset, y + depth * (1 - t) / 2);
-            }
+            polygon(graphics, [north, west, south, ridgeSouth, ridgeNorth], color);
+            polygon(graphics, [north, east, south, ridgeSouth, ridgeNorth], 0x8e4933);
           };
           const doorWindow = (graphics, x, top, doorHeight, windowColor = 0x526d6b) => {
             graphics.fillStyle(0x806344).fillRect(x - 6, top - 1, 12, doorHeight + 2);
@@ -1054,7 +1045,7 @@
 
           const camera = this.cameras.main;
           camera.setBounds(0, 0, worldWidth, worldHeight);
-          camera.setZoom(1.35);
+          camera.setZoom(1.75);
           const cityCenter = cityIso(8, 6);
           camera.centerOn(cityCenter.x, cityCenter.y + 3);
           this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
@@ -1169,61 +1160,154 @@
               const x = (sum + diff) / 2;
               const y = (sum - diff) / 2;
               const p = iso(x, y);
-              const variation = terrainNoise(x, y) % 7;
-              g.fillStyle([0x82985b, 0x899f60, 0x8da463, 0x849b5c, 0x91a765, 0x879a5a, 0x8da05f][variation], 1);
+              g.fillStyle(0x879b62, 1);
               g.fillPoints(diamond(p.x, p.y), true);
-              for (let tuft = 0; tuft < 3; tuft += 1) {
-                const gx = p.x - 18 + (terrainNoise(x, y, tuft + 1) % 37);
-                const gy = p.y + 8 + (terrainNoise(x, y, tuft + 4) % 15);
-                g.lineStyle(1, tuft % 2 ? 0x657d49 : 0xa9b476, 0.6)
-                  .lineBetween(gx, gy + 3, gx - 2, gy)
-                  .lineBetween(gx, gy + 3, gx + 2, gy - 1);
-              }
             }
           }
+          const terrainPatch = (gridPoints, color, alpha) => {
+            const points = gridPoints.map(([x, y], index) => {
+              const p = iso(x, y);
+              const jitter = terrainNoise(x, y, index + 11) % 9 - 4;
+              return { x: p.x + jitter, y: p.y - jitter / 2 };
+            });
+            polygon(g, points, color, alpha);
+          };
+          terrainPatch([[-3,2],[0,-1],[4,0],[6,3],[5,7],[2,8],[-1,6]], 0x9eae70, 0.2);
+          terrainPatch([[13,0],[17,-2],[21,0],[23,4],[20,6],[16,5]], 0x9cac6b, 0.24);
+          terrainPatch([[-4,12],[-1,9],[3,10],[5,14],[2,17],[-2,16]], 0x748b55, 0.19);
+          terrainPatch([[15,12],[18,10],[22,12],[23,16],[19,18],[16,16]], 0x82945c, 0.2);
           const riverSamples = [];
           const riverY = oy + 428;
           for (let x = -40; x <= worldWidth + 40; x += 16) {
             const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-            riverSamples.push({ x, centerY });
+            const northEdge = centerY - 54 - Math.sin(x / 79) * 9 - Math.sin(x / 37) * 4;
+            const southEdge = centerY + 45 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 47) * 5;
+            riverSamples.push({
+              x,
+              centerY,
+              northEdge,
+              southEdge,
+              northShore: 17 + Math.sin(x / 61 + 0.8) * 6 + Math.sin(x / 29) * 3,
+              southShore: 21 + Math.sin(x / 73 + 2.2) * 8 + Math.sin(x / 41) * 3
+            });
           }
-          const riverBand = (innerOffset, outerOffset) => [
-            ...riverSamples.map(({ x, centerY }) => ({ x, y: centerY + innerOffset })),
-            ...riverSamples.slice().reverse().map(({ x, centerY }) => ({ x, y: centerY + outerOffset }))
+          const riverBand = (upperEdge, lowerEdge) => [
+            ...riverSamples.map((sample) => ({ x: sample.x, y: upperEdge(sample) })),
+            ...riverSamples.slice().reverse().map((sample) => ({ x: sample.x, y: lowerEdge(sample) }))
           ];
-          g.fillStyle(0x9ba574, 0.9).fillPoints(riverBand(-112, -94), true);
-          g.fillStyle(0xc4b27c, 1).fillPoints(riverBand(-94, -70), true);
-          g.fillStyle(0xb29b67, 1).fillPoints(riverBand(-70, -58), true);
-          g.fillGradientStyle(0x57939a, 0x57939a, 0x376f7a, 0x376f7a, 1)
-            .fillPoints(riverBand(-58, 38), true);
-          g.fillStyle(0xb29b67, 1).fillPoints(riverBand(38, 52), true);
-          g.fillStyle(0xc4b27c, 1).fillPoints(riverBand(52, 76), true);
-          g.fillStyle(0x9ba574, 0.9).fillPoints(riverBand(76, 98), true);
-          for (let current = 0; current < 34; current += 1) {
-            const x = 42 + current * (worldWidth - 84) / 33;
+          g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
+            (sample) => sample.northEdge - sample.northShore - 14,
+            (sample) => sample.northEdge - sample.northShore
+          ), true);
+          g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge - sample.northShore,
+            (sample) => sample.northEdge - 19
+          ), true);
+          g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge - 19,
+            (sample) => sample.northEdge
+          ), true);
+          g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
+            (sample) => sample.southEdge + sample.southShore,
+            (sample) => sample.southEdge + sample.southShore + 14
+          ), true);
+          g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
+            (sample) => sample.southEdge + 19,
+            (sample) => sample.southEdge + sample.southShore
+          ), true);
+          g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
+            (sample) => sample.southEdge,
+            (sample) => sample.southEdge + 19
+          ), true);
+
+          g.fillStyle(0x1b626e, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge,
+            (sample) => sample.southEdge
+          ), true);
+          g.fillStyle(0x58a39e, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge,
+            (sample) => sample.northEdge + 17
+          ), true);
+          g.fillStyle(0x34858a, 1).fillPoints(riverBand(
+            (sample) => sample.northEdge + 17,
+            (sample) => sample.centerY - 13
+          ), true);
+          g.fillStyle(0x18535f, 1).fillPoints(riverBand(
+            (sample) => sample.centerY - 13,
+            (sample) => sample.centerY + 13
+          ), true);
+          g.fillStyle(0x347f85, 1).fillPoints(riverBand(
+            (sample) => sample.centerY + 13,
+            (sample) => sample.southEdge - 17
+          ), true);
+          g.fillStyle(0x56a09b, 1).fillPoints(riverBand(
+            (sample) => sample.southEdge - 17,
+            (sample) => sample.southEdge
+          ), true);
+
+          for (let current = 0; current < Math.floor(worldWidth / 38); current += 1) {
+            const x = 34 + ((current * 73 + current * current * 17) % (worldWidth - 68));
             const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-            const yOffset = -48 + (current * 31 % 76);
-            const length = 24 + (current * 17 % 42);
-            const color = current % 4 === 0 ? 0x2c6874 : 0xb1d1c5;
-            const alpha = current % 4 === 0 ? 0.2 : 0.28;
-            g.lineStyle(current % 5 === 0 ? 2 : 1, color, alpha);
+            const northEdge = centerY - 54 - Math.sin(x / 79) * 9 - Math.sin(x / 37) * 4;
+            const southEdge = centerY + 45 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 47) * 5;
+            const wavePosition = ((current * 29 + current * current * 7) % 71) / 70;
+            const y = northEdge + 9 + wavePosition * (southEdge - northEdge - 18);
+            const length = 17 + (current * 19 % 43);
+            const color = current % 4 === 0 ? 0x14515d : 0x8ac3b5;
+            const alpha = current % 4 === 0 ? 0.2 : 0.22;
+            g.lineStyle(1, color, alpha);
             g.beginPath();
-            g.moveTo(x, centerY + yOffset);
-            g.lineTo(x + length * 0.34, centerY + yOffset + Math.sin(current) * 1.2);
-            g.lineTo(x + length * 0.68, centerY + yOffset + Math.sin(current + 1) * 1.2);
-            g.lineTo(x + length, centerY + yOffset + Math.sin(current + 2) * 1.2);
+            g.moveTo(x, y);
+            g.lineTo(x + length * 0.2, y + Math.sin(current * 1.7) * 2.5);
+            g.lineTo(x + length * 0.47, y + Math.sin(current * 1.7 + 1.2) * 3.5);
+            g.lineTo(x + length * 0.73, y + Math.sin(current * 1.7 + 2.1) * 2.5);
+            g.lineTo(x + length, y + Math.sin(current * 1.7 + 3.2) * 1.5);
             g.strokePath();
           }
-          for (const { x, centerY } of riverSamples) {
-            const grainY = centerY - 82;
-            g.fillStyle(0xd8c48d, 0.72).fillRect(x + 4, grainY, 3, 1);
-            g.fillStyle(0xa99769, 0.65).fillRect(x + 12, grainY + 5, 2, 1);
-          }
-          [[1,2,1.15],[9,2,1.1],[1,9,1.05],[12,3,1.15],[2,11,1],[11,8,1]]
+          [[1,2,0.82],[9,2,0.78],[1,9,0.78],[12,3,0.82],[2,11,0.75],[11,8,0.78]]
             .forEach(([x, y, scale]) => {
               const p = iso(x, y);
               drawTree(g, p.x, p.y + 17, scale);
             });
+          const drawFarm = (x, y) => {
+            const corners = [[x - 2,y - 2],[x + 2,y - 2],[x + 2,y + 2],[x - 2,y + 2]]
+              .map(([gx, gy]) => iso(gx, gy));
+            polygon(g, corners, 0x9a8253, 0.95, 0x756344, 0.45);
+            for (let row = 1; row <= 5; row += 1) {
+              const t = row / 6;
+              const left = iso(x - 2 + t * 4, y - 2 + t * 4);
+              const right = iso(x + 2 - t * 4, y - 2 + t * 4);
+              g.lineStyle(2, row % 2 ? 0x657a40 : 0xb19a62, 0.8)
+                .lineBetween(left.x, left.y, right.x, right.y);
+            }
+            const pathStart = iso(x - 2, y + 2);
+            const pathEnd = iso(x - 1, y + 3);
+            g.lineStyle(5, 0xb49b6a, 0.9).lineBetween(pathStart.x, pathStart.y, pathEnd.x, pathEnd.y);
+          };
+          drawFarm(15, 2);
+          drawFarm(-1, 13);
+          [[-4,9,0.62],[-2,11,0.68],[1,13,0.62],[3,15,0.67],[16,5,0.65],[18,6,0.7]]
+            .forEach(([x, y, scale]) => {
+              const p = iso(x, y);
+              drawTree(g, p.x, p.y + 15, scale);
+            });
+          for (let x = -6; x <= 22; x += 2) {
+            for (let y = -2; y <= 18; y += 2) {
+              const mark = terrainNoise(x, y, 23);
+              if (mark % 7 !== 0) continue;
+              const p = iso(x, y);
+              const riverCenter = oy + 428 + Math.sin(p.x / 112) * 24 + Math.sin(p.x / 53) * 8;
+              if (Math.abs(p.y - riverCenter) < 112) continue;
+              const gx = p.x + (mark % 19) - 9;
+              const gy = p.y + 6 + (mark % 11);
+              g.lineStyle(1, mark % 2 ? 0x617746 : 0xa8b978, 0.65)
+                .lineBetween(gx, gy + 3, gx - 2, gy)
+                .lineBetween(gx, gy + 3, gx + 2, gy - 1);
+              if (mark % 3 === 0) {
+                g.fillStyle(mark % 2 ? 0xd5b56d : 0xc98d78, 0.8).fillCircle(gx + 3, gy, 1.5);
+              }
+            }
+          }
 
           const roadKeys = new Set();
           const addRoad = (x, y) => roadKeys.add(`${x},${y}`);
@@ -1233,7 +1317,10 @@
           for (let x = 5; x <= 10; x++) addRoad(x, 9);
           for (let x = 9; x <= 14; x++) addRoad(x, 6);
           for (let x = 8; x <= 9; x++) addRoad(x, 4);
-          for (let offset = 1; offset <= 6; offset += 1) addRoad(14 + offset, 6 + offset);
+          for (let offset = 1; offset <= 4; offset += 1) addRoad(14 + offset, 6 + offset);
+          addRoad(15, 6);
+          addRoad(19, 10);
+          for (let y = 11; y <= 22; y += 1) addRoad(19, y);
 
           const housingPlots = [
             [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
@@ -1241,7 +1328,9 @@
             [2,5,0],[2,7,0],[4,3,0],[4,5,0],[4,7,0],
             [6,4,0],[6,7,0],[4,2,0],[8,8,0],[8,5,0],
             [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0],
-            [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0]
+            [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
+            [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
+            [7,11,0],[9,11,0],[11,3,0],[12,4,0],[14,8,0]
           ].map(([x, y, residents]) => ({
             x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
           }));
@@ -1251,20 +1340,34 @@
             const p = cityIso(x, y);
             drawCobbleRoad(g, p.x, p.y);
           }
-          const bridgeStart = cityIso(14, 6);
-          const bridgeEnd = cityIso(20, 12);
-          for (const offset of [-18, 18]) {
-            g.lineStyle(4, 0x593b2b, 0.95)
-              .lineBetween(bridgeStart.x + offset, bridgeStart.y, bridgeEnd.x + offset, bridgeEnd.y);
-            g.lineStyle(1, 0xb18452, 0.9)
-              .lineBetween(bridgeStart.x + offset, bridgeStart.y, bridgeEnd.x + offset, bridgeEnd.y);
+          const bridgeStart = cityIso(15, 7);
+          const bridgeEnd = cityIso(19, 10);
+          const bridgePoint = (ratio, offset = 0) => ({
+            x: bridgeStart.x + ratio * (bridgeEnd.x - bridgeStart.x) + offset,
+            y: bridgeStart.y + ratio * (bridgeEnd.y - bridgeStart.y)
+          });
+          for (const ratio of [0.25, 0.5, 0.75]) {
+            const support = bridgePoint(ratio);
+            g.fillStyle(0x624a35, 0.9).fillRect(support.x - 4, support.y + 2, 8, 17);
           }
-          for (let post = 0; post <= 6; post += 1) {
-            const ratio = post / 6;
-            const x = bridgeStart.x + ratio * (bridgeEnd.x - bridgeStart.x);
-            const y = bridgeStart.y + ratio * (bridgeEnd.y - bridgeStart.y);
-            for (const offset of [-18, 18]) {
-              g.fillStyle(0x65462e).fillRect(x + offset - 2, y - 2, 4, 5);
+          for (let segment = 0; segment < 8; segment += 1) {
+            const from = bridgePoint(segment / 8);
+            const to = bridgePoint((segment + 1) / 8);
+            g.lineStyle(13, 0x573d2b, 1).lineBetween(from.x, from.y, to.x, to.y);
+            g.lineStyle(9, segment % 2 ? 0xa47a4d : 0xb28a58, 1)
+              .lineBetween(from.x, from.y, to.x, to.y);
+            const seam = bridgePoint((segment + 0.5) / 8);
+            g.lineStyle(1, 0x674a31, 0.9)
+              .lineBetween(seam.x - 15, seam.y, seam.x + 15, seam.y);
+          }
+          for (const offset of [-19, 19]) {
+            const start = bridgePoint(0, offset);
+            const end = bridgePoint(1, offset);
+            g.lineStyle(4, 0x5b3e2a, 1).lineBetween(start.x, start.y - 7, end.x, end.y - 7);
+            g.lineStyle(2, 0xb18a58, 1).lineBetween(start.x, start.y - 8, end.x, end.y - 8);
+            for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
+              const post = bridgePoint(ratio, offset);
+              g.fillStyle(0x65462e).fillRect(post.x - 2, post.y - 11, 4, 12);
             }
           }
 
@@ -1351,8 +1454,11 @@
             const p = cityIso(x, y);
             const base = p.y + 12;
             groundShadow(graphics, p.x, base + 3, 88, 27);
-            const box = isoBox(graphics, p.x, base, 61, 30, 42, 0xd3c19b, 0xb6a37d);
-            wallTexture(graphics, box, 42, 0x887657);
+            polygon(graphics, [
+              { x: p.x - 39, y: base - 21 }, { x: p.x, y: base - 31 },
+              { x: p.x + 39, y: base - 21 }, { x: p.x + 28, y: base - 14 },
+              { x: p.x - 28, y: base - 14 }
+            ], 0xb7a47f, 1, 0x78694e, 0.8);
             const seatCenterY = base - 24;
             for (let tier = 0; tier < 5; tier += 1) {
               const outerX = 38 - tier * 6;
@@ -1378,10 +1484,21 @@
               graphics.lineStyle(1, 0xe2d2ae, 0.7)
                 .lineBetween(p.x - outerX + 4, seatCenterY - 2, p.x + outerX - 4, seatCenterY - 2);
             }
-            graphics.fillStyle(0x8e4d35).fillRect(p.x - 17, base - 10, 34, 8);
-            graphics.fillStyle(0xd0bd93).fillRect(p.x - 20, base - 13, 40, 4);
-            graphics.fillStyle(0x6d4130).fillRect(p.x - 7, base - 7, 14, 12);
-            graphics.fillStyle(0x9e7547).fillRect(p.x - 8, base - 9, 16, 3);
+            polygon(graphics, [
+              { x: p.x - 18, y: base - 12 }, { x: p.x + 18, y: base - 12 },
+              { x: p.x + 15, y: base - 3 }, { x: p.x - 15, y: base - 3 }
+            ], 0x8e4d35, 1, 0x623a2b, 0.9);
+            graphics.lineStyle(2, 0xd0bd93, 1).lineBetween(p.x - 19, base - 13, p.x + 19, base - 13);
+            for (let step = 0; step < 3; step += 1) {
+              const y = base + step * 4;
+              graphics.lineStyle(2, 0x9d835d, 0.9)
+                .lineBetween(p.x - 8 + step * 2, y, p.x + 8 - step * 2, y);
+            }
+            for (const entryX of [p.x - 12, p.x + 12]) {
+              graphics.fillStyle(0xc5b18a).fillRect(entryX - 2, base - 3, 4, 10);
+            }
+            graphics.fillStyle(0x6d4130).fillRect(p.x - 5, base - 11, 10, 8);
+            graphics.fillStyle(0xa77b4e).fillRect(p.x - 7, base - 13, 14, 2);
           };
           drawTheater(10, 4, theaterArtwork);
 
@@ -1407,12 +1524,16 @@
             groundShadow(g, p.x, base + 2, 49, 18);
             const tower = isoBox(g, p.x, base, 28, 22, 48, 0xc1b08a, 0x93815d);
             wallTexture(g, tower, 48, 0x716246);
+            polygon(g, [
+              { x: p.x, y: base - 59 }, { x: p.x + 16, y: base - 51 },
+              { x: p.x, y: base - 43 }, { x: p.x - 16, y: base - 51 }
+            ], 0xb9a47c, 1, 0x756448, 0.9);
             g.fillStyle(0xa58f68).fillRect(p.x - 15, base - 50, 30, 5);
             for (let merlon = -1; merlon <= 1; merlon += 1) {
               g.fillStyle(0xcbbb98).fillRect(p.x + merlon * 9 - 3, base - 56, 6, 8);
               g.lineStyle(1, 0x756448).strokeRect(p.x + merlon * 9 - 3, base - 56, 6, 8);
             }
-            g.fillStyle(0x665039).fillRect(p.x - 3, base - 20, 6, 11);
+            g.fillStyle(0x665039).fillRect(p.x - 1, base - 20, 2, 11);
           };
           drawWallTower(2, 1);
           drawWallTower(9, 1);
@@ -1442,49 +1563,34 @@
           const drawDock = (x, y) => {
             const p = cityIso(x, y);
             polygon(g, [
-              { x: p.x - 14, y: p.y - 2 }, { x: p.x + 28, y: p.y - 14 },
-              { x: p.x + 65, y: p.y - 3 }, { x: p.x + 24, y: p.y + 10 }
-            ], 0x795638, 1, 0x4d3525, 1);
+              { x: p.x - 17, y: p.y - 5 }, { x: p.x + 6, y: p.y - 13 },
+              { x: p.x + 37, y: p.y - 4 }, { x: p.x + 14, y: p.y + 5 }
+            ], 0x795638, 1, 0x4d3525, 0.9);
             for (let plank = 0; plank < 6; plank += 1) {
-              const offset = plank * 8;
-              g.lineStyle(2, plank % 2 ? 0xb18452 : 0x9a7045, 0.9)
-                .lineBetween(p.x - 9 + offset, p.y - 2 + offset * 0.24,
-                  p.x + 27 + offset, p.y - 12 + offset * 0.24);
+              const offset = plank * 5;
+              g.lineStyle(1, plank % 2 ? 0xb18452 : 0x9a7045, 0.8)
+                .lineBetween(p.x - 12 + offset, p.y - 3 - offset * 0.24,
+                  p.x + 10 + offset, p.y + 4 - offset * 0.24);
             }
-            for (const postX of [p.x - 5, p.x + 23, p.x + 55]) {
-              g.fillStyle(0x65462e).fillRect(postX, p.y + 2, 7, 22);
-              g.fillStyle(0xa77b4e).fillRect(postX - 1, p.y + 1, 9, 3);
+            for (const postX of [p.x - 10, p.x + 26]) {
+              g.fillStyle(0x65462e).fillRect(postX, p.y + 1, 5, 18);
+              g.fillStyle(0xa77b4e).fillRect(postX - 1, p.y, 7, 3);
             }
-            polygon(g, [
-              { x: p.x + 25, y: p.y + 32 }, { x: p.x + 36, y: p.y + 38 },
-              { x: p.x + 77, y: p.y + 35 }, { x: p.x + 88, y: p.y + 28 },
-              { x: p.x + 73, y: p.y + 22 }, { x: p.x + 40, y: p.y + 23 }
-            ], 0x593b2b, 1, 0x392a22, 1);
-            polygon(g, [
-              { x: p.x + 37, y: p.y + 29 }, { x: p.x + 52, y: p.y + 32 },
-              { x: p.x + 77, y: p.y + 28 }, { x: p.x + 65, y: p.y + 24 },
-              { x: p.x + 44, y: p.y + 24 }
-            ], 0xb99b69, 1, 0x63482e, 0.9);
-            g.fillStyle(0x6b5034).fillRect(p.x + 55, p.y + 5, 3, 26);
-            polygon(g, [
-              { x: p.x + 57, y: p.y + 7 }, { x: p.x + 76, y: p.y + 17 },
-              { x: p.x + 57, y: p.y + 23 }
-            ], 0xe0d0a6, 1, 0x907c59, 0.8);
           };
           drawDock(10, 10);
 
           const dockPosition = cityIso(10, 10);
           const ship = cityIso(12, 12);
           polygon(g, [
-            { x: dockPosition.x + 25, y: dockPosition.y + 34 },
-            { x: dockPosition.x + 35, y: dockPosition.y + 31 },
-            { x: ship.x + 34, y: ship.y + 8 },
-            { x: ship.x + 24, y: ship.y + 11 }
-          ], 0x795638, 1, 0x4d3525, 1);
-          for (const offset of [27, 33]) {
+            { x: dockPosition.x + 10, y: dockPosition.y + 7 },
+            { x: dockPosition.x + 19, y: dockPosition.y + 4 },
+            { x: ship.x + 31, y: ship.y + 5 },
+            { x: ship.x + 23, y: ship.y + 12 }
+          ], 0x795638, 1, 0x4d3525, 0.9);
+          for (const offset of [-3, 5, 13]) {
             g.lineStyle(1, 0xb18452, 0.9)
-              .lineBetween(dockPosition.x + offset, dockPosition.y + 34,
-                ship.x + offset - 1, ship.y + 9);
+              .lineBetween(dockPosition.x + 12 + offset, dockPosition.y + 7 - offset * 0.25,
+                ship.x + 29 + offset, ship.y + 6 - offset * 0.25);
           }
           groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
           polygon(g, [
@@ -1577,13 +1683,29 @@
                   .lineBetween(sitePosition.x + 11, base - wallHeight + 4, sitePosition.x + 11, base - wallHeight + 12);
               }
               const scaffoldHeight = Math.max(12, wallHeight + (site.progress >= 68 ? 12 : 5));
-              for (const scaffoldX of [sitePosition.x - 24, sitePosition.x + 23]) {
-                siteArtwork.fillStyle(0x76543a).fillRect(scaffoldX, base - scaffoldHeight, 3, scaffoldHeight + 2);
-                siteArtwork.fillStyle(0x9a7148).fillRect(scaffoldX - 2, base - scaffoldHeight, 7, 3);
-                siteArtwork.lineStyle(2, 0x76543a, 0.95)
-                  .lineBetween(scaffoldX + 2, base - scaffoldHeight + 7, scaffoldX + 15, base - scaffoldHeight + 18)
-                  .lineBetween(scaffoldX + 2, base - scaffoldHeight + 18, scaffoldX + 15, base - scaffoldHeight + 29)
-                  .lineBetween(scaffoldX, base - scaffoldHeight / 2, scaffoldX + 3, base - scaffoldHeight / 2);
+              for (const scaffoldX of [sitePosition.x - 25, sitePosition.x + 22]) {
+                siteArtwork.fillStyle(0x68472f, 1).fillRect(scaffoldX, base - scaffoldHeight, 4, scaffoldHeight + 2);
+                siteArtwork.fillStyle(0xa77b4e, 1).fillRect(scaffoldX - 2, base - scaffoldHeight, 8, 4);
+                siteArtwork.lineStyle(2, 0x765137, 1)
+                  .lineBetween(scaffoldX + 3, base - scaffoldHeight + 7, scaffoldX + 15, base - scaffoldHeight + 18)
+                  .lineBetween(scaffoldX + 3, base - scaffoldHeight + 18, scaffoldX + 15, base - scaffoldHeight + 29);
+              }
+              for (let level = 0; level < 3; level += 1) {
+                const platformY = base - scaffoldHeight + 9 + level * 13;
+                if (platformY >= base - 3) continue;
+                siteArtwork.fillStyle(0xb18452, 1).fillRect(sitePosition.x - 24, platformY, 50, 4);
+                siteArtwork.lineStyle(1, 0x68472f, 0.95)
+                  .lineBetween(sitePosition.x - 24, platformY + 4, sitePosition.x + 26, platformY + 4)
+                  .lineBetween(sitePosition.x - 8, platformY, sitePosition.x - 8, platformY + 4)
+                  .lineBetween(sitePosition.x + 9, platformY, sitePosition.x + 9, platformY + 4);
+              }
+              for (let board = 0; board < 3; board += 1) {
+                const boardX = sitePosition.x + 27 + board * 2;
+                const boardY = base + 1 - board * 4;
+                siteArtwork.fillStyle(board % 2 ? 0x9b7045 : 0xb18452, 1)
+                  .fillRect(boardX, boardY, 16, 3);
+                siteArtwork.lineStyle(1, 0x68472f, 0.9)
+                  .lineBetween(boardX + 2, boardY + 1, boardX + 14, boardY + 1);
               }
               if (site.progress >= 68) {
                 const roofRise = 16 * Math.min(1, (site.progress - 68) / 32);
@@ -1597,8 +1719,8 @@
             siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
           };
           drawSiteProgress();
-          const roadLabelPosition = cityIso(20, 12);
-          const roadLabel = this.add.text(roadLabelPosition.x, roadLabelPosition.y - 25, t('roadToRome'), {
+          const roadLabelPosition = cityIso(19, 17);
+          const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
             fontSize: '12px',
             color: '#493625',
             backgroundColor: '#f3dfad',
