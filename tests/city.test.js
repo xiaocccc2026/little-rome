@@ -14,6 +14,7 @@ const {
   stepRecruiter,
   staffBuilding,
   getBuildingEfficiency,
+  evaluateHousingUpgrade,
   advanceMonth
 } = require('../src/city');
 
@@ -106,4 +107,77 @@ test('invalid dimensions, terrain coordinates and worker counts are rejected', (
   buildRoad(city, 0, 0);
   zoneHousing(city, 0, 1);
   assert.throws(() => addResidents(city, 0, 1, -1), /count/);
+});
+
+test('housing upgrades when water, food, market and temple services are covered', () => {
+  const result = evaluateHousingUpgrade(
+    { level: 3 },
+    { water: true, food: true, market: true, temple: true }
+  );
+
+  assert.deepEqual(result, {
+    level: 4,
+    change: 1,
+    reasons: ['All required services are covered']
+  });
+});
+
+test('missing water coverage downgrades housing', () => {
+  const result = evaluateHousingUpgrade(
+    { level: 3 },
+    { water: false, food: true, market: true, temple: true }
+  );
+
+  assert.deepEqual(result, {
+    level: 2,
+    change: -1,
+    reasons: ['Missing water coverage']
+  });
+});
+
+test('housing stays within the minimum and maximum levels', () => {
+  const services = { water: true, food: true, market: true, temple: true };
+
+  assert.deepEqual(evaluateHousingUpgrade({ level: 20 }, services), {
+    level: 20,
+    change: 0,
+    reasons: [
+      'All required services are covered',
+      'Housing is already at the maximum level'
+    ]
+  });
+  assert.deepEqual(evaluateHousingUpgrade(
+    { level: 1 },
+    { ...services, water: false }
+  ), {
+    level: 1,
+    change: 0,
+    reasons: [
+      'Missing water coverage',
+      'Housing is already at the minimum level'
+    ]
+  });
+});
+
+test('housing evaluation rejects invalid house levels and service coverage', () => {
+  assert.throws(() => evaluateHousingUpgrade(null, {}), /housing object/);
+  assert.throws(
+    () => evaluateHousingUpgrade({ level: 0 }, {}),
+    /house\.level/
+  );
+  assert.throws(
+    () => evaluateHousingUpgrade({ level: 21 }, {}),
+    /must not exceed/
+  );
+  assert.throws(
+    () => evaluateHousingUpgrade({ level: 1 }, { water: true }),
+    /food coverage/
+  );
+  assert.throws(
+    () => evaluateHousingUpgrade(
+      { level: 1 },
+      { water: true, food: true, market: true, temple: 'yes' }
+    ),
+    /temple coverage/
+  );
 });
