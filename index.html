@@ -156,7 +156,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.10</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.11</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -216,7 +216,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.10';
+    const APP_VERSION = '0.2.11';
     const SAVE_SCHEMA_VERSION = 2;
     const translations = {
       'zh-TW': {
@@ -1269,12 +1269,14 @@
                 .lineBetween(rockX + 2, rockY, rockX + 4, rockY - side * 6);
             }
           });
-          [[9,0,0.82],[13,0,0.78],[17,3,0.78],[8,12,0.82],[4,10,0.75],[15,-2,0.78]]
+          [[9,-4,0.82],[13,-4,0.78],[17,3,0.78],[3,15,0.82],[4,10,0.75],[15,-2,0.78]]
             .forEach(([x, y, scale]) => {
               const p = iso(x, y);
               drawTree(g, p.x, p.y + 17, scale);
             });
           const drawFarm = (x, y) => {
+            const center = iso(x, y);
+            groundShadow(g, center.x, center.y + 16, 190, 72, 0.16);
             const corners = [[x - 2,y - 2],[x + 2,y - 2],[x + 2,y + 2],[x - 2,y + 2]]
               .map(([gx, gy]) => iso(gx, gy));
             polygon(g, corners, 0x9a8253, 0.95, 0x756344, 0.45);
@@ -1327,6 +1329,7 @@
           for (let x = 5; x <= 10; x++) addRoad(x, 9);
           for (let x = 9; x <= 14; x++) addRoad(x, 6);
           for (let x = 15; x <= 19; x++) addRoad(x, 6);
+          addRoad(19, 2);
           for (let x = 8; x <= 9; x++) addRoad(x, 4);
           for (let y = 3; y <= 22; y += 1) addRoad(19, y);
           for (let x = 20; x <= 22; x += 1) addRoad(x, 3);
@@ -1348,8 +1351,16 @@
             x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
           }));
 
+          const isRiverTile = (x, y) => {
+            const point = cityIso(x, y);
+            const sample = riverSamples[Math.max(0, Math.min(
+              riverSamples.length - 1, Math.round((point.x + 40) / 16)
+            ))];
+            return point.y >= sample.northEdge && point.y <= sample.southEdge;
+          };
           for (const key of roadKeys) {
             const [x, y] = key.split(',').map(Number);
+            if (isRiverTile(x, y)) continue;
             const p = cityIso(x, y);
             drawCobbleRoad(g, p.x, p.y);
           }
@@ -1370,14 +1381,14 @@
           for (let segment = 0; segment < 10; segment += 1) {
             const from = bridgePoint(segment / 10);
             const to = bridgePoint((segment + 1) / 10);
-            g.lineStyle(34, 0x573d2b, 1).lineBetween(from.x, from.y, to.x, to.y);
-            g.lineStyle(28, segment % 2 ? 0xa47a4d : 0xb28a58, 1)
+            g.lineStyle(50, 0x573d2b, 1).lineBetween(from.x, from.y, to.x, to.y);
+            g.lineStyle(46, segment % 2 ? 0xa47a4d : 0xb28a58, 1)
               .lineBetween(from.x, from.y, to.x, to.y);
             const seamStart = bridgePoint((segment + 0.5) / 10, -13);
             const seamEnd = bridgePoint((segment + 0.5) / 10, 13);
             g.lineStyle(1, 0x674a31, 0.9).lineBetween(seamStart.x, seamStart.y, seamEnd.x, seamEnd.y);
           }
-          for (const offset of [-15, 15]) {
+          for (const offset of [-24, 24]) {
             const start = bridgePoint(0, offset);
             const end = bridgePoint(1, offset);
             g.lineStyle(4, 0x5b3e2a, 1).lineBetween(start.x, start.y - 9, end.x, end.y - 9);
@@ -1398,9 +1409,9 @@
             const p = cityIso(x, y);
             const base = p.y + 14;
             const styles = [
-              { width: 27, depth: 13, height: 19, roofWidth: 34, roofDepth: 15, roofRise: 11 },
-              { width: 31, depth: 15, height: 21, roofWidth: 38, roofDepth: 17, roofRise: 8 },
-              { width: 24, depth: 12, height: 17, roofWidth: 31, roofDepth: 16, roofRise: 14 }
+              { width: 22, depth: 11, height: 17, roofWidth: 28, roofDepth: 13, roofRise: 10 },
+              { width: 25, depth: 12, height: 18, roofWidth: 31, roofDepth: 14, roofRise: 8 },
+              { width: 20, depth: 10, height: 16, roofWidth: 25, roofDepth: 13, roofRise: 12 }
             ];
             const style = styles[variant];
             groundShadow(graphics, p.x, base + 1, style.width + 10, style.depth + 8);
@@ -1473,7 +1484,7 @@
           };
           drawWarehouse(3, 9);
 
-          const templeArtwork = this.add.graphics().setDepth(cityIso(2, 2).y + 14);
+          const templeArtwork = this.add.graphics().setDepth(cityIso(2, 4).y + 14);
           const drawTemple = (x, y, graphics = g) => {
             const p = cityIso(x, y);
             const base = p.y + 13;
@@ -1496,7 +1507,7 @@
             roofTiles(graphics, p.x, base - 60, 76, 32, 22, 0xb66b43);
             graphics.lineStyle(1, 0x9c8056, 0.55).lineBetween(p.x - 22, base - 17, p.x + 22, base - 17);
           };
-          drawTemple(2, 2, templeArtwork);
+          drawTemple(2, 4, templeArtwork);
 
           const theaterArtwork = this.add.graphics().setDepth(cityIso(-2, 5).y + 14);
           const drawTheater = (x, y, graphics = g) => {
@@ -1633,31 +1644,42 @@
           const drawDock = (x, y) => {
             const p = cityIso(x, y);
             const start = { x: p.x, y: p.y };
-            const end = cityIso(x + 3, y + 3);
-            const side = { x: 18, y: -8 };
+            const end = cityIso(x, y + 3);
+            const side = { x: 22, y: -9 };
+            const pointOnDock = (ratio, offset = 0, yOffset = 0) => ({
+              x: start.x + (end.x - start.x) * ratio + side.x * offset,
+              y: start.y + (end.y - start.y) * ratio + side.y * offset + yOffset
+            });
+            for (const ratio of [0.25, 0.6, 0.95]) {
+              for (const offset of [-0.72, 0.72]) {
+                const post = pointOnDock(ratio, offset);
+                g.fillStyle(0x563a27).fillRect(post.x - 3, post.y - 1, 6, 28);
+                g.fillStyle(0x87613a).fillRect(post.x - 1, post.y + 3, 2, 22);
+              }
+            }
             polygon(g, [
-              { x: start.x + side.x, y: start.y + side.y },
-              { x: start.x - side.x, y: start.y - side.y },
-              { x: end.x - side.x, y: end.y - side.y },
-              { x: end.x + side.x, y: end.y + side.y }
-            ], 0x795638, 1, 0x4d3525, 0.9);
+              pointOnDock(0, 1, 5), pointOnDock(0, -1, 5),
+              pointOnDock(1, -1, 5), pointOnDock(1, 1, 5)
+            ], 0x563a27, 1, 0x4d3525, 0.9);
+            polygon(g, [
+              pointOnDock(0, 1), pointOnDock(0, -1),
+              pointOnDock(1, -1), pointOnDock(1, 1)
+            ], 0x9a7045, 1, 0x4d3525, 0.95);
             for (let plank = 0; plank < 7; plank += 1) {
               const ratio = plank / 6;
-              const center = { x: start.x + (end.x - start.x) * ratio, y: start.y + (end.y - start.y) * ratio };
-              g.lineStyle(1, plank % 2 ? 0xb18452 : 0x9a7045, 0.8)
-                .lineBetween(center.x + side.x, center.y + side.y,
-                  center.x - side.x, center.y - side.y);
+              const from = pointOnDock(ratio, 0.9);
+              const to = pointOnDock(ratio, -0.9);
+              g.lineStyle(1, plank % 2 ? 0xc49a61 : 0x765333, 0.9)
+                .lineBetween(from.x, from.y, to.x, to.y);
             }
-            for (const ratio of [0.35, 0.7, 1]) {
-              const postX = start.x + (end.x - start.x) * ratio;
-              const postY = start.y + (end.y - start.y) * ratio;
-              g.fillStyle(0x65462e).fillRect(postX - 3, postY + 2, 6, 28);
-              g.fillStyle(0xb18452).fillRect(postX - 4, postY - 3, 8, 4);
-            }
+            const railStart = pointOnDock(0.06, 0.7);
+            const railEnd = pointOnDock(0.94, 0.7);
+            g.lineStyle(2, 0xc49a61, 0.85)
+              .lineBetween(railStart.x, railStart.y, railEnd.x, railEnd.y);
           };
-          drawDock(12, 8);
+          drawDock(18, 5);
 
-          const ship = cityIso(16, 10);
+          const ship = cityIso(19, 7);
           groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
           polygon(g, [
             { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
@@ -1685,7 +1707,7 @@
           ], 0xe6d6a8, 1, 0x9d835d, 0.9);
 
           landmarkLabels = [
-            { key: 'temple', text: this.add.text(cityIso(2, 2).x, cityIso(2, 2).y - 76, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'temple', text: this.add.text(cityIso(2, 4).x, cityIso(2, 4).y - 76, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
             { key: 'theater', text: this.add.text(cityIso(-2, 5).x, cityIso(-2, 5).y - 43, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
             { key: 'walls', text: this.add.text(cityIso(6, 1).x, cityIso(6, 1).y - 38, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
             { key: 'legion', text: this.add.text(cityIso(1, 6).x + 20, cityIso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
@@ -1701,7 +1723,7 @@
             }).setOrigin(0.5)
           }));
           const facilities = [
-            { name: 'temple', x: 2, y: 2, workersRequired: 6, workersAssigned: 0, artwork: templeArtwork, route: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]] },
+            { name: 'temple', x: 2, y: 4, workersRequired: 6, workersAssigned: 0, artwork: templeArtwork, route: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]] },
             { name: 'theater', x: -2, y: 5, workersRequired: 8, workersAssigned: 0, artwork: theaterArtwork, route: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]] }
           ].map((facility) => ({
             ...facility,
@@ -2031,7 +2053,7 @@
           const seasonalCanopies = this.add.graphics().setDepth(70);
           const ambientTintOverlay = this.add.graphics().setDepth(71);
           const festivalArtwork = this.add.graphics().setDepth(72);
-          const treeSites = [[9,0,0.82],[13,0,0.78],[17,3,0.78],[8,12,0.82],[4,10,0.75],[15,-2,0.78]]
+          const treeSites = [[9,-4,0.82],[13,-4,0.78],[17,3,0.78],[3,15,0.82],[4,10,0.75],[15,-2,0.78]]
             .map(([x, y, scale]) => {
               const point = iso(x, y);
               return { x: point.x, y: point.y + 17, scale };
