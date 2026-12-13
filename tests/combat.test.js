@@ -8,6 +8,7 @@ const {
   recruitLegion,
   issueDefenseOrder,
   launchInvasion,
+  getInvasionWarning,
   resolveInvasion,
   repairStructure,
   getPeaceRating
@@ -86,4 +87,54 @@ test('construction, recruitment, and invasion inputs reject invalid state change
     /barracks is required/);
   assert.throws(() => launchInvasion(fundedCombat, { infantry: -1 }),
     /non-negative safe integer/);
+});
+
+test('invasion warning reports none when there are no scheduled invasions', () => {
+  const combat = createCombat();
+  launchInvasion(combat, { infantry: 10 });
+  launchInvasion(combat, { infantry: 10, arrivalDay: 2 });
+  assert.deepEqual(getInvasionWarning(combat, 3), {
+    daysRemaining: null,
+    level: 'none',
+    recommendedLegions: 0
+  });
+});
+
+test('invasion warning reports the nearest scheduled wave and its readiness level', () => {
+  const combat = createCombat();
+  launchInvasion(combat, { infantry: 20, arrivalDay: 30 });
+  launchInvasion(combat, { cavalry: 24, arrivalDay: 50 });
+  assert.deepEqual(getInvasionWarning(combat, 10), {
+    daysRemaining: 20,
+    level: 'watch',
+    recommendedLegions: 1
+  });
+  assert.equal(getInvasionWarning(combat, 25).level, 'alert');
+  assert.equal(getInvasionWarning(combat, 30).daysRemaining, 0);
+  assert.deepEqual(getInvasionWarning(combat, 29), {
+    daysRemaining: 1,
+    level: 'imminent',
+    recommendedLegions: 1
+  });
+});
+
+test('invasion warning validates combat and current day inputs', () => {
+  const combat = createCombat();
+  for (const currentDay of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => getInvasionWarning(combat, currentDay),
+      /non-negative safe integer/);
+  }
+  assert.throws(() => getInvasionWarning(null, 0), /combat state is required/);
+});
+
+test('launchInvasion validates arrivalDay and defaults it to null', () => {
+  const combat = createCombat();
+  const unscheduled = launchInvasion(combat, { infantry: 1 });
+  assert.equal(unscheduled.arrivalDay, null);
+
+  for (const arrivalDay of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, '3']) {
+    assert.throws(() => launchInvasion(combat, { infantry: 1, arrivalDay }),
+      /non-negative safe integer/);
+  }
+  assert.equal(combat.invasions.length, 1);
 });
