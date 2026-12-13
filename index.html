@@ -156,7 +156,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.9</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.10</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -216,7 +216,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.9';
+    const APP_VERSION = '0.2.10';
     const SAVE_SCHEMA_VERSION = 2;
     const translations = {
       'zh-TW': {
@@ -1198,16 +1198,20 @@
           const riverSamples = [];
           const riverY = oy + 428;
           for (let x = -40; x <= worldWidth + 40; x += 16) {
-            const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-            const northEdge = centerY - 54 - Math.sin(x / 79) * 9 - Math.sin(x / 37) * 4;
-            const southEdge = centerY + 45 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 47) * 5;
+            const noise = terrainNoise(Math.floor(x / 16), 4, 37);
+            const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8
+              + Math.sin(x / 23 + 1.7) * 3;
+            const northEdge = centerY - 51 - Math.sin(x / 79) * 10
+              - Math.sin(x / 37) * 4 - (noise % 9);
+            const southEdge = centerY + 42 + Math.sin(x / 101 + 1.1) * 12
+              + Math.sin(x / 47) * 5 + ((noise >>> 5) % 12);
             riverSamples.push({
               x,
               centerY,
               northEdge,
               southEdge,
-              northShore: 17 + Math.sin(x / 61 + 0.8) * 6 + Math.sin(x / 29) * 3,
-              southShore: 21 + Math.sin(x / 73 + 2.2) * 8 + Math.sin(x / 41) * 3
+              northShore: 9 + (noise % 19) + Math.sin(x / 31) * 3,
+              southShore: 12 + ((noise >>> 7) % 27) + Math.sin(x / 43 + 0.6) * 5
             });
           }
           const riverBand = (upperEdge, lowerEdge) => [
@@ -1215,74 +1219,56 @@
             ...riverSamples.slice().reverse().map((sample) => ({ x: sample.x, y: lowerEdge(sample) }))
           ];
           g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
-            (sample) => sample.northEdge - sample.northShore - 14,
-            (sample) => sample.northEdge - sample.northShore
-          ), true);
-          g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
             (sample) => sample.northEdge - sample.northShore,
-            (sample) => sample.northEdge - 19
-          ), true);
-          g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
-            (sample) => sample.northEdge - 19,
             (sample) => sample.northEdge
           ), true);
           g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
-            (sample) => sample.southEdge + sample.southShore,
-            (sample) => sample.southEdge + sample.southShore + 14
-          ), true);
-          g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
-            (sample) => sample.southEdge + 19,
+            (sample) => sample.southEdge,
             (sample) => sample.southEdge + sample.southShore
           ), true);
-          g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
-            (sample) => sample.southEdge,
-            (sample) => sample.southEdge + 19
-          ), true);
-
-          g.fillStyle(0x1b626e, 1).fillPoints(riverBand(
+          g.fillStyle(0x287a7d, 1).fillPoints(riverBand(
             (sample) => sample.northEdge,
-            (sample) => sample.southEdge
-          ), true);
-          g.fillStyle(0x58a39e, 1).fillPoints(riverBand(
-            (sample) => sample.northEdge,
-            (sample) => sample.northEdge + 17
-          ), true);
-          g.fillStyle(0x34858a, 1).fillPoints(riverBand(
-            (sample) => sample.northEdge + 17,
-            (sample) => sample.centerY - 13
-          ), true);
-          g.fillStyle(0x18535f, 1).fillPoints(riverBand(
-            (sample) => sample.centerY - 13,
-            (sample) => sample.centerY + 13
-          ), true);
-          g.fillStyle(0x347f85, 1).fillPoints(riverBand(
-            (sample) => sample.centerY + 13,
-            (sample) => sample.southEdge - 17
-          ), true);
-          g.fillStyle(0x56a09b, 1).fillPoints(riverBand(
-            (sample) => sample.southEdge - 17,
             (sample) => sample.southEdge
           ), true);
 
           for (let current = 0; current < Math.floor(worldWidth / 38); current += 1) {
             const x = 34 + ((current * 73 + current * current * 17) % (worldWidth - 68));
-            const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-            const northEdge = centerY - 54 - Math.sin(x / 79) * 9 - Math.sin(x / 37) * 4;
-            const southEdge = centerY + 45 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 47) * 5;
+            const sample = riverSamples[Math.max(0, Math.min(
+              riverSamples.length - 1, Math.round((x + 40) / 16)
+            ))];
             const wavePosition = ((current * 29 + current * current * 7) % 71) / 70;
-            const y = northEdge + 9 + wavePosition * (southEdge - northEdge - 18);
-            const length = 17 + (current * 19 % 43);
+            const y = sample.northEdge + 8 + wavePosition * (sample.southEdge - sample.northEdge - 16);
+            const length = 10 + (current * 19 % 47);
             const color = current % 4 === 0 ? 0x14515d : 0x8ac3b5;
-            const alpha = current % 4 === 0 ? 0.2 : 0.22;
-            g.lineStyle(1, color, alpha);
+            const alpha = current % 4 === 0 ? 0.25 : 0.3;
+            g.lineStyle(current % 5 === 0 ? 2 : 1, color, alpha);
             g.beginPath();
             g.moveTo(x, y);
-            g.lineTo(x + length * 0.2, y + Math.sin(current * 1.7) * 2.5);
-            g.lineTo(x + length * 0.47, y + Math.sin(current * 1.7 + 1.2) * 3.5);
-            g.lineTo(x + length * 0.73, y + Math.sin(current * 1.7 + 2.1) * 2.5);
-            g.lineTo(x + length, y + Math.sin(current * 1.7 + 3.2) * 1.5);
+            g.lineTo(x + length * 0.18, y + Math.sin(current * 1.7) * 2.5);
+            g.lineTo(x + length * 0.43, y + Math.sin(current * 1.7 + 1.2) * 4.5);
+            g.lineTo(x + length * 0.7, y + Math.sin(current * 1.7 + 2.1) * 1.5);
+            g.lineTo(x + length, y + Math.sin(current * 1.7 + 3.2) * 3.5);
             g.strokePath();
           }
+          riverSamples.forEach((sample, index) => {
+            if (index % 3 !== 0) return;
+            const side = index % 2 ? -1 : 1;
+            const edge = side < 0 ? sample.northEdge : sample.southEdge;
+            const shoreWidth = side < 0 ? sample.northShore : sample.southShore;
+            const bankY = edge + side * (shoreWidth * 0.45);
+            const rockX = sample.x + ((index * 17) % 13) - 6;
+            const rockY = bankY + (side < 0 ? -1 : 1) * ((index * 7) % 5);
+            if (index % 2 === 0) {
+              polygon(g, [
+                { x: rockX - 5, y: rockY + 2 }, { x: rockX - 2, y: rockY - 2 },
+                { x: rockX + 4, y: rockY - 1 }, { x: rockX + 6, y: rockY + 3 }
+              ], index % 4 ? 0x8b8064 : 0x766e58, 0.9, 0x5e5949, 0.65);
+            } else {
+              g.lineStyle(2, 0x657b43, 0.85)
+                .lineBetween(rockX, rockY, rockX - 2, rockY - side * 8)
+                .lineBetween(rockX + 2, rockY, rockX + 4, rockY - side * 6);
+            }
+          });
           [[9,0,0.82],[13,0,0.78],[17,3,0.78],[8,12,0.82],[4,10,0.75],[15,-2,0.78]]
             .forEach(([x, y, scale]) => {
               const p = iso(x, y);
@@ -1305,7 +1291,11 @@
           };
           drawFarm(22, 0);
           drawFarm(-1, 13);
-          [[-4,9,0.62],[-2,11,0.68],[1,13,0.62],[-6,15,0.67],[15,-4,0.65],[-10,18,0.7]]
+          drawFarm(23, 3);
+          drawFarm(-4, 16);
+          [[-4,9,0.62],[-2,11,0.68],[1,13,0.62],[-6,15,0.67],[-8,14,0.72],
+            [-9,18,0.7],[-7,20,0.68],[-5,21,0.72],[15,-4,0.65],[17,-3,0.7],
+            [20,-4,0.68],[21,-2,0.72],[24,-1,0.66],[20,5,0.72],[24,6,0.68]]
             .forEach(([x, y, scale]) => {
               const p = iso(x, y);
               drawTree(g, p.x, p.y + 15, scale);
@@ -1339,6 +1329,8 @@
           for (let x = 15; x <= 19; x++) addRoad(x, 6);
           for (let x = 8; x <= 9; x++) addRoad(x, 4);
           for (let y = 3; y <= 22; y += 1) addRoad(19, y);
+          for (let x = 20; x <= 22; x += 1) addRoad(x, 3);
+          for (let y = 0; y <= 2; y += 1) addRoad(22, y);
           addRoad(11, 9);
 
           const housingPlots = [
@@ -1349,7 +1341,9 @@
             [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0],
             [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
             [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
-            [7,11,0],[11,3,0],[12,4,0],[14,8,0]
+            [7,11,0],[11,3,0],[12,4,0],[14,8,0],
+            [5,2,0],[9,3,0],[11,4,0],
+            [13,5,0],[12,8,0],[5,11,0],[2,9,0],[13,9,0]
           ].map(([x, y, residents]) => ({
             x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
           }));
@@ -1404,9 +1398,9 @@
             const p = cityIso(x, y);
             const base = p.y + 14;
             const styles = [
-              { width: 25, depth: 12, height: 18, roofWidth: 32, roofDepth: 14, roofRise: 10 },
-              { width: 29, depth: 14, height: 20, roofWidth: 36, roofDepth: 16, roofRise: 8 },
-              { width: 22, depth: 11, height: 16, roofWidth: 29, roofDepth: 15, roofRise: 13 }
+              { width: 27, depth: 13, height: 19, roofWidth: 34, roofDepth: 15, roofRise: 11 },
+              { width: 31, depth: 15, height: 21, roofWidth: 38, roofDepth: 17, roofRise: 8 },
+              { width: 24, depth: 12, height: 17, roofWidth: 31, roofDepth: 16, roofRise: 14 }
             ];
             const style = styles[variant];
             groundShadow(graphics, p.x, base + 1, style.width + 10, style.depth + 8);
@@ -1414,12 +1408,36 @@
             wallTexture(graphics, box, style.height, 0x8e8067);
             graphics.fillStyle(0xb4a17d).fillRect(p.x - style.width / 2 - 1, base - 2, style.width + 2, 3);
             doorWindow(graphics, p.x + 3, base - style.height + 6, Math.max(10, style.height - 6));
-            roofTiles(graphics, p.x, base - style.height, style.roofWidth, style.roofDepth, style.roofRise, tone);
+            const roofY = base - style.height;
+            if (variant === 1) {
+              polygon(graphics, [
+                { x: p.x, y: roofY - style.roofDepth / 2 },
+                { x: p.x + style.roofWidth / 2, y: roofY },
+                { x: p.x, y: roofY + style.roofDepth / 2 },
+                { x: p.x - style.roofWidth / 2, y: roofY }
+              ], tone, 1, 0x76513a, 0.9);
+              graphics.lineStyle(3, 0xe0c997, 0.9)
+                .lineBetween(p.x - style.roofWidth / 2, roofY, p.x, roofY - style.roofDepth / 2)
+                .lineBetween(p.x, roofY - style.roofDepth / 2, p.x + style.roofWidth / 2, roofY);
+              graphics.fillStyle(0x8f6c4b).fillRect(p.x - 4, roofY - 5, 8, 3);
+            } else if (variant === 2) {
+              const north = { x: p.x, y: roofY - style.roofDepth / 2 };
+              const east = { x: p.x + style.roofWidth / 2, y: roofY };
+              const south = { x: p.x, y: roofY + style.roofDepth / 2 };
+              const west = { x: p.x - style.roofWidth / 2, y: roofY };
+              const peak = { x: p.x, y: roofY - style.roofRise };
+              polygon(graphics, [north, west, peak], tone, 1, 0x76513a, 0.8);
+              polygon(graphics, [north, peak, east], 0xca8b50, 1, 0x76513a, 0.8);
+              polygon(graphics, [west, south, peak], 0x9d6943, 1, 0x76513a, 0.8);
+              polygon(graphics, [south, east, peak], 0xb77a48, 1, 0x76513a, 0.8);
+            } else {
+              roofTiles(graphics, p.x, roofY, style.roofWidth, style.roofDepth, style.roofRise, tone);
+            }
           };
           housingPlots.forEach((plot, i) => {
             const position = cityIso(plot.x, plot.y);
             const artwork = this.add.graphics().setDepth(position.y + 14);
-            drawHouse(plot.x, plot.y, [0xb84f38, 0xc06745, 0x9b6242][i % 3], artwork, i % 3);
+            drawHouse(plot.x, plot.y, [0xb84f38, 0xc18a45, 0x786f59][i % 3], artwork, i % 3);
           });
 
           const drawGranary = (x, y) => {
@@ -1548,7 +1566,26 @@
               g.lineStyle(1, 0x756448).strokeRect(mx - 3, base - 35, 6, 8);
             }
           };
-          for (let x = 2; x <= 9; x += 1) drawWall(x, 1);
+          for (let x = -2; x <= 15; x += 1) drawWall(x, 0);
+          for (let y = 1; y <= 11; y += 1) {
+            if (y < 5 || y > 7) drawWall(16, y);
+            drawWall(-3, y);
+          }
+          for (let x = -3; x <= 13; x += 1) drawWall(x, 12);
+          const drawWallGate = (x, y) => {
+            const p = cityIso(x, y);
+            const base = p.y + 13;
+            for (const side of [-1, 1]) {
+              const pillar = isoBox(g, p.x + side * 18, base, 13, 14, 37, 0xc1b08a, 0x887754);
+              wallTexture(g, pillar, 37, 0x6f6045);
+              g.fillStyle(0xcbbb98).fillRect(pillar.north.x - 5, base - 42, 10, 7);
+            }
+            g.fillStyle(0x553f2d).fillRect(p.x - 12, base - 27, 24, 27);
+            g.fillStyle(0xb9a47c).fillRect(p.x - 23, base - 34, 46, 7);
+            g.fillStyle(0xc5b38f).fillRect(p.x - 23, base - 39, 8, 8);
+            g.fillStyle(0xc5b38f).fillRect(p.x + 15, base - 39, 8, 8);
+          };
+          drawWallGate(16, 6);
           const drawWallTower = (x, y) => {
             const p = cityIso(x, y);
             const base = p.y + 13;
@@ -1566,8 +1603,10 @@
             }
             g.fillStyle(0x665039).fillRect(p.x - 1, base - 20, 2, 11);
           };
-          drawWallTower(2, 1);
-          drawWallTower(9, 1);
+          drawWallTower(-3, 0);
+          drawWallTower(16, 0);
+          drawWallTower(-3, 12);
+          drawWallTower(16, 12);
 
           const drawLegionnaire = (x, y) => {
             const p = cityIso(x, y);
