@@ -155,7 +155,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.1</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.2</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -214,7 +214,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.1';
+    const APP_VERSION = '0.2.2';
     const translations = {
       'zh-TW': {
         loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -1040,16 +1040,25 @@
           g.fillStyle(0x9ba574, 0.9).fillPoints(riverBand(-112, -94), true);
           g.fillStyle(0xc4b27c, 1).fillPoints(riverBand(-94, -70), true);
           g.fillStyle(0xb29b67, 1).fillPoints(riverBand(-70, -58), true);
-          g.fillStyle(0x5c929c, 1).fillPoints(riverBand(-58, 68), true);
-          g.fillStyle(0xb29b67, 1).fillPoints(riverBand(68, 80), true);
-          g.fillStyle(0xc4b27c, 1).fillPoints(riverBand(80, 102), true);
-          for (let wave = 0; wave < 10; wave += 1) {
-            const x = 28 + wave * (worldWidth - 56) / 9;
+          g.fillGradientStyle(0x57939a, 0x57939a, 0x376f7a, 0x376f7a, 1)
+            .fillPoints(riverBand(-58, 38), true);
+          g.fillStyle(0xb29b67, 1).fillPoints(riverBand(38, 52), true);
+          g.fillStyle(0xc4b27c, 1).fillPoints(riverBand(52, 76), true);
+          g.fillStyle(0x9ba574, 0.9).fillPoints(riverBand(76, 98), true);
+          for (let current = 0; current < 34; current += 1) {
+            const x = 42 + current * (worldWidth - 84) / 33;
             const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-            const y = centerY - 24 + (wave % 3) * 17;
-            g.lineStyle(1, wave % 2 ? 0x9bc7c5 : 0x3f7885, 0.52)
-              .lineBetween(x, y, x + 22, y - 2)
-              .lineBetween(x + 30, y + 1, x + 42, y);
+            const yOffset = -48 + (current * 31 % 76);
+            const length = 24 + (current * 17 % 42);
+            const color = current % 4 === 0 ? 0x2c6874 : 0xb1d1c5;
+            const alpha = current % 4 === 0 ? 0.2 : 0.28;
+            g.lineStyle(current % 5 === 0 ? 2 : 1, color, alpha);
+            g.beginPath();
+            g.moveTo(x, centerY + yOffset);
+            g.lineTo(x + length * 0.34, centerY + yOffset + Math.sin(current) * 1.2);
+            g.lineTo(x + length * 0.68, centerY + yOffset + Math.sin(current + 1) * 1.2);
+            g.lineTo(x + length, centerY + yOffset + Math.sin(current + 2) * 1.2);
+            g.strokePath();
           }
           for (const { x, centerY } of riverSamples) {
             const grainY = centerY - 82;
