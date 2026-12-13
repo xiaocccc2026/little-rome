@@ -156,7 +156,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.15</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.16</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -216,7 +216,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.15';
+    const APP_VERSION = '0.2.16';
     const SAVE_SCHEMA_VERSION = 2;
     const translations = {
       'zh-TW': {
@@ -1268,22 +1268,22 @@
             g.fillStyle(color, current % 3 === 2 ? 0.75 : 0.9).fillPoints(patch, true);
           }
 
-          for (let index = 5; index < riverSamples.length - 2; index += 11) {
+          for (let index = 5; index < riverSamples.length - 2; index += 7) {
             const sample = riverSamples[index];
             const x = sample.x + (index * 11) % 23 - 11;
             if (index % 3 !== 0) {
               const y = sample.northEdge - sample.northShore - 5;
               g.lineStyle(1, index % 2 ? 0x566e42 : 0x71834d, 0.85)
-                .lineBetween(x, y + 3, x - 2, y)
-                .lineBetween(x, y + 3, x + 2, y - 2);
+                .lineBetween(x, y + 4, x - 4, y - 1)
+                .lineBetween(x, y + 4, x + 4, y - 3);
             }
             if (index % 4 === 0) {
               const y = sample.southEdge + sample.southShore + 4;
               polygon(g, [
-                { x: x - 4, y: y + 2 }, { x: x - 2, y: y - 2 },
-                { x: x + 1, y: y - 3 }, { x: x + 5, y },
-                { x: x + 3, y: y + 2 }
-              ], index % 2 ? 0x827b69 : 0x928775, 0.9);
+                { x: x - 8, y: y + 3 }, { x: x - 4, y: y - 5 },
+                { x: x + 2, y: y - 7 }, { x: x + 10, y: y },
+                { x: x + 6, y: y + 4 }
+              ], index % 2 ? 0x827b69 : 0x928775, 0.95);
             }
           }
 
@@ -1565,41 +1565,94 @@
           };
           drawTheater(-2, 5, theaterArtwork);
 
-          const drawWall = (x, y) => {
-            const p = cityIso(x, y);
-            const base = p.y + 13;
-            const box = isoBox(g, p.x, base, 48, 18, 28, 0xa99976, 0x887754);
-            wallTexture(g, box, 28, 0x6f6045);
-            polygon(g, [
-              { x: p.x - 28, y: base - 27 }, { x: p.x - 5, y: base - 33 },
-              { x: p.x + 28, y: base - 27 }, { x: p.x + 5, y: base - 21 }
-            ], 0xb9a47c, 1, 0x6f6045, 0.9);
-            for (let merlon = -2; merlon <= 2; merlon += 1) {
-              const mx = p.x + merlon * 10;
-              g.fillStyle(0xc5b38f).fillRect(mx - 3, base - 35, 6, 8);
-              g.lineStyle(1, 0x756448).strokeRect(mx - 3, base - 35, 6, 8);
+          const wallHeight = 38;
+          const drawWallSegment = (from, to) => {
+            const start = cityIso(from[0], from[1]);
+            const end = cityIso(to[0], to[1]);
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            const length = Math.hypot(dx, dy);
+            if (!Number.isFinite(length) || length === 0) return;
+            const normalX = -dy / length * 4;
+            const normalY = dx / length * 4;
+            const lowerA = { x: start.x + normalX, y: start.y + 13 + normalY };
+            const lowerB = { x: end.x + normalX, y: end.y + 13 + normalY };
+            const upperA = { x: lowerA.x, y: lowerA.y - wallHeight };
+            const upperB = { x: lowerB.x, y: lowerB.y - wallHeight };
+            const farA = { x: start.x - normalX, y: start.y + 13 - normalY };
+            const farB = { x: end.x - normalX, y: end.y + 13 - normalY };
+            const farUpperA = { x: farA.x, y: farA.y - wallHeight };
+            const farUpperB = { x: farB.x, y: farB.y - wallHeight };
+            polygon(g, [lowerA, lowerB, upperB, upperA], 0x887754, 1, 0x6f6045, 0.9);
+            polygon(g, [farA, farB, farUpperB, farUpperA], 0xa99976, 1, 0x6f6045, 0.9);
+            polygon(g, [upperA, upperB, farUpperB, farUpperA], 0xb9a47c, 1, 0x6f6045, 0.9);
+            g.lineStyle(1, 0x6f6045, 0.8)
+              .lineBetween(lowerA.x, lowerA.y - wallHeight / 2, lowerB.x, lowerB.y - wallHeight / 2)
+              .lineBetween(farA.x, farA.y - wallHeight / 2, farB.x, farB.y - wallHeight / 2);
+            for (const ratio of [0.25, 0.75]) {
+              const centerX = upperA.x + (upperB.x - upperA.x) * ratio;
+              const centerY = upperA.y + (upperB.y - upperA.y) * ratio;
+              const halfAlongX = dx / length * 4;
+              const halfAlongY = dy / length * 4;
+              const merlonBase = [
+                { x: centerX - halfAlongX + normalX, y: centerY - halfAlongY + normalY },
+                { x: centerX + halfAlongX + normalX, y: centerY + halfAlongY + normalY },
+                { x: centerX + halfAlongX - normalX, y: centerY + halfAlongY - normalY },
+                { x: centerX - halfAlongX - normalX, y: centerY - halfAlongY - normalY }
+              ];
+              const merlonTop = merlonBase.map((point) => ({ x: point.x, y: point.y - 9 }));
+              polygon(g, [merlonBase[0], merlonBase[1], merlonTop[1], merlonTop[0]], 0xa99976);
+              polygon(g, [merlonBase[1], merlonBase[2], merlonTop[2], merlonTop[1]], 0x887754);
+              polygon(g, merlonTop, 0xc5b38f, 1, 0x756448, 0.9);
             }
           };
-          for (let x = 2; x <= 9; x += 1) drawWall(x, 1);
-          const drawWallTower = (x, y) => {
+          const drawWallTower = (x, y, gateTower = false) => {
             const p = cityIso(x, y);
             const base = p.y + 13;
-            groundShadow(g, p.x, base + 2, 49, 18);
-            const tower = isoBox(g, p.x, base, 28, 22, 48, 0xc1b08a, 0x93815d);
-            wallTexture(g, tower, 48, 0x716246);
+            const width = gateTower ? 31 : 34;
+            const depth = gateTower ? 25 : 28;
+            const height = gateTower ? 48 : 54;
+            groundShadow(g, p.x, base + 2, width + 18, depth + 10);
+            const tower = isoBox(g, p.x, base, width, depth, height, 0xc1b08a, 0x93815d);
+            wallTexture(g, tower, height, 0x716246);
             polygon(g, [
-              { x: p.x, y: base - 59 }, { x: p.x + 16, y: base - 51 },
-              { x: p.x, y: base - 43 }, { x: p.x - 16, y: base - 51 }
+              { x: p.x, y: base - height - 11 }, { x: p.x + width / 2 + 3, y: base - height - 4 },
+              { x: p.x, y: base - height + 3 }, { x: p.x - width / 2 - 3, y: base - height - 4 }
             ], 0xb9a47c, 1, 0x756448, 0.9);
-            g.fillStyle(0xa58f68).fillRect(p.x - 15, base - 50, 30, 5);
+            g.fillStyle(0xa58f68).fillRect(p.x - width / 2 - 2, base - height - 3, width + 4, 5);
             for (let merlon = -1; merlon <= 1; merlon += 1) {
-              g.fillStyle(0xcbbb98).fillRect(p.x + merlon * 9 - 3, base - 56, 6, 8);
-              g.lineStyle(1, 0x756448).strokeRect(p.x + merlon * 9 - 3, base - 56, 6, 8);
+              g.fillStyle(0xcbbb98).fillRect(p.x + merlon * 10 - 3, base - height - 10, 6, 8);
+              g.lineStyle(1, 0x756448).strokeRect(p.x + merlon * 10 - 3, base - height - 10, 6, 8);
             }
             g.fillStyle(0x665039).fillRect(p.x - 1, base - 20, 2, 11);
           };
-          drawWallTower(2, 1);
-          drawWallTower(9, 1);
+          const drawWallRun = (from, to) => {
+            const spanX = Math.abs(to[0] - from[0]);
+            const spanY = Math.abs(to[1] - from[1]);
+            if ((spanX === 0 && spanY === 0)
+              || (spanX !== 0 && spanY !== 0 && spanX !== spanY)) return;
+            const dx = Math.sign(to[0] - from[0]);
+            const dy = Math.sign(to[1] - from[1]);
+            let x = from[0];
+            let y = from[1];
+            while (x !== to[0] || y !== to[1]) {
+              const next = [x + dx, y + dy];
+              drawWallSegment([x, y], next);
+              [x, y] = next;
+            }
+          };
+          drawWallRun([-4, -7], [16, -7]);
+          drawWallRun([16, -7], [16, 10]);
+          drawWallRun([14, 12], [-4, 30]);
+          drawWallRun([-4, 30], [-4, -7]);
+          for (const [x, y] of [[-4,-7],[16,-7],[-4,30]]) drawWallTower(x, y);
+          for (const [x, y] of [[16,10],[14,12]]) drawWallTower(x, y, true);
+          const gateStart = cityIso(16, 10);
+          const gateEnd = cityIso(14, 12);
+          g.lineStyle(8, 0xb9a47c, 1)
+            .lineBetween(gateStart.x, gateStart.y - 27, gateEnd.x, gateEnd.y - 27);
+          g.lineStyle(2, 0x6f6045, 1)
+            .lineBetween(gateStart.x, gateStart.y - 30, gateEnd.x, gateEnd.y - 30);
 
           const drawLegionnaire = (x, y) => {
             const p = cityIso(x, y);
