@@ -156,7 +156,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.11</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.12</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -216,7 +216,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.11';
+    const APP_VERSION = '0.2.12';
     const SAVE_SCHEMA_VERSION = 2;
     const translations = {
       'zh-TW': {
@@ -939,8 +939,16 @@
             { x, y: y + th },
             { x: x - tw / 2, y: y + th / 2 }
           ];
-          const polygon = (graphics, points, color, alpha = 1, lineColor, lineAlpha = 1) => {
+          const fillFinitePolygon = (graphics, points, color, alpha = 1) => {
+            if (!points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))) {
+              console.error('Skipped polygon with non-finite coordinates');
+              return false;
+            }
             graphics.fillStyle(color, alpha).fillPoints(points, true);
+            return true;
+          };
+          const polygon = (graphics, points, color, alpha = 1, lineColor, lineAlpha = 1) => {
+            if (!fillFinitePolygon(graphics, points, color, alpha)) return;
             if (lineColor !== undefined) graphics.lineStyle(1, lineColor, lineAlpha).strokePoints(points, true);
           };
           const groundShadow = (graphics, x, y, width, depth, alpha = 0.28) => {
@@ -1218,18 +1226,18 @@
             ...riverSamples.map((sample) => ({ x: sample.x, y: upperEdge(sample) })),
             ...riverSamples.slice().reverse().map((sample) => ({ x: sample.x, y: lowerEdge(sample) }))
           ];
-          g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
+          fillFinitePolygon(g, riverBand(
             (sample) => sample.northEdge - sample.northShore,
             (sample) => sample.northEdge
-          ), true);
-          g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
+          ), 0x8f9b68, 0.94);
+          fillFinitePolygon(g, riverBand(
             (sample) => sample.southEdge,
             (sample) => sample.southEdge + sample.southShore
-          ), true);
-          g.fillStyle(0x287a7d, 1).fillPoints(riverBand(
+          ), 0x8f9b68, 0.94);
+          fillFinitePolygon(g, riverBand(
             (sample) => sample.northEdge,
             (sample) => sample.southEdge
-          ), true);
+          ), 0x287a7d, 1);
 
           for (let current = 0; current < Math.floor(worldWidth / 38); current += 1) {
             const x = 34 + ((current * 73 + current * current * 17) % (worldWidth - 68));
