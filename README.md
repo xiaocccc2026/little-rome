@@ -1,5 +1,5 @@
 # 《羅馬小城》Little Rome
-成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.20
+成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.23
 ## 進度 2026-12-13
 - [x] v0.2.13 緊急回退v0.2.9內容 PR#58,目視渲染正常
 - [x] v0.2.14 河岸 PR#63 目視過:斷續水斑/兩岸不對稱(岸邊岩草不明顯)
@@ -9,14 +9,18 @@
 - [x] v0.2.18 i18n三語key+版號一致性測試 PR#72(Copilot,74測試)
 - [x] v0.2.19 入侵預警 getInvasionWarning PR#73(OCC原作遺失,Copilot接手,78測試)
 - [x] v0.2.20 住宅升級判定 evaluateHousingUpgrade(Aider逾時600s無產出,Copilot接手,82測試)
+- [x] v0.2.21 經濟月結算 src/economy.js PR#78(Copilot,91測試)
+- [x] v0.2.22 勞工優先分配 src/labor.js PR#79(OCC,112測試)
+- [x] v0.2.23 四評級 src/ratings.js PR#80(Kilo未登入,Copilot接手,121測試)
+- [!] 20:35目視v0.2.20:地圖鋪滿/面板收合/標籤關/人不巨人;缺陷:南牆橫切河垛口懸浮、東南牆入河無收尾+帆狀物遮路、橋路錯位、農田硬切河岸、大型建築接地弱、牆內西北東北偏空(屬#65/#67美術,等外部圖方向)
 - [!] K.C.評v0.2.13畫面仍糟、質疑程式繪圖方法;外部圖像整合待他確認,確認前美術票#65/#67不派工
 - [ ] #65 住宅體量造型 / #67 城牆城門 / #22 建築地形換圖 / #3 走路素材 / #4 本體遷入CD
-工具實況:Copilot最穩(每件約1分);OCC #71完成但PM切分支遺失diff,Copilot接手;Aider #70逾時600秒無產出,Copilot接手;Kilo逾時;Aider/OCC共用NVIDIA 40rpm;OpenCode擱置;Google申訴已獲准還原,agy尚未登入授權未實測
+工具實況:Copilot最穩(每件約1分);OCC #71完成但PM切分支遺失diff,Copilot接手;Aider #70逾時600秒無產出,Copilot接手;Kilo未登入(gemini-3-pro-image需kilo auth login)本輪接手;OCC本輪#76獨立完成;Aider/OCC共用NVIDIA 40rpm;OpenCode擱置;Google申訴已獲准還原,agy尚未登入授權未實測
 版號規則:未到99不往上跳,畫面顯示版號,連結帶版號參數;模組變更也同步index版號;美術票拆小逐件截圖
 PM小C派工審查,PR流程,免費額度優先,交付前截圖目視
 ## Tech Stack
 - Phaser 3.90 (jsDelivr CDN,不打包)
-- JavaScript ES modules, Node test(82項)
+- JavaScript ES modules, Node test(121項)
 - GitHub Actions CI, GitHub Pages CD
 - IndexedDB 存檔(schema v2), i18n zh-TW/en/ja
 - Copilot/Kilo/Aider/OCC寫程式,小C PM審查
