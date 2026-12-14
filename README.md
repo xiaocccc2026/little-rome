@@ -1,5 +1,5 @@
 # 《羅馬小城》Little Rome
-成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.38
+成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.41
 ## 進度 2026-12-14
 - [x] v0.2.13 緊急回退v0.2.9內容 PR#58,目視渲染正常
 - [x] v0.2.14 河岸 PR#63 目視過:斷續水斑/兩岸不對稱(岸邊岩草不明顯)
@@ -27,6 +27,9 @@
 - [x] v0.2.36 施工佇列預算材料工人 src/construction.js PR#113(Copilot,294測試)
 - [x] v0.2.37 道路連通與建築接路 src/road-network.js PR#114(OCC,PM審查修正,314測試)
 - [x] v0.2.38 顧問警示彙整 src/advisor.js PR#115(Copilot,325測試)
+- [x] v0.2.39 貨堆可見程度 src/stockpile.js PR#120(Copilot,336測試)
+- [x] v0.2.40 服務員沿路覆蓋 src/walker-service.js PR#121(OCC,369測試)
+- [x] v0.2.41 城市里程碑 src/milestones.js PR#122(Copilot,379測試)
 - [!] 08:35目視v0.2.35:地圖鋪滿/面板收合/標籤關/載入正常;南牆切河垛口懸浮、帆狀物遮路、橋路未接、農田硬切河岸等缺陷仍在(屬#65/#67美術,等外部圖方向;v0.2.36-38純邏輯視覺未變)
 - [!] 20:35目視v0.2.20:地圖鋪滿/面板收合/標籤關/人不巨人;缺陷:南牆橫切河垛口懸浮、東南牆入河無收尾+帆狀物遮路、橋路錯位、農田硬切河岸、大型建築接地弱、牆內西北東北偏空(屬#65/#67美術,等外部圖方向)
 - [!] K.C.評v0.2.13畫面仍糟、質疑程式繪圖方法;外部圖像整合待他確認,確認前美術票#65/#67不派工
@@ -36,7 +39,7 @@
 PM小C派工審查,PR流程,免費額度優先,交付前截圖目視
 ## Tech Stack
 - Phaser 3.90 (jsDelivr CDN,不打包)
-- JavaScript ES modules, Node test(325項)
+- JavaScript ES modules, Node test(379項)
 - GitHub Actions CI, GitHub Pages CD
 - IndexedDB 存檔(schema v2), i18n zh-TW/en/ja
 - Copilot/Kilo/Aider/OCC寫程式,小C PM審查
