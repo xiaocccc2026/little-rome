@@ -918,6 +918,11 @@
           }
           this.load.image('public-temple', 'assets/public/temple.webp');
           this.load.image('public-theater', 'assets/public/theater.webp');
+          this.load.image('supply-granary', 'assets/supply/granary.webp');
+          for (let fill = 1; fill <= 3; fill += 1) {
+            this.load.image(`supply-warehouse-${fill}`, `assets/supply/warehouse-${fill}.webp`);
+          }
+          this.load.image('supply-market', 'assets/supply/market.webp');
         },
         create() {
           loading.remove();
@@ -1477,6 +1482,20 @@
             }
           });
 
+          // External-image supply buildings (granary/warehouse/market):
+          // bottom-centre anchored to tile front corner, depth by front
+          // corner. Warehouse has 3 fill levels (sparse/medium/full) so
+          // goods piles read visually; medium shown until stock state is
+          // wired. Program drawing stays as load fallback.
+          const addSupplyBuilding = (key, x, y, widthTiles) => {
+            const position = cityIso(x, y);
+            const source = this.textures.get(key).getSourceImage();
+            const width = tw * widthTiles;
+            return this.add.image(position.x, position.y + th / 2, key)
+              .setOrigin(0.5, 1)
+              .setDisplaySize(width, width * source.height / source.width)
+              .setDepth(position.y + th / 2);
+          };
           const drawGranary = (x, y) => {
             const p = cityIso(x, y);
             const base = p.y + 15;
@@ -1496,7 +1515,11 @@
               ], sack % 2 ? 0xc9a44f : 0xd6b75f, 1, 0x8d6a39, 0.8);
             }
           };
-          drawGranary(7, 2);
+          if (this.textures.exists('supply-granary')) {
+            addSupplyBuilding('supply-granary', 7, 2, 2.0);
+          } else {
+            drawGranary(7, 2);
+          }
 
           const drawWarehouse = (x, y) => {
             const p = cityIso(x, y);
@@ -1508,7 +1531,11 @@
             doorWindow(g, p.x + 2, base - 18, 18);
             roofTiles(g, p.x, base - 29, 56, 26, 15, 0x934a32);
           };
-          drawWarehouse(3, 9);
+          if (this.textures.exists('supply-warehouse-2')) {
+            addSupplyBuilding('supply-warehouse-2', 3, 9, 2.0);
+          } else {
+            drawWarehouse(3, 9);
+          }
 
           // External-image public buildings: grander than housing (2+ tiles),
           // bottom-centre anchored to the tile front corner, depth by front
@@ -2051,6 +2078,19 @@
             immigrants.push({ sprite: immigrant, home });
           };
           const drawMarket = () => {
+            if (this.textures.exists('supply-market')) {
+              const source = this.textures.get('supply-market').getSourceImage();
+              const width = tw * 1.9;
+              this.add.image(sitePosition.x, sitePosition.y + th / 2, 'supply-market')
+                .setOrigin(0.5, 1)
+                .setDisplaySize(width, width * source.height / source.width)
+                .setDepth(sitePosition.y + th / 2);
+              site.complete = true;
+              siteArtwork.setVisible(false);
+              siteLabel.setText(t('market'));
+              builders.forEach((builder) => builder.container.setVisible(false));
+              return;
+            }
             const artwork = this.add.graphics().setDepth(sitePosition.y + 14);
             const base = sitePosition.y + 14;
             groundShadow(artwork, sitePosition.x, base + 2, 54, 18);
