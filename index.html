@@ -916,6 +916,8 @@
           for (let level = 0; level < 8; level += 1) {
             this.load.image(`house-${level}`, `assets/housing/house-${level}.webp`);
           }
+          this.load.image('public-temple', 'assets/public/temple.webp');
+          this.load.image('public-theater', 'assets/public/theater.webp');
         },
         create() {
           loading.remove();
@@ -1508,7 +1510,19 @@
           };
           drawWarehouse(3, 9);
 
-          const templeArtwork = this.add.graphics().setDepth(cityIso(2, 2).y + 14);
+          // External-image public buildings: grander than housing (2+ tiles),
+          // bottom-centre anchored to the tile front corner, depth by front
+          // corner like housing. Program drawing stays as load fallback.
+          const addPublicBuilding = (key, x, y, widthTiles) => {
+            const position = cityIso(x, y);
+            const source = this.textures.get(key).getSourceImage();
+            const width = tw * widthTiles;
+            return this.add.image(position.x, position.y + th / 2, key)
+              .setOrigin(0.5, 1)
+              .setDisplaySize(width, width * source.height / source.width)
+              .setDepth(position.y + th / 2);
+          };
+          let templeArtwork;
           const drawTemple = (x, y, graphics = g) => {
             const p = cityIso(x, y);
             const base = p.y + 13;
@@ -1531,9 +1545,14 @@
             roofTiles(graphics, p.x, base - 60, 76, 32, 22, 0xb66b43);
             graphics.lineStyle(1, 0x9c8056, 0.55).lineBetween(p.x - 22, base - 17, p.x + 22, base - 17);
           };
-          drawTemple(2, 2, templeArtwork);
+          if (this.textures.exists('public-temple')) {
+            templeArtwork = addPublicBuilding('public-temple', 2, 2, 2.0);
+          } else {
+            templeArtwork = this.add.graphics().setDepth(cityIso(2, 2).y + 14);
+            drawTemple(2, 2, templeArtwork);
+          }
 
-          const theaterArtwork = this.add.graphics().setDepth(cityIso(-2, 5).y + 14);
+          let theaterArtwork;
           const drawTheater = (x, y, graphics = g) => {
             const p = cityIso(x, y);
             const base = p.y + 12;
@@ -1584,7 +1603,12 @@
             graphics.fillStyle(0x6d4130).fillRect(p.x - 5, base - 11, 10, 8);
             graphics.fillStyle(0xa77b4e).fillRect(p.x - 7, base - 13, 14, 2);
           };
-          drawTheater(-2, 5, theaterArtwork);
+          if (this.textures.exists('public-theater')) {
+            theaterArtwork = addPublicBuilding('public-theater', -2, 5, 2.3);
+          } else {
+            theaterArtwork = this.add.graphics().setDepth(cityIso(-2, 5).y + 14);
+            drawTheater(-2, 5, theaterArtwork);
+          }
 
           const wallHeight = 38;
           const drawWallSegment = (from, to) => {
@@ -1752,8 +1776,8 @@
           ], 0xe6d6a8, 1, 0x9d835d, 0.9);
 
           landmarkLabels = [
-            { key: 'temple', text: this.add.text(cityIso(2, 2).x, cityIso(2, 2).y - 76, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-            { key: 'theater', text: this.add.text(cityIso(-2, 5).x, cityIso(-2, 5).y - 43, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'temple', text: this.add.text(cityIso(2, 2).x, cityIso(2, 2).y - 122, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+            { key: 'theater', text: this.add.text(cityIso(-2, 5).x, cityIso(-2, 5).y - 120, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
             { key: 'walls', text: this.add.text(cityIso(6, 1).x, cityIso(6, 1).y - 38, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
             { key: 'legion', text: this.add.text(cityIso(1, 6).x + 20, cityIso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
           ];
@@ -1773,7 +1797,7 @@
           ].map((facility) => ({
             ...facility,
             label: this.add.text(cityIso(facility.x, facility.y).x,
-              cityIso(facility.x, facility.y).y - (facility.name === 'temple' ? 78 : 52), '', {
+              cityIso(facility.x, facility.y).y - (facility.name === 'temple' ? 124 : 122), '', {
               fontSize: '11px',
               color: '#493625',
               backgroundColor: '#f3dfad',
