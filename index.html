@@ -912,6 +912,11 @@
       backgroundColor: '#93aa6d',
       scale: { mode: Phaser.Scale.RESIZE },
       scene: {
+        preload() {
+          for (let level = 0; level < 8; level += 1) {
+            this.load.image(`house-${level}`, `assets/housing/house-${level}.webp`);
+          }
+        },
         create() {
           loading.remove();
           const tw = 56;
@@ -1450,8 +1455,24 @@
           };
           housingPlots.forEach((plot, i) => {
             const position = cityIso(plot.x, plot.y);
-            const artwork = this.add.graphics().setDepth(position.y + 14);
-            drawHouse(plot.x, plot.y, [0xb84f38, 0xd29a55, 0x8c5141][i % 3], artwork, i % 3);
+            // External-image housing module: level falls with distance from
+            // the city centre so growth reads centre-out (palace -> tent).
+            const centreDistance = Math.hypot(plot.x - 5.5, plot.y - 6);
+            const level = centreDistance < 1.2
+              ? 7
+              : Math.max(0, Math.min(6, Math.round(7 - centreDistance * 1.15)));
+            const key = `house-${level}`;
+            if (this.textures.exists(key)) {
+              const source = this.textures.get(key).getSourceImage();
+              const width = tw * (1 + level * 0.05);
+              this.add.image(position.x, position.y + th / 2, key)
+                .setOrigin(0.5, 1)
+                .setDisplaySize(width, width * source.height / source.width)
+                .setDepth(position.y + th / 2);
+            } else {
+              const artwork = this.add.graphics().setDepth(position.y + 14);
+              drawHouse(plot.x, plot.y, [0xb84f38, 0xd29a55, 0x8c5141][i % 3], artwork, i % 3);
+            }
           });
 
           const drawGranary = (x, y) => {
