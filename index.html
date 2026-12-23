@@ -923,6 +923,9 @@
             this.load.image(`supply-warehouse-${fill}`, `assets/supply/warehouse-${fill}.webp`);
           }
           this.load.image('supply-market', 'assets/supply/market.webp');
+          this.load.image('farm-wheat', 'assets/farm/wheat.webp');
+          this.load.image('farm-vineyard', 'assets/farm/vineyard.webp');
+          this.load.image('workshop-pottery', 'assets/workshop/pottery.webp');
         },
         create() {
           loading.remove();
@@ -1338,8 +1341,26 @@
             const pathEnd = iso(x - 1, y + 3);
             g.lineStyle(5, 0xb49b6a, 0.9).lineBetween(pathStart.x, pathStart.y, pathEnd.x, pathEnd.y);
           };
-          drawFarm(22, 0);
-          drawFarm(-1, 13);
+          // External-image farms (wheat east, vineyard south-west): the
+          // artwork is a whole 4x4 plot, shown 3.6 tiles wide so a grass
+          // margin stays around it; bottom-centre anchored to the plot
+          // front corner, depth by front corner. Program-drawn field
+          // stays as load fallback.
+          const addFarmPlot = (key, x, y) => {
+            if (!this.textures.exists(key)) {
+              drawFarm(x, y);
+              return;
+            }
+            const position = iso(x, y);
+            const source = this.textures.get(key).getSourceImage();
+            const width = tw * 3.6;
+            this.add.image(position.x, position.y + th * 2, key)
+              .setOrigin(0.5, 1)
+              .setDisplaySize(width, width * source.height / source.width)
+              .setDepth(position.y + th * 2);
+          };
+          addFarmPlot('farm-wheat', 22, 0);
+          addFarmPlot('farm-vineyard', -1, 13);
           [[-4,9,0.62],[-2,11,0.68],[1,13,0.62],[-6,15,0.67],[15,-4,0.65],[-10,18,0.7]]
             .forEach(([x, y, scale]) => {
               const p = iso(x, y);
@@ -1535,6 +1556,27 @@
             addSupplyBuilding('supply-warehouse-2', 3, 9, 2.0);
           } else {
             drawWarehouse(3, 9);
+          }
+
+          // External-image pottery workshop on the east road by the wheat
+          // farm: same anchoring/depth rules as supply buildings, program
+          // drawing stays as load fallback.
+          const drawWorkshop = (x, y) => {
+            const p = cityIso(x, y);
+            const base = p.y + 15;
+            groundShadow(g, p.x, base + 2, 58, 20);
+            const box = isoBox(g, p.x, base, 42, 21, 26, 0xdcc7a2, 0xbaa37e);
+            wallTexture(g, box, 26, 0x837253);
+            g.fillStyle(0x887452).fillRect(p.x - 23, base - 3, 46, 4);
+            doorWindow(g, p.x + 2, base - 16, 16);
+            roofTiles(g, p.x, base - 26, 52, 24, 14, 0xa85b35);
+            g.fillStyle(0x9c5a3c).fillCircle(p.x - 26, base - 4, 6);
+            g.fillStyle(0xb06a42).fillCircle(p.x + 27, base - 3, 5);
+          };
+          if (this.textures.exists('workshop-pottery')) {
+            addSupplyBuilding('workshop-pottery', 18, 9, 2.0);
+          } else {
+            drawWorkshop(18, 9);
           }
 
           // External-image public buildings: grander than housing (2+ tiles),
@@ -1936,6 +1978,7 @@
             `${site.x},${site.y}`,
             '3,9',
             '7,2',
+            '18,9',
             '2,1',
             '9,1'
           ]);
