@@ -1,6 +1,7 @@
 # 《羅馬小城》Little Rome
 成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.44
 ## 進度 2026-12-21
+- [x] 倉庫貨量接線 src/warehouse-stock.js(工坊生產進倉/市場消耗/滿倉出口,fillRate三分切warehouse-1/2/3圖)+住宅底圖羽化融合地形;422測試全過,版號不跳
 - [x] 農場/工坊外部圖模組整合 assets/farm/wheat+vineyard.webp(東麥田/西南葡萄園,3.6格寬)+assets/workshop/pottery.webp(東路陶器工坊,2格寬),錨點底中心對齊地格前角,深度依前角,載入失敗fallback程式繪圖;417測試全過,版號不跳
 - [x] 穀倉/倉庫/市場外部圖模組整合 assets/supply/granary+warehouse-1~3(貨少/中/全滿)+market.webp,2格寬,深度依地格前角,載入失敗fallback程式繪圖;417測試全過,版號不跳
 - [x] 公共建築外部圖模組整合 assets/public/temple.webp+theater.webp,神殿2格/劇場2.3格寬宏偉於住宅,深度依地格前角,載入失敗fallback程式繪圖,標籤上移;417測試全過,版號不跳
