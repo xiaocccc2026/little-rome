@@ -2,6 +2,7 @@
 // goes back while its site is not finished, for all its money; what was
 // taken down or moved returns within a month if the ground is still free.
 // Pure rules on the city state.
+import { putBackBuilt } from './record.js';
 import { demolish, planDemolish } from './demolish.js';
 import { populationOf } from './game-state.js';
 import { isTaken, moveBack, whyNotBack } from './move.js';
@@ -73,7 +74,7 @@ export function createUndo(city) {
     }
     comeHome(moves);
     for (const { building, road } of access) building.access = road;
-    for (const [kind, count] of built) city.built[kind] += count;
+    for (const [kind, count] of built) putBackBuilt(city, kind, count);
     city.denarii -= plan.refund;
     city.stock.marble -= plan.marble;
     city.population = populationOf(city);
