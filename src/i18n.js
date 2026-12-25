@@ -1,4 +1,7 @@
 import { insightWords } from './i18n-insight.js';
+import { yearWords } from './i18n-year.js';
+import { controlWords } from './i18n-control.js';
+
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js). Words of the stories: src/story-words.js.
 import { STORY_WORDS } from './story-words.js';
@@ -1225,3 +1228,7 @@ const SINGLE = new RegExp(`(?<![\\d,.])1 (more )?(${Object.keys(ONE).join('|')})
 export const counted = (locale, text) => (locale !== 'en' ? text
   : text.replace(SINGLE, (_, more = '', word, verb) => `1 ${more}${ONE[word]}${verb ? ` ${ALONE[verb]}` : ''}`));
 for (const locale of Object.keys(insightWords)) Object.assign(translations[locale], insightWords[locale]);
+
+// The year report (#129) keeps its words in a file of its own.
+for (const locale of Object.keys(yearWords)) Object.assign(translations[locale], yearWords[locale]);
+for (const locale of Object.keys(controlWords)) Object.assign(translations[locale], controlWords[locale]);

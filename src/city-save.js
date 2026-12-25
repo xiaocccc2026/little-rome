@@ -21,6 +21,7 @@ import { GOODS } from './trade.js';
 import { isSenate } from './senate.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
+import { isYearbook } from './yearbook.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
 
@@ -149,6 +150,8 @@ export function restoreCity(saved) {
   state.name = cleanName(state.name); // none before v0.2.83 (#76)
   state.chronicle ??= null; // before v0.2.68 (#55)
   if (!isChronicle(state.chronicle)) fail('chronicle');
+  state.yearbook ??= null; // before the year report (#129)
+  if (!isYearbook(state.yearbook)) fail('yearbook');
   if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined
     || (Number.isInteger(fire?.day) && Number.isInteger(fire.until)))) fail('fire');
   // The date is what counts: days were longer up to v0.2.54.
