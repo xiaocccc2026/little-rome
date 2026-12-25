@@ -254,7 +254,7 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
   }
 
   function show(now) {
-    dark.setAlpha(darkness * NIGHT.alpha).setVisible(darkness > 0);
+    dark.setAlpha(darkness * NIGHT.alpha).setVisible(false);
     const lit = new Set(darkness > 0 ? litHomes(city.residences, darkness) : []);
     lights.forEach(({ image, home, pool }) => {
       image.setVisible(pool ? darkness > 0 : lit.has(home));
