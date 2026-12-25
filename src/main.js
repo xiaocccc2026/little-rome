@@ -47,7 +47,7 @@ import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { SIGNS, createInfoView } from './info-view.js';
 import { createDetailCard } from './details-view.js';
-import { startOf } from './details.js';
+import { startOf as orderFor } from './details.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { homeText, personText } from './people-talk.js';
 import { citizenOf, citizens } from './townspeople.js';
@@ -79,7 +79,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.90';
+const APP_VERSION = '0.2.91';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -406,7 +406,7 @@ const detailCard = createDetailCard({
       openTrade();
       return;
     }
-    const { order: kind, turn, at, tooFar } = startOf(city, act);
+    const { order: kind, turn, at, tooFar } = orderFor(city, act);
     if (at) startOrderAt(kind, at);
     else startOrder(kind, turn);
     if (tooFar && order) showMessage('detailTooFar');
