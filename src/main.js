@@ -17,6 +17,8 @@ import { advanceEvents, arrivalRate, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
+import { personText } from './people-talk.js';
+import { citizenOf } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
@@ -35,7 +37,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.65';
+const APP_VERSION = '0.2.67';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
@@ -707,6 +709,7 @@ const game = new Phaser.Game({
           }
         }
       };
+      let touched = () => null; // who is under the finger, once there are people (#54)
       this.input.on('pointerdown', (pointer) => {
         if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
         activePointers.add(pointer.id);
@@ -722,6 +725,7 @@ const game = new Phaser.Game({
         panTarget = null;
         dragState = {
           pointerId: pointer.id,
+          person: touched(pointer.x, pointer.y),
           x: pointer.x,
           y: pointer.y,
           scrollX: camera.scrollX,
@@ -748,6 +752,8 @@ const game = new Phaser.Game({
           return;
         }
         if (!dragState || pointer.id !== dragState.pointerId || !pointer.isDown) return;
+        // Dragging the map lets go of the person it follows (#54).
+        if (followed && Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) >= 8) select(null);
         camera.scrollX = dragState.scrollX - (pointer.x - dragState.x) / camera.zoom;
         camera.scrollY = dragState.scrollY - (pointer.y - dragState.y) / camera.zoom;
       });
@@ -760,7 +766,7 @@ const game = new Phaser.Game({
         }
         // A press that hardly moved is a tap: tell about what is there.
         if (dragState && Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) < 8) {
-          tapAt(pointer.x, pointer.y);
+          tapAt(pointer.x, pointer.y, dragState.person);
         }
         stopDragging(pointer);
       });
@@ -1152,8 +1158,9 @@ const game = new Phaser.Game({
       };
 
       // The legion guards the gate on the road to Rome.
+      const guards = [];
       for (const [x, y] of GUARDS) {
-        makePerson(x, y, 'soldier', { ground: 'grass', standing: true });
+        guards.push(Object.assign(makePerson(x, y, 'soldier', { ground: 'grass', standing: true }), { who: { is: 'soldier', at: [x, y] } }));
       }
 
       landmarkLabels = [
@@ -1371,6 +1378,8 @@ const game = new Phaser.Game({
         return detail ? `${name} · ${detail()}` : `${name}${serves}`;
       }
       let selected = null;
+      let followed = null; // the person the card is about (#54)
+      let followedSaid = 0;
       const selectionLabel = this.add.text(0, 0, '', {
         fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
@@ -1387,6 +1396,7 @@ const game = new Phaser.Game({
       };
       function select(thing) {
         selected = thing;
+        followed = null;
         showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : []);
         selectionLabel.setVisible(Boolean(thing));
         if (!thing) return;
@@ -1420,7 +1430,75 @@ const game = new Phaser.Game({
       };
       // A tap: move the order or pick what to take down when the bar is
       // open (#41), else tell about what is there.
-      const tapAt = (screenX, screenY) => {
+      // Someone in the street (#54). Nobody stands still for a finger: it
+      // counts within 20 screen pixels of the body or of the last few steps,
+      // and at the moment it touches, not when it lifts.
+      let trailAt = 0;
+      const peopleOut = () => [
+        ...guards, ...walkers, ...recruiters, ...immigrants.map(({ sprite }) => sprite), ...[...crews.values()].flat()
+      ];
+      const personAt = (screenX, screenY) => {
+        const at = camera.getWorldPoint(screenX, screenY);
+        const far = (person) => {
+          const { x, y } = person;
+          const [backX, backY] = [(person.wasX ?? x) - x, (person.wasY ?? y) - y];
+          const along = Phaser.Math.Clamp(
+            ((at.x - x) * backX + (at.y - y + 9) * backY) / (backX ** 2 + backY ** 2 || 1), 0, 1);
+          return Math.hypot(x + backX * along - at.x, y + backY * along - 9 - at.y) * camera.zoom;
+        };
+        return peopleOut().filter((person) => far(person) <= 20).sort((a, b) => far(a) - far(b))[0] ?? null;
+      };
+      const rememberSteps = () => {
+        if (this.time.now - trailAt < 200) return;
+        trailAt = this.time.now;
+        peopleOut().forEach((person) => {
+          [person.wasX, person.wasY] = [person.atX ?? person.x, person.atY ?? person.y];
+          [person.atX, person.atY] = [person.x, person.y];
+        });
+      };
+      const whoIs = (person) => {
+        if (person.facility) return { is: 'recruiter', facility: person.facility };
+        const { who } = person;
+        if (who.is === 'citizen') return { ...who, to: person.route[person.index] ?? person.route[0] };
+        if (who.is === 'cart') return { ...who, loaded: person.look !== 'cart-empty' };
+        if (who.is === 'builder') return { ...who, arrived: person.arrived };
+        return who;
+      };
+      const sayWho = () => {
+        followedSaid = this.time.now;
+        const words = personText(city, whoIs(followed), { t, fill, locale: activeLocale });
+        if (selectionLabel.text !== words) selectionLabel.setText(words);
+      };
+      const showFollowed = () => {
+        if (!followed) return;
+        if (!followed.sprite.active) { // went in, or the work is done
+          select(null);
+          return;
+        }
+        if (this.time.now - followedSaid > 400) sayWho();
+        selectionLabel.setScale(1 / camera.zoom)
+          .setPosition(Math.round(followed.x), Math.round(followed.y) - 26);
+        if (!dragState && !pinchActive) panTarget = { x: followed.x, y: followed.y - 24 };
+      };
+      const follow = (person) => {
+        select(null);
+        followed = person;
+        sayWho();
+        selectionLabel.setVisible(true);
+        showFollowed();
+        // Their home lights up for a moment.
+        const { who } = person;
+        const home = who?.is === 'citizen' ? citizenOf(city, who.index)?.home : who?.home;
+        if (!home) return;
+        const light = placeArt('mark-ok', home.x, home.y).setDepth(LABEL_DEPTH - 1);
+        this.tweens.add({ targets: light, alpha: 0.2, duration: 350, yoyo: true, repeat: 3, onComplete: () => light.destroy() });
+      };
+      touched = (screenX, screenY) => (order ? null : personAt(screenX, screenY));
+      const tapAt = (screenX, screenY, person) => {
+        if (person && !order && person.sprite.active) {
+          follow(person);
+          return;
+        }
         const thing = thingAt(screenX, screenY);
         const { x, y } = camera.getWorldPoint(screenX, screenY);
         const grid = gridAt(x, y);
@@ -1488,7 +1566,7 @@ const game = new Phaser.Game({
         crews.set(job, paths.map((path, index) => Object.assign(
           makePerson(path[0][0], path[0][1], 'builder'),
           {
-            route: path, index: 1, arrived: false,
+            route: path, index: 1, arrived: false, who: { is: 'builder', kind: job.kind },
             place: [(index - 1) * (alongX ? 14 : -14), (index - 1) * 7],
             heading: [front[0] - roadX, front[1] - roadY]
           }
@@ -1519,6 +1597,7 @@ const game = new Phaser.Game({
         const immigrant = makePerson(CITY_ENTRY[0], CITY_ENTRY[1], 'immigrant');
         immigrant.route = path;
         immigrant.index = 1;
+        immigrant.who = { is: 'immigrant', home };
         immigrants.push({ sprite: immigrant, home });
       };
       const finishMarket = () => {
@@ -1709,11 +1788,11 @@ const game = new Phaser.Game({
 
       // Townspeople and carts circle their routes for ever.
       const walkers = [
-        ...STROLLERS.map(({ look, route }) => ({ look, route })),
-        ...CARTS.map((cart) => ({ look: cart.look, route: cartRoute(cart), cart }))
-      ].map(({ look, route, cart }) => {
+        ...STROLLERS.map(({ look, route }, index) => ({ look, route, who: { is: 'citizen', index } })),
+        ...CARTS.map((cart, index) => ({ look: cart.look, route: cartRoute(cart), cart, who: { is: 'cart', index } }))
+      ].map(({ look, route, cart, who }) => {
         routeTiles(route).forEach((tile) => validateRoadRoute([tile]));
-        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart });
+        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart, who });
       });
 
       // More people in the streets for a big festival, and a prefect with a
@@ -1728,7 +1807,9 @@ const game = new Phaser.Game({
         while (visitors[group].length < looks.length) {
           const index = visitors[group].length;
           const route = [...STROLLERS[index].route].reverse();
-          const walker = Object.assign(makePerson(route[0][0], route[0][1], looks[index]), { route });
+          const walker = Object.assign(makePerson(route[0][0], route[0][1], looks[index]), {
+            route, who: { is: group, index, look: looks[index], festival: festivalOn(city)?.id }
+          });
           visitors[group].push(walker);
           walkers.push(walker);
         }
@@ -1792,6 +1873,8 @@ const game = new Phaser.Game({
           camera.scrollX = anchored.scrollX;
           camera.scrollY = anchored.scrollY;
         }
+        rememberSteps();
+        showFollowed();
         if (panTarget) {
           const aim = camera.getScroll(panTarget.x, panTarget.y);
           const far = Math.hypot(aim.x - camera.scrollX, aim.y - camera.scrollY);

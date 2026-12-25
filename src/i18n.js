@@ -2,6 +2,21 @@
 // the same keys (tests/i18n.test.js).
 export const translations = {
   'zh-TW': {
+    // People in the streets (#54)
+    personHome: '{near}旁的{home}', personLives: '住在{home}', personMoved: '剛搬家，現在住在{home}',
+    personGoing: '正往{place}那邊走', personMovingIn: '剛到城裡，要搬進{home}',
+    personRecruits: '替{place}找人手，還缺 {count} 人', personRecruited: '替{place}找人手，都找齊了',
+    personToBuild: '帶著木板去蓋{place}', personBuilds: '正在蓋{place}', roadWord: '道路',
+    personGuards: '守城門的士兵，今天也很平靜', personPatrols: '消防隊員，提著水桶巡街',
+    personCelebrates: '從外地來過{festival}', personHauls: '把{good}送去{place}', personFetches: '空車，沒有載{good}',
+    person_immigrant: '新來的人', person_builder: '工人', person_cart: '推車的人', person_stranger: '路過的旅人',
+    homeKind_0: '帳篷', homeKind_1: '茅草屋', homeKind_2: '小磚屋', homeKind_3: '磚屋',
+    homeKind_4: '兩層磚屋', homeKind_5: '樓房', homeKind_6: '高樓房', homeKind_7: '大宅',
+    job_temple: '在神殿幫忙祭祀', job_theater: '在劇場演戲', job_granary: '在糧倉搬糧', job_warehouse: '在倉庫點貨',
+    job_workshop: '在陶器工坊做陶器', job_dock: '在碼頭卸貨', job_market: '在市場擺攤', 'job_wheat-farm': '在麥田種麥',
+    'job_vegetable-farm': '在菜園種菜', job_vineyard: '在葡萄園釀酒', job_school: '在學校教書', job_bathhouse: '在浴場燒水',
+    job_library: '在圖書館抄書', job_prefecture: '在消防隊值班', job_looking: '還在找工作',
+    job_elder: '年紀大了，天天出來走走', job_pupil: '在學校念書', job_child: '還沒上學，整天在街上玩',
     prefecture: '建造消防隊', label_prefecture: '消防隊', built_prefecture: '消防隊蓋好了，招募員去找人手了。',
     orderNoSpot_prefecture: '城內沒有接得到路的空地，先鋪一段路吧。',
     card_festival: '{what}快到了', cardText_festival: '再 {days} 天就是節慶，今年要怎麼辦？',
@@ -146,6 +161,21 @@ export const translations = {
     advice_homesWaiting: '有 {count} 間住宅在等：{order}。蓋了房子會變好，住更多人。'
   },
   en: {
+    // People in the streets (#54)
+    personHome: 'a {home} near the {near}', personLives: 'Lives in {home}', personMoved: 'Just moved, now lives in {home}',
+    personGoing: 'Heading toward the {place}', personMovingIn: 'New in town, moving into {home}',
+    personRecruits: 'Finding staff for the {place}, {count} still needed', personRecruited: 'The {place} has all its staff',
+    personToBuild: 'Off to build: {place}', personBuilds: 'Building: {place}', roadWord: 'Road',
+    personGuards: 'Guards the gate. All quiet today', personPatrols: 'A prefect on patrol with a bucket',
+    personCelebrates: 'In town for the {festival}', personHauls: 'Taking {good} to the {place}', personFetches: 'Empty cart, no {good} aboard',
+    person_immigrant: 'Newcomer', person_builder: 'Builder', person_cart: 'Carter', person_stranger: 'A passing traveller',
+    homeKind_0: 'tent', homeKind_1: 'thatched hut', homeKind_2: 'small brick house', homeKind_3: 'brick house',
+    homeKind_4: 'two-storey house', homeKind_5: 'tenement', homeKind_6: 'tall tenement', homeKind_7: 'mansion',
+    job_temple: 'Helps at the temple', job_theater: 'Acts at the theater', job_granary: 'Carries grain at the granary', job_warehouse: 'Counts goods at the warehouse',
+    job_workshop: 'Makes pots at the workshop', job_dock: 'Unloads at the dock', job_market: 'Keeps a stall at the market', 'job_wheat-farm': 'Grows wheat',
+    'job_vegetable-farm': 'Grows vegetables', job_vineyard: 'Makes wine at the vineyard', job_school: 'Teaches at the school', job_bathhouse: 'Heats water at the baths',
+    job_library: 'Copies scrolls at the library', job_prefecture: 'On duty at the fire station', job_looking: 'Still looking for work',
+    job_elder: 'Getting old, out for a walk every day', job_pupil: 'Goes to school', job_child: 'No school yet, plays in the street',
     prefecture: 'Build fire station', label_prefecture: 'Fire station', built_prefecture: 'The fire station is open; its recruiter is looking for staff.',
     orderNoSpot_prefecture: 'No free plot inside the walls touches a road. Build a road first.',
     card_festival: '{what} is coming', cardText_festival: 'The festival starts in {days} days. How shall we celebrate?',
@@ -290,6 +320,21 @@ export const translations = {
     advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.'
   },
   ja: {
+    // People in the streets (#54)
+    personHome: '{near}の近くの{home}', personLives: '{home}に住んでいる', personMoved: '引っ越したばかり。今は{home}に住んでいる',
+    personGoing: '{place}の方へ歩いている', personMovingIn: '町に着いたばかり。{home}に入る',
+    personRecruits: '{place}の人手を探している。あと{count}人', personRecruited: '{place}の人手はそろった',
+    personToBuild: '{place}を建てに行く', personBuilds: '{place}を建てている', roadWord: '道路',
+    personGuards: '城門を守る兵士。今日も平和だ', personPatrols: '水桶を持って見回る消防隊員',
+    personCelebrates: '{festival}のために町へ来た', personHauls: '{good}を{place}へ運んでいる', personFetches: '荷車は空。{good}はない',
+    person_immigrant: '新しい住民', person_builder: '大工', person_cart: '荷車引き', person_stranger: '通りすがりの旅人',
+    homeKind_0: 'テント', homeKind_1: 'わらぶき小屋', homeKind_2: '小さなれんがの家', homeKind_3: 'れんがの家',
+    homeKind_4: '二階建ての家', homeKind_5: '集合住宅', homeKind_6: '高い集合住宅', homeKind_7: '屋敷',
+    job_temple: '神殿で祭りを手伝う', job_theater: '劇場で芝居をする', job_granary: '穀物庫で穀物を運ぶ', job_warehouse: '倉庫で荷を数える',
+    job_workshop: '工房で陶器を作る', job_dock: '埠頭で荷を降ろす', job_market: '市場で店を出す', 'job_wheat-farm': '畑で麦を育てる',
+    'job_vegetable-farm': '畑で野菜を育てる', job_vineyard: 'ぶどう園でワインを造る', job_school: '学校で教える', job_bathhouse: '浴場で湯をわかす',
+    job_library: '図書館で本を写す', job_prefecture: '消防隊で当番中', job_looking: '仕事を探している',
+    job_elder: '年をとり、毎日散歩している', job_pupil: '学校に通っている', job_child: 'まだ学校はなく、通りで遊ぶ',
     prefecture: '消防隊を建設', label_prefecture: '消防隊', built_prefecture: '消防隊ができました。採用係が人手を探しています。',
     orderNoSpot_prefecture: '城内に道路に面した空き地がありません。まず道路を延ばしましょう。',
     card_festival: 'もうすぐ{what}', cardText_festival: 'あと{days}日でお祭りです。今年はどうしますか？',
