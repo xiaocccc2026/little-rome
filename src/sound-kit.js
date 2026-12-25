@@ -1,6 +1,5 @@
-// Every sound of the game as numbers (#71): what the Web Audio code in
-// src/sound.js has to play. No recordings. The melody was written for this
-// game; it is nobody else's tune.
+// The effects of the game as numbers (#71): what the Web Audio code in
+// src/sound.js has to play. No recordings. The music is in src/music.js.
 
 // A note of an effect: `wave` ('noise' for a hiss through a filter), the
 // pitch it starts at and glides `to`, when, how long, how loud. In seconds
@@ -27,49 +26,3 @@ export const EFFECTS = Object.freeze({
 });
 export const EFFECT_NAMES = Object.keys(EFFECTS);
 export const endOf = (notes) => Math.max(...notes.map(({ at, length }) => at + length));
-
-// The tune: eight bars of four beats, as [step of the scale, beats]. Null
-// is a rest. Four bars ask, four answer.
-const TUNE = [
-  [[0, 1], [2, 1], [4, 1.5], [3, 0.5]],
-  [[2, 1], [1, 1], [2, 2]],
-  [[4, 1], [5, 0.5], [4, 0.5], [2, 1], [1, 1]],
-  [[1, 3], [null, 1]],
-  [[0, 1], [2, 1], [4, 1], [7, 1]],
-  [[6, 0.5], [5, 0.5], [4, 1], [5, 2]],
-  [[4, 0.5], [3, 0.5], [2, 1], [1, 1], [-1, 1]],
-  [[0, 3], [null, 1]]
-];
-const BASS = [0, -3, 2, -3, 0, -2, -3, 0]; // step of the scale under each bar
-const SILENT_BARS = 6; // between one time and the next, so it does not wear out
-export const LOOP_BARS = TUNE.length + SILENT_BARS;
-export const BEATS_IN_BAR = 4;
-
-// Each season has a key and a scale of its own.
-export const KEYS = Object.freeze({
-  spring: { root: 392, scale: [0, 2, 4, 5, 7, 9, 11] },
-  summer: { root: 440, scale: [0, 2, 4, 5, 7, 9, 10] },
-  autumn: { root: 349.23, scale: [0, 2, 3, 5, 7, 9, 10] },
-  winter: { root: 329.63, scale: [0, 2, 3, 5, 7, 8, 10] }
-});
-const pitchOf = ({ root, scale }, step) => root
-  * 2 ** ((scale[((step % 7) + 7) % 7] + 12 * Math.floor(step / 7)) / 12);
-export const beatLength = (festival) => 60 / (festival ? 116 : 80);
-
-// The notes of one bar, `bar` counting on for ever.
-export function musicBar(bar, { season = 'spring', festival = false } = {}) {
-  const key = KEYS[season];
-  const beat = beatLength(festival);
-  const place = bar % LOOP_BARS;
-  const notes = [];
-  if (place < TUNE.length) {
-    let at = 0;
-    for (const [step, beats] of TUNE[place]) {
-      if (step !== null) notes.push(note('triangle', pitchOf(key, step), pitchOf(key, step), at * beat, Math.min(beats * beat * 1.4, 1.8), 0.24));
-      at += beats;
-    }
-    const low = pitchOf(key, BASS[place]) / 2;
-    notes.push(note('sine', low, low, 0, beat * 2, 0.2), note('sine', low * 1.5, low * 1.5, 2 * beat, beat * 1.8, 0.1));
-  }
-  return { notes, length: BEATS_IN_BAR * beat };
-}

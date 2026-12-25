@@ -7,7 +7,7 @@ import { STROLLERS } from './street-life.js';
 
 const BEHIND = 0.45; // tiles, whoever moved in
 const STEP_BEHIND = 12; // the same in map pixels
-const BOATS = [[4, 16.6], [0.5, 17.4], [-3, 16.4]]; // where they wait: before the dock
+const BOATS = [[0, 16.6], [-3.5, 17.4], [-7, 16.4]]; // where they wait: upstream of the merchant ship
 const AWAY = 34; // tiles down to where the river leaves the map
 const HEART = ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'];
 
@@ -24,13 +24,13 @@ export function startOf(city, index) {
   return [x + Math.sign(toX - x) * BEHIND, y + Math.sign(toY - y) * BEHIND];
 }
 
-export function createStoriesView({ scene, city, cityIso, placeArt, walkers }) {
+export function createStoriesView({ scene, city, cityIso, placeArt, walkers, calm = false, top }) {
   const walkerOf = (index) => walkers().find(({ who }) => who?.is === 'citizen' && who.index === index);
   const red = parseInt(PALETTE.R.slice(1), 16);
 
   function hearts(person) {
     for (let index = 0; index < 5; index += 1) {
-      const heart = scene.add.graphics().setDepth(person.sprite.depth + 1).setAlpha(0);
+      const heart = scene.add.graphics().setDepth(top).setAlpha(0);
       heart.fillStyle(red);
       HEART.forEach((row, y) => [...row].forEach((cell, x) => { if (cell === 'r') heart.fillRect(x - 2, y, 1, 1); }));
       const rise = { by: 0 };
@@ -85,7 +85,8 @@ export function createStoriesView({ scene, city, cityIso, placeArt, walkers }) {
           });
         }
       }
-      if (what === 'family_wedding' || what === 'family_birth') hearts(walkerOf(partnerOf(city, person)) ?? walker);
+      // Above the roofs, and not for those who asked for calm.
+      if (!calm && (what === 'family_wedding' || what === 'family_birth')) hearts(walkerOf(partnerOf(city, person)) ?? walker);
     }
   };
 }

@@ -17,9 +17,9 @@ const WORTH = 400; // people; before that there is nothing to take
 const CHANCE = 0.6; // of a year, after the first time
 export const TAKES = Object.freeze({ money: 0.12, most: 400, goods: 0.25 });
 export const TALKED_ABOUT = 20; // days
-const HIRED = 10;
+const HIRED = 12;
 const MOST_STATIONS = 3;
-const LOOK = [2, 16]; // where their boats stop
+const LOOK = [-2, 16]; // where their boats stop
 const SECONDS = 2; // a day, as in src/game-state.js
 
 export const startingRiver = () => ({
@@ -31,7 +31,7 @@ export const startingRiver = () => ({
   news: null // and for the message of tomorrow
 });
 
-const strengthOf = ({ population }) => Math.min(150, 40 + Math.round(population / 20));
+const strengthOf = ({ population }) => Math.min(220, 60 + Math.round(population / 12));
 const stationsOf = (city) => city.buildings.filter((building) => building.kind === 'prefecture' && isServing(building)).length;
 const infantryFor = (strength) => Math.ceil(strength / 3);
 
@@ -46,14 +46,18 @@ export function heldBack(city, hired = false) {
   if (infantry + cavalry) recruitLegion(combat, { fortId: fort.id, infantry, cavalry });
   const wave = launchInvasion(combat, { infantry: infantryFor(strengthOf(city)) });
   const { defenseStrength } = resolveInvasion(combat, wave.id);
-  return Math.min(1, defenseStrength / wave.strength);
+  return Math.min(1, Math.round(defenseStrength / wave.strength * 100) / 100); // as the card says it
 }
 
 // --- For the card in src/events.js
 
-export const raidCosts = (city) => ({ hire: 20 + Math.round(city.population * 0.05), none: 0 });
+// Nobody is for hire when all of them are stopped anyway.
+export const raidCosts = (city) => ({ ...(heldBack(city) < 1 ? { hire: 20 + Math.round(city.population * 0.05) } : {}), none: 0 });
 // What the card says: how much is stopped as things stand.
-export const raidFacts = (city) => ({ percent: Math.round(heldBack(city) * 100), better: Math.round(heldBack(city, true) * 100) });
+export const raidFacts = (city) => {
+  const percent = Math.round(heldBack(city) * 100);
+  return { percent, better: Math.round(heldBack(city, true) * 100), words: percent === 100 ? 'raidSafe' : 'raid' };
+};
 
 export function answerRaid(city, answer) {
   const { stories: { river }, events: { day } } = city;

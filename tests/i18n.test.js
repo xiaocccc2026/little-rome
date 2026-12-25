@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { translations } from '../src/i18n.js';
+import { counted, translations } from '../src/i18n.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const mainJs = readFileSync(path.join(here, '..', 'src', 'main.js'), 'utf8');
@@ -58,5 +58,21 @@ test('buttons named in the texts exist in that language', () => {
     ]) {
       for (const name of names) assert.ok(words[text].includes(words[name]), `${locale}.${text} should say ${words[name]}`);
     }
+  }
+});
+
+test('one of something is singular in English', () => {
+  for (const [text, wanted] of [
+    ['1 homes are waiting for Wine.', '1 home is waiting for Wine.'], ['1 homes block the street', '1 home blocks the street'],
+    ['The next ship docks in 1 days.', 'The next ship docks in 1 day.'], ['Food lasts about 1 more months.', 'Food lasts about 1 more month.'],
+    ['1,001 people and 21 days', '1,001 people and 21 days'], ['1 people move next door', '1 person moves next door']
+  ]) assert.equal(counted('en', text), wanted);
+  assert.equal(counted('zh-TW', '1 間住宅'), '1 間住宅');
+});
+
+test('the advisor names what to buy, wheat as well as marble', () => {
+  for (const locale of locales) {
+    const { adviceTrade, good_marble: marble } = translations[locale];
+    assert.ok(adviceTrade.includes('{good}') && !adviceTrade.includes(marble), `${locale}: ${adviceTrade}`);
   }
 });
