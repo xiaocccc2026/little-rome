@@ -112,7 +112,8 @@ export function createFestiveView({ scene, city, cityIso, trees, calm, glow }) {
   function settle() {
     const festival = festivalOn(city);
     const { season } = dateOf(city.gameDay);
-    const count = [city.roads, city.residences, city.walls, city.buildings, city.aqueducts, city.projects].map(({ length }) => length).join();
+    const count = [city.roads, city.residences, city.walls, city.buildings, city.aqueducts, city.projects].map(({ length }) => length).join()
+      + city.decor.map(({ x, y }) => `;${x},${y}`).join('');
     const open = city.buildings.filter(({ kind, complete, fire }) => kind === 'market' && complete && !fire).length;
     const lived = city.residences.some(({ residents }) => residents > 0);
     const now = `${count} ${open} ${lived}`;
