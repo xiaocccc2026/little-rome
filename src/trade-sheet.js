@@ -25,7 +25,7 @@ export function createTradeSheet({ sheet, city, t, fill, onChange }) {
     render();
     onChange();
   };
-  const rows = Object.entries(GOODS).map(([good, { way, quota, step }]) => {
+  const rows = Object.entries(GOODS).map(([good, { way, quota, step, keep }]) => {
     const row = element('div', 'trade-row', sheet);
     row.dataset.good = good;
     const name = element('strong', '', row);
@@ -47,7 +47,13 @@ export function createTradeSheet({ sheet, city, t, fill, onChange }) {
     const amount = element('output', '', stepper);
     const more = stepButton('+', 1);
     const result = element('span', 'trade-result', row);
-    return { good, step, name, facts, choice, less, amount, more, result };
+    // How much the ship must leave for the houses (#53).
+    const keeping = keep === undefined ? null : element('label', 'trade-keep', row);
+    const keepWords = keeping && element('span', '', keeping);
+    const keepChoice = keeping && element('select', '', keeping);
+    for (let left = 0; keeping && left <= SHELVES[good]; left += 5) element('option', '', keepChoice).value = left;
+    keepChoice?.addEventListener('change', () => change(good, { keep: Number(keepChoice.value) }));
+    return { good, step, name, facts, choice, less, amount, more, result, keepWords, keepChoice };
   });
   const total = element('p', 'trade-total', sheet);
   const last = element('p', 'trade-last', sheet);
@@ -61,7 +67,7 @@ export function createTradeSheet({ sheet, city, t, fill, onChange }) {
     const { phase, days } = shipAt(city);
     status.textContent = fill(phase === 'docked' ? 'shipDocked' : 'shipComing', { days });
     const plan = tradePlan(city);
-    rows.forEach(({ good, step, name, facts, choice, less, amount, more, result }, index) => {
+    rows.forEach(({ good, step, name, facts, choice, less, amount, more, result, keepWords, keepChoice }, index) => {
       const { way, price, quota, on, wanted, amount: moving, value, limit } = plan.rows[index];
       const order = city.harbour.orders[good];
       const label = t(`good_${good}`);
@@ -77,6 +83,11 @@ export function createTradeSheet({ sheet, city, t, fill, onChange }) {
       more.setAttribute('aria-label', fill('tradeMore', { good: label }));
       less.disabled = !on || order.amount <= step;
       more.disabled = !on || order.amount >= quota;
+      if (keepChoice) {
+        keepWords.textContent = t('tradeKeep');
+        for (const option of keepChoice.options) option.textContent = option.value;
+        keepChoice.value = order.keep;
+      }
       result.classList.toggle('short', Boolean(limit));
       result.textContent = !on || !wanted ? '—'
         : limit ? fill(`tradeLimit_${limit}`, { amount: moving })

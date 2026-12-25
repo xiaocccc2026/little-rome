@@ -14,6 +14,7 @@ function village() {
   const home = city.residences.find(({ x, y }) => x === 6 && y === 5);
   Object.assign(home, { level: 0, residents: 28 });
   city.residences = [home];
+  city.stock = { pottery: 5, oil: 5, wine: 5, marble: 0 };
   Object.assign(buildingOf(city, 'market'), { complete: true });
   for (const kind of ['temple', 'theater']) buildingOf(city, kind).workersAssigned = buildingOf(city, kind).workersRequired;
   for (const [kind, x, y, workersRequired] of [['well', 8, 2, 0], ['school', 11, 5, 10], ['bathhouse', 7, 11, 10], ['library', 12, 3, 20]]) {
@@ -21,7 +22,9 @@ function village() {
   }
   return { city, home };
 }
-const without = (city, service) => ({ ...city, buildings: city.buildings.filter(({ kind }) => kind !== service) });
+const without = (city, service) => ({
+  ...city, stock: { ...city.stock, ...(service in city.stock ? { [service]: 0 } : {}) }, buildings: city.buildings.filter(({ kind }) => kind !== service)
+});
 
 test('every level needs its services: one short and the house waits, back again and it grows', () => {
   LEVEL_SERVICES.forEach((services, level) => {
@@ -101,6 +104,7 @@ test('an old save keeps every level and everyone in it, and its goals', () => {
   const old = serializeCity(city);
   old.residences.forEach((home) => { home.capacity = 28; });
   delete old.goalsMet;
+  delete old.endingDay;
   old.goalsDone = 7; // up to firstSchool, in the order of v0.2.60
   const loaded = restoreCity(old);
   assert.deepEqual(loaded.residences.map(({ level }) => level), old.residences.map(({ level }) => level));
@@ -128,14 +132,18 @@ test('the advisor asks for the service most homes wait for, where it reaches the
   assert.ok(params.count >= 3);
 });
 
-test('five years with the advisor: past 1,500 people, work for most, never in debt', () => {
-  let poorest = Infinity;
-  const { city, seen } = playCity({
-    years: 5, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); },
-    answer: ({ options }) => options.find(({ affordable }) => affordable).id // events (#44): never the free way out
+for (const movingIn of ['newest', 'oldest']) {
+  test(`five years with the advisor, ${movingIn} homes filling first: a big city and the arch, work for most, never in debt`, () => {
+    let poorest = Infinity;
+    const { city, seen } = playCity({
+      years: 5, movingIn, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); },
+      answer: ({ options }) => options.find(({ affordable }) => affordable).id // events (#44): never the free way out
+    });
+    // The arch and the plot kept for it take room from houses (#45).
+    assert.equal(city.built.arch, 1);
+    assert.ok(city.population > 1300, `${city.population} people`);
+    assert.ok(seen.maxUnemployment <= 0.2, `unemployment peaked at ${seen.maxUnemployment}`);
+    assert.ok(poorest >= 0, `the treasury fell to ${poorest}`);
+    assert.deepEqual(seen.unbuildableAdvice, []);
   });
-  assert.ok(city.population > 1500, `${city.population} people`);
-  assert.ok(seen.maxUnemployment <= 0.2, `unemployment peaked at ${seen.maxUnemployment}`);
-  assert.ok(poorest >= 0, `the treasury fell to ${poorest}`);
-  assert.deepEqual(seen.unbuildableAdvice, []);
-});
+}

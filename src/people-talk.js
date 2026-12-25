@@ -12,7 +12,12 @@ export function personText(city, who, { t, fill, locale }) {
   const homeWords = (home) => fill('personHome', {
     near: place(placeNear(city, home.x, home.y)), home: t(`homeKind_${home.level}`)
   });
+  // Someone special (#56): who they are and what they say.
+  const special = () => `${t(`visitor_${who.is}`)}\n${t(`visitorSays_${who.is}`)}`;
   const says = {
+    poet: special,
+    trader: special,
+    veteran: () => (who.guards ? `${t('visitor_veteran')}\n${t('visitorGuards')}` : special()),
     citizen() {
       const person = citizenOf(city, who.index);
       if (!person) return t('person_stranger');
@@ -37,9 +42,9 @@ export function personText(city, who, { t, fill, locale }) {
     prefect: () => `${nameOf('man', who.index, 77)[locale]}\n${t('personPatrols')}`,
     reveller: () => `${nameOf(who.look, who.index, 55)[locale]}\n${fill('personCelebrates', { festival: t(FESTIVAL_NAMES[who.festival]) })}`,
     cart() {
-      const { good } = CARTS[who.index];
+      const good = who.good ?? CARTS[who.index].good;
       return `${t('person_cart')}\n${fill(who.loaded ? 'personHauls' : 'personFetches', {
-        good: t(`good_${good}`), place: place(CART_GOES_TO[good] ?? 'warehouse')
+        good: t(`good_${good}`), place: place(who.to ?? CART_GOES_TO[good] ?? 'warehouse')
       })}`;
     }
   };

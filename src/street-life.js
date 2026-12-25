@@ -17,13 +17,11 @@ export const STROLLERS = [
 ];
 
 // Carts go out loaded along `out` and come back empty the same way:
-// pottery from the workshop to the warehouse, wheat from the farm
-// through the east gate to the granary, wine from the vineyard side and
-// marble from the lane by the south gate to the warehouse (#42).
+// wheat from the farm through the east gate to the granary and marble from
+// the lane by the south gate to the warehouse (#42). The carts of the
+// workshops go where their load is due (#53, src/workshop-view.js).
 export const CARTS = [
-  { look: 'cart-amphora', good: 'pottery', out: [[17, 6], [9, 6], [9, 9], [5, 9]] },
   { look: 'cart-grain', good: 'wheat', out: [[19, 3], [19, 6], [5, 6], [5, 2]] },
-  { look: 'cart-wine', good: 'wine', out: [[-2, 6], [5, 6], [5, 9]] },
   { look: 'cart-marble', good: 'marble', out: [[10, 9], [5, 9]] }
 ];
 

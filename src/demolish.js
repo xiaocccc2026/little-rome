@@ -69,19 +69,27 @@ function newHomes(city, houses) {
   return { moves, leaving: left };
 }
 
+// Two tiles of one building are still one building.
+const once = (things) => things.filter(({ item }, index) => things.findIndex((other) => other.item === item) === index);
+
 // What would happen, before anything does. `things` come from thingOn.
 // Returns { tiles, refund, moving, leaving, jobs } or { reason, tiles }.
-export function planDemolish(city, things) {
+export function planDemolish(city, picked) {
+  const things = once(picked);
   const tiles = things.flatMap(({ type, item }) => (type === 'site' ? item.tiles
     : type === 'building' ? tilesOfBuilding(item) : [[item.x, item.y]]));
   let refund = 0;
   let jobs = 0;
+  let marble = 0;
   const standing = [city.projects, city.residences, city.buildings, city.roads, city.walls];
   for (const { type, item } of things) {
     // It may be finished, or gone, since the player picked it.
     if (!standing.some((list) => list.includes(item))) return { reason: 'nothing', tiles };
     if (type === 'wall') return { reason: 'wall', tiles };
-    if (type === 'site') refund += item.cost;
+    if (type === 'site') {
+      refund += item.cost;
+      marble += item.marble ?? 0;
+    }
     if (type === 'house') refund += half(ORDER_COSTS.housing);
     if (type === 'road') {
       const reason = roadProblem(city, item);
@@ -93,13 +101,14 @@ export function planDemolish(city, things) {
       // saves and the harbour count on it. Farms ordered before v0.2.58
       // kept no access, but only ordered ones have jobs of their own.
       if ((!item.access && !item.jobs) || !ORDER_SPECS[orderOf(item)]) return { reason: 'original', tiles };
+      if (ORDER_SPECS[orderOf(item)].once) return { reason: 'forever', tiles };
       refund += half(ORDER_COSTS[orderOf(item)]);
       jobs += item.jobs ?? item.workersRequired ?? 0;
     }
   }
   const houses = things.filter(({ type }) => type === 'house').map(({ item }) => item);
   const { moves, leaving } = newHomes(city, houses);
-  return { tiles, refund, jobs, leaving, moving: moves.reduce((sum, { people }) => sum + people, 0) };
+  return { tiles, refund, marble, jobs, leaving, moving: moves.reduce((sum, { people }) => sum + people, 0) };
 }
 
 const drop = (list, item) => list.splice(list.indexOf(item), 1);
@@ -115,7 +124,8 @@ function release(list, field, count) {
 }
 
 // Take the things down. Returns the plan that was carried out, or { reason }.
-export function demolish(city, things) {
+export function demolish(city, picked) {
+  const things = once(picked);
   const plan = planDemolish(city, things);
   if (plan.reason) return plan;
   const houses = things.filter(({ type }) => type === 'house').map(({ item }) => item);
@@ -148,22 +158,35 @@ export function demolish(city, things) {
     }
   }
   city.denarii += plan.refund;
+  city.stock.marble += plan.marble;
   city.population = populationOf(city);
   return plan;
 }
 
 // No room for a building the city wants? The spot that would need the
-// fewest houses gone, then the fewest people moved. Returns the houses as
-// things for planDemolish, or null.
+// fewest houses gone, then the fewest people moved. A thing the city
+// builds once may also take the place of what the player built (#45).
+// Returns things for planDemolish, or null.
 export function clearingFor(city, kind) {
-  if (!ORDER_SPECS[kind]?.inside || kind === 'housing') return null;
-  const homes = new Map(city.residences.map((home) => [keyOf(home.x, home.y), home]));
+  const spec = ORDER_SPECS[kind];
+  if (!spec?.inside || kind === 'housing' || spec.gift) return null;
+  return cheapestClearing(city, kind, []) ?? (spec.once
+    ? cheapestClearing(city, kind, city.buildings.filter((item) => item.access && ORDER_SPECS[orderOf(item)]?.inside)) : null);
+}
+
+function cheapestClearing(city, kind, buildings) {
+  const standing = new Map(city.residences.map((item) => [keyOf(item.x, item.y), { type: 'house', item }]));
+  for (const item of buildings) {
+    const thing = { type: 'building', item };
+    tilesOfBuilding(item).forEach((tile) => standing.set(keyOf(...tile), thing));
+  }
+  const open = { ...city, residences: [], buildings: city.buildings.filter((item) => !buildings.includes(item)) };
   let best = null;
-  for (const { tiles } of spotPlans({ ...city, residences: [] }, kind)) {
-    const inTheWay = tiles.map((tile) => homes.get(keyOf(...tile))).filter(Boolean);
+  for (const { tiles } of spotPlans(open, kind)) {
+    const inTheWay = [...new Set(tiles.map((tile) => standing.get(keyOf(...tile))).filter(Boolean))];
     if (!inTheWay.length) continue;
-    const score = inTheWay.length * 1000 + inTheWay.reduce((sum, { residents }) => sum + residents, 0);
+    const score = inTheWay.reduce((sum, { type, item }) => sum + (type === 'house' ? 1000 + item.residents : 4000), 0);
     if (!best || score < best.score) best = { score, inTheWay };
   }
-  return best && best.inTheWay.map((item) => ({ type: 'house', item }));
+  return best?.inTheWay ?? null;
 }

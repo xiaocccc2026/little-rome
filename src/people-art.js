@@ -80,7 +80,16 @@ export const PEOPLE = {
   'cart-grain': { cart: 'grain' },
   'cart-wine': { cart: 'wine' },
   'cart-marble': { cart: 'marble' },
-  'cart-empty': { cart: null }
+  'cart-empty': { cart: null },
+  // Drawn by docs/art/pixel-sample/expansion.py, not by the code below (#53).
+  'cart-clay': { cart: 'clay', drawn: true },
+  'cart-olives': { cart: 'olives', drawn: true },
+  'cart-grapes': { cart: 'grapes', drawn: true },
+  'cart-oil': { cart: 'oil', drawn: true },
+  // The three who are not like the others (#56).
+  poet: { drawn: true },
+  trader: { drawn: true },
+  veteran: { drawn: true }
 };
 
 const PERSON_FRAME = { width: 17, height: 22, anchorX: 8, anchorY: 20 };

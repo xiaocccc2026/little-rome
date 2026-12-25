@@ -123,6 +123,12 @@
        without pushing save and language off the bottom. */
     .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0 0 7px; }
     .order-grid button { margin: 0; }
+    .order-grid[hidden] { display: none; }
+    .order-grid[data-group="grow"] { grid-template-columns: 1fr; }
+    .order-grid small { display: block; font-size: 0.78rem; opacity: 0.8; }
+    #order-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 0 8px; }
+    #order-groups button { margin: 0; padding-inline: 2px; text-align: center; font-size: 0.82rem; }
+    #order-groups button[aria-pressed="true"] { background: #ecc049; }
     .panel-actions button { width: auto; flex: 1; text-align: center; }
     .field-label { display: block; margin: 8px 0 4px; font-weight: bold; }
     #language { width: 100%; }
@@ -214,6 +220,7 @@
     .trade-stepper button { width: 38px; padding: 0; }
     .trade-stepper button:disabled { opacity: 0.45; cursor: default; }
     .trade-stepper output { min-width: 28px; font-weight: bold; text-align: center; }
+    .trade-keep { display: flex; grid-column: 1 / 4; align-items: center; gap: 6px; font-size: 0.8rem; }
     .trade-result { font-size: 0.85rem; font-weight: bold; text-align: right; }
     .trade-result.short { color: #8c3828; }
     #trade-sheet .trade-total { padding-top: 8px; border-top: 2px solid #2a1c22; font-weight: bold; }
@@ -258,6 +265,11 @@
     .album-frame.large { max-height: 60vh; }
     .album-frame.large img { width: 960px; max-width: none; }
     .album-pages figcaption { margin: 6px 0; font-size: 0.88rem; font-weight: bold; text-align: center; }
+    .album-people { display: grid; gap: 8px; margin-bottom: 10px; }
+    .album-people[hidden], #album-sheet .panel-actions button[hidden] { display: none; }
+    .album-people figure { display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px; background: #dfc495; }
+    .album-people img { flex: none; width: 64px; height: 64px; image-rendering: pixelated; }
+    .album-people figcaption { display: grid; gap: 4px; font-size: 0.88rem; line-height: 1.4; white-space: pre-line; }
     @media (max-width: 700px) { .comparing .album-pages { grid-template-columns: 1fr; } }
     #trade-sheet .trade-last { margin-bottom: 0; color: #84644f; }
     #appreciation-exit {
@@ -268,6 +280,47 @@
       display: none;
     }
     #appreciation-exit.visible { display: block; }
+    /* A new title, and the ending over the whole city (#45). */
+    #title-card {
+      top: 24%;
+      left: 50%;
+      z-index: 4;
+      display: grid;
+      gap: 4px;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 14px 22px;
+      transform: translateX(-50%);
+      border-color: #8c3828;
+      box-shadow: inset 0 0 0 3px #ecc049;
+      text-align: center;
+      cursor: pointer;
+      animation: title-card 0.35s ease-out;
+    }
+    #title-card strong { font-size: 1.25rem; }
+    #title-card[hidden], #ending[hidden] { display: none; }
+    @keyframes title-card { from { opacity: 0; transform: translate(-50%, 16px); } }
+    #app.ending .ui, #app.ending #top-controls, #app.ending #panel-toggle { display: none !important; }
+    #ending { position: absolute; inset: 0; z-index: 5; }
+    .ending-box {
+      position: absolute;
+      left: max(24px, env(safe-area-inset-left));
+      bottom: max(24px, env(safe-area-inset-bottom));
+      width: 340px;
+      padding: 16px 18px;
+      border: 2px solid #2a1c22;
+      background: #f6e8c6;
+      box-shadow: inset 0 0 0 3px #ecc049;
+    }
+    .ending-box h2 { margin: 0; font-size: 1.35rem; }
+    .ending-box p { margin: 6px 0 12px; line-height: 1.45; }
+    .ending-facts { display: flex; gap: 8px; margin: 0 0 14px; }
+    .ending-facts div { flex: 1 1 auto; padding: 6px 8px; background: #dfc495; }
+    .ending-facts dt { font-size: 0.75rem; font-weight: bold; white-space: nowrap; }
+    .ending-facts dd { margin: 2px 0 0; font-size: 1.05rem; font-weight: bold; white-space: nowrap; }
+    .ending-buttons { display: flex; gap: 8px; }
+    .ending-buttons button { flex: 1; min-height: 44px; }
+    #ending-continue { background: #ecc049; }
     #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle { display: none !important; }
     #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); }
     button, select {
@@ -317,6 +370,7 @@
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
       #app:not(.panel-collapsed) #version { display: none; }
       #order-text { width: 100%; text-align: center; }
+      .ending-box { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
       #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
     }
     @media (max-width: 380px) {
@@ -325,6 +379,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #side-panel { transition: none; }
+      #title-card { animation: none; }
     }
   </style>
 </head>
@@ -332,11 +387,12 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.68</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.73</span></div>
       <div id="stats">
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="#ecc049" d="M3 1h5v2h2v5h-2v2h-5v-2h-2v-5h2z"/><path fill="#c08a26" d="M5 3h2v5h-2z"/></svg><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v5h2v6h-9v-6h2z"/><path fill="#f1ab6b" d="M4 1h3v3h-3z"/><path fill="#a52a38" d="M2 6h7v4h-7z"/></svg><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
         <div class="stat"><span id="date-label" class="stat-label"></span><span id="date-value" class="stat-value"></span></div>
+        <div class="stat"><span id="title-label" class="stat-label"></span><span id="title-value" class="stat-value"></span></div>
         <div class="stat"><span id="season-label" class="stat-label"></span><span id="season-value" class="stat-value"></span></div>
       </div>
     </header>
@@ -367,16 +423,38 @@
       </div>
       <section id="orders-section" class="panel-section" role="tabpanel">
         <h3 id="orders-heading"></h3>
-        <div class="order-grid">
+        <div id="order-groups" role="group" aria-labelledby="orders-heading">
+          <button type="button" data-group="homes"></button>
+          <button type="button" data-group="public"></button>
+          <button type="button" data-group="works"></button>
+          <button type="button" data-group="grow"></button>
+        </div>
+        <div class="order-grid" data-group="homes">
           <button type="button" id="order-road"></button>
           <button type="button" id="order-housing"></button>
-          <button type="button" id="order-farm"></button>
-          <button type="button" id="order-vegetable-farm"></button>
+        </div>
+        <div class="order-grid" data-group="public" hidden>
           <button type="button" id="order-school"></button>
           <button type="button" id="order-bathhouse"></button>
           <button type="button" id="order-library"></button>
           <button type="button" id="order-well"></button>
           <button type="button" id="order-prefecture"></button>
+          <button type="button" id="order-arch"></button>
+          <button type="button" id="order-statue" hidden></button>
+        </div>
+        <div class="order-grid" data-group="works" hidden>
+          <button type="button" id="order-farm"></button>
+          <button type="button" id="order-vegetable-farm"></button>
+          <button type="button" id="order-clay-pit"></button>
+          <button type="button" id="order-workshop"></button>
+          <button type="button" id="order-olive-farm"></button>
+          <button type="button" id="order-oil-press"></button>
+          <button type="button" id="order-vineyard"></button>
+          <button type="button" id="order-winery"></button>
+        </div>
+        <div class="order-grid" data-group="grow" hidden>
+          <button type="button" id="order-district-north"></button>
+          <button type="button" id="order-district-south"></button>
         </div>
         <button id="demolish" type="button"></button>
         <button id="trade" type="button"></button>
@@ -415,6 +493,8 @@
     <button id="goal-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>
+    <div id="title-card" class="ui" role="status" hidden></div>
+    <section id="ending" role="dialog" aria-modal="true" aria-labelledby="ending-title" hidden></section>
   </main>
   <!-- Versioned module URLs: main.js and everything it imports change
        address with APP_VERSION, so a fresh index.html never pairs with a
@@ -422,47 +502,55 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/game-state.js": "./src/game-state.js?v=0.2.68",
-        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.68",
-        "./src/migration.js": "./src/migration.js?v=0.2.68",
-        "./src/economy.js": "./src/economy.js?v=0.2.68",
-        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.68",
-        "./src/city-art.js": "./src/city-art.js?v=0.2.68",
-        "./src/people-art.js": "./src/people-art.js?v=0.2.68",
-        "./src/street-life.js": "./src/street-life.js?v=0.2.68",
-        "./src/orders.js": "./src/orders.js?v=0.2.68",
-        "./src/city-save.js": "./src/city-save.js?v=0.2.68",
-        "./src/housing.js": "./src/housing.js?v=0.2.68",
-        "./src/guidance.js": "./src/guidance.js?v=0.2.68",
-        "./src/advisor.js": "./src/advisor.js?v=0.2.68",
-        "./src/save.js": "./src/save.js?v=0.2.68",
-        "./src/public.js": "./src/public.js?v=0.2.68",
-        "./src/demolish.js": "./src/demolish.js?v=0.2.68",
-        "./src/i18n.js": "./src/i18n.js?v=0.2.68",
-        "./src/sound.js": "./src/sound.js?v=0.2.68",
-        "./src/perf.js": "./src/perf.js?v=0.2.68",
-        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.68",
-        "./src/trade.js": "./src/trade.js?v=0.2.68",
-        "./src/harbour.js": "./src/harbour.js?v=0.2.68",
-        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.68",
-        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.68",
-        "./src/education.js": "./src/education.js?v=0.2.68",
-        "./src/health.js": "./src/health.js?v=0.2.68",
-        "./src/water.js": "./src/water.js?v=0.2.68",
-        "./src/services.js": "./src/services.js?v=0.2.68",
-        "./src/season.js": "./src/season.js?v=0.2.68",
-        "./src/events.js": "./src/events.js?v=0.2.68",
-        "./src/event-card.js": "./src/event-card.js?v=0.2.68",
-        "./src/events-view.js": "./src/events-view.js?v=0.2.68",
-        "./src/people-names.js": "./src/people-names.js?v=0.2.68",
-        "./src/townspeople.js": "./src/townspeople.js?v=0.2.68",
-        "./src/people-talk.js": "./src/people-talk.js?v=0.2.68",
-        "./src/chronicle.js": "./src/chronicle.js?v=0.2.68",
-        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.68",
-        "./src/album.js": "./src/album.js?v=0.2.68"
+        "./src/game-state.js": "./src/game-state.js?v=0.2.73",
+        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.73",
+        "./src/migration.js": "./src/migration.js?v=0.2.73",
+        "./src/economy.js": "./src/economy.js?v=0.2.73",
+        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.73",
+        "./src/city-art.js": "./src/city-art.js?v=0.2.73",
+        "./src/people-art.js": "./src/people-art.js?v=0.2.73",
+        "./src/street-life.js": "./src/street-life.js?v=0.2.73",
+        "./src/orders.js": "./src/orders.js?v=0.2.73",
+        "./src/city-save.js": "./src/city-save.js?v=0.2.73",
+        "./src/housing.js": "./src/housing.js?v=0.2.73",
+        "./src/guidance.js": "./src/guidance.js?v=0.2.73",
+        "./src/advisor.js": "./src/advisor.js?v=0.2.73",
+        "./src/save.js": "./src/save.js?v=0.2.73",
+        "./src/public.js": "./src/public.js?v=0.2.73",
+        "./src/demolish.js": "./src/demolish.js?v=0.2.73",
+        "./src/i18n.js": "./src/i18n.js?v=0.2.73",
+        "./src/sound.js": "./src/sound.js?v=0.2.73",
+        "./src/perf.js": "./src/perf.js?v=0.2.73",
+        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.73",
+        "./src/trade.js": "./src/trade.js?v=0.2.73",
+        "./src/harbour.js": "./src/harbour.js?v=0.2.73",
+        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.73",
+        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.73",
+        "./src/education.js": "./src/education.js?v=0.2.73",
+        "./src/health.js": "./src/health.js?v=0.2.73",
+        "./src/water.js": "./src/water.js?v=0.2.73",
+        "./src/services.js": "./src/services.js?v=0.2.73",
+        "./src/season.js": "./src/season.js?v=0.2.73",
+        "./src/events.js": "./src/events.js?v=0.2.73",
+        "./src/event-card.js": "./src/event-card.js?v=0.2.73",
+        "./src/events-view.js": "./src/events-view.js?v=0.2.73",
+        "./src/people-names.js": "./src/people-names.js?v=0.2.73",
+        "./src/townspeople.js": "./src/townspeople.js?v=0.2.73",
+        "./src/people-talk.js": "./src/people-talk.js?v=0.2.73",
+        "./src/chronicle.js": "./src/chronicle.js?v=0.2.73",
+        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.73",
+        "./src/album.js": "./src/album.js?v=0.2.73",
+        "./src/chains.js": "./src/chains.js?v=0.2.73",
+        "./src/districts.js": "./src/districts.js?v=0.2.73",
+        "./src/balance.js": "./src/balance.js?v=0.2.73",
+        "./src/visitors.js": "./src/visitors.js?v=0.2.73",
+        "./src/workshops.js": "./src/workshops.js?v=0.2.73",
+        "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.73",
+        "./src/titles.js": "./src/titles.js?v=0.2.73",
+        "./src/ending-view.js": "./src/ending-view.js?v=0.2.73"
       }
     }
   </script>
-  <script type="module" src="src/main.js?v=0.2.68"></script>
+  <script type="module" src="src/main.js?v=0.2.73"></script>
 </body>
 </html>

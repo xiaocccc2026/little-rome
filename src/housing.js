@@ -1,18 +1,20 @@
 // How houses grow (#8, #43): food and a road first, then one service
 // after another. Levels are the pictures house-0 (tent) to house-7
 // (palace); the screen shows them as 1 to 8. Pure rules.
+import { GROW_DAYS, HOUSE_CAPACITY } from './balance.js';
 import { isCold } from './events.js';
 import { reachableRoads } from './orders.js';
 import { servicesOf } from './services.js';
+import { goodsAtHand } from './workshops.js';
 
 export const MAX_HOUSE_LEVEL = 7;
 // One house changes every few days, so the player can watch it happen.
-export const GROW_DAYS = 6;
+export { GROW_DAYS };
 // What a house must have to reach each level, on top of all before it.
 export const LEVEL_SERVICES = [
-  [], [], [], ['well'], ['market'], ['temple', 'school'], ['bathhouse'], ['library', 'theater']
+  [], [], [], ['well'], ['market'], ['temple', 'school', 'pottery'], ['bathhouse', 'oil'], ['library', 'theater', 'wine']
 ];
-const CAPACITY = [28, 28, 28, 28, 28, 36, 44, 52];
+const CAPACITY = HOUSE_CAPACITY;
 // Nobody is thrown out when a house falls back: it only takes no more in.
 export const capacityOf = ({ level, residents = 0 }) => Math.max(CAPACITY[level], residents);
 
@@ -27,14 +29,14 @@ const besideRoad = ({ x, y }, roads) =>
   [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => roads.has(`${x + dx},${y + dy}`));
 
 // Everything homeNeeds has to look up, once for all homes.
-export const surveyHomes = (city, options) => ({ roads: reachableRoads(city), served: servicesOf(city, options) });
+export const surveyHomes = (city, options) => ({ roads: reachableRoads(city), served: servicesOf(city, options), goods: goodsAtHand(city) });
 
-// The services this home lacks for the next level. A house that already
+// The services and goods (#53) this home lacks for the next level. A house that already
 // stands higher than its services allow keeps its level, but must catch
 // up on all of them before it grows again.
-export function missingServices(home, { served }) {
+export function missingServices(home, { served, goods = new Set() }) {
   const has = served.get(home) ?? new Set();
-  return LEVEL_SERVICES.slice(0, home.level + 2).flat().filter((service) => !has.has(service));
+  return LEVEL_SERVICES.slice(0, home.level + 2).flat().filter((service) => !has.has(service) && !goods.has(service));
 }
 
 // What this home still needs for the next level: 'best' when it is as

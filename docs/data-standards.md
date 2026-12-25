@@ -362,3 +362,12 @@ Trade prices (buy/sell dn per load, Julius defaults):
 4. Budget: housing lots ~free, public/industry 25–150 dn, monuments 1000–3500 dn; labor 2–30 per building.
 5. Supply: farm 9.6 loads/yr (wheat 19.2), workshop 4.8/yr, granary 24 loads, warehouse 32 loads,
    food 0.5/person/month, goods 2/house/month. Granary=food, warehouse=goods, dock=transfer only.
+
+## 7. Where Little Rome differs (#57)
+
+The numbers that set the pace are in `src/balance.js`. Building prices and staff follow the tables above. These do not:
+
+- Vegetable farms are 4x4, not 3x3, so both farms share placement and picture size.
+- A farm or workshop employs 10 people, and a person eats half a ration a month.
+- Newcomers: a household every 4 days, 3 once the north gate stands, 2 around a big festival, and half as many while more than 15% have no work.
+- The districts (4,000 and 7,000) and the triumphal arch (20,500 and 30 marble) are ours.

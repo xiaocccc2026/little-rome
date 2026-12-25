@@ -4,10 +4,14 @@ import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
 import { isChronicle } from './chronicle.js';
 import { eventsFromNow, isEvents } from './events.js';
-import { goalsMetBefore } from './guidance.js';
+import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
+import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
+import { GOODS } from './trade.js';
+import { isVisitors, visitorsFromNow } from './visitors.js';
+import { isWorksState, startWorks } from './workshops.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
 
@@ -68,6 +72,16 @@ export function restoreCity(saved) {
     if (!saved.stock) state.stock.pottery = state.warehouseStock;
     delete state.warehouseStock;
   }
+  // Up to v0.2.68 there was no oil, and nothing was kept back (#53).
+  const fresh = createGameState();
+  state.stock = { ...fresh.stock, oil: 0, ...state.stock };
+  if (state.harbour?.orders) {
+    for (const good of Object.keys(GOODS)) {
+      if (state.harbour.orders[good] === undefined || state.harbour.orders[good]) {
+        state.harbour.orders[good] = { ...fresh.harbour.orders[good], ...state.harbour.orders[good] };
+      }
+    }
+  }
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
@@ -90,10 +104,20 @@ export function restoreCity(saved) {
     || !state.buildings.some(({ kind }) => kind === 'warehouse')) fail('missing building');
   if (!state.projects.every((project) => Object.hasOwn(ORDER_COSTS, project.kind) && isTile(project.access)
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
+    && (!isDistrict(project.kind) || (Array.isArray(project.streets) && project.streets.every(isTile)))
     && isAmount(project.progress))) fail('projects');
+  if (!wallsFit(state)) fail('walls');
+  startWorks(state);
+  if (!isWorksState(state)) fail('workshops');
   state.population = populationOf(state);
+  // Up to v0.2.69 nobody counted how many people there ever were.
+  state.mostPeople = saved.mostPeople ?? Math.max(mostPeopleIn(state), state.population);
+  if (!isAmount(state.mostPeople)) fail('title');
+  if (state.endingDay !== null && !(Number.isInteger(state.endingDay) && state.endingDay >= 1)) fail('ending');
   if (!saved.events) eventsFromNow(state);
   if (!isEvents(state.events)) fail('events');
+  if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
+  if (!isVisitors(state.visitors)) fail('visitors');
   state.chronicle ??= null; // before v0.2.68 (#55)
   if (!isChronicle(state.chronicle)) fail('chronicle');
   if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined
@@ -103,5 +127,7 @@ export function restoreCity(saved) {
     state.elapsedGameSeconds = (state.gameDay - 1) * SECONDS_PER_DAY;
   }
   if (!saved.harbour) skipPastShips(state);
+  // Up to v0.2.64 there were no titles: an old city gets its own quietly (#45).
+  if (!('endingDay' in saved)) fillGoals(state);
   return state;
 }

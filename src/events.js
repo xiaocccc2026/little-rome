@@ -6,7 +6,9 @@
 //   card 11 days before each festival   days 19, 49, 89, 214, 274 of the year
 //   firewood for the winter             day 244
 //   a fire may break out                days 119-184 and 304-349, once each
+import { ARRIVALS } from './balance.js';
 import { FESTIVALS, dateOf, festivalStart } from './season.js';
+import { unemploymentRate } from './game-state.js';
 import { homesReached, isServing, tilesOfBuilding } from './services.js';
 
 // The last days of every card run at normal speed: 22 real seconds to read
@@ -25,7 +27,7 @@ const REPAIR_DAYS = { fast: 3, slow: 40 };
 const WITH_WELL = 0.4;
 const WITH_PREFECTS = 0.25;
 const WORST_CHANCE = 0.85; // of a fire in one window, when nobody is looked after
-const BURNABLE = ['market', 'school', 'bathhouse', 'library'];
+const BURNABLE = ['market', 'school', 'bathhouse', 'library', 'oil-press', 'winery'];
 // A big festival is still talked about for a while.
 const AFTERGLOW = { big: 12, small: 0 };
 
@@ -192,7 +194,13 @@ const isTalkedAbout = ({ events: { festival }, gameDay }) =>
   Boolean(festival) && gameDay >= festival.from && gameDay < festival.until + AFTERGLOW[festival.size];
 // Houses that may grow at each step (src/housing.js), and how much faster people come.
 export const growSteps = (city) => (isTalkedAbout(city) ? 2 : 1);
-export const arrivalRate = (city) => (isTalkedAbout(city) && city.events.festival.size === 'big' ? 2 : 1);
+// A second gate, in the north, lets a household in every three days instead of four (#52).
+// Word gets round when many have no work: then half as many come (#57).
+export const arrivalRate = (city) => {
+  const days = isTalkedAbout(city) && city.events.festival.size === 'big' ? ARRIVALS.festival
+    : city.built['district-north'] > 0 ? ARRIVALS.north : ARRIVALS.usual;
+  return ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
+};
 
 export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;
 export const isCold = (city) => dateOf(city.gameDay).season === 'winter' && !hasFirewood(city);
