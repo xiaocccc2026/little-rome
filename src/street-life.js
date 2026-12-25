@@ -47,3 +47,17 @@ export function routeTiles(route) {
   });
   return tiles;
 }
+
+// The starting temple and theater send their recruiters the same way for
+// ever: every tile of the round trip.
+export const RECRUITER_ROUTES = {
+  temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
+  theater: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]]
+};
+
+// Roads that must stay, because somebody walks them for ever (#41).
+export const FIXED_ROUTE_TILES = new Set([
+  ...STROLLERS.flatMap(({ route }) => routeTiles(route)),
+  ...CARTS.flatMap((cart) => routeTiles(cartRoute(cart))),
+  ...Object.values(RECRUITER_ROUTES).flat()
+].map(([x, y]) => `${x},${y}`));

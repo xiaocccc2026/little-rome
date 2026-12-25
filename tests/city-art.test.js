@@ -15,7 +15,10 @@ const readJson = (path) => JSON.parse(read(path));
 const isWater = (x, y) => riverKind(x + 4, y).startsWith('water'); // city coordinates
 
 test('sprite sizes and anchors match the drawn art', () => {
-  const drawn = readJson('../docs/art/pixel-sample/buildings.json');
+  // Pictures from the second batch (extras) come in as tickets use them.
+  const extras = Object.entries(readJson('../docs/art/pixel-sample/extras/extras.json'))
+    .filter(([key]) => Object.hasOwn(CITY_ART, key));
+  const drawn = { ...readJson('../docs/art/pixel-sample/buildings.json'), ...Object.fromEntries(extras) };
   const inGame = Object.fromEntries(Object.entries(CITY_ART)
     .map(([key, { tiles, size, anchor }]) => [key, { tiles, size, anchor }]));
   assert.deepEqual(inGame, drawn);

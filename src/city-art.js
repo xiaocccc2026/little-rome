@@ -38,7 +38,17 @@ export const CITY_ART = {
   'bathhouse': { tiles: [2, 2], size: [92, 76], anchor: [46, 77], height: 32 },
   'library': { tiles: [2, 2], size: [92, 90], anchor: [46, 91], height: 44 },
   'well': { tiles: [1, 1], size: [37, 51], anchor: [19, 55], height: 20 },
-  'farm-vegetable': { tiles: [4, 4], size: [188, 109], anchor: [94, 110], height: 0 }
+  'farm-vegetable': { tiles: [4, 4], size: [188, 109], anchor: [94, 110], height: 0 },
+  // Choosing a spot, building sites and rubble (#41).
+  'mark-ok': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
+  'mark-no': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
+  'site-1x1-1': { tiles: [1, 1], size: [44, 26], anchor: [22, 27], height: 6 },
+  'site-1x1-2': { tiles: [1, 1], size: [44, 37], anchor: [22, 38], height: 14 },
+  'site-4x4-1': { tiles: [4, 4], size: [186, 105], anchor: [93, 106], height: 0 },
+  'site-4x4-2': { tiles: [4, 4], size: [186, 106], anchor: [93, 107], height: 0 },
+  'rubble-1': { tiles: [1, 1], size: [34, 19], anchor: [17, 23], height: 0 },
+  'rubble-2': { tiles: [1, 1], size: [34, 22], anchor: [18, 25], height: 0 },
+  'rubble-2x2': { tiles: [2, 2], size: [70, 35], anchor: [36, 42], height: 0 }
 };
 
 // Every image main.js preloads from assets/buildings/.
@@ -90,6 +100,9 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
   }
   return ART_BY_KIND[building.kind] ?? building.kind;
 }
+
+// A building site by its footprint and how far along it is.
+export const siteArt = ([w], progress) => `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`;
 
 export const houseArt = ({ level }) => `house-${level}`;
 
