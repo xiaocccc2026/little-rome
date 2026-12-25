@@ -29,6 +29,7 @@ import { takeCheer } from './city-rating.js';
 import { createRatingSheet } from './rating-sheet.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
+import { createTitleView, freePlace } from './title-view.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
@@ -62,7 +63,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.81';
+const APP_VERSION = '0.2.84';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -423,6 +424,7 @@ function updateLanguage() {
   placesButton.textContent = t('places');
   placesSheet.render();
   startSheet.render();
+  titleView?.render();
   renderElsewhere();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
@@ -720,6 +722,7 @@ const volumeView = createVolumeView({ box: document.getElementById('settings-loo
 // the player might still get back.
 let autosaveOn = true;
 let elsewhere = false; // another page plays this city: this one stands still
+let titleView = null; // the opening screen (#94); nothing happens or is saved under it
 const elsewhereCard = document.getElementById('elsewhere');
 const takeHereButton = document.getElementById('take-here');
 function renderElsewhere() {
@@ -768,7 +771,7 @@ async function saveCity(slot) {
 }
 
 function autosave() {
-  if (autosaveOn && !elsewhere) perf.time('save', () => saveCity(slotsOf(place).auto)).catch((error) => console.warn('Could not autosave:', error));
+  if (autosaveOn && !elsewhere && !titleView?.isOpen) perf.time('save', () => saveCity(slotsOf(place).auto)).catch((error) => console.warn('Could not autosave:', error));
 }
 
 function takeOver(record) {
@@ -866,7 +869,7 @@ restartButton.addEventListener('click', () => {
 // "My cities" (#69). Leaving a city saves it first; if that fails, nobody
 // leaves. Says whether it worked.
 async function leaveCity() {
-  if (elsewhere || !autosaveOn) return true;
+  if (elsewhere || !autosaveOn || titleView?.isOpen) return true;
   try {
     await sceneView?.takeCover().catch((error) => console.warn('Could not take a picture:', error));
     await saveCity(slotsOf(place).auto);
@@ -892,6 +895,7 @@ async function goTo(next, record, start) {
   autosaveOn = true;
   Object.assign(city, state);
   if (!city.chronicle) startChronicle(city, Date.now());
+  titleView?.close();
   showCity();
   autosave();
   placesSheet.close();
@@ -1007,6 +1011,46 @@ tutorial = createTutorial({
   homes: { find: () => sceneView?.findHome(), frame: (home) => sceneView?.homeFrame(home) },
   onChange: (kept) => settings.set({ tutorial: kept }),
   onEnd: (key) => showMessage(key)
+});
+
+// The opening screen (#94). ?title=0 goes straight in, for tests; so does a
+// save that could not be read, which has its own message.
+const untouched = () => openingMessage === 'initialMessage' && city.gameDay === 1 && city.projects.length === 0;
+const skipTitle = new URLSearchParams(location.search).get('title') === '0' || openingMessage === 'loadFailed';
+if (skipTitle) {
+  document.getElementById('title-screen').hidden = true;
+  app.classList.remove('titled');
+}
+titleView = createTitleView({
+  app, screen: document.getElementById('title-screen'), t,
+  facts: () => (untouched() ? null : fill('placeFacts', { year: dateOf(city.gameDay).year, population: city.population.toLocaleString(activeLocale) })),
+  // The first city: the road to Rome, unless the other starts are open.
+  onBegin: async () => {
+    const start = settings.get('starts') ? await askStart() : 'road';
+    if (start && start !== 'road') {
+      Object.assign(city, newCity(start));
+      showCity();
+    }
+    return Boolean(start);
+  },
+  onNew: async () => {
+    const free = freePlace(await places.list(), place);
+    if (free === null) {
+      await placesSheet.open('openFull');
+      return false;
+    }
+    const start = await askStart();
+    if (start) await goTo(free, null, start);
+    return false; // goTo closes the title once the city is there
+  },
+  onPlaces: async () => {
+    await placesSheet.open();
+    return false;
+  },
+  onClose: () => {
+    if (!messageBar.textContent) showMessage(openingMessage);
+    renderGuidance();
+  }
 });
 
 // Snow on the roofs (#70) is only fetched for a winter: at once when the
@@ -2671,13 +2715,13 @@ const game = new Phaser.Game({
         // Also while paused: a season half spread still finishes.
         if (ground.spreading) perf.time('season', () => ground.step());
         perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
-          paused: city.paused, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity),
+          paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity),
           night: settings.get('night'), weather: settings.get('weather')
         }));
         sound.setNight(sky.darkness > 0.5);
         const arrow = preview.at(-1);
         if (arrow?.getData('top')) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
-        if (city.paused || wholeCity) return;
+        if (city.paused || wholeCity || titleView.isOpen) return;
         const previousDay = city.gameDay;
         // Slower for a while when a card needs reading (#44).
         const speed = clockSpeed(city);
@@ -2809,6 +2853,7 @@ const game = new Phaser.Game({
       };
       this.events.on('update', onUpdate);
       loaded();
+      titleView.ready();
       // Loading a save restarts the scene; Phaser keeps these otherwise.
       this.events.once('shutdown', () => {
         sceneView = null;
@@ -2819,6 +2864,7 @@ const game = new Phaser.Game({
     }
   }
 });
-showMessage(openingMessage);
+if (!titleView.isOpen) showMessage(openingMessage);
 updateLanguage();
+titleView.start();
 tutorial.start();
