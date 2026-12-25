@@ -310,6 +310,9 @@
     #settings-sheet h3 { margin: 14px 0 8px; font-size: 0.9rem; }
     #settings-look, #settings-game { display: grid; gap: 7px; }
     #settings-look button, #settings-game button { text-align: left; }
+    .volume { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 10px; }
+    .volume button { margin: 0; }
+    .volume input { width: 100%; height: 34px; margin: 0; accent-color: #8c3828; }
     #tutorial-card {
       z-index: 4;
       top: calc(max(10px, env(safe-area-inset-top)) + 86px);
@@ -612,8 +615,21 @@
       <h3 id="settings-look-heading"></h3>
       <!-- Sound and view: the volume and the night go here. -->
       <div id="settings-look">
-        <button id="ambient-sound" type="button" aria-pressed="false"></button>
+        <div class="volume">
+          <button id="ambient-sound" data-line="ambience" type="button" aria-pressed="false"></button>
+          <input data-level="ambience" type="range" min="0" max="10" step="1">
+        </div>
+        <div class="volume">
+          <button data-line="effects" type="button" aria-pressed="false"></button>
+          <input data-level="effects" type="range" min="0" max="10" step="1">
+        </div>
+        <div class="volume">
+          <button data-line="music" type="button" aria-pressed="false"></button>
+          <input data-level="music" type="range" min="0" max="10" step="1">
+        </div>
         <button id="detail-labels" type="button" aria-pressed="false"></button>
+        <button id="night" type="button" aria-pressed="true"></button>
+        <button id="weather" type="button" aria-pressed="true"></button>
       </div>
       <h3 id="settings-game-heading"></h3>
       <!-- The game itself: installing goes here. -->
@@ -649,6 +665,8 @@
         "./src/housing.js": "./src/housing.js?v=0.2.79",
         "./src/guidance.js": "./src/guidance.js?v=0.2.79",
         "./src/advisor.js": "./src/advisor.js?v=0.2.79",
+        "./src/sky.js": "./src/sky.js?v=0.2.79",
+        "./src/sky-view.js": "./src/sky-view.js?v=0.2.79",
         "./src/save.js": "./src/save.js?v=0.2.79",
         "./src/public.js": "./src/public.js?v=0.2.79",
         "./src/demolish.js": "./src/demolish.js?v=0.2.79",
@@ -664,9 +682,6 @@
         "./src/health.js": "./src/health.js?v=0.2.79",
         "./src/water.js": "./src/water.js?v=0.2.79",
         "./src/services.js": "./src/services.js?v=0.2.79",
-        "./src/ratings.js": "./src/ratings.js?v=0.2.79",
-        "./src/city-rating.js": "./src/city-rating.js?v=0.2.79",
-        "./src/rating-sheet.js": "./src/rating-sheet.js?v=0.2.79",
         "./src/season.js": "./src/season.js?v=0.2.79",
         "./src/events.js": "./src/events.js?v=0.2.79",
         "./src/event-card.js": "./src/event-card.js?v=0.2.79",
@@ -692,7 +707,12 @@
         "./src/tutorial.js": "./src/tutorial.js?v=0.2.79",
         "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.2.79",
         "./src/scenarios.js": "./src/scenarios.js?v=0.2.79",
-        "./src/start-sheet.js": "./src/start-sheet.js?v=0.2.79"
+        "./src/start-sheet.js": "./src/start-sheet.js?v=0.2.79",
+        "./src/sound-kit.js": "./src/sound-kit.js?v=0.2.79",
+        "./src/volume-view.js": "./src/volume-view.js?v=0.2.79",
+        "./src/ratings.js": "./src/ratings.js?v=0.2.79",
+        "./src/city-rating.js": "./src/city-rating.js?v=0.2.79",
+        "./src/rating-sheet.js": "./src/rating-sheet.js?v=0.2.79"
       }
     }
   </script>

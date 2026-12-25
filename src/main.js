@@ -2,6 +2,7 @@ import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
 import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { createSkyView, loadSky } from './sky-view.js';
 import { hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
@@ -16,7 +17,7 @@ import {
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
+  CITY_ART, CITY_ART_KEYS, WINTER_ART, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
 } from './city-art.js';
 import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
@@ -47,7 +48,8 @@ import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { translations, unwalled } from './i18n.js';
-import { createAmbientSound } from './sound.js';
+import { createSound } from './sound.js';
+import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
 import { createSettings } from './settings.js';
 import { createSettingsSheet } from './settings-view.js';
@@ -59,8 +61,9 @@ const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
 const APP_VERSION = '0.2.79';
 const LABEL_DEPTH = 100000;
+const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
-const settings = createSettings({ storage: () => window.localStorage, languages: navigator.languages });
+const settings = createSettings({ storage: () => window.localStorage, languages: navigator.languages, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
 let activeLocale = settings.get('locale');
 const loading = document.getElementById('loading');
 // Every new city gets dice of its own (#44); a saved one keeps them.
@@ -95,7 +98,7 @@ const panelToggle = document.getElementById('panel-toggle');
 const panelClose = document.getElementById('panel-close');
 const appreciationButton = document.getElementById('appreciation');
 const appreciationExit = document.getElementById('appreciation-exit');
-const ambientSoundButton = document.getElementById('ambient-sound');
+const sound = createSound({ volumes: volumesFrom(settings) }); // (#71)
 const messageBar = document.getElementById('message-bar');
 const ordersTab = document.getElementById('orders-tab');
 const advisorsTab = document.getElementById('advisors-tab');
@@ -122,6 +125,18 @@ detailLabelsButton.addEventListener('click', () => {
   settings.set({ labels: detailLabelsVisible });
   applyLabelVisibility();
 });
+// Nights and weather can each be turned off (#70).
+const skyButtons = ['night', 'weather'].map((name) => ({ name, button: document.getElementById(name) }));
+function renderSkyButtons() {
+  for (const { name, button } of skyButtons) {
+    button.textContent = t(`${name}${settings.get(name) ? 'On' : 'Off'}`);
+    button.setAttribute('aria-pressed', String(settings.get(name)));
+  }
+}
+skyButtons.forEach(({ name, button }) => button.addEventListener('click', () => {
+  settings.set({ [name]: !settings.get(name) });
+  renderSkyButtons();
+}));
 let refreshSimulationLabels = () => {};
 
 function formatDate() {
@@ -195,7 +210,10 @@ function renderGuidance() {
 
 function checkGoals() {
   const reached = advanceGoals(city);
-  if (reached.length) showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
+  if (reached.length) {
+    showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
+    sound.play('goal');
+  }
   const title = advanceTitle(city);
   const next = nextTitleAt(city);
   if (title) endingView.celebrate(title, next && t(`goal_people${next}`), t(`titleTop_${city.scenario}`));
@@ -238,6 +256,7 @@ function renderStats() {
   const festival = document.createElement('span');
   festival.className = 'festival';
   const held = festivalOn(city);
+  sound.setMood({ season: currentSeason, festival: Boolean(held) });
   if (held) festival.textContent = ` · ${t(FESTIVAL_NAMES[held.id])}`;
   document.getElementById('season-value').replaceChildren(seasonName, festival);
 }
@@ -343,6 +362,7 @@ function updateLanguage() {
   languageInput.value = activeLocale;
   languageInput.setAttribute('aria-label', t('language'));
   settingsSheet.render();
+  renderSkyButtons();
   tutorial?.render();
   loadButton.textContent = t('load');
   disarmRestart();
@@ -386,7 +406,7 @@ function updateLanguage() {
   panelClose.setAttribute('aria-label', t('close'));
   appreciationButton.textContent = t('appreciation');
   appreciationExit.textContent = t('restore');
-  updateAmbientSoundButton();
+  volumeView.render();
   renderStats();
   versionLabel.textContent = `v${APP_VERSION}`;
   versionLabel.title = t('versionNote');
@@ -491,6 +511,7 @@ function endOrder() {
 }
 
 function refuseOrder(kind, { reason, things, ...lacking }) {
+  if (reason === 'noMoney') sound.play('noMoney');
   endOrder();
   if (isDistrict(kind) && reason !== 'noMoney') {
     // Something stands where the wall or the street has to go (#52).
@@ -628,6 +649,7 @@ function carryOutDemolish({ things }) {
   }
   endOrder();
   sceneView.showDemolished(things, done);
+  sound.play('demolish');
   renderStats();
   showMessage(things[0].type === 'site' ? (done.marble ? 'siteCancelledMarble' : 'siteCancelled') : 'demolished', done);
   autosave();
@@ -648,6 +670,7 @@ orderConfirm.addEventListener('click', () => {
   endOrder();
   renderStats();
   sceneView.startProject(placed.project);
+  sound.play('confirm');
   showMessage('orderPlaced', { cost: placed.project.cost });
   autosave();
 });
@@ -660,18 +683,10 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
-const soundIsOn = () => ambientSoundButton.getAttribute('aria-pressed') === 'true';
-ambientSoundButton.addEventListener('click', () => settings.set({ sound: soundIsOn() }));
-// A browser plays nothing before the first touch, so sound left on last
+const volumeView = createVolumeView({ box: document.getElementById('settings-look'), settings, sound, t });
+// A browser plays nothing before the first touch, so what was left on last
 // time comes back with it (#68).
-if (settings.get('sound')) {
-  const wake = ({ target }) => {
-    ['pointerup', 'keydown'].forEach((type) => document.removeEventListener(type, wake, true));
-    if (!soundIsOn() && !ambientSoundButton.contains(target)) ambientSoundButton.click();
-  };
-  ['pointerup', 'keydown'].forEach((type) => document.addEventListener(type, wake, true));
-}
+['pointerup', 'keydown'].forEach((type) => document.addEventListener(type, () => sound.touch(), true));
 
 // Saves (#6): the whole city goes through src/save.js. Slot 0 is the
 // player's own save. Slot 1 is kept up to date by the game. The second and
@@ -928,6 +943,7 @@ placesButton.addEventListener('click', async () => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') autosave();
+  sound.setHidden(document.visibilityState === 'hidden');
 });
 
 // Carry on with the last city. A browser that never answers must not
@@ -969,6 +985,15 @@ tutorial = createTutorial({
   onEnd: (key) => showMessage(key)
 });
 
+// Snow on the roofs (#70) is only fetched for a winter: at once when the
+// city opens in one, else during the autumn before.
+const winterKey = (art) => `${art}-winter`;
+function loadWinter(scene) {
+  for (const art of WINTER_ART) {
+    if (!scene.textures.exists(winterKey(art))) scene.load.image(winterKey(art), `assets/winter/${art}-winter.png`);
+  }
+}
+
 const game = new Phaser.Game({
   // AUTO (WebGL, Canvas fallback): the Canvas renderer stretched one
   // row/column of pixels at the screen centre at 2x, so pixel sizes
@@ -984,9 +1009,12 @@ const game = new Phaser.Game({
   // device (or headless CI) 5x still crawled and a month took hours.
   fps: { smoothStep: false },
   // Pixel art (#15): nearest-neighbour only, never smoothed.
+  // The game has its own sound (#71); one AudioContext is enough.
+  audio: { noAudio: true },
   render: { pixelArt: true, antialias: false, roundPixels: true },
   scene: {
     preload() {
+      if (dateOf(city.gameDay).season === 'winter') loadWinter(this);
       if (this.textures.exists(PIXEL_TILES[0].key)) return; // restarted after loading a save
       for (const key of CITY_ART_KEYS) {
         this.load.image(key, `assets/buildings/${key}.png`);
@@ -998,6 +1026,7 @@ const game = new Phaser.Game({
         const { width, height } = frameOf(look);
         this.load.spritesheet(`people-${look}`, `assets/people/${look}.png`, { frameWidth: width, frameHeight: height });
       }
+      loadSky(this.load);
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png`);
       }
@@ -1295,6 +1324,22 @@ const game = new Phaser.Game({
       // front tile, at native size, sorted by the middle of its
       // footprint. If an image fails to load, a flat palette tile
       // marks the spot instead of leaving a hole.
+      // The same size and anchor, with snow on the roof.
+      const seasonArt = (art) => (currentSeason === 'winter' && WINTER_ART.has(art) && this.textures.exists(winterKey(art)) ? winterKey(art) : art);
+      const showSnow = () => {
+        for (const child of this.children.list) {
+          const art = child.type === 'Image' && child.texture.key.replace(/-winter$/, '');
+          if (art && WINTER_ART.has(art) && child.texture.key !== seasonArt(art)) child.setTexture(seasonArt(art));
+        }
+      };
+      const fetchWinter = () => {
+        if (currentSeason !== 'autumn') return;
+        loadWinter(this);
+        this.load.once('complete', showSnow);
+        this.load.start();
+      };
+      updateSeasonState();
+      fetchWinter();
       const placeArt = (art, x, y) => {
         const front = cityIso(x, y);
         const centre = footprintCentre(art, x, y);
@@ -1310,7 +1355,7 @@ const game = new Phaser.Game({
           return patch;
         }
         const [anchorX, anchorY] = CITY_ART[art].anchor;
-        return this.add.image(front.x - anchorX, front.y + th / 2 - anchorY, art)
+        return this.add.image(front.x - anchorX, front.y + th / 2 - anchorY, seasonArt(art))
           .setOrigin(0, 0).setDepth(depth);
       };
       // Where a label sits: just above the picture.
@@ -1425,6 +1470,8 @@ const game = new Phaser.Game({
         paintedSeason = currentSeason;
         ground.setSeason(SEASON_GROUND[currentSeason], { spread: true });
         treeSprites.forEach((sprite, { art }) => sprite.setTexture(treeArt(art)));
+        showSnow();
+        fetchWinter();
         grassShadow();
         showMessage('seasonStarts', { season: t(currentSeason) });
       };
@@ -1908,7 +1955,7 @@ const game = new Phaser.Game({
             ((at.x - x) * backX + (at.y - y + 9) * backY) / (backX ** 2 + backY ** 2 || 1), 0, 1);
           return Math.hypot(x + backX * along - at.x, y + backY * along - 9 - at.y) * camera.zoom;
         };
-        return peopleOut().filter((person) => far(person) <= 20).sort((a, b) => far(a) - far(b))[0] ?? null;
+        return peopleOut().filter((person) => !sky.isAway(person) && far(person) <= 20).sort((a, b) => far(a) - far(b))[0] ?? null;
       };
       const rememberSteps = () => {
         if (this.time.now - trailAt < 200) return;
@@ -2073,6 +2120,7 @@ const game = new Phaser.Game({
       };
       const finishMarket = () => {
         site.complete = true;
+        sound.play('built');
         showBuilding(site);
         siteLabel.setText(t('market'));
         dismissCrew(site);
@@ -2157,6 +2205,7 @@ const game = new Phaser.Game({
         repaintAround([...project.tiles, ...(project.streets ?? [])]);
         refreshSimulation();
         showMessage(`built_${project.kind}`);
+        sound.play('built');
         autosave();
       };
 
@@ -2361,6 +2410,7 @@ const game = new Phaser.Game({
           else continue;
           repaintAround(item.residents !== undefined ? [[item.x, item.y]] : tilesOfBuilding(item));
           showMessage(type === 'fire' ? 'fireStarted' : 'fireRepaired');
+          sound.play(type === 'fire' ? 'fire' : 'repaired');
         }
         if (news.length) autosave();
       };
@@ -2372,7 +2422,7 @@ const game = new Phaser.Game({
         ].map(({ x, y }) => cityIso(x, y));
         const sprites = this.children.list
           .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
-            && depth > -1 && depth < LABEL_DEPTH - 1 && texture.key !== 'needs-staff')
+            && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
           .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
             x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
           }));
@@ -2383,15 +2433,27 @@ const game = new Phaser.Game({
       };
       const photograph = () => {
         const facts = { city: city.chronicle.city, day: city.gameDay, population: city.population, place };
-        picture().then((image) => album.add({ ...facts, image }))
+        sky.byDay(() => picture()).then((image) => album.add({ ...facts, image }))
           .then(() => albumSheet.refresh())
           .catch((error) => console.warn('Could not take a picture:', error));
       };
 
+      const sky = createSkyView({
+        scene: this, city, cityIso, world: { width: worldWidth, height: worldHeight }, depth: SKY_DEPTH,
+        hiders: () => [
+          ...houseSprites.values(), ...[...buildingSprites.values()].map(({ sprite }) => sprite), ...wallSprites.values(), ...treeSprites.values()
+        ].filter(({ type, scene }) => type === 'Image' && scene),
+        // Whoever has work to do or a feast to go to stays.
+        people: () => walkers.filter(({ who }) => who.is !== 'reveller' && who.is !== 'prefect')
+      });
+      // ?sky=184 opens the page that many seconds into the round, to look at a
+      // night without waiting for it.
+      const opening = Number(new URLSearchParams(location.search).get('sky'));
+      if (opening > 0) sky.skipTo(opening);
       city.projects.forEach(showProject);
       sendMarketCrew();
       sceneView = {
-        takeCover: () => picture(COVER_WIDTH).then((image) => album.setCover(place, image)),
+        takeCover: () => sky.byDay(() => picture(COVER_WIDTH)).then((image) => album.setCover(place, image)),
         showPreview,
         select,
         showDemolished,
@@ -2470,6 +2532,11 @@ const game = new Phaser.Game({
         mapLabels.forEach((label) => label.setScale(1 / camera.zoom));
         // Also while paused: a season half spread still finishes.
         if (ground.spreading) perf.time('season', () => ground.step());
+        perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
+          paused: city.paused, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity),
+          night: settings.get('night'), weather: settings.get('weather')
+        }));
+        sound.setNight(sky.darkness > 0.5);
         const arrow = preview.at(-1);
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused || wholeCity) return;
@@ -2503,12 +2570,20 @@ const game = new Phaser.Game({
           repaintAround([[grown.home.x, grown.home.y]]);
           markChange(grown.home, grown.change);
           showNews(grown.change > 0 ? 'houseGrew' : 'houseFell');
+          if (grown.change > 0) sound.play('houseUp');
         }
         const held = festivalOn(city);
-        if (held && !hadFestival) showNews(FESTIVAL_NAMES[held.id]);
+        if (held && !hadFestival) {
+          showNews(FESTIVAL_NAMES[held.id]);
+          sound.play('festival');
+        }
         if (Boolean(held) !== hadFestival) showVisitors();
         const phases = harbour.update();
-        if (phases.some((phase, index) => phase === 'docked' && shipPhases[index] !== phase)) showNews('shipArrived');
+        if (phases.some((phase, index) => phase === 'docked' && shipPhases[index] !== phase)) {
+          showNews('shipArrived');
+          sound.play('shipIn');
+        }
+        if (phases.some((phase, index) => phase === 'out' && shipPhases[index] === 'docked')) sound.play('shipOut');
         shipPhases = phases;
         if (passed(1)) {
           advanceVisitors(city);
@@ -2570,6 +2645,7 @@ const game = new Phaser.Game({
             builder.x += builder.place[0];
             builder.y += builder.place[1];
             showPerson(builder);
+            if (builders.every(({ arrived }) => arrived)) sound.play('work');
           });
           if (!builders.every((builder) => builder.arrived)) continue;
           if (job === site) {
