@@ -1,11 +1,15 @@
 // Browser check: open the game in headless Chrome, fail if the loading
-// screen never goes away or the console reports errors. No dependencies:
+// screen never goes away, the console reports errors, or (at 5x speed)
+// nobody moves in and population stays at the starting 186. No dependencies:
 // talks to Chrome over the DevTools protocol with Node's built-in WebSocket.
 //
 // Usage:
 //   node tools/browser-check.mjs                 # serve this repo, check it
 //   node tools/browser-check.mjs --url <url>     # check a deployed page
-//   node tools/browser-check.mjs --shots <dir>   # also save desktop+mobile PNGs
+//   node tools/browser-check.mjs --shots <dir>   # also save desktop+mobile JPGs
+//                                                # (same filenames every time,
+//                                                # after running a full month
+//                                                # at 5x: ~6 min, not for CI)
 //
 // Chrome binary: $CHROME_BIN, else google-chrome / chromium on PATH.
 
@@ -118,28 +122,86 @@ try {
   await send('Runtime.enable');
   await send('Log.enable');
 
+  const readStats = () => evaluate(`({
+    version: document.getElementById('version')?.textContent,
+    population: parseInt((document.getElementById('population-value')?.textContent || '').replace(/[^0-9]/g, ''), 10),
+    budget: parseInt((document.getElementById('budget-value')?.textContent || '').replace(/[^0-9-]/g, ''), 10),
+    date: document.getElementById('date-value')?.textContent,
+    gameDay: window.__littleRome?.gameDay,
+  })`);
+
   const viewports = [
     { name: 'desktop', width: 1280, height: 800, mobile: false },
     { name: 'mobile', width: 390, height: 844, mobile: true },
   ];
+  let previousViewport = null;
   for (const vp of viewports) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile,
     });
-    await send('Page.navigate', { url });
-    await waitFor(
-      () => evaluate(`!document.getElementById('loading') && !!document.querySelector('#game canvas')`),
-      30000, `loading screen to clear (${vp.name})`,
-    );
-    await new Promise((r) => setTimeout(r, 1500));
-    const version = await evaluate(`document.getElementById('version')?.textContent`);
-    const population = await evaluate(`document.getElementById('population-value')?.textContent`);
-    console.log(`${vp.name}: loaded, version=${version}, population=${population}`);
+    if (shotsDir && vp.name === 'mobile') {
+      // Same city as the desktop shot, just a narrower window: reloading
+      // would restart at day 1 and lose the settled month. The camera
+      // keeps its scroll on resize, so drag it back to centre the city,
+      // the way a player would.
+      await new Promise((r) => setTimeout(r, 800));
+      let dragX = -(previousViewport.width - vp.width) / 2;
+      let dragY = -(previousViewport.height - vp.height) / 2;
+      while (Math.abs(dragX) > 1 || Math.abs(dragY) > 1) {
+        const stepX = Math.max(-150, Math.min(150, dragX));
+        const stepY = Math.max(-150, Math.min(150, dragY));
+        const fromX = vp.width / 2 - stepX / 2;
+        const fromY = vp.height / 2 - stepY / 2;
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: fromX, y: fromY, button: 'left', clickCount: 1 });
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: fromX + stepX, y: fromY + stepY, button: 'left' });
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: fromX + stepX, y: fromY + stepY, button: 'left', clickCount: 1 });
+        dragX -= stepX;
+        dragY -= stepY;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      await new Promise((r) => setTimeout(r, 500));
+    } else {
+      await send('Page.navigate', { url });
+      await waitFor(
+        () => evaluate(`!document.getElementById('loading') && !!document.querySelector('#game canvas')`),
+        30000, `loading screen to clear (${vp.name})`,
+      );
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    const stats = await readStats();
+    console.log(`${vp.name}: loaded, version=${stats.version}, population=${stats.population}, budget=${stats.budget}, date=${stats.date}`);
+
+    if (vp.name === 'desktop') {
+      // The game must actually move, not just load: at 5x an immigrant
+      // should arrive and population should pass the starting 186.
+      await evaluate(`(() => {
+        const s = document.getElementById('speed');
+        s.value = '5';
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      const grown = await waitFor(async () => {
+        const s = await readStats();
+        return s.population > 186 ? s : null;
+      }, 120000, 'population to exceed 186 at 5x');
+      console.log(`desktop: 5x population ${stats.population} -> ${grown.population}`);
+
+      if (shotsDir) {
+        // Settlement screenshot: run a full month at 5x (~6 real minutes)
+        // so budget and population have both really moved.
+        const settled = await waitFor(async () => {
+          const s = await readStats();
+          return s.gameDay > 30 && s.population > 206 && s.budget !== stats.budget ? s : null;
+        }, 480000, 'full month at 5x (gameDay > 30, population > 206, budget changed)');
+        console.log(`desktop: settled month, population=${settled.population}, budget=${stats.budget} -> ${settled.budget}, date=${settled.date}`);
+      }
+    }
+
     if (shotsDir) {
       mkdirSync(shotsDir, { recursive: true });
-      const shot = await send('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(join(shotsDir, `${vp.name}.png`), Buffer.from(shot.result.data, 'base64'));
+      const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 });
+      writeFileSync(join(shotsDir, `${vp.name}.jpg`), Buffer.from(shot.result.data, 'base64'));
     }
+    previousViewport = vp;
   }
 } catch (err) {
   if (errors.length) console.error(`console errors seen:\n${[...new Set(errors)].join('\n')}`);
@@ -154,4 +216,4 @@ if (errors.length) {
   console.error(`browser check FAILED:\n${[...new Set(errors)].join('\n')}`);
   process.exit(1);
 }
-console.log('browser check OK: loading cleared, no console errors (desktop + mobile)');
+console.log('browser check OK: loading cleared, population grew past 186 at 5x, no console errors (desktop + mobile)');

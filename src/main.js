@@ -2,7 +2,7 @@ import { createGameState, settleCityMonth, immigrationOutlook } from './game-sta
 import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 
-const APP_VERSION = '0.2.46';
+const APP_VERSION = '0.2.47';
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
@@ -42,7 +42,7 @@ const translations = {
     date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
     versionNote: 'Includes v0.2.7 save migration', migrated: 'Migrated the v0.2.7 save.',
     ordersHeading: 'Build the city', data: 'Save & language', advisorHeading: 'Advisor report',
-    advisorMessage: 'The city is thriving. Watch the budget and city.population, then issue new orders.',
+    advisorMessage: 'The city is thriving. Watch the budget and population, then issue new orders.',
     load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
     collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
     road: 'Build road', housing: 'Build housing', farm: 'Build farm',
@@ -695,6 +695,10 @@ const game = new Phaser.Game({
   parent: 'game',
   backgroundColor: '#93aa6d',
   scale: { mode: Phaser.Scale.RESIZE },
+  // Game speed must track real time even at low frame rates: with delta
+  // smoothing Phaser caps delta at the target frame time, so on a slow
+  // device (or headless CI) 5x still crawled and a month took hours.
+  fps: { smoothStep: false },
   scene: {
     preload() {
       for (let level = 0; level < 8; level += 1) {
@@ -2168,7 +2172,10 @@ const game = new Phaser.Game({
       refreshSeasonalVisuals();
       refreshFestivalVisuals();
 
-      this.events.on('update', (_, delta) => {
+      this.events.on('update', (_, rawDelta) => {
+        // Cap one frame's step so returning from a hidden tab does not
+        // jump the city forward by the whole time away.
+        const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
         const nextZoom = Phaser.Math.Clamp(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp), 0.6, 2);
         if (nextZoom !== camera.zoom) {
