@@ -101,6 +101,7 @@ test('an old save keeps every level and everyone in it, and its goals', () => {
   const old = serializeCity(city);
   old.residences.forEach((home) => { home.capacity = 28; });
   delete old.goalsMet;
+  delete old.endingDay;
   old.goalsDone = 7; // up to firstSchool, in the order of v0.2.60
   const loaded = restoreCity(old);
   assert.deepEqual(loaded.residences.map(({ level }) => level), old.residences.map(({ level }) => level));
@@ -128,10 +129,12 @@ test('the advisor asks for the service most homes wait for, where it reaches the
   assert.ok(params.count >= 3);
 });
 
-test('five years with the advisor: past 1,500 people, work for most, never in debt', () => {
+test('five years with the advisor: past 1,400 people and the arch, work for most, never in debt', () => {
   let poorest = Infinity;
   const { city, seen } = playCity({ years: 5, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); } });
-  assert.ok(city.population > 1500, `${city.population} people`);
+  // The arch stands on ground that held two libraries (#45).
+  assert.equal(city.built.arch, 1);
+  assert.ok(city.population > 1400, `${city.population} people`);
   assert.ok(seen.maxUnemployment <= 0.2, `unemployment peaked at ${seen.maxUnemployment}`);
   assert.ok(poorest >= 0, `the treasury fell to ${poorest}`);
   assert.deepEqual(seen.unbuildableAdvice, []);

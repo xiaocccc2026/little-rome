@@ -13,24 +13,28 @@
 // - Public buildings gain one worker a day up to their staff; the game
 //   sends a recruiter past houses, which can be slower far from homes.
 // - Houses grow every six days and the month settles every thirty,
-//   exactly as in the game.
+//   exactly as in the game. So do the ship and the warehouse; the
+//   player changes the trade sheet only when the advisor says so.
 import { demolish, thingOn } from '../src/demolish.js';
 import {
-  buildingOf, createGameState, immigrationOutlook, populationOf, settleCityMonth, unemploymentRate
+  SECONDS_PER_DAY, buildingOf, createGameState, immigrationOutlook, populationOf, settleCityMonth, unemploymentRate
 } from '../src/game-state.js';
 import { adviceFor, advanceGoals, currentGoal, goalsDone } from '../src/guidance.js';
+import { settleShip } from '../src/harbour.js';
 import { growHouses } from '../src/housing.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
+import { advanceWarehouseStock } from '../src/warehouse-stock.js';
 
 export function playCity({ years = 3, city = createGameState(), onDay = () => {} } = {}) {
   const start = city.gameDay - 1;
   const seen = {
     unbuildableAdvice: [], maxUnemployment: 0, monthlyUnemployment: [],
-    yearEnds: [], orders: {}, clearings: 0
+    yearEnds: [], orders: {}, clearings: 0, trades: []
   };
   for (let day = 1; day <= years * 360; day += 1) {
     city.gameDay = start + day;
+    city.elapsedGameSeconds = (city.gameDay - 1) * SECONDS_PER_DAY;
     const market = buildingOf(city, 'market');
     if (!market.complete && city.immigrantsArrived >= 3) {
       market.progress = Math.min(100, market.progress + 2.4);
@@ -64,10 +68,16 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
       settleCityMonth(city);
       seen.monthlyUnemployment.push(unemploymentRate(city));
     }
+    city.stock = advanceWarehouseStock(city.stock, 1);
+    settleShip(city);
     if (day % 15 === 0) {
       advanceGoals(city);
       const advice = adviceFor(city);
-      if (advice.demolish) {
+      if (advice.trade) {
+        const { good, amount } = advice.trade;
+        city.harbour.orders[good] = { on: true, amount };
+        seen.trades.push({ day, good, amount });
+      } else if (advice.demolish) {
         const done = demolish(city, advice.demolish.map(([x, y]) => thingOn(city, x, y)));
         if (done.reason) seen.unbuildableAdvice.push({ day, key: advice.key, reason: done.reason });
         seen.clearings += 1;

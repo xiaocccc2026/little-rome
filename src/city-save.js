@@ -2,7 +2,7 @@
 // src/save.js; this file only knows what a valid city looks like.
 import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
-import { goalsMetBefore } from './guidance.js';
+import { fillGoals, goalsMetBefore } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { ORDER_COSTS } from './orders.js';
@@ -90,10 +90,13 @@ export function restoreCity(saved) {
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
     && isAmount(project.progress))) fail('projects');
   state.population = populationOf(state);
+  if (state.endingDay !== null && !(Number.isInteger(state.endingDay) && state.endingDay >= 1)) fail('ending');
   // The date is what counts: days were longer up to v0.2.54.
   if (Math.floor(state.elapsedGameSeconds / SECONDS_PER_DAY) + 1 !== state.gameDay) {
     state.elapsedGameSeconds = (state.gameDay - 1) * SECONDS_PER_DAY;
   }
   if (!saved.harbour) skipPastShips(state);
+  // Up to v0.2.64 there were no titles: an old city gets its own quietly (#45).
+  if (!('endingDay' in saved)) fillGoals(state);
   return state;
 }

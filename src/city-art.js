@@ -66,7 +66,12 @@ export const CITY_ART = {
   'goods-sacks-3': { tiles: [1, 1], size: [40, 27], anchor: [20, 29], height: 0 },
   'goods-marble-1': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
   'goods-marble-2': { tiles: [1, 1], size: [40, 26], anchor: [20, 28], height: 0 },
-  'goods-marble-3': { tiles: [1, 1], size: [40, 34], anchor: [20, 36], height: 0 }
+  'goods-marble-3': { tiles: [1, 1], size: [40, 34], anchor: [20, 36], height: 0 },
+  // The triumphal arch (#45).
+  'arch-site-1': { tiles: [3, 3], size: [140, 72], anchor: [70, 73], height: 0 },
+  'arch-site-2': { tiles: [3, 3], size: [140, 87], anchor: [70, 88], height: 16 },
+  'arch-site-3': { tiles: [3, 3], size: [140, 111], anchor: [70, 112], height: 40 },
+  'arch': { tiles: [3, 3], size: [140, 125], anchor: [70, 126], height: 56 }
 };
 
 // Every image main.js preloads from assets/buildings/.
@@ -121,7 +126,9 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
 }
 
 // A building site by its footprint and how far along it is.
-export const siteArt = ([w], progress) => `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`;
+// Only the arch is 3x3, and it rises in three steps (#45).
+export const siteArt = ([w], progress) => (w === 3 ? `arch-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
+  : `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`);
 
 export const houseArt = ({ level }) => `house-${level}`;
 

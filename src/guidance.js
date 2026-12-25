@@ -9,18 +9,24 @@ import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
 import { clearingFor, orderOf } from './demolish.js';
 import { homeNeeds, missingServices, surveyHomes } from './housing.js';
-import { ORDER_COSTS, ORDER_SPECS, openGround, orderChoices } from './orders.js';
+import { ORDER_COSTS, ORDER_SPECS, lacks, openGround, orderChoices } from './orders.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
+import { GOODS } from './trade.js';
 
 const YEAR = 360;
 
 // `progress` returns [now, target]; reached when now >= target. `order`
-// is the order that gets you there, if there is one. The first six are
-// year one; the rest keep a goal in front of the player through year
-// three, alternating the new buildings with population, so finishing
-// one kind of goal never finishes them all.
+// is the order that gets you there, if there is one. They stand in the
+// order the advisor reaches them, never more than 120 days apart (#45,
+// tests/titles.test.js), and end with the arch. `title` is what the
+// city may call itself from then on (src/titles.js).
 const built = (kind, target) => (city) => [city.built[kind] ?? 0, target];
 const people = (target) => (city) => [city.population, target];
+const homesAt = (level, target) => (city) => [
+  city.residences.filter((home) => home.residents > 0 && home.level >= level).length, target
+];
+const treasury = (target) => (city) => [Math.max(0, city.denarii), target];
+const { marble: ARCH_MARBLE } = ORDER_SPECS.arch;
 export const GOALS = [
   { id: 'firstHouse', order: 'housing', progress: built('housing', 1) },
   { id: 'people250', order: 'housing', progress: people(250) },
@@ -36,18 +42,30 @@ export const GOALS = [
       return [workersAssigned, workersRequired];
     }
   },
-  { id: 'firstWinter', progress: (city) => [city.denarii < 0 ? 0 : Math.min(city.gameDay - 1, YEAR), YEAR] },
-  { id: 'people500', order: 'housing', progress: people(500) },
   { id: 'firstSchool', order: 'school', progress: built('school', 1) },
+  { id: 'people400', order: 'housing', progress: people(400) },
   { id: 'firstBathhouse', order: 'bathhouse', progress: built('bathhouse', 1) },
-  { id: 'people750', order: 'housing', progress: people(750) },
+  { id: 'people500', order: 'housing', progress: people(500), title: 'village' },
+  { id: 'firstWinter', progress: (city) => [city.denarii < 0 ? 0 : Math.min(city.gameDay - 1, YEAR), YEAR] },
   { id: 'firstLibrary', order: 'library', progress: built('library', 1) },
+  { id: 'fineHomes', progress: homesAt(5, 5) },
+  { id: 'people650', order: 'housing', progress: people(650) },
+  { id: 'people750', order: 'housing', progress: people(750) },
   { id: 'vegetableFarm', order: 'vegetable-farm', progress: built('vegetable-farm', 1) },
-  { id: 'people1000', order: 'housing', progress: people(1000) },
+  { id: 'grandHomes', progress: homesAt(6, 5) },
+  { id: 'people850', order: 'housing', progress: people(850) },
   { id: 'secondSchool', order: 'school', progress: built('school', 2) },
-  { id: 'people1250', order: 'housing', progress: people(1250) },
+  { id: 'people950', order: 'housing', progress: people(950) },
+  { id: 'people1000', order: 'housing', progress: people(1000), title: 'town' },
   { id: 'secondLibrary', order: 'library', progress: built('library', 2) },
-  { id: 'people1500', order: 'housing', progress: people(1500) }
+  { id: 'savings', progress: treasury(10000) },
+  { id: 'people1150', order: 'housing', progress: people(1150) },
+  { id: 'people1250', order: 'housing', progress: people(1250) },
+  { id: 'people1350', order: 'housing', progress: people(1350), title: 'roman' },
+  { id: 'bigSavings', progress: treasury(18000) },
+  { id: 'fullPurse', progress: treasury(ORDER_COSTS.arch) },
+  { id: 'marble', progress: (city) => [Math.min(ARCH_MARBLE, Math.floor(city.stock.marble)), ARCH_MARBLE] },
+  { id: 'arch', order: 'arch', progress: built('arch', 1) }
 ];
 
 // Goals are remembered by name, so the list may grow or change order.
@@ -62,6 +80,17 @@ const GOALS_BEFORE = [
   'secondSchool', 'people1250', 'secondLibrary', 'people1500'
 ];
 export const goalsMetBefore = (count) => GOALS_BEFORE.slice(0, count);
+
+// A save from before these goals: what the city already has, or once had
+// the people for, counts without any fuss (#45).
+const peopleIn = (id) => Number(/^people(\d+)$/.exec(id)?.[1] ?? 0);
+export function fillGoals(city) {
+  const most = Math.max(0, ...city.goalsMet.map(peopleIn));
+  for (const { id, progress } of goalsLeft(city)) {
+    const [now, target] = progress(city);
+    if (now >= target || (peopleIn(id) > 0 && peopleIn(id) <= most)) city.goalsMet.push(id);
+  }
+}
 
 // Tick off every goal that is met. Returns the ids just reached.
 export function advanceGoals(city) {
@@ -86,10 +115,10 @@ const JOB_ORDERS = ['library', 'vegetable-farm', 'farm', 'school', 'bathhouse'];
 // Finding room is the slow part (70 ms on a year-three city), and it
 // only changes when something is built, removed or paid for. Remember the
 // answers until then (#41).
-const DEAREST = Math.max(...Object.values(ORDER_COSTS));
+const DEAREST = Math.max(...Object.values(ORDER_COSTS).filter((cost) => cost !== ORDER_COSTS.arch));
 const spots = (list) => list.map(({ x, y, kind }) => `${x},${y}${kind ?? ''}`).join(' ');
 const layoutOf = (city) => [
-  Math.min(city.denarii, DEAREST), spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
+  Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
 ].join('|');
 let known = { layout: null, answers: new Map() };
 
@@ -103,16 +132,27 @@ function searchIn(city) {
     if (!answers.has(name)) answers.set(name, work());
     return answers.get(name);
   };
-  const choices = (kind) => remember(kind, () => (city.denarii < ORDER_COSTS[kind] ? [] : orderChoices(city, kind)));
+  // The arch needs the biggest plot inside the walls. While the city has
+  // two or fewer left, the advisor builds around the best one (#45).
+  const kept = () => remember('kept', () => {
+    if (lacks(city, 'arch')?.reason === 'onlyOne') return new Set();
+    const plots = orderChoices(city, 'arch');
+    return new Set(plots.length <= 2 ? plots.slice(0, 1).flatMap(({ tiles }) => tiles.map(String)) : []);
+  });
+  const offered = (state, kind) => (lacks(state, kind) ? [] : orderChoices(state, kind)
+    .map((plan, turn) => ({ ...plan, turn }))
+    .filter(({ tiles }) => kind === 'arch' || !tiles.some((tile) => kept().has(String(tile)))));
+  // `turn` is the one planOrder knows the plan by.
+  const choices = (kind) => remember(kind, () => offered(city, kind));
   const withRoad = (plan) => ({
     ...city,
     denarii: city.denarii - plan.cost,
     roads: [...city.roads, ...plan.tiles.map(([x, y]) => ({ x, y }))]
   });
-  const roomFor = (opened, kind) => (opened.denarii < ORDER_COSTS[kind] ? 0 : orderChoices(opened, kind).length);
+  const roomFor = (opened, kind) => offered(opened, kind).length;
   const roadWhere = (name, test) => remember(name, () => {
-    const turn = choices('road').findIndex((plan) => test(withRoad(plan)));
-    return turn < 0 ? null : { order: 'road', turn };
+    const road = choices('road').find((plan) => test(withRoad(plan)));
+    return road ? { order: 'road', turn: road.turn } : null;
   });
   return {
     choices,
@@ -144,8 +184,9 @@ const needsPlot = (kind) => Boolean(kind && ORDER_SPECS[kind].inside && kind !==
 function jobOrder(city, search) {
   const goal = goalOrder(city);
   const reached = servicesOf(city, { planned: true });
-  const lacking = (kind) => (ORDERABLE.includes(kind)
-    ? city.residences.filter((home) => !reached.get(home)?.has(kind)).length : 0);
+  // Only houses a new one could actually reach.
+  const lacking = (kind) => (ORDERABLE.includes(kind) && search.choices(kind).length
+    ? bestPlace(search, kind, city.residences.filter((home) => !reached.get(home)?.has(kind)), false).count : 0);
   const rank = new Map(JOB_ORDERS.map((kind) => {
     const count = [...city.buildings, ...city.projects].filter((item) => orderOf(item) === kind).length;
     return [kind, count === 0 ? -2 : lacking(kind) >= WORTH_BUILDING ? -1 : count];
@@ -179,7 +220,7 @@ function waitingFor(city) {
 // The spot for `kind` that reaches the most of these homes.
 function bestPlace(search, kind, homes, roadFirst = true) {
   const places = search.choices(kind)
-    .map((plan, turn) => ({ plan, turn, count: homesReached(homes, kind, plan.tiles).length }))
+    .map((plan) => ({ plan, turn: plan.turn, count: homesReached(homes, kind, plan.tiles).length }))
     .sort((a, b) => b.count - a.count || a.turn - b.turn);
   return places.find(({ plan, count }) => count > 0 && search.keepsOpen(plan))
     // Every spot shuts something off: lead the road on first.
@@ -204,13 +245,13 @@ function besideTheGoal(city, search, kind) {
   const plots = needsPlot(goal) ? search.choices(goal) : [];
   const kept = new Set(plots.length <= 2 ? plots.flatMap(({ tiles }) => tiles.map(String)) : []);
   const fits = ({ tiles }) => !tiles.some((tile) => kept.has(String(tile)));
-  const open = kind === 'housing' ? search.choices(kind).findIndex((plan) => fits(plan) && search.keepsOpen(plan)) : -1;
-  if (open < 0 && kind === 'housing') {
+  const open = kind === 'housing' ? search.choices(kind).find((plan) => fits(plan) && search.keepsOpen(plan)) : null;
+  if (!open && kind === 'housing') {
     const road = search.choices(kind).length && search.roadOpeningMore(kind);
     if (road) return road;
   }
-  const turn = open >= 0 ? open : search.choices(kind).findIndex(fits);
-  return turn < 0 ? null : { order: kind, turn };
+  const plan = open ?? search.choices(kind).find(fits);
+  return plan ? { order: kind, turn: plan.turn } : null;
 }
 
 // The building the advisor wants, or a road that opens ground for it.
@@ -219,18 +260,55 @@ function besideTheGoal(city, search, kind) {
 // people have no work or no food. Returns { order, turn? }.
 function orRoad(city, search, kinds, urgent = false) {
   const kind = firstBuildable(search, kinds);
-  if (kind) return (kind === 'housing' ? besideTheGoal(city, search, kind) : { order: kind }) ?? { order: null };
+  if (kind) return (kind === 'housing' ? besideTheGoal(city, search, kind) : ORDERABLE.includes(kind) ? { order: kind } // adviceFor finds its place
+    : { order: kind, turn: search.choices(kind)[0].turn }) ?? { order: null };
   return search.roadUnlocking(kinds) ?? (urgent && besideTheGoal(city, search, 'road')) ?? { order: null };
 }
 
 // No plot and no road that opens one: say which houses to take down.
 function clearingAdvice(city, search, kind) {
-  if (!needsPlot(kind) || search.choices(kind).length || search.roadUnlocking([kind])) return null;
+  if (!needsPlot(kind) || lacks(city, kind) || search.choices(kind).length || search.roadUnlocking([kind])) return null;
   const houses = search.clearing(kind);
   return houses && {
-    key: 'needClearing', params: { count: houses.length, building: kind }, order: null,
+    key: houses.every(({ type }) => type === 'house') ? 'needClearing' : 'needClearingMixed',
+    params: { count: houses.length, building: kind }, order: null,
     demolish: houses.map(({ item: { x, y } }) => [x, y])
   };
+}
+
+// Marble only comes by ship, ten blocks at most, so ordering it is the
+// next step as soon as the goals ask for it (#45). `trade` names what to
+// buy: the advisor's button writes it on the harbour's trade sheet.
+function marbleAdvice(city) {
+  const goal = currentGoal(city)?.id;
+  const left = ARCH_MARBLE - Math.floor(city.stock.marble);
+  if ((goal !== 'marble' && goal !== 'arch') || left <= 0 || lacks(city, 'arch')?.reason === 'onlyOne') return null;
+  if (city.harbour.orders.marble.on) return null;
+  return {
+    key: 'buyMarble', order: null, trade: { good: 'marble', amount: GOODS.marble.quota },
+    params: { left, amount: GOODS.marble.quota }
+  };
+}
+
+// Paid for and brought in: say where the arch goes, or what makes room.
+function archAdvice(city, search) {
+  if (goalOrder(city) !== 'arch' || lacks(city, 'arch')) return null;
+  const { order, turn } = orRoad(city, search, ['arch']);
+  if (order) return { key: 'archReady', params: {}, order, turn };
+  return clearingAdvice(city, search, 'arch') ?? { key: 'archNoPlace', params: {}, order: null };
+}
+
+// Nothing to order: say what the city is waiting for (#45).
+function calm(city, surplus) {
+  const goal = currentGoal(city)?.id;
+  const missing = lacks(city, 'arch')?.reason;
+  if (goal === 'arch' && missing === 'onlyOne') return { key: 'archRising', params: {}, order: null };
+  if (goal === 'arch' && missing === 'noMoney') {
+    return { key: 'saveForArch', params: { left: ORDER_COSTS.arch - city.denarii }, order: null };
+  }
+  const left = ARCH_MARBLE - Math.floor(city.stock.marble);
+  if ((goal === 'marble' || goal === 'arch') && left > 0) return { key: 'marbleComing', params: { left }, order: null };
+  return { key: 'allWell', params: { surplus }, order: null };
 }
 
 function jobAdvice(city, search, percent, urgent) {
@@ -296,6 +374,10 @@ function mostUrgent(city, search) {
   if (urgent?.category === 'monthly-balance') {
     return { key: 'losingMoney', params: { amount: Math.ceil(-city.lastSettlement.netIncome) }, order: null };
   }
+  // With food and money in order, the last goal does not wait for the
+  // last job to be found (#45).
+  const arch = marbleAdvice(city) ?? archAdvice(city, search);
+  if (arch) return arch;
   if (urgent?.category === 'unemployment') {
     return jobAdvice(city, search, Math.round(urgent.value * 100), true);
   }
@@ -352,5 +434,5 @@ function mostUrgent(city, search) {
     const { order, turn } = orRoad(city, search, ['housing']);
     if (order) return { key: 'allWell', params: { surplus }, order, turn };
   }
-  return { key: 'allWell', params: { surplus }, order: null };
+  return calm(city, surplus);
 }

@@ -66,7 +66,8 @@ test('a road runs from the nearest road to the tile, all on free grass', () => {
 });
 
 test('calling off a site gives all the money back, taking down a finished thing half', () => {
-  for (const kind of ORDER_KINDS) {
+  // The arch has rules of its own: tests/titles.test.js.
+  for (const kind of ORDER_KINDS.filter((item) => item !== 'arch')) {
     const city = roomy();
     const { project } = placeOrder(city, planOrder(city, kind).plan);
     demolish(city, [thingOn(city, ...project.tiles[0])]);

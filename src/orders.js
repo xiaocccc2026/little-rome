@@ -22,7 +22,10 @@ export const ORDER_SPECS = {
   school: publicOrder('school'),
   bathhouse: publicOrder('bathhouse'),
   library: publicOrder('library'),
-  well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true }
+  well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true },
+  // The last goal (#45): the money of four years and three shiploads of
+  // marble. A city has one, and it stays (src/demolish.js).
+  arch: { cost: 20000, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true }
 };
 export const ORDER_COSTS = Object.fromEntries(
   Object.entries(ORDER_SPECS).map(([kind, { cost }]) => [kind, cost]));
@@ -32,7 +35,7 @@ const ROAD_RUN = 3; // tiles per road order
 // Work needed, in the same unit the market site uses (100 = the market).
 const WORK = {
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15
+  school: 80, bathhouse: 80, library: 100, well: 15, arch: 220
 };
 export const BUILDER_RATE = 0.4; // work per builder per game second
 
@@ -211,6 +214,16 @@ export function costOf(kind, tileCount = 1) {
   return kind === 'road' ? ORDER_COSTS.road * tileCount : ORDER_COSTS[kind];
 }
 
+// What keeps the city from ordering this at all, wherever it stands:
+// { reason, cost, ... }, or null when it can be paid for.
+export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
+  const { marble = 0, once } = ORDER_SPECS[kind];
+  if (once && (city.built[kind] > 0 || city.projects.some((project) => project.kind === kind))) return { reason: 'onlyOne', cost };
+  if (city.denarii < cost) return { reason: 'noMoney', cost };
+  const have = Math.floor(city.stock.marble);
+  return have < marble ? { reason: 'noMarble', cost, marble, have } : null;
+}
+
 // Every spot the city would offer, best first.
 export function orderChoices(city, kind) {
   const plans = kind === 'road' ? roadPlans(city, Math.floor(city.denarii / ORDER_COSTS.road)) : spotPlans(city, kind);
@@ -233,7 +246,8 @@ export function orderChoices(city, kind) {
 // for another one. Returns { plan, choices } or { reason }.
 export function planOrder(city, kind, turn = 0) {
   if (!Object.hasOwn(ORDER_COSTS, kind)) throw new RangeError(`Unknown order: ${kind}`);
-  if (city.denarii < ORDER_COSTS[kind]) return { reason: 'noMoney', cost: ORDER_COSTS[kind] };
+  const missing = lacks(city, kind);
+  if (missing) return missing;
   const choices = orderChoices(city, kind);
   if (!choices.length) return { reason: 'noSpot' };
   return { plan: choices[turn % choices.length], choices: choices.length };
@@ -319,7 +333,8 @@ export function planAt(city, kind, x, y) {
   if (!result.plan) return result;
   const { rank, ...plan } = result.plan;
   const cost = costOf(kind, plan.tiles.length);
-  if (city.denarii < cost) return { reason: 'noMoney', tiles: plan.tiles, cost };
+  const missing = lacks(city, kind, cost);
+  if (missing) return { ...missing, tiles: plan.tiles };
   return { plan: { ...plan, cost } };
 }
 
@@ -327,14 +342,21 @@ export function planAt(city, kind, x, y) {
 // preview, so money and ground are checked again.
 export function placeOrder(city, plan) {
   const cost = costOf(plan.kind, plan.tiles.length);
-  if (city.denarii < cost) return { reason: 'noMoney', cost };
+  const missing = lacks(city, plan.kind, cost);
+  if (missing) return missing;
+  const { marble = 0 } = ORDER_SPECS[plan.kind];
   const taken = takenTiles(city);
   if (plan.tiles.some(([x, y]) => taken.has(keyOf(x, y)))) return { reason: 'noSpot' };
   const project = {
     kind: plan.kind, x: plan.x, y: plan.y, cost, progress: 0,
-    tiles: plan.tiles.map((tile) => [...tile]), access: [...plan.access]
+    tiles: plan.tiles.map((tile) => [...tile]), access: [...plan.access],
+    ...(marble ? { marble } : {})
   };
   city.denarii -= cost;
+  if (marble) {
+    city.stock.marble -= marble;
+    city.harbour.orders.marble.on = false; // nothing else uses it
+  }
   city.projects.push(project);
   return { project };
 }

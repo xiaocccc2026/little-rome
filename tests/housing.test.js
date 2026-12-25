@@ -73,22 +73,28 @@ test('goals come one at a time and are ticked off in order', () => {
   city.built.farm = 1;
   buildingOf(city, 'theater').workersAssigned = 8;
   assert.deepEqual(advanceGoals(city), ['people250', 'firstWell', 'firstFarm', 'theaterStaff']);
-  city.gameDay = 361;
-  city.denarii = -1;
-  assert.deepEqual(advanceGoals(city), [], 'winter in debt does not count');
-  city.denarii = 5;
-  assert.deepEqual(advanceGoals(city), ['firstWinter', 'people500']);
-  // Year two keeps going: the new buildings, then more people.
   assert.equal(currentGoal(city).id, 'firstSchool');
   city.built.school = 1;
   city.built.bathhouse = 1;
-  city.population = 800;
-  assert.deepEqual(advanceGoals(city), ['firstSchool', 'firstBathhouse', 'people750']);
+  city.gameDay = 361;
+  city.denarii = -1;
+  assert.deepEqual(advanceGoals(city), ['firstSchool', 'people400', 'firstBathhouse', 'people500'],
+    'winter in debt does not count');
+  city.denarii = 5;
+  assert.deepEqual(advanceGoals(city), ['firstWinter']);
+  // Year two keeps going: the new buildings, then better houses.
   assert.equal(currentGoal(city).id, 'firstLibrary');
   city.built.library = 2;
+  assert.deepEqual(advanceGoals(city), ['firstLibrary']);
+  city.residences.forEach((home) => { home.level = 7; home.residents = 20; });
   city.built['vegetable-farm'] = 1;
   city.built.school = 2;
   city.population = 1600;
+  city.denarii = 30000;
+  advanceGoals(city);
+  assert.equal(currentGoal(city).id, 'marble');
+  city.stock.marble = 30;
+  city.built.arch = 1;
   advanceGoals(city);
   assert.equal(currentGoal(city), null);
   assert.equal(goalsDone(city), GOALS.length);

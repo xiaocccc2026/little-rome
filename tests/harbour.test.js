@@ -101,12 +101,12 @@ test('left alone for three years, the ships bring in at most 30% of the tax', ()
   let tax = 0;
   let sales = 0;
   let ships = 0;
+  let last = null;
   const { seen } = playCity({
     onDay: (city, day) => {
-      onDay(city, day - 1);
-      city.stock = advanceWarehouseStock(city.stock, 1);
-      const traded = settleShip(city);
-      if (traded) {
+      const traded = city.harbour.last;
+      if (traded !== last) {
+        last = traded;
         ships += 1;
         sales += traded.income;
         assert.equal(traded.spending, 0);

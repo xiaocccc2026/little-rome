@@ -70,6 +70,10 @@
 | `buildings/goods-marble-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/goods-marble-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/goods-marble-3.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/arch.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/arch-site-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/arch-site-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/arch-site-3.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/builder.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-amphora.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-empty.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |

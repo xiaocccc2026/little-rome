@@ -16,9 +16,11 @@ import {
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, ORDER_KINDS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf
+  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf
 } from './orders.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
+import { createEndingView } from './ending-view.js';
+import { nextRecord, nextTitleGoal, takeEnding, titleOf, titleReached } from './titles.js';
 import { cartHasLoad, settleShip } from './harbour.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
@@ -120,7 +122,7 @@ let detailLabels = [];
 let detailLabelsVisible = false;
 const detailLabelsButton = document.getElementById('detail-labels');
 function applyLabelVisibility() {
-  const appreciating = app.classList.contains('appreciation');
+  const appreciating = app.classList.contains('appreciation') || app.classList.contains('ending');
   detailLabels.forEach((label) => label.setVisible(detailLabelsVisible && !appreciating));
   landmarkLabels.forEach(({ text }) => text.setVisible(detailLabelsVisible && !appreciating));
   if (appreciating) sceneView?.select(null);
@@ -163,14 +165,17 @@ const goalBar = document.getElementById('goal-bar');
 const advisorOrder = document.getElementById('advisor-order');
 function renderGuidance() {
   const goal = currentGoal(city);
-  goalBar.hidden = !goal;
+  const record = goal ? null : nextRecord(city);
+  goalBar.hidden = !goal && !record;
+  if (record) goalBar.textContent = fill('record', record);
   if (goal) {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
   }
-  const { key, params, order: kind, turn, demolish: clearing } = perf.time('advisor', () => adviceFor(city));
+  const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, { ...params, order: t(params.building) });
-  advisorOrder.hidden = !kind && !clearing;
+  advisorOrder.hidden = !kind && !clearing && !trade;
+  advisorOrder.dataset.trade = trade ? JSON.stringify(trade) : ''; // what to buy (#45)
   // Which houses to clear for a building with no plot (#41).
   advisorOrder.dataset.clearing = clearing ? JSON.stringify(clearing) : '';
   advisorOrder.dataset.kind = kind ?? '';
@@ -178,11 +183,37 @@ function renderGuidance() {
   advisorOrder.dataset.turn = turn ?? 0;
   if (kind) advisorOrder.textContent = fill('adviceOrder', { order: t(kind), cost: ORDER_COSTS[kind] });
   else if (clearing) advisorOrder.textContent = t('adviceClear');
+  else if (trade) advisorOrder.textContent = fill('adviceTrade', trade);
 }
 
 function checkGoals() {
   const reached = advanceGoals(city);
   if (reached.length) showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
+  const title = titleReached(reached);
+  const next = nextTitleGoal(city);
+  if (title) endingView.celebrate(title, next && t(`goal_${next.id}`));
+  const facts = takeEnding(city);
+  if (!facts) return;
+  autosave(); // seen once, even if the page closes now
+  endOrder();
+  tradeSheet.close();
+  endingView.open({ ...facts, title: titleOf(city) });
+}
+
+// A new title, and the ending (#45).
+const endingView = createEndingView({
+  card: document.getElementById('title-card'), screen: document.getElementById('ending'), t, fill,
+  onOpen: () => showWholeCity(true),
+  onClose: () => {
+    showWholeCity(false);
+    panelToggle.focus();
+  },
+  onRestart: () => startOver()
+});
+function showWholeCity(on) {
+  app.classList.toggle('ending', on);
+  applyLabelVisibility();
+  sceneView?.panorama(on);
 }
 
 function renderStats() {
@@ -191,6 +222,7 @@ function renderStats() {
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
   document.getElementById('date-value').textContent = formatDate();
+  document.getElementById('title-value').textContent = t(`title_${titleOf(city)}`);
   const seasonName = t(currentSeason);
   const festival = document.createElement('span');
   festival.className = 'festival';
@@ -247,6 +279,8 @@ function updateLanguage() {
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
   document.getElementById('season-label').textContent = t('season');
+  document.getElementById('title-label').textContent = t('title');
+  endingView.render();
   document.getElementById('panel-title').textContent = t('panel');
   document.getElementById('orders-tab').textContent = t('orders');
   document.getElementById('advisors-tab').textContent = t('advisors');
@@ -320,19 +354,21 @@ function nameOf({ type, item }) {
 function demolishText({ things, plan }) {
   if (!things.length) return t('demolishPick');
   if (plan.reason) return t(`keep_${plan.reason}`);
-  const lines = [fill(things.length > 1 ? 'demolishHouses' : things[0].type === 'site' ? 'demolishSite' : 'demolishThing',
+  const many = things.every(({ type }) => type === 'house') ? 'demolishHouses' : 'demolishMany';
+  const lines = [fill(things.length > 1 ? many : things[0].type === 'site' ? 'demolishSite' : 'demolishThing',
     { count: things.length, thing: nameOf(things[0]), refund: plan.refund })];
-  for (const [key, value] of [['demolishMoving', plan.moving], ['demolishLeaving', plan.leaving], ['demolishJobs', plan.jobs]]) {
+  for (const [key, value] of [['demolishMarble', plan.marble], ['demolishMoving', plan.moving], ['demolishLeaving', plan.leaving], ['demolishJobs', plan.jobs]]) {
     if (value) lines.push(fill(key, plan));
   }
   return lines.join(' · ');
 }
 
-function orderLine({ kind, plan, reason, cost }) {
-  if (reason) return `${t(kind)} · ${fill(`spot_${reason}`, { cost })}`;
+const marbleFor = (kind) => (ORDER_SPECS[kind].marble ? ` · ${fill('costMarble', ORDER_SPECS[kind])}` : '');
+function orderLine({ kind, plan, reason, ...lacking }) {
+  if (reason) return `${t(kind)} · ${fill(`spot_${reason}`, lacking)}`;
   const length = kind === 'road' ? ` · ${fill('roadLength', { count: plan.tiles.length })}` : '';
   const serves = SERVICE_RANGE[kind] ? ` · ${fill('serves', { count: homesReached(city.residences, kind, plan.tiles).length })}` : '';
-  return `${t(kind)}${length} · ${fill('cost', { cost: plan.cost })}${serves}`;
+  return `${t(kind)}${length} · ${fill('cost', { cost: plan.cost })}${marbleFor(kind)}${serves}`;
 }
 
 function renderOrderBar() {
@@ -355,13 +391,16 @@ function endOrder() {
   renderOrderBar();
 }
 
-function refuseOrder(kind, { reason, cost }) {
+function refuseOrder(kind, { reason, ...lacking }) {
   endOrder();
   // No plot left: show which houses would have to go (#41).
   const clearing = reason === 'noSpot' && clearingFor(city, kind);
   if (clearing) startDemolish(clearing);
-  if (reason === 'noMoney') showMessage('orderNoMoney', { cost });
-  else if (clearing) showMessage('advice_needClearing', { order: t(kind), count: clearing.length });
+  const houses = clearing && clearing.every(({ type }) => type === 'house');
+  if (reason === 'noMoney') showMessage('orderNoMoney', lacking);
+  else if (reason === 'noMarble') showMessage('orderNoMarble', lacking);
+  else if (reason === 'onlyOne') showMessage('spot_onlyOne');
+  else if (clearing) showMessage(houses ? 'advice_needClearing' : 'advice_needClearingMixed', { order: t(kind), count: clearing.length });
   else showMessage(`orderNoSpot_${kind}`);
 }
 
@@ -412,9 +451,9 @@ function tapWithOrder({ x, y }, thing) {
     return true;
   }
   const { kind, turn, choices } = order;
-  const { plan, reason, tiles, cost } = planAt(city, kind, x, y);
-  order = { kind, turn, choices, plan, reason, cost };
-  sceneView.showPreview(plan ?? { kind, tiles, refused: true }, { pan: false });
+  const { plan, ...refusal } = planAt(city, kind, x, y);
+  order = { kind, turn, choices, plan, ...refusal };
+  sceneView.showPreview(plan ?? { kind, tiles: refusal.tiles, refused: true }, { pan: false });
   renderOrderBar();
   return true;
 }
@@ -424,7 +463,15 @@ for (const kind of ORDER_KINDS) {
 }
 demolishButton.addEventListener('click', () => { startDemolish(); showMessage('demolishHint'); });
 advisorOrder.addEventListener('click', () => {
-  const { kind, turn, clearing } = advisorOrder.dataset;
+  const { kind, turn, clearing, trade } = advisorOrder.dataset;
+  if (trade) {
+    const { good, amount } = JSON.parse(trade);
+    Object.assign(city.harbour.orders[good], { on: true, amount });
+    openTrade();
+    renderStats();
+    autosave();
+    return undefined;
+  }
   if (!clearing) return startOrder(kind, Number(turn ?? 0));
   return startDemolish(JSON.parse(clearing).map(([x, y]) => thingOn(city, x, y)).filter(Boolean));
 });
@@ -433,6 +480,10 @@ goalBar.addEventListener('click', () => {
   const goal = currentGoal(city);
   if (goal?.order) {
     startOrder(goal.order);
+    return;
+  }
+  if (goal?.id === 'marble') {
+    openTrade();
     return;
   }
   setPanelTab('advisors');
@@ -450,7 +501,7 @@ function carryOutDemolish({ things }) {
   endOrder();
   sceneView.showDemolished(things, done);
   renderStats();
-  showMessage(things[0].type === 'site' ? 'siteCancelled' : 'demolished', done);
+  showMessage(things[0].type === 'site' ? (done.marble ? 'siteCancelledMarble' : 'siteCancelled') : 'demolished', done);
   autosave();
 }
 
@@ -513,6 +564,7 @@ function takeOver(record) {
 // Redraw everything from the city state.
 function showCity() {
   endOrder();
+  endingView.hideCard();
   speedInput.value = String(city.speedScale);
   updateSeasonState();
   sceneView?.restart();
@@ -559,17 +611,20 @@ function disarmRestart() {
   restartTimer = null;
   restartButton.textContent = t('restart');
 }
+function startOver() {
+  Object.assign(city, createGameState());
+  autosaveOn = true;
+  showCity();
+  autosave();
+  showMessage('restarted');
+}
 restartButton.addEventListener('click', () => {
   if (!restartTimer) {
     restartButton.textContent = t('restartConfirm');
     restartTimer = setTimeout(disarmRestart, 5000);
     return;
   }
-  Object.assign(city, createGameState());
-  autosaveOn = true;
-  showCity();
-  autosave();
-  showMessage('restarted');
+  startOver();
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -676,6 +731,10 @@ const game = new Phaser.Game({
       camera.centerOn(cityCenter.x, cityCenter.y - 14 + (viewportHeight / 2 - freeMiddle) / camera.zoom);
       // Turning the phone keeps the same spot in the middle (#7).
       const onResize = (size, base, display, previousWidth, previousHeight) => {
+        if (wholeCity) {
+          frameCity();
+          return;
+        }
         camera.scrollX += (previousWidth - size.width) / 2;
         camera.scrollY += (previousHeight - size.height) / 2;
         camera.setBounds(0, 0, worldWidth, worldHeight);
@@ -693,6 +752,38 @@ const game = new Phaser.Game({
       });
       frameWatcher.observe(frame);
       let panTarget = null; // where an order preview wants the camera
+      // The ending shows the whole city from wall to wall (#45): on whole
+      // pixels where the screen is big enough, else smaller and smoothed.
+      let wholeCity = null; // the camera to go back to
+      const smooth = (on) => Object.values(this.textures.list).forEach((texture) =>
+        texture.setFilter(on ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST));
+      const frameCity = () => {
+        const [west, east, north, south] = [cityIso(-4, 12).x, cityIso(18, -4).x, cityIso(-4, -4).y, cityIso(18, 12).y];
+        const box = document.querySelector('.ending-box').getBoundingClientRect();
+        // On a phone the box takes the whole width at the bottom.
+        const free = box.width > camera.width * 0.7 ? box.top : camera.height;
+        const fit = Math.min(camera.width / (east - west + tw * 2), free / (south - north + th * 5));
+        const zoom = fit >= 1 ? Math.min(3, Math.floor(fit)) : fit;
+        smooth(zoom < 1);
+        camera.setZoom(zoom);
+        camera.centerOn((west + east) / 2, (north + south) / 2 - th + (camera.height - free) / 2 / zoom);
+      };
+      const showAll = () => {
+        wholeCity ??= { zoom: camera.zoom, x: camera.scrollX, y: camera.scrollY };
+        panTarget = null;
+        camera.removeBounds();
+        frameCity();
+      };
+      const showAsBefore = () => {
+        if (!wholeCity) return;
+        smooth(false);
+        const { zoom, x, y } = wholeCity;
+        wholeCity = null;
+        camera.setBounds(0, 0, worldWidth, worldHeight);
+        camera.setZoom(zoom);
+        camera.setScroll(x, y);
+        targetZoom = snapZoom(zoom);
+      };
 
       let targetZoom = camera.zoom;
       const snapTargetZoom = () => { targetZoom = snapZoom(targetZoom); };
@@ -1837,7 +1928,8 @@ const game = new Phaser.Game({
           repaintAround(project.tiles);
           showProject(project);
         },
-        restart: () => this.scene.restart()
+        restart: () => this.scene.restart(),
+        panorama: (on) => (on ? showAll() : showAsBefore())
       };
 
       const onUpdate = (_, rawDelta) => {
@@ -1845,9 +1937,9 @@ const game = new Phaser.Game({
         // jump the city forward by the whole time away.
         const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
-        let nextZoom = clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
+        let nextZoom = wholeCity ? camera.zoom : clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
         // Settle exactly on the level instead of creeping toward it.
-        if (Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
+        if (!wholeCity && Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
         if (nextZoom !== camera.zoom) {
           // Keep the world point under the cursor fixed with explicit
           // camera math; getWorldPoint here reads last frame's matrix
@@ -1872,7 +1964,7 @@ const game = new Phaser.Game({
           camera.scrollY += (aim.y - camera.scrollY) * ease;
           if (ease === 1) panTarget = null;
         }
-        if (camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
+        if (!wholeCity && camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
           // Resting on an integer level: put scroll on the 1/zoom grid
           // so every pixel is the same size on screen (#16). Dragging
           // then pans in exact screen-pixel steps.
@@ -1885,7 +1977,7 @@ const game = new Phaser.Game({
         if (ground.spreading) perf.time('season', () => ground.step());
         const arrow = preview.at(-1);
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
-        if (city.paused) return;
+        if (city.paused || wholeCity) return;
         const previousDay = city.gameDay;
         const gameDelta = delta * city.speedScale / 1000;
         city.elapsedGameSeconds += gameDelta;

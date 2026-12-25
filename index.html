@@ -209,6 +209,47 @@
       display: none;
     }
     #appreciation-exit.visible { display: block; }
+    /* A new title, and the ending over the whole city (#45). */
+    #title-card {
+      top: 24%;
+      left: 50%;
+      z-index: 4;
+      display: grid;
+      gap: 4px;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 14px 22px;
+      transform: translateX(-50%);
+      border-color: #8c3828;
+      box-shadow: inset 0 0 0 3px #ecc049;
+      text-align: center;
+      cursor: pointer;
+      animation: title-card 0.35s ease-out;
+    }
+    #title-card strong { font-size: 1.25rem; }
+    #title-card[hidden], #ending[hidden] { display: none; }
+    @keyframes title-card { from { opacity: 0; transform: translate(-50%, 16px); } }
+    #app.ending .ui, #app.ending #top-controls, #app.ending #panel-toggle { display: none !important; }
+    #ending { position: absolute; inset: 0; z-index: 5; }
+    .ending-box {
+      position: absolute;
+      left: max(24px, env(safe-area-inset-left));
+      bottom: max(24px, env(safe-area-inset-bottom));
+      width: 340px;
+      padding: 16px 18px;
+      border: 2px solid #2a1c22;
+      background: #f6e8c6;
+      box-shadow: inset 0 0 0 3px #ecc049;
+    }
+    .ending-box h2 { margin: 0; font-size: 1.35rem; }
+    .ending-box p { margin: 6px 0 12px; line-height: 1.45; }
+    .ending-facts { display: flex; gap: 8px; margin: 0 0 14px; }
+    .ending-facts div { flex: 1 1 auto; padding: 6px 8px; background: #dfc495; }
+    .ending-facts dt { font-size: 0.75rem; font-weight: bold; white-space: nowrap; }
+    .ending-facts dd { margin: 2px 0 0; font-size: 1.05rem; font-weight: bold; white-space: nowrap; }
+    .ending-buttons { display: flex; gap: 8px; }
+    .ending-buttons button { flex: 1; min-height: 44px; }
+    #ending-continue { background: #ecc049; }
     #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle { display: none !important; }
     #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); }
     button, select {
@@ -256,6 +297,7 @@
       #app:not(.panel-collapsed) #goal-bar, #order-bar:not([hidden]) ~ #goal-bar { display: none; }
       #app:not(.panel-collapsed) #version { display: none; }
       #order-text { width: 100%; text-align: center; }
+      .ending-box { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
       #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
     }
     @media (max-width: 380px) {
@@ -264,6 +306,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #side-panel { transition: none; }
+      #title-card { animation: none; }
     }
   </style>
 </head>
@@ -276,6 +319,7 @@
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="#ecc049" d="M3 1h5v2h2v5h-2v2h-5v-2h-2v-5h2z"/><path fill="#c08a26" d="M5 3h2v5h-2z"/></svg><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v5h2v6h-9v-6h2z"/><path fill="#f1ab6b" d="M4 1h3v3h-3z"/><path fill="#a52a38" d="M2 6h7v4h-7z"/></svg><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
         <div class="stat"><span id="date-label" class="stat-label"></span><span id="date-value" class="stat-value"></span></div>
+        <div class="stat"><span id="title-label" class="stat-label"></span><span id="title-value" class="stat-value"></span></div>
         <div class="stat"><span id="season-label" class="stat-label"></span><span id="season-value" class="stat-value"></span></div>
       </div>
     </header>
@@ -314,6 +358,7 @@
           <button type="button" id="order-bathhouse"></button>
           <button type="button" id="order-library"></button>
           <button type="button" id="order-well"></button>
+          <button type="button" id="order-arch"></button>
         </div>
         <button id="demolish" type="button"></button>
         <button id="trade" type="button"></button>
@@ -348,6 +393,8 @@
     <button id="goal-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>
+    <div id="title-card" class="ui" role="status" hidden></div>
+    <section id="ending" role="dialog" aria-modal="true" aria-labelledby="ending-title" hidden></section>
   </main>
   <!-- Versioned module URLs: main.js and everything it imports change
        address with APP_VERSION, so a fresh index.html never pairs with a
@@ -382,7 +429,9 @@
         "./src/education.js": "./src/education.js?v=0.2.63",
         "./src/health.js": "./src/health.js?v=0.2.63",
         "./src/water.js": "./src/water.js?v=0.2.63",
-        "./src/services.js": "./src/services.js?v=0.2.63"
+        "./src/services.js": "./src/services.js?v=0.2.63",
+        "./src/titles.js": "./src/titles.js?v=0.2.63",
+        "./src/ending-view.js": "./src/ending-view.js?v=0.2.63"
       }
     }
   </script>
