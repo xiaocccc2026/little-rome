@@ -3,6 +3,7 @@
 // price, and the middle one is the city as it always was. A choice starts
 // with the next month, so nobody turns the tax up for a single day. Pure
 // rules; the sheet is src/cityhall-sheet.js.
+import { capacityOf } from './housing.js';
 import { START } from './balance.js';
 
 export const POLICIES = Object.freeze({
@@ -46,6 +47,7 @@ function leaveTown(city, count) {
     for (const home of homes) {
       if (left > 0 && free(home) > 1) {
         home.residents -= 1;
+        home.capacity = capacityOf(home); // no longer overfull
         left -= 1;
       }
     }

@@ -238,7 +238,7 @@ function searchIn(city) {
     keepsOpen: (plan) => closes(plan) <= 3,
     closes,
     room: () => remember('open', () => openGround(city)).size,
-    district: (kind) => remember(kind, () => planDistrict(city, kind)),
+    district: (kind) => remember(`district ${kind}`, () => planDistrict(city, kind)),
     clearing: (kind) => clearingFor(city, kind) // depends on who lives where
   };
 }

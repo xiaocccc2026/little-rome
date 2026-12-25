@@ -32,6 +32,8 @@ const tidy = (value, step) => Math.round(value / step) * step;
 const between = (value, least, most) => Math.max(least, Math.min(most, value));
 const pick = (list, luck) => list[Math.floor(luck * list.length)];
 
+const bigSince = ({ events: { held } }, since) => held.filter(({ day, size }) => day >= since && size === 'big').length;
+
 // make(city, luck): what Rome asks for, or null when the city could not do it.
 // sends: the player sends it off by hand, a part at a time.
 // done(city, task): how much of `amount` there is.
@@ -66,7 +68,8 @@ export const COMMISSIONS = {
   },
   festival: {
     make: (city) => (daysToFestival(city) <= TASK_DAYS - 10 ? { amount: 1, reward: tidy(40 + city.population * 0.12, 5) } : null),
-    done: (city, { since }) => (city.events.held.some(({ day, size }) => day > since && size === 'big') ? 1 : 0)
+    from: (city) => bigSince(city, city.events.day),
+    done: (city, { since, from }) => bigSince(city, since) - from
   },
   people: {
     make(city) {
