@@ -36,6 +36,17 @@ test('a city built at random can still be saved by the advisor', () => {
   assert.ok(after >= before + 5, `${before} goals before, ${after} after`);
 });
 
+test('the last free plot goes to the goal, not to two years of paving', () => {
+  // Both cities had one plot left, kept for the arch: neither the school nor
+  // a house was ever built, with twenty thousand in the treasury.
+  for (const seed of [3, 6]) {
+    const { goals, badAdvice } = playthrough('wild', { look: false, seed, years: 6 });
+    const met = goals.map(({ goal }) => goal);
+    assert.ok(met.includes('firstSchool') && met.includes('firstBathhouse'), `${seed}: stopped at ${met.at(-1)}`);
+    assert.equal(badAdvice, 0);
+  }
+});
+
 test('few newcomers come to a city without work, and the pace comes back', () => {
   const city = createGameState();
   assert.equal(arrivalRate(city), welcome(city));
