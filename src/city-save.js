@@ -12,6 +12,7 @@ import { isPetitions } from './petitions.js';
 import { SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
+import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
 import { GOODS } from './trade.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
@@ -129,6 +130,7 @@ export function restoreCity(saved) {
   if (!isVisitors(state.visitors)) fail('visitors');
   if (!saved.record) state.record = startingRecord(state.gameDay); // before v0.2.81 (#75)
   if (!isRecord(state.record)) fail('record');
+  state.name = cleanName(state.name); // none before v0.2.83 (#76)
   state.chronicle ??= null; // before v0.2.68 (#55)
   if (!isChronicle(state.chronicle)) fail('chronicle');
   if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined
