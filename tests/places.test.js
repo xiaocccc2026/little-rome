@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAlbum } from '../src/album.js';
+import { decodeCity, encodeCity } from '../src/city-code.js';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { createGameState } from '../src/game-state.js';
 import { MAX_IMPORT, PLACES, createPlaces, lastPlayed, placeOf, slotsOf } from '../src/places.js';
@@ -245,4 +246,19 @@ test('a file without the roads people walk is refused and changes nothing (#103)
   file.save.state.roads = [];
   await assert.rejects(places.importFile(JSON.stringify(file), 0), /importBroken/);
   assert.deepEqual((await store.load(slotsOf(0).manual)).state, cityOf(20));
+});
+
+test('a friend\'s city code opens in an empty place and never replaces a city (#165)', async () => {
+  const { places, store, album } = kit({ indexedDB: new FakeIndexedDB() });
+  await store.save(slotsOf(0).manual, cityOf(17));
+  await store.save(slotsOf(1).auto, cityOf(18)); // only the game's own save
+  const friend = serializeCity(await decodeCity(await encodeCity(cityOf(25))));
+  for (const place of [0, 1]) await assert.rejects(places.addCity(friend, place), { message: 'codeNoRoom' });
+  await assert.rejects(places.addCity({ ...friend, denarii: 'many' }, 2));
+  assert.equal((await places.list())[2], null);
+  await places.addCity(friend, 2);
+  const [first, second, third] = await places.list();
+  assert.deepEqual([first.state, second.state, third.state], [cityOf(17), cityOf(18), friend]);
+  assert.deepEqual(await album.list(), []);
+  await assert.rejects(places.addCity(friend, 2), { message: 'codeNoRoom' });
 });

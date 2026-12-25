@@ -1,6 +1,7 @@
 // All sound of the game (#71): one AudioContext, three volumes. The effects
 // are in src/sound-kit.js, the music in src/music.js (#102); `play(name)` is
 // all the rest of the game needs. Without Web Audio everything here quietly does nothing.
+import { EVENT_TUNES } from './event-tunes.js';
 import { createMusicPlayer } from './music-player.js';
 import { EFFECTS, endOf } from './sound-kit.js';
 import { HISSES, VOICES, hissesAt } from './street-sounds.js';
@@ -208,6 +209,19 @@ export function createSound({
     },
     // The player tapped a home or a building (#118).
     tap: (thing) => heard(`tap ${tapOf(thing)}`, TAPS[tapOf(thing)]),
+    // Something happened to the city (#162): its tune, once, over the music.
+    // It is music, so whoever turned the music off does not hear it.
+    event(name) {
+      if (!EVENT_TUNES[name]) throw new RangeError(`Unknown tune: ${name}`);
+      if (!context || broken || hidden || !musicOn) return false;
+      try {
+        return music.interrupt(name);
+      } catch (error) {
+        console.warn('Sound is unavailable:', error);
+        broken = true;
+        return false;
+      }
+    },
     setVolume(line, level) {
       levels[line] = level;
       update();

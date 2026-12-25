@@ -148,7 +148,8 @@ export function createCrittersView({ scene, city, cityIso, trees, people }) {
   let places = {};
   function settle() {
     // Looking all over the map takes a while: only after something was built.
-    const count = [city.roads, city.residences, city.walls, city.buildings, city.aqueducts, city.projects].map(({ length }) => length).join();
+    const count = [city.roads, city.residences, city.walls, city.buildings, city.aqueducts, city.projects].map(({ length }) => length).join()
+      + city.decor.map(({ x, y }) => `;${x},${y}`).join('');
     if (count !== built) {
       built = count;
       places = { ...yardsFor(city, trees()), pasture: pastureFor(city, trees()) };

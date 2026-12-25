@@ -5,6 +5,7 @@ import { controlWords } from './i18n-control.js';
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js). Words of the stories: src/story-words.js.
 import { STORY_WORDS } from './story-words.js';
+import { DIARY_WORDS } from './diary-words.js';
 import { romeWords } from './i18n-rome.js';
 
 export const translations = {
@@ -191,6 +192,7 @@ export const translations = {
     openTagline: '羅馬小城', openContinue: '繼續', openBegin: '開始蓋城', openNew: '新的城', openFull: '三座城都滿了。先刪掉一座，再開新的。',
     places: '我的城市', placeEmpty: '空的', placeFacts: '第 {year} 年 · {population} 人', placeWhen: '上次玩：{when}',
     placeHere: '正在玩這座', placeElsewhere: '另一個分頁正在玩這座',
+    codeCopy: '複製城市碼', codeOpen: '放進朋友的城', codeHere: '朋友給的城市碼，貼在這裡：', codeCopied: '城市碼複製好了，貼給朋友吧。人的故事和照片不在裡面。', codeByHand: '瀏覽器不讓複製。城市碼在下面的格子裡，請自己選取複製。', codeEmpty: '先把城市碼貼在下面的格子裡。', codeOpened: '朋友的城放好了，按「去這座城」就能玩。', codeBad: '這段城市碼讀不到，請朋友再複製一次。', codeNewer: '這段城市碼是比較新的版本做的，請先重新整理遊戲。', codeNoRoom: '這一格已經有城了，請選空的一格。',
     placeOpen: '去這座城', placeBegin: '開一座新城', placeExport: '匯出檔案', placeImport: '匯入檔案', placeRemove: '刪除',
     placeRemoveSure: '再按一次：刪掉「{city}」和它的照片', placeImportSure: '再按一次：用檔案換掉「{city}」和它的照片',
     placesNote: '換城以前會先存好現在這座。匯出的檔案不含相簿照片。清除瀏覽器資料時，城市也會一起不見，記得匯出一份。',
@@ -612,6 +614,7 @@ export const translations = {
     openTagline: 'A small town that grows into a city', openContinue: 'Continue', openBegin: 'Start building', openNew: 'New city', openFull: 'All three cities are taken. Delete one first, then begin a new one.',
     places: 'My cities', placeEmpty: 'Empty', placeFacts: 'Year {year} · {population} people', placeWhen: 'Last played {when}',
     placeHere: 'You are here', placeElsewhere: 'Open in another tab',
+    codeCopy: 'Copy city code', codeOpen: 'Put a friend’s city here', codeHere: 'Paste a friend’s city code here:', codeCopied: 'City code copied. Paste it to a friend. Stories and pictures are not in it.', codeByHand: 'The browser would not copy. The city code is in the box below: select and copy it.', codeEmpty: 'First paste a city code in the box below.', codeOpened: 'Your friend’s city is in place. Press “Go there” to play it.', codeBad: 'This city code cannot be read. Ask your friend to copy it again.', codeNewer: 'This city code comes from a newer version. Reload the game first.', codeNoRoom: 'A city already lives here. Choose an empty place.',
     placeOpen: 'Go there', placeBegin: 'Begin a new city', placeExport: 'Save to a file', placeImport: 'Open a file', placeRemove: 'Delete',
     placeRemoveSure: 'Press again to delete “{city}” and its pictures', placeImportSure: 'Press again to replace “{city}” and its pictures',
     placesNote: 'The city you leave is saved first. Files hold no album pictures. Clearing your browser data also clears your cities, so keep a file.',
@@ -1020,6 +1023,7 @@ export const translations = {
     openTagline: '小さなローマ', openContinue: '続きから', openBegin: '都市をつくる', openNew: '新しい都市', openFull: '都市は3つともあります。先に1つ削除してから始めてください。',
     places: '自分の都市', placeEmpty: '空き', placeFacts: '{year}年目 · {population}人', placeWhen: '前回：{when}',
     placeHere: 'いまここ', placeElsewhere: '別のタブで開いています',
+    codeCopy: '都市コードをコピー', codeOpen: '友だちの都市を置く', codeHere: '友だちの都市コードをここに貼り付け：', codeCopied: '都市コードをコピーしました。友だちに送りましょう。人の物語と写真は入っていません。', codeByHand: 'コピーできませんでした。下の欄の都市コードを選んでコピーしてください。', codeEmpty: '先に下の欄へ都市コードを貼り付けてください。', codeOpened: '友だちの都市を置きました。「この都市へ」で遊べます。', codeBad: 'この都市コードは読めません。もう一度コピーしてもらってください。', codeNewer: '新しいバージョンの都市コードです。先にゲームを再読み込みしてください。', codeNoRoom: 'ここにはもう都市があります。空いている場所を選んでください。',
     placeOpen: 'この都市へ', placeBegin: '新しい都市を始める', placeExport: 'ファイルに保存', placeImport: 'ファイルを開く', placeRemove: '削除',
     placeRemoveSure: 'もう一度押すと「{city}」と写真を削除', placeImportSure: 'もう一度押すと「{city}」と写真を置き換え',
     placesNote: '移る前に、いまの都市を保存します。ファイルにアルバムの写真は入りません。ブラウザーのデータを消すと都市も消えるので、ファイルを残しておきましょう。',
@@ -1245,6 +1249,7 @@ export const translations = {
 };
 
 for (const [locale, words] of Object.entries(STORY_WORDS)) Object.assign(translations[locale], words);
+for (const [locale, words] of Object.entries(DIARY_WORDS)) Object.assign(translations[locale], words); // (#160)
 for (const [locale, words] of Object.entries(romeWords)) Object.assign(translations[locale], words); // (#116)
 // Playing by keyboard (#109)
 const KEYBOARD = {
@@ -1253,6 +1258,23 @@ const KEYBOARD = {
   ja: { pauseKey: 'スペースキー', speedKeys: '数字キー 1〜6' }
 };
 for (const [locale, words] of Object.entries(KEYBOARD)) Object.assign(translations[locale], words);
+
+// The granary runs low (#179): a button over the map, so what it does comes last.
+const FOOD_WARNING = {
+  'zh-TW': {
+    foodLowBuy: '糧食只剩 {count} 個月 · 按這裡買小麥，每船 {amount} 袋', foodSoonBuy: '糧食這個月就會吃完 · 按這裡買小麥，每船 {amount} 袋', foodGoneBuy: '糧倉空了 · 按這裡買小麥，每船 {amount} 袋',
+    foodLowAsk: '糧食只剩 {count} 個月 · 按這裡問顧問', foodSoonAsk: '糧食這個月就會吃完 · 按這裡問顧問', foodGoneAsk: '糧倉空了 · 按這裡問顧問'
+  },
+  en: {
+    foodLowBuy: 'Food for {count} months · buy wheat, {amount} sacks a ship', foodSoonBuy: 'Food runs out this month · buy wheat, {amount} sacks a ship', foodGoneBuy: 'The granary is empty · buy wheat, {amount} sacks a ship',
+    foodLowAsk: 'Food for {count} months · ask your advisor', foodSoonAsk: 'Food runs out this month · ask your advisor', foodGoneAsk: 'The granary is empty · ask your advisor'
+  },
+  ja: {
+    foodLowBuy: '食料はあと{count}か月 · 小麦を買う（1隻{amount}袋）', foodSoonBuy: '食料は今月でなくなります · 小麦を買う（1隻{amount}袋）', foodGoneBuy: '穀物庫が空です · 小麦を買う（1隻{amount}袋）',
+    foodLowAsk: '食料はあと{count}か月 · 顧問に聞く', foodSoonAsk: '食料は今月でなくなります · 顧問に聞く', foodGoneAsk: '穀物庫が空です · 顧問に聞く'
+  }
+};
+for (const [locale, words] of Object.entries(FOOD_WARNING)) Object.assign(translations[locale], words);
 
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {

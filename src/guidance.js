@@ -404,6 +404,20 @@ function shortfallOf(city, lost = 0) {
   const { on, amount } = city.harbour.orders.wheat;
   return eaten - (produced - lost) - foodByRoad(city) - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
 }
+// Months until the granary is empty, said over the map before it is (#179):
+// { key, months, buy }, or null while there is food for longer. `buy` is the
+// wheat a ship can still bring and the city can pay, else 0.
+export const FOOD_WARNING = 3;
+export function foodWarning(city) {
+  const shortfall = shortfallOf(city);
+  if (shortfall <= 0 || city.foodStock / shortfall >= FOOD_WARNING) return null;
+  const { on, amount } = city.harbour.orders.wheat;
+  const { quota, price } = GOODS.wheat;
+  const buy = (!on || amount < quota) && city.denarii >= quota * price ? quota : 0;
+  const months = Math.floor(city.foodStock / shortfall);
+  const state = city.foodStock <= 0 ? 'Gone' : months < 1 ? 'Soon' : 'Low';
+  return { key: `food${state}${buy ? 'Buy' : 'Ask'}`, months, buy };
+}
 // Would everyone still eat with these things gone (#104)?
 const RATIONS_OF = { farm: FOOD.farm, 'vegetable-farm': FOOD.vegetableFarm };
 const fedWithout = (city, things) => {

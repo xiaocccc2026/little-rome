@@ -14,6 +14,7 @@ import { inLastYear, welcome } from './city-rating.js';
 import { FESTIVALS, FESTIVAL_NOTICE_DAYS, dateOf, festivalStart } from './season.js';
 import { unemploymentRate } from './game-state.js';
 import { answerPetition, isPetitionCard, petitionCosts, petitionDay } from './petitions.js';
+import { MOST_GROWING, blessedBy, blessingOf } from './blessings.js';
 import { policyOf } from './policies.js';
 import { difficultyOf } from './scenarios.js';
 import { senateDay } from './senate.js';
@@ -177,7 +178,9 @@ function workThroughDay(city, news) {
   if (window) events.fireDay = rollFireDay(city, window, yearDay);
   if (events.fireDay !== null && events.day >= events.fireDay) {
     events.fireDay = null;
-    const item = breakOut(city);
+    // The god of the hearth (#151) keeps every other fire away.
+    const kept = blessedBy(city) === 'vesta' && roll(city.events) >= blessingOf(city, 'fire');
+    const item = kept ? null : breakOut(city);
     if (item) news.push({ type: 'fire', item }, { type: 'card' });
   }
   news.push(...petitionDay(city), ...storyDay(city), ...senateDay(city));
@@ -224,7 +227,7 @@ const isTalkedAbout = ({ events: { festival }, gameDay }) =>
 // Small rations let none grow (#116); an empty granary still makes them worse.
 export const growSteps = (city) => {
   const { grow } = policyOf(city, 'rations');
-  return grow === null ? Number(city.foodStock <= 0) : (isTalkedAbout(city) ? 2 : 1) + grow;
+  return grow === null ? Number(city.foodStock <= 0) : Math.min(MOST_GROWING, (isTalkedAbout(city) ? 2 : 1) + grow + blessingOf(city, 'grow'));
 };
 // A second gate, in the north, lets a household in every three days instead of four (#52).
 // Word gets round when many have no work: then half as many come (#57).

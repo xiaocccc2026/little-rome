@@ -1,4 +1,4 @@
-import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
+import { adviceFor, advanceGoals, currentGoal, foodWarning } from './guidance.js';
 import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, rangeOf, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
@@ -40,6 +40,7 @@ import { createCityHallSheet, senateLine } from './cityhall-sheet.js';
 import { beginCity } from './difficulty.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
+import { canShareCode, decodeCity, encodeCity } from './city-code.js';
 import { createTitleView, freePlace } from './title-view.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
@@ -48,6 +49,8 @@ import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
 import { createPostcardSheet } from './postcard-sheet.js';
 import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
+import { writeDiary } from './diary.js';
+import { createDiarySheet } from './diary-sheet.js';
 import { SIGNS, createInfoView } from './info-view.js';
 import { createDetailCard } from './details-view.js';
 import { wayToMend } from './details.js';
@@ -67,6 +70,8 @@ import { createUndo } from './undo.js';
 import { createUndoView } from './undo-view.js';
 import { loadDecor, createDecorView, PAVING } from './decor-view.js';
 import { createDecorBar } from './decor-bar.js';
+import { noteBuilt, recentRow } from './recent.js';
+import { createRecentView } from './recent-view.js';
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
@@ -78,6 +83,7 @@ import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { counted, translations, unwalled, withCommas } from './i18n.js';
+import { tuneFor } from './event-tunes.js';
 import { createSound } from './sound.js';
 import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
@@ -91,7 +97,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.93';
+const APP_VERSION = '0.2.95';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -267,8 +273,11 @@ function renderGuidance() {
     goalBar.append(line);
   }
   const rome = senateLine(city, { t, fill }); // (#116)
-  romeBar.hidden = !rome;
-  romeBar.textContent = rome ?? '';
+  // Food first: the letter also waits in the city hall (#179).
+  const hunger = foodWarning(city);
+  romeBar.hidden = !hunger && !rome;
+  romeBar.classList.toggle('hunger', Boolean(hunger));
+  romeBar.textContent = hunger ? fill(hunger.key, { count: hunger.months, amount: hunger.buy }) : rome ?? '';
   renderAdvice();
 }
 
@@ -339,6 +348,7 @@ function renderStats() {
   cityHallButton.classList.toggle('new', Boolean(city.senate.letter));
   eventCard.render();
   undoView.render();
+  recentView.render();
   document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
@@ -396,7 +406,20 @@ const cityHallSheet = createCityHallSheet({
   }
 });
 cityHallButton.addEventListener('click', () => cityHallSheet.open());
-romeBar.addEventListener('click', () => cityHallSheet.open());
+romeBar.addEventListener('click', () => {
+  const hunger = foodWarning(city);
+  if (!hunger) return cityHallSheet.open();
+  if (!hunger.buy) {
+    setPanelTab('advisors');
+    if (app.classList.contains('panel-collapsed')) panelToggle.click();
+    return undefined;
+  }
+  Object.assign(city.harbour.orders.wheat, { on: true, amount: hunger.buy });
+  openTrade(); // what the ship brings now, and the way to change it
+  renderStats();
+  autosave();
+  return undefined;
+});
 
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
@@ -434,6 +457,11 @@ const yearView = createYearView({
 
 // Taking the last order back (#129).
 const undo = createUndo(city);
+const recentView = createRecentView({
+  row: document.getElementById('recent-orders'), heading: document.getElementById('recent-heading'), t, fill,
+  kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS),
+  costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => startOrder(kind)
+});
 const undoView = createUndoView({
   button: document.getElementById('undo'), undo, t, fill, nameOf, say: showMessage,
   onUndone: ({ kind, params: { things }, tiles, oldTiles }) => {
@@ -454,6 +482,11 @@ const codexSheet = createCodexSheet({
   dateText: (at) => new Date(at).toLocaleDateString(activeLocale)
 });
 document.getElementById('codex').addEventListener('click', () => codexSheet.open());
+// What happened to the one the camera follows (#160).
+const diarySheet = createDiarySheet({
+  sheet: document.getElementById('diary-sheet'), button: document.getElementById('diary-open'), city, t, fill,
+  locale: () => activeLocale, dateText: monthText, onOpen: () => clearTheView()
+});
 function checkBadges() {
   const { fresh, badges } = takeBadges(settings.get('badges'), city);
   if (!fresh.length) return;
@@ -485,6 +518,12 @@ const infoView = createInfoView({
 const detailCard = createDetailCard({
   card: document.getElementById('detail-card'), city, t, fill, nameOf: buildingName, onClose: () => sceneView?.select(null),
   canMove: (thing) => !whyNotMove(city, thing), onMove: (thing) => startMove(thing),
+  onBless: ({ god, days, cost }) => {
+    showMessage('blessingGiven', { god: t(`god_${god}`), days, cost });
+    sound.play('goal');
+    renderStats();
+    autosave();
+  },
   onAct: (act) => {
     if (act.trade) {
       openTrade();
@@ -556,6 +595,7 @@ function updateLanguage() {
   disarmRestart();
   renderOrderBar();
   decorBar.render();
+  recentView.render(true);
   document.getElementById('budget-label').textContent = t('denarii');
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
@@ -592,6 +632,7 @@ function updateLanguage() {
   updateButton.textContent = t('updateReady');
   installButton.textContent = t('install');
   installSteps.textContent = t('installSteps');
+  diarySheet.render();
   yearView.render();
   document.getElementById('codex').textContent = t('codex');
   codexSheet.render();
@@ -790,6 +831,7 @@ function closeSheets() {
   newsSheet.close();
   albumSheet.close();
   codexSheet.close();
+  diarySheet.close();
   yearView.close();
   startSheet.close();
   placesSheet.close();
@@ -959,6 +1001,7 @@ orderConfirm.addEventListener('click', () => {
   }
   endOrder();
   undo.noteOrder(placed.project);
+  settings.set({ recent: noteBuilt(settings.get('recent'), kind, ORDER_SPECS) });
   renderStats();
   sceneView.startProject(placed.project);
   sound.play('confirm');
@@ -1236,7 +1279,39 @@ const placesButton = document.getElementById('places');
 const placesSheet = createPlacesSheet({
   sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => { unsavedTo = null; clearTheView(); },
   live: () => (elsewhere || titleView?.isOpen ? null : serializeCity(city)),
+  codes: canShareCode(),
   on: {
+    // The whole city as text (#165). Returns the text when it was not copied.
+    share: async (which) => {
+      const making = (async () => {
+        const live = which === place && !elsewhere && (autosaveOn || unplaced) ? city : null;
+        return encodeCity(live ?? (await places.list())[which].state);
+      })();
+      try {
+        // Safari copies only straight after the press, so it gets the promise.
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': making.then((code) => new Blob([code], { type: 'text/plain' })) })]);
+        placesSheet.say('codeCopied');
+        return null;
+      } catch (error) {
+        const code = await making;
+        console.info('Copying was not allowed:', error.message);
+        placesSheet.say('codeByHand');
+        return code;
+      }
+    },
+    receive: async (which, text) => {
+      if (!text.trim()) return placesSheet.say('codeEmpty');
+      try {
+        await places.addCity(serializeCity(await decodeCity(text)), which);
+        placesSheet.say('codeOpened');
+        return true;
+      } catch (error) {
+        console.warn('Could not open the city code:', error);
+        const known = ['placeTaken', 'codeNoRoom'];
+        placesSheet.say(error.reason === 'newer' ? 'codeNewer' : error.reason ? 'codeBad' : known.includes(error.message) ? error.message : 'saveFailed');
+        return false;
+      }
+    },
     open: async (next) => {
       const record = (await places.list())[next];
       await goTo(next, record).catch((error) => {
@@ -2451,6 +2526,7 @@ const game = new Phaser.Game({
         if (thing?.residents !== undefined) tutorial.note('look');
         selected = thing;
         followed = null;
+        diarySheet.offer(null);
         showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : [], thing ? rangeOf(thing) : undefined);
         selectionLabel.setVisible(Boolean(thing));
         if (!thing) {
@@ -2583,6 +2659,7 @@ const game = new Phaser.Game({
         if (this.time.now - followedSaid > 400) sayWho();
         selectionLabel.setScale(1 / camera.zoom)
           .setPosition(Math.round(followed.x), Math.round(followed.y) - 26);
+        diarySheet.place((followed.x - camera.worldView.x) * camera.zoom, (followed.y - camera.worldView.y + 14) * camera.zoom);
         if (!dragState && !pinchActive) panTarget = { x: followed.x, y: followed.y - 24 };
       };
       // The first time someone special is noticed they give their gift (#56).
@@ -2599,6 +2676,7 @@ const game = new Phaser.Game({
         greet(person.who?.is);
         followed = person;
         sayWho();
+        diarySheet.offer(person.who?.is === 'citizen' ? person.who.index : null);
         selectionLabel.setVisible(true);
         showFollowed();
         // Their home lights up for a moment.
@@ -2822,6 +2900,7 @@ const game = new Phaser.Game({
         refreshSimulation();
         showMessage(`built_${project.kind}`);
         sound.play('built');
+        if (project.kind === 'arch') sound.event('arch'); // (#162)
         autosave();
       };
 
@@ -3092,6 +3171,8 @@ const game = new Phaser.Game({
       if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
+          const tune = tuneFor({ type, item, ...rest }, city.events.card); // (#162)
+          if (tune) sound.event(tune);
           if (type === 'story') {
             // What the city has to get ready for must not be missed (#115).
             (person === undefined ? showMessage : showNews)(rest.what, { ...rest, ...storyParams({ person, ...rest }, { t, locale: activeLocale }) });
@@ -3282,7 +3363,9 @@ const game = new Phaser.Game({
         city.elapsedGameSeconds += gameDelta;
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
         const hadFestival = Boolean(festivalOn(city));
-        tellEvents(advanceEvents(city));
+        const news = advanceEvents(city);
+        writeDiary(city, news);
+        tellEvents(news);
         updateSeasonState();
         if (paintedSeason !== currentSeason) perf.time('season', showSeason);
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
@@ -3472,7 +3555,7 @@ watchSheets({
     ['info-bar', infoView.close, { soft: true }], ['detail-card', () => sceneView?.select(null), { soft: true }],
     ['year-sheet', yearView.close], ['cityhall-sheet', cityHallSheet.close],
     ['settings-sheet', settingsSheet.close], ['trade-sheet', tradeSheet.close], ['rating-sheet', ratingSheet.close],
-    ['news-sheet', newsSheet.close], ['album-sheet', albumSheet.close], ['codex-sheet', codexSheet.close],
+    ['news-sheet', newsSheet.close], ['album-sheet', albumSheet.close], ['codex-sheet', codexSheet.close], ['diary-sheet', diarySheet.close],
     ['places-sheet', placesSheet.close], ['start-sheet', startSheet.close, { modal: true }],
     ['postcard-sheet', postcardSheet.close], ['ending', endingView.close, { modal: true }], ['elsewhere', null, { modal: true }]
   ].map(([id, close, kind]) => ({ element: document.getElementById(id), close, ...kind })),
