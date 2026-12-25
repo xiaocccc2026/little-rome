@@ -82,7 +82,9 @@ function settleMonth({
   );
   const waterSupplyCost = maintenance.waterSupply ?? 0;
   assertNonNegative(waterSupplyCost, 'maintenance.waterSupply');
-  const totalMaintenance = roadCost + publicBuildingCosts + waterSupplyCost;
+  const share = maintenance.share ?? 1; // an engineer about town saves some of it (#114)
+  assertNonNegative(share, 'maintenance.share');
+  const totalMaintenance = (roadCost + publicBuildingCosts + waterSupplyCost) * share;
   assertFiniteNumber(totalMaintenance, 'maintenance total');
 
   const netIncome = taxRevenue + tradeBalance - totalMaintenance;

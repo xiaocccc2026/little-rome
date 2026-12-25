@@ -84,6 +84,7 @@ test('ignoring everybody: money, people and work are the same as in a city where
         city: withSeed(seed), years: 3,
         onDay(city, day) {
           if (quiet) Object.assign(city.petitions, startingPetitions(), { next: { day: Infinity, last: Infinity } });
+          city.stories.families.next = Infinity; // who asks may put off a birth (#114)
           if (day % 10 === 0) days.push([city.denarii, city.population, city.events.fires.length, city.buildings.length]);
         }
       });
