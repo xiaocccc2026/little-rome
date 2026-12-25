@@ -191,7 +191,7 @@ export const translations = {
     // Choosing a spot and demolishing (#41)
     demolish: '拆除',
     demolishHint: '點要拆的建築、工地或一段路。',
-    wallHint: '白格子就是城牆的位置，按「確定」開工。', districtHint: '白格子就是新的城區，按「確定」開工。',
+    wallHint: '框起來的地方就是城牆的位置，按「確定」開工。', districtHint: '框起來的地方就是新的城區，按「確定」開工。',
     spotHint: '點地圖換地方，或按「換一塊」。',
     spot_taken: '這裡已經有東西了。',
     spot_road: '這裡接不到路。',
@@ -483,7 +483,7 @@ export const translations = {
     // Choosing a spot and demolishing (#41)
     demolish: 'Demolish',
     demolishHint: 'Tap the building, site or road tile to remove.',
-    wallHint: 'The white tiles are where the walls go. Press "Build here" to start.', districtHint: 'The white tiles are the new district. Press "Build here" to start.',
+    wallHint: 'The outline shows where the walls go. Press "Build here" to start.', districtHint: 'The outline shows the new district. Press "Build here" to start.',
     spotHint: 'Tap the map to move it, or press "Another spot".',
     spot_taken: 'Something is already here.',
     spot_road: 'No road reaches this spot.',
@@ -775,7 +775,7 @@ export const translations = {
     // Choosing a spot and demolishing (#41)
     demolish: '取り壊す',
     demolishHint: '取り壊す建物・工事・道路をタップしてください。',
-    wallHint: '白いマスに城壁が建ちます。「ここに建てる」で着工します。', districtHint: '白いマスが新しい地区です。「ここに建てる」で着工します。',
+    wallHint: '枠のところに城壁が建ちます。「ここに建てる」で着工します。', districtHint: '枠の中が新しい地区です。「ここに建てる」で着工します。',
     spotHint: '地図か「別の場所」で場所を変えられます。',
     spot_taken: 'ここにはもう何かあります。',
     spot_road: 'ここには道路が届きません。',
