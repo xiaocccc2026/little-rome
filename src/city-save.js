@@ -10,6 +10,7 @@ import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { isRoutes, routesFromNow } from './neighbours.js';
 import { isPetitions } from './petitions.js';
+import { isBlessing } from './blessings.js';
 import { isPolicies } from './policies.js';
 import { DIFFICULTY_IDS, SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
@@ -19,6 +20,7 @@ import { isRecord, startingRecord } from './record.js';
 import { ORDER_COSTS, ORDER_SPECS, springFor, updateWater } from './orders.js';
 import { FIXED_ROUTE_TILES } from './street-life.js';
 import { isStories } from './stories.js';
+import { isDiary } from './diary.js';
 import { GOODS } from './trade.js';
 import { isSenate } from './senate.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
@@ -147,7 +149,10 @@ export function restoreCity(saved) {
   if (!isPetitions(state.petitions)) fail('petitions'); // none before v0.2.82 (#74): nobody has asked yet
   state.stories = { ...fresh.stories, ...state.stories }; // none before #114: life begins today
   if (!isStories(state.stories)) fail('stories');
+  if (!saved.diary) state.diary.arch = state.built?.arch > 0; // none before #160; an old arch is no news today
+  if (!isDiary(state.diary)) fail('diary');
   if (!isPolicies(state.policies) || !isSenate(state.senate)) fail('city hall'); // none before #116: all as usual
+  if (!isBlessing(state.blessing)) fail('blessing'); // none before #151: nobody has asked yet
   if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');
