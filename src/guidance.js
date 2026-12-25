@@ -9,8 +9,9 @@ import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
 import { clearingFor, orderOf } from './demolish.js';
 import { CHAINS } from './chains.js';
+import { DISTRICT_KINDS, gainOf, isDistrict } from './districts.js';
 import { homeNeeds, missingServices, surveyHomes } from './housing.js';
-import { ORDER_COSTS, ORDER_SPECS, lacks, openGround, orderChoices } from './orders.js';
+import { ORDER_COSTS, ORDER_SPECS, lacks, openGround, orderChoices, planDistrict, stepsToRoom } from './orders.js';
 import { USED_FROM, nextWorks } from './workshops.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
 import { GOODS } from './trade.js';
@@ -60,10 +61,15 @@ export const GOALS = [
   { id: 'people1000', order: 'housing', progress: people(1000), title: 'town' },
   { id: 'secondLibrary', order: 'library', progress: built('library', 2) },
   { id: 'money7500', progress: treasury(7500) },
-  { id: 'money9500', progress: treasury(9500) },
-  // The last goal about people: a full city holds at least this many
-  // however it was built (#45). From here on it takes money.
+  // More ground before the last stretch (#52).
+  { id: 'north', order: 'district-north', progress: (city) => [Math.min(1, city.built['district-north']), 1] },
+  // The old walls alone hold this many however they were filled (#45), and
+  // the north makes the next one certain. From there on it takes money.
   { id: 'people1150', order: 'housing', progress: people(1150), title: 'roman' },
+  { id: 'people1250', order: 'housing', progress: people(1250) },
+  { id: 'money6500', progress: treasury(6500) },
+  { id: 'money8000', progress: treasury(8000) },
+  { id: 'money9500', progress: treasury(9500) },
   { id: 'money11000', progress: treasury(11000) },
   { id: 'money12500', progress: treasury(12500) },
   { id: 'money14500', progress: treasury(14500) },
@@ -120,7 +126,8 @@ const JOB_ORDERS = ['library', 'vegetable-farm', 'farm', 'school', 'bathhouse'];
 // Finding room is the slow part (70 ms on a year-three city), and it
 // only changes when something is built, removed or paid for. Remember the
 // answers until then (#41).
-const DEAREST = Math.max(...Object.values(ORDER_COSTS).filter((cost) => cost !== ORDER_COSTS.arch));
+const DEAREST = Math.max(...Object.entries(ORDER_COSTS)
+  .filter(([kind]) => kind !== 'arch' && !isDistrict(kind)).map(([, cost]) => cost));
 const spots = (list) => list.map(({ x, y, kind }) => `${x},${y}${kind ?? ''}`).join(' ');
 const layoutOf = (city) => [
   Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
@@ -169,6 +176,14 @@ function searchIn(city) {
     // fits afterwards. Without this the advisor paved the inside of the
     // walls in one-tile strips and a 2x2 school still had nowhere to go.
     roadUnlocking: (kinds) => roadWhere(`unlock ${kinds}`, (opened) => kinds.some((kind) => roomFor(opened, kind))),
+    // No single road reaches a field: the one that comes closest (#52).
+    // Without this a hungry city paved its own quarters for a year.
+    roadToward: (kind) => remember(`toward ${kind}`, () => {
+      const steps = stepsToRoom(city, kind);
+      const far = ({ tiles }) => Math.min(...tiles.map((tile) => steps.get(String(tile)) ?? Infinity));
+      const [road] = [...choices('road')].sort((a, b) => far(a) - far(b));
+      return road && far(road) < Infinity ? { order: 'road', turn: road.turn } : null;
+    }),
     // A road that leaves more spots for `kind` than there are now. When
     // only a spot or two is left, building on it can wall off the empty
     // quarter behind it (the last 2x2 plot sat on the only road north),
@@ -178,6 +193,8 @@ function searchIn(city) {
     // library across the only gap once shut off the whole north (#43).
     keepsOpen: (plan) => closes(plan) <= 3,
     closes,
+    room: () => remember('open', () => openGround(city)).size,
+    district: (kind) => remember(kind, () => planDistrict(city, kind)),
     clearing: (kind) => clearingFor(city, kind) // depends on who lives where
   };
 }
@@ -301,7 +318,8 @@ function orRoad(city, search, kinds, urgent = false) {
   const kind = firstBuildable(search, kinds);
   if (kind) return (kind === 'housing' ? besideTheGoal(city, search, kind) : ORDERABLE.includes(kind) ? { order: kind } // adviceFor finds its place
     : { order: kind, turn: search.choices(kind)[0].turn }) ?? { order: null };
-  return search.roadUnlocking(kinds) ?? (urgent && besideTheGoal(city, search, 'road')) ?? { order: null };
+  return search.roadUnlocking(kinds) ?? (urgent && ORDER_SPECS[kinds[0]].inside === false && search.roadToward(kinds[0])
+    || null) ?? (urgent && besideTheGoal(city, search, 'road')) ?? { order: null };
 }
 
 // No plot and no road that opens one: say which houses to take down.
@@ -313,6 +331,22 @@ function clearingAdvice(city, search, kind) {
     params: { count: houses.length, building: kind }, order: null,
     demolish: houses.map(({ item: { x, y } }) => [x, y])
   };
+}
+
+// The walls are full: grow over them before pulling houses down (#52).
+// Something stays in the treasury for the first streets and houses.
+const ROOM_LEFT = 60; // free tiles inside the walls
+const TO_START = 300;
+function expansionAdvice(city, search) {
+  const kind = DISTRICT_KINDS.find((district) => !(city.built[district] > 0));
+  if (!kind || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
+    || city.denarii < ORDER_COSTS[kind] + TO_START
+    || (goalOrder(city) !== kind && search.room() >= ROOM_LEFT)) return null;
+  const { plan, reason, things } = search.district(kind);
+  if (plan) return { key: 'expand', params: { building: kind, count: gainOf(kind) }, order: kind };
+  // One or two farms can go. Pulling down more than that costs people their bread.
+  if (!things.length || (reason === 'districtFarm' && things.length > 2)) return null;
+  return { key: reason, params: { building: kind, count: things.length }, order: null, demolish: things };
 }
 
 // Marble only comes by ship, ten blocks at most, so ordering it is the
@@ -436,6 +470,8 @@ function mostUrgent(city, search) {
   // last job to be found (#45).
   const arch = marbleAdvice(city) ?? archAdvice(city, search);
   if (arch) return arch;
+  const expansion = expansionAdvice(city, search);
+  if (expansion) return expansion;
   if (urgent?.category === 'unemployment') {
     return jobAdvice(city, search, Math.round(urgent.value * 100), true);
   }
@@ -480,7 +516,7 @@ function mostUrgent(city, search) {
   // The goal's own building, then what the most houses wait for (#43).
   const building = (wanted && wanted !== 'housing' && towardGoal()) || serviceAdvice(city, search);
   if (building) return building;
-  const goods = goodsAdvice(city, search);
+  const goods = goal?.id !== 'firstHouse' && goodsAdvice(city, search);
   if (goods) return goods;
   if (unemployment > 0.08) {
     const advice = jobAdvice(city, search, Math.round(unemployment * 100), false);

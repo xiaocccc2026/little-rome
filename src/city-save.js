@@ -7,6 +7,7 @@ import { eventsFromNow, isEvents } from './events.js';
 import { fillGoals, goalsMetBefore } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
+import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
 import { GOODS } from './trade.js';
 import { isWorksState, startWorks } from './workshops.js';
@@ -102,7 +103,9 @@ export function restoreCity(saved) {
     || !state.buildings.some(({ kind }) => kind === 'warehouse')) fail('missing building');
   if (!state.projects.every((project) => Object.hasOwn(ORDER_COSTS, project.kind) && isTile(project.access)
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
+    && (!isDistrict(project.kind) || (Array.isArray(project.streets) && project.streets.every(isTile)))
     && isAmount(project.progress))) fail('projects');
+  if (!wallsFit(state)) fail('walls');
   startWorks(state);
   if (!isWorksState(state)) fail('workshops');
   state.population = populationOf(state);
