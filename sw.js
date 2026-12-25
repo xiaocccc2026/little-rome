@@ -327,6 +327,7 @@ const PICTURES = [
   'assets/ui/emblem-people.png',
   'assets/ui/emblem-road.png',
   'assets/ui/emblem-school.png',
+  'assets/ui/emblem-senate.png',
   'assets/ui/emblem-star.png',
   'assets/ui/emblem-trade.png',
   'assets/ui/emblem-well.png',

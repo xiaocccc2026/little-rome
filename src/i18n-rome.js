@@ -1,0 +1,61 @@
+// The words of the city hall (#116), in the same three languages as
+// src/i18n.js, which takes them in.
+export const romeWords = {
+  'zh-TW': {
+    cityHall: '市政廳',
+    senateWaits: '元老院來信了，按這裡看', senateLetter: '元老院寄來一封信，在市政廳。', senateGoal: '羅馬的委託：{what}（{now}/{amount}，還有 {days} 天）',
+    senateLetterTitle: '元老院來信', senateTaskTitle: '答應羅馬的事', senateQuietTitle: '元老院', senateQuiet: '現在沒有信。羅馬有事的時候會再寫來。',
+    senateAsk_grain: '請送 {amount} 份糧食到羅馬', senateAsk_goods: '請送 {amount} 份{good}到羅馬', senateAsk_building: '請再蓋一間{building}',
+    senateAsk_festival: '請大辦下一個節慶', senateAsk_people: '請再迎接 {amount} 位居民',
+    senateOffer: '120 天內做到，給 {reward} 第納里。這封信等你 {days} 天，婉拒也沒關係。', senateProgress: '做了 {now}/{amount}，還有 {days} 天。報酬 {reward} 第納里。',
+    senateCount: '完成過 {count} 件委託。每第三件，報酬加倍。', senateAccept: '答應', senateDecline: '婉拒', senateSend: '送出 {count} 份', senateNothing: '還沒有東西可以送',
+    senateYes: '答應元老院了，進度顯示在左上角。', senateNo: '婉拒了，羅馬不會放在心上。', senateSent: '送出 {count} 份，車隊往羅馬去了。',
+    senateKept: '元老院的委託完成了，收到 {count} 第納里。', senateLate: '委託的期限過了。沒關係，羅馬會再寫來。',
+    policy_tax: '稅', policy_tax_low: '低 {rate}%', policy_tax_usual: '一般 {rate}%', policy_tax_high: '高 {rate}%',
+    policyText_tax_low: '移民快四分之一，稅收少三成。', policyText_tax_usual: '照平常收稅。', policyText_tax_high: '稅收多三成，但每個月有 2% 的人搬走。',
+    policy_rations: '口糧', policy_rations_low: '少發', policy_rations_usual: '一般', policy_rations_high: '多發',
+    policyText_rations_low: '糧食少吃兩成，但房子不會升級。', policyText_rations_usual: '每人每月半份糧食。', policyText_rations_high: '每次多一間房子升級，但糧食多吃三成。',
+    policy_festivals: '節慶經費', policy_festivals_low: '省著辦', policy_festivals_usual: '一般', policy_festivals_high: '辦豐盛',
+    policyText_festivals_low: '節慶花費減半，天數也減半。', policyText_festivals_usual: '照平常辦節慶。', policyText_festivals_high: '節慶天數加倍，花費多六成。',
+    policyFrom: '下個月開始。這個月還是「{now}」。', policyNext: '記下了，下個月開始。', policySame: '照這個月的做法繼續。',
+    badge_senate: '羅馬的朋友', badgeHow_senate: '在一座城裡完成三件元老院的委託'
+  },
+  en: {
+    cityHall: 'City hall',
+    senateWaits: 'A letter from the Senate: tap to read', senateLetter: 'The Senate has written. The letter is in the city hall.', senateGoal: 'For Rome: {what} ({now}/{amount}, {days} days left)',
+    senateLetterTitle: 'A letter from the Senate', senateTaskTitle: 'Promised to Rome', senateQuietTitle: 'The Senate', senateQuiet: 'No letter right now. Rome will write when it needs something.',
+    senateAsk_grain: 'Send {amount} rations of grain to Rome', senateAsk_goods: 'Send {amount} {good} to Rome', senateAsk_building: 'Build one more: {building}',
+    senateAsk_festival: 'Go big at the next festival', senateAsk_people: 'Welcome {amount} more people',
+    senateOffer: '{reward} denarii if it is done within 120 days. The letter waits {days} days, and you may say no.', senateProgress: 'Done {now}/{amount}, {days} days left. Reward: {reward} denarii.',
+    senateCount: 'Commissions done: {count}. Every third one pays double.', senateAccept: 'Accept', senateDecline: 'Decline', senateSend: 'Send {count}', senateNothing: 'Nothing to send yet',
+    senateYes: 'You accepted. The progress is at the top left.', senateNo: 'You declined. Rome does not mind.', senateSent: '{count} sent. The carts are off to Rome.',
+    senateKept: 'The Senate is pleased and pays {count} denarii.', senateLate: 'Time is up for the commission. Never mind, Rome will write again.',
+    policy_tax: 'Tax', policy_tax_low: 'Low {rate}%', policy_tax_usual: 'Usual {rate}%', policy_tax_high: 'High {rate}%',
+    policyText_tax_low: 'Newcomers arrive a quarter faster, but the tax brings in 30% less.', policyText_tax_usual: 'Taxes as usual.', policyText_tax_high: 'The tax brings in 30% more, but 2% of the people leave each month.',
+    policy_rations: 'Rations', policy_rations_low: 'Small', policy_rations_usual: 'Usual', policy_rations_high: 'Large',
+    policyText_rations_low: 'People eat a fifth less, but no home improves.', policyText_rations_usual: 'Half a ration a month for everyone.', policyText_rations_high: 'One more home improves each time, but people eat 30% more.',
+    policy_festivals: 'Festival money', policy_festivals_low: 'Thrifty', policy_festivals_usual: 'Usual', policy_festivals_high: 'Lavish',
+    policyText_festivals_low: 'Festivals cost half as much and last half as long.', policyText_festivals_usual: 'Festivals as usual.', policyText_festivals_high: 'Festivals last twice as long and cost 60% more.',
+    policyFrom: 'Starts next month. This month is still “{now}”.', policyNext: 'Noted. It starts next month.', policySame: 'Things stay as they are this month.',
+    badge_senate: 'Friend of Rome', badgeHow_senate: 'Complete three commissions for the Senate in one city'
+  },
+  ja: {
+    cityHall: '市庁舎',
+    senateWaits: '元老院から手紙が届きました。押して読む', senateLetter: '元老院から手紙が届きました。市庁舎にあります。', senateGoal: 'ローマの依頼：{what}（{now}/{amount}、あと{days}日）',
+    senateLetterTitle: '元老院からの手紙', senateTaskTitle: 'ローマとの約束', senateQuietTitle: '元老院', senateQuiet: '今は手紙がありません。用があればまた届きます。',
+    senateAsk_grain: 'ローマへ食料を{amount}送る', senateAsk_goods: 'ローマへ{good}を{amount}個送る', senateAsk_building: '{building}をもう一つ建てる',
+    senateAsk_festival: '次の祭りを盛大に祝う', senateAsk_people: '住民をあと{amount}人迎える',
+    senateOffer: '120日以内にできれば{reward}デナリウス。手紙はあと{days}日待ちます。断ってもかまいません。', senateProgress: '{now}/{amount}まで進みました。あと{days}日。報酬は{reward}デナリウス。',
+    senateCount: '果たした依頼は{count}件。3件ごとに報酬が2倍になります。', senateAccept: '引き受ける', senateDecline: '断る', senateSend: '{count}送る', senateNothing: 'まだ送るものがない',
+    senateYes: '引き受けました。進み具合は左上に出ます。', senateNo: '断りました。ローマは気にしません。', senateSent: '{count}送りました。荷車がローマへ向かいます。',
+    senateKept: '元老院の依頼を果たし、{count}デナリウス受け取りました。', senateLate: '依頼の期限が過ぎました。大丈夫、また手紙が届きます。',
+    policy_tax: '税', policy_tax_low: '低い {rate}%', policy_tax_usual: '普通 {rate}%', policy_tax_high: '高い {rate}%',
+    policyText_tax_low: '移住者が4分の1早く来ますが、税収は3割減ります。', policyText_tax_usual: 'いつもどおりの税です。', policyText_tax_high: '税収が3割増えますが、毎月2%の人が出ていきます。',
+    policy_rations: '配給', policy_rations_low: '少なめ', policy_rations_usual: '普通', policy_rations_high: '多め',
+    policyText_rations_low: '食べる量が2割減りますが、家は良くなりません。', policyText_rations_usual: '一人に月半分ずつ配ります。', policyText_rations_high: '一度に良くなる家が1軒増えますが、食べる量は3割増えます。',
+    policy_festivals: '祭りの費用', policy_festivals_low: '質素に', policy_festivals_usual: '普通', policy_festivals_high: '豪華に',
+    policyText_festivals_low: '祭りの費用は半分、日数も半分です。', policyText_festivals_usual: 'いつもどおり祝います。', policyText_festivals_high: '祭りの日数が2倍になり、費用は6割増えます。',
+    policyFrom: '来月から始まります。今月はまだ「{now}」です。', policyNext: '来月から始めます。', policySame: '今月のやり方を続けます。',
+    badge_senate: 'ローマの友', badgeHow_senate: '一つの都市で元老院の依頼を3件果たす'
+  }
+};

@@ -36,6 +36,7 @@ import { COVER_WIDTH, createAlbum, drawPhoto, photoArea, takePhoto } from './alb
 import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
 import { takeCheer } from './city-rating.js';
 import { createRatingSheet } from './rating-sheet.js';
+import { createCityHallSheet, senateLine } from './cityhall-sheet.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
 import { createTitleView, freePlace } from './title-view.js';
@@ -206,6 +207,7 @@ function showNews(key, params) {
 
 // The goal strip and the advisor (#8, src/guidance.js).
 const goalBar = document.getElementById('goal-bar');
+const romeBar = document.getElementById('rome-bar');
 const advisorOrder = document.getElementById('advisor-order');
 function renderGuidance() {
   const goal = currentGoal(city);
@@ -225,6 +227,9 @@ function renderGuidance() {
     goalBar.append(line);
   }
   for (const { key, days } of ahead) goalBar.append(Object.assign(document.createElement('small'), { textContent: fill(key, { days }) }));
+  const rome = senateLine(city, { t, fill }); // (#116)
+  romeBar.hidden = !rome;
+  romeBar.textContent = rome ?? '';
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
     ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
@@ -280,6 +285,8 @@ function showWholeCity(on) {
 function renderStats() {
   renderGuidance();
   tradeSheet.render();
+  cityHallSheet.render();
+  cityHallButton.classList.toggle('new', Boolean(city.senate.letter));
   eventCard.render();
   document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
@@ -313,6 +320,21 @@ const ratingSheet = createRatingSheet({
   onOpen: () => clearTheView(), onBuild: ({ order: kind, turn }) => startOrder(kind, turn)
 });
 ratingsButton.addEventListener('click', () => ratingSheet.open());
+
+// The Senate's letters and the three policies (#116).
+const cityHallButton = document.getElementById('cityhall');
+const cityHallSheet = createCityHallSheet({
+  sheet: document.getElementById('cityhall-sheet'), city, t, fill, onOpen: () => clearTheView(),
+  onChange: (key, params) => {
+    showMessage(key, params);
+    if (key === 'senateKept') sound.play('goal');
+    renderStats();
+    refreshSimulationLabels();
+    autosave();
+  }
+});
+cityHallButton.addEventListener('click', () => cityHallSheet.open());
+romeBar.addEventListener('click', () => cityHallSheet.open());
 
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
@@ -451,6 +473,7 @@ function updateLanguage() {
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
   tradeSheet.render();
+  cityHallButton.textContent = t('cityHall');
   ratingsButton.textContent = t('ratings');
   ratingSheet.render();
   document.getElementById('album-label').textContent = t('album');
@@ -623,6 +646,7 @@ function suggestSpot(kind, turn) {
 function closeSheets() {
   tradeSheet.close();
   ratingSheet.close();
+  cityHallSheet.close();
   newsSheet.close();
   albumSheet.close();
   codexSheet.close();
@@ -2780,6 +2804,11 @@ const game = new Phaser.Game({
           if (type.startsWith('petition')) {
             showMessage(type, { name: citizenName(person), count });
             if (type !== 'petitionLate') sound.play('goal');
+            renderStats();
+          }
+          if (type.startsWith('senate')) {
+            showMessage(type, { count });
+            if (type === 'senateKept') sound.play('goal');
             renderStats();
           }
           if (!item) continue;

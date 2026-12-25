@@ -1,6 +1,7 @@
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js). Words of the stories: src/story-words.js.
 import { STORY_WORDS } from './story-words.js';
+import { romeWords } from './i18n-rome.js';
 
 export const translations = {
   'zh-TW': {
@@ -1201,6 +1202,7 @@ export const translations = {
 };
 
 for (const [locale, words] of Object.entries(STORY_WORDS)) Object.assign(translations[locale], words);
+for (const [locale, words] of Object.entries(romeWords)) Object.assign(translations[locale], words); // (#116)
 
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {

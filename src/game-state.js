@@ -20,7 +20,9 @@ import { helpOf } from './guests.js';
 import { harvestFactor } from './harvests.js';
 import { startingStories } from './stories.js';
 import { startingHarbour } from './trade.js';
+import { policyOf, startingPolicies, turnPolicies } from './policies.js';
 import { startingRecord } from './record.js';
+import { startingSenate } from './senate.js';
 import { startingVisitors } from './visitors.js';
 import { startingStock } from './warehouse-stock.js';
 import { startWorks } from './workshops.js';
@@ -141,6 +143,8 @@ function createGameState(scenario = 'road') {
     events: startingEvents(), // festivals, winter, fire (src/events.js)
     petitions: startingPetitions(), // what the people ask for (src/petitions.js)
     stories: startingStories(), // what happens to people by itself (src/stories.js)
+    policies: startingPolicies(), // tax, rations, festivals (src/policies.js)
+    senate: startingSenate(), // what Rome asks for (src/senate.js)
     goalsMet: [], // ids, src/guidance.js
     cheered: 0, // the mark all four ratings were celebrated at (src/city-rating.js)
     mostPeople: start.residents ?? 186, // ever, for the title (src/titles.js)
@@ -164,7 +168,7 @@ function foodPerMonth(city) {
   const wheat = city.buildings.filter(({ kind }) => kind === 'wheat-farm').length;
   const vegetables = city.buildings.filter(({ kind }) => kind === 'vegetable-farm').length;
   const produced = wheat * MONTHLY_FOOD_PER_FARM + vegetables * MONTHLY_FOOD_PER_VEGETABLE_FARM;
-  return { produced, eaten: city.population * FOOD_PER_RESIDENT_MONTH };
+  return { produced, eaten: city.population * FOOD_PER_RESIDENT_MONTH * policyOf(city, 'rations').eats };
 }
 
 // Half the people work.
@@ -196,6 +200,7 @@ function settleCityMonth(city, overrides = {}) {
   const { produced, eaten } = foodPerMonth(city);
   city.foodStock = Math.min(GRANARY_CAPACITY, Math.max(0, city.foodStock + produced * harvestFactor(city) - eaten));
   city.lastSettlement = result;
+  if (turnPolicies(city)) city.population = populationOf(city); // (#116)
   return result;
 }
 
