@@ -29,6 +29,7 @@
 | `docs/art/pixel-sample/README.md` | 像素規則、錨點說明有效 |
 | `docs/plan.md`、`docs/milestones.md` | 過時。模組、版號、CI 門檻都和現在不同 |
 | `docs/walk-spec.md`、`docs/walk-free-options.md`、`docs/animation-pipeline.md` | 過時。寫 8 方向 12 格；實際是 4 格、2 排、左右鏡像（`src/people-art.js`） |
+| `docs/ideas.md` | 之後可以做的 100 項，照順序排好 |
 | `docs/hosting-ads.md` | 還沒做的計畫。現在用 GitHub Pages |
 | `ticket-template.md`、`free-resources.md` | 流程說明，和程式無關 |
 | `AGENTS.md` | 「先讀」清單含上面過時的文件。只剩回報格式有用 |
