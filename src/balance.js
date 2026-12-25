@@ -57,6 +57,8 @@ export const ROUTES = Object.freeze({
   hills: { good: 'pottery', cost: 800, price: 3, quota: 20 },
   quarry: { good: 'marble', cost: 2500, price: 20, quota: 5 }
 });
+// A better road, paid once: twice the opening price for half as many carts again.
+export const PAVED = Object.freeze({ cost: 2, carts: 1.5 });
 
 // When the advisor speaks of a new district: free tiles left inside the
 // walls, money that stays after paying, and people out of work with no

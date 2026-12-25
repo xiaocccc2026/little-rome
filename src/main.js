@@ -54,7 +54,7 @@ import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './ti
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
 import { VISITORS, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
 import { cartHasLoad, settleShip } from './harbour.js';
-import { openRoute, settleRoutes, toggleRoute } from './neighbours.js';
+import { openRoute, paveRoute, settleRoutes, toggleRoute } from './neighbours.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
@@ -293,6 +293,11 @@ function renderStats() {
 const tradeButton = document.getElementById('trade');
 const tradeSheet = createTradeSheet({
   sheet: document.getElementById('trade-sheet'), city, t, fill, onChange: () => autosave(),
+  onPave: (id) => {
+    if (paveRoute(city, id)) showMessage('routePaved', { town: t(`town_${id}`) });
+    renderStats();
+    autosave();
+  },
   onRoute: (id) => {
     if (openRoute(city, id)) showMessage('routeOpened', { town: t(`town_${id}`) });
     else toggleRoute(city, id);

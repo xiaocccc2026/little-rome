@@ -5,7 +5,7 @@ import { restoreCity, serializeCity } from '../src/city-save.js';
 import { createGameState } from '../src/game-state.js';
 import { soldInYear } from '../src/harbour.js';
 import { translations } from '../src/i18n.js';
-import { ROUTE_IDS, foodByRoad, openRoute, routePlan, settleRoutes, toggleRoute } from '../src/neighbours.js';
+import { ROUTE_IDS, foodByRoad, openRoute, paveRoute, quotaOf, routePlan, settleRoutes, toggleRoute } from '../src/neighbours.js';
 import { hasWon } from '../src/scenarios.js';
 import { playCity } from './play-city.mjs';
 
@@ -87,4 +87,20 @@ test('every town has its words', () => {
     for (const id of ROUTE_IDS) assert.ok(words[`town_${id}`]);
     for (const key of ['openRoute', 'saveForRoute', 'buyMoreWheat']) assert.ok(words[`advice_${key}`], key);
   }
+});
+
+test('a paved road costs twice the opening, once, and brings half as much again', () => {
+  const city = rich();
+  assert.equal(paveRoute(city, 'grain'), false, 'not before it is open');
+  openRoute(city, 'grain');
+  const before = city.denarii;
+  assert.equal(paveRoute(city, 'grain'), true);
+  assert.equal(before - city.denarii, ROUTES.grain.cost * 2);
+  assert.equal(paveRoute(city, 'grain'), false, 'not twice');
+  assert.equal(foodByRoad(city), 900);
+  assert.equal(quotaOf(city, 'quarry'), ROUTES.quarry.quota);
+  assert.deepEqual(restoreCity(serializeCity(city)), city);
+  const old = serializeCity(city);
+  delete old.routes.towns.grain.paved;
+  assert.equal(restoreCity(old).routes.towns.grain.paved, false);
 });
