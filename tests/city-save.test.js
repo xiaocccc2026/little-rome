@@ -45,7 +45,7 @@ test('a version 2 save loads, with the starting layout and its own numbers', () 
   assert.equal(city.population, 240);
   assert.equal(populationOf(city), 240);
   assert.deepEqual([city.speedScale, city.paused, city.gameDay], [2, true, 65]);
-  assert.deepEqual([city.warehouseStock, city.foodStock], [55, 1400]);
+  assert.deepEqual([city.stock.pottery, city.foodStock], [55, 1400]);
   assert.deepEqual(city.roads, createGameState().roads);
   assert.equal(restoreCity({ funds: 10, population: 40, speed: 1, paused: false }).population, 40);
 });
@@ -54,7 +54,7 @@ test('a v0.2.54 save keeps its date and gets house levels and order counts', () 
   const city = playedCity();
   const saved = serializeCity(city);
   delete saved.built;
-  delete saved.goalsDone;
+  delete saved.goalsMet;
   saved.elapsedGameSeconds = 30 * 60 + 5;
   saved.residences.forEach((home) => { home.level = 1; });
   const restored = restoreCity(saved);

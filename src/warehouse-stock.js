@@ -1,8 +1,19 @@
-// Warehouse live stock: workshop production in, market consumption out,
-// periodic export caravan when nearly full. Pure functions.
+// What lies in the warehouse, good by good (#42). Carts from the workshops
+// bring pottery, oil and wine and the houses use some (src/workshops.js);
+// marble only comes by ship (src/harbour.js). Pure functions.
 const WAREHOUSE_CAPACITY = 100;
-const WAREHOUSE_EXPORT_THRESHOLD = 90;
-const WAREHOUSE_EXPORT_AMOUNT = 45;
+// Each good has its own shelf, so jars never crowd out the marble.
+const SHELVES = { pottery: 30, oil: 15, wine: 15, marble: 40 };
+
+const startingStock = () => ({ pottery: 30, oil: 0, wine: 0, marble: 0 });
+
+const totalStock = (stock) => Object.keys(SHELVES).reduce((sum, good) => sum + (stock[good] ?? 0), 0);
+
+// Room left for one good. Old saves may hold more jars than the shelf
+// takes; they keep them, there is just no room for more.
+function roomFor(stock, good) {
+  return Math.max(0, Math.min(SHELVES[good] - stock[good], WAREHOUSE_CAPACITY - totalStock(stock)));
+}
 
 function warehouseFillLevel(stock, capacity = WAREHOUSE_CAPACITY) {
   if (!Number.isFinite(stock) || !Number.isFinite(capacity) || capacity <= 0) {
@@ -14,24 +25,6 @@ function warehouseFillLevel(stock, capacity = WAREHOUSE_CAPACITY) {
   return 3;
 }
 
-function advanceWarehouseStock(stock, days, rates = {}) {
-  const production = rates.productionPerDay ?? 8;
-  const consumption = rates.consumptionPerDay ?? 5;
-  const capacity = rates.capacity ?? WAREHOUSE_CAPACITY;
-  if (![stock, days, production, consumption].every(Number.isFinite) || days < 0) {
-    throw new RangeError('stock, days and rates must be finite, days >= 0');
-  }
-  let next = stock + (production - consumption) * days;
-  let exported = 0;
-  if (next >= WAREHOUSE_EXPORT_THRESHOLD) {
-    exported = WAREHOUSE_EXPORT_AMOUNT;
-    next -= exported;
-  }
-  next = Math.min(capacity, Math.max(0, next));
-  return { stock: next, exported, fillLevel: warehouseFillLevel(next, capacity) };
-}
-
 export {
-  WAREHOUSE_CAPACITY, WAREHOUSE_EXPORT_THRESHOLD, WAREHOUSE_EXPORT_AMOUNT,
-  warehouseFillLevel, advanceWarehouseStock
+  WAREHOUSE_CAPACITY, SHELVES, startingStock, totalStock, roomFor, warehouseFillLevel
 };

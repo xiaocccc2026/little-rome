@@ -1,3 +1,25 @@
+// What the merchant ship deals in (#42): the good, whether the city
+// sells or buys it, the price in denarii, the most one ship takes and
+// how much the city asks for until the player changes it. Wheat goes by
+// the sack of ten rations; everything else by the load. `keep` is what
+// stays in the warehouse for the houses, also the player's to change (#53).
+import { SHIP } from './balance.js';
+const GOODS = {
+  pottery: { way: 'sell', ...SHIP.pottery, amount: 25, on: true, step: 5, keep: 10 },
+  oil: { way: 'sell', ...SHIP.oil, amount: 15, on: false, step: 5, keep: 5 },
+  wine: { way: 'sell', ...SHIP.wine, amount: 15, on: false, step: 5, keep: 5 },
+  wheat: { way: 'buy', ...SHIP.wheat, amount: 20, on: false, step: 10 },
+  marble: { way: 'buy', ...SHIP.marble, amount: 5, on: false, step: 1 }
+};
+
+// The player's standing orders, and the month of the last ship that was
+// paid, so no ship is ever paid twice.
+const startingHarbour = () => ({
+  orders: Object.fromEntries(Object.entries(GOODS).map(([good, { on, amount, keep }]) => [good, { on, amount, ...(keep === undefined ? {} : { keep }) }])),
+  paidMonth: -1,
+  last: null
+});
+
 function assertObject(value, name) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError(`${name} must be an object`);
@@ -87,6 +109,8 @@ function calculateMonthlyTradeNet(routes) {
 }
 
 export {
+  GOODS,
+  startingHarbour,
   calculateRouteOpeningCost,
   calculateTradeAmount,
   calculateTradeValue,

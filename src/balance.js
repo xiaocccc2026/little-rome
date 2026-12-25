@@ -1,0 +1,51 @@
+// The numbers that set the pace of the whole game (#57), in one place.
+// Change one, then run `node tools/playthrough.mjs` and compare the table
+// with docs/design.md. Public buildings (school, bathhouse, library,
+// prefecture) keep their price and staff in src/public.js, which follows
+// docs/data-standards.md. The goals themselves are in src/guidance.js.
+
+// What the player starts with.
+export const START = Object.freeze({ denarii: 2450, food: 600, taxRatePercent: 7 });
+
+// Prices in denarii.
+export const COSTS = Object.freeze({
+  road: 4, housing: 10, well: 5,
+  farm: 40, 'vegetable-farm': 40,
+  'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45,
+  'district-north': 4000, 'district-south': 7000,
+  arch: 20500, statue: 0
+});
+export const ARCH_MARBLE = 30; // three shiploads
+export const JOBS = 10; // people a farm or a workshop employs
+
+// Work to build, in the unit the market site uses (100 = the market), and
+// what one builder does in a second.
+export const WORK = Object.freeze({
+  road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
+  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40,
+  'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
+  'district-north': 160, 'district-south': 220
+});
+export const BUILDER_RATE = 0.4;
+
+// Rations a month.
+export const FOOD = Object.freeze({ farm: 160, vegetableFarm: 80, person: 0.5 });
+
+// Days between two households of newcomers. The north has a gate of its
+// own. When more than `crowded` of the people have no work, half as many come.
+export const ARRIVALS = Object.freeze({ usual: 4, north: 3, festival: 2, crowded: 0.15 });
+
+export const GROW_DAYS = 6; // between two steps of a house
+export const HOUSE_CAPACITY = Object.freeze([28, 28, 28, 28, 28, 36, 44, 52]); // by level
+
+// The merchant ship, once a month: price for one, most it takes or brings.
+export const SHIP = Object.freeze({
+  pottery: { price: 2, quota: 30 }, oil: { price: 3, quota: 15 }, wine: { price: 4, quota: 15 },
+  wheat: { price: 4, quota: 40 }, marble: { price: 15, quota: 10 }
+});
+export const RATIONS_PER_SACK = 10;
+
+// When the advisor speaks of a new district: free tiles left inside the
+// walls, money that stays after paying, and people out of work with no
+// plot left to give them any.
+export const EXPAND = Object.freeze({ room: 60, left: 300, unemployed: 0.12 });

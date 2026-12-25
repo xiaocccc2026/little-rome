@@ -38,7 +38,111 @@ export const CITY_ART = {
   'bathhouse': { tiles: [2, 2], size: [92, 76], anchor: [46, 77], height: 32 },
   'library': { tiles: [2, 2], size: [92, 90], anchor: [46, 91], height: 44 },
   'well': { tiles: [1, 1], size: [37, 51], anchor: [19, 55], height: 20 },
-  'farm-vegetable': { tiles: [4, 4], size: [188, 109], anchor: [94, 110], height: 0 }
+  'farm-vegetable': { tiles: [4, 4], size: [188, 109], anchor: [94, 110], height: 0 },
+  // Choosing a spot, building sites and rubble (#41).
+  'mark-ok': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
+  'mark-no': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
+  'mark-range': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
+  'site-1x1-1': { tiles: [1, 1], size: [44, 26], anchor: [22, 27], height: 6 },
+  'site-1x1-2': { tiles: [1, 1], size: [44, 37], anchor: [22, 38], height: 14 },
+  'site-4x4-1': { tiles: [4, 4], size: [186, 105], anchor: [93, 106], height: 0 },
+  'site-4x4-2': { tiles: [4, 4], size: [186, 106], anchor: [93, 107], height: 0 },
+  'rubble-1': { tiles: [1, 1], size: [34, 19], anchor: [17, 23], height: 0 },
+  'rubble-2': { tiles: [1, 1], size: [34, 22], anchor: [18, 25], height: 0 },
+  'rubble-2x2': { tiles: [2, 2], size: [70, 35], anchor: [36, 42], height: 0 },
+  // The merchant ship and goods on the quay (#42).
+  'merchant-in-full': { tiles: [3, 1], size: [93, 89], anchor: [77, 92], height: 0 },
+  'merchant-in-empty': { tiles: [3, 1], size: [93, 89], anchor: [77, 92], height: 0 },
+  'merchant-out-full': { tiles: [3, 1], size: [80, 96], anchor: [64, 92], height: 0 },
+  'merchant-out-empty': { tiles: [3, 1], size: [80, 96], anchor: [64, 92], height: 0 },
+  'goods-jars-1': { tiles: [1, 1], size: [40, 22], anchor: [20, 24], height: 0 },
+  'goods-jars-2': { tiles: [1, 1], size: [40, 24], anchor: [20, 26], height: 0 },
+  'goods-jars-3': { tiles: [1, 1], size: [40, 32], anchor: [20, 34], height: 0 },
+  'goods-wine-1': { tiles: [1, 1], size: [40, 22], anchor: [20, 24], height: 0 },
+  'goods-wine-2': { tiles: [1, 1], size: [40, 24], anchor: [20, 26], height: 0 },
+  'goods-wine-3': { tiles: [1, 1], size: [40, 32], anchor: [20, 34], height: 0 },
+  'goods-sacks-1': { tiles: [1, 1], size: [40, 22], anchor: [20, 24], height: 0 },
+  'goods-sacks-2': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
+  'goods-sacks-3': { tiles: [1, 1], size: [40, 27], anchor: [20, 29], height: 0 },
+  'goods-marble-1': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
+  'goods-marble-2': { tiles: [1, 1], size: [40, 26], anchor: [20, 28], height: 0 },
+  'goods-marble-3': { tiles: [1, 1], size: [40, 34], anchor: [20, 36], height: 0 },
+  // Festivals, firewood, prefects and what a fire leaves (#44).
+  'prefecture': { tiles: [1, 1], size: [44, 63], anchor: [22, 64], height: 20 },
+  'goods-firewood-1': { tiles: [1, 1], size: [27, 18], anchor: [14, 24], height: 0 },
+  'goods-firewood-2': { tiles: [1, 1], size: [31, 23], anchor: [16, 28], height: 0 },
+  'goods-firewood-3': { tiles: [1, 1], size: [31, 30], anchor: [16, 35], height: 0 },
+  'house-0-damaged': { tiles: [1, 1], size: [40, 33], anchor: [20, 33], height: 14 },
+  'house-1-damaged': { tiles: [1, 1], size: [48, 40], anchor: [24, 39], height: 18 },
+  'house-2-damaged': { tiles: [1, 1], size: [49, 37], anchor: [26, 38], height: 20 },
+  'house-3-damaged': { tiles: [1, 1], size: [49, 39], anchor: [26, 40], height: 22 },
+  'house-4-damaged': { tiles: [1, 1], size: [51, 44], anchor: [25, 45], height: 26 },
+  'house-5-damaged': { tiles: [1, 1], size: [50, 48], anchor: [25, 49], height: 30 },
+  'house-6-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 59], height: 40 },
+  'house-7-damaged': { tiles: [1, 1], size: [50, 65], anchor: [24, 65], height: 46 },
+  'market-damaged': { tiles: [2, 2], size: [92, 64], anchor: [46, 65], height: 24 },
+  'school-damaged': { tiles: [2, 2], size: [96, 75], anchor: [46, 76], height: 24 },
+  'bathhouse-damaged': { tiles: [2, 2], size: [92, 76], anchor: [46, 77], height: 32 },
+  'library-damaged': { tiles: [2, 2], size: [92, 90], anchor: [46, 91], height: 44 },
+  'festival-ludi': { tiles: [1, 1], size: [39, 42], anchor: [19, 54], height: 0 },
+  'festival-saturnalia': { tiles: [1, 1], size: [29, 52], anchor: [14, 53], height: 0 },
+  'festival-floralia': { tiles: [1, 1], size: [28, 53], anchor: [16, 59], height: 0 },
+  'festival-vestalia': { tiles: [1, 1], size: [30, 31], anchor: [15, 36], height: 0 },
+  'festival-ceres': { tiles: [1, 1], size: [38, 32], anchor: [18, 37], height: 0 },
+  // Two more looks for houses from the third picture on (#63).
+  'house-2b': { tiles: [1, 1], size: [49, 37], anchor: [23, 38], height: 20 },
+  'house-2b-damaged': { tiles: [1, 1], size: [49, 37], anchor: [23, 38], height: 20 },
+  'house-2c': { tiles: [1, 1], size: [42, 34], anchor: [20, 38], height: 20 },
+  'house-2c-damaged': { tiles: [1, 1], size: [42, 34], anchor: [20, 38], height: 20 },
+  'house-3b': { tiles: [1, 1], size: [49, 39], anchor: [23, 40], height: 22 },
+  'house-3b-damaged': { tiles: [1, 1], size: [49, 39], anchor: [23, 40], height: 22 },
+  'house-3c': { tiles: [1, 1], size: [42, 38], anchor: [20, 41], height: 22 },
+  'house-3c-damaged': { tiles: [1, 1], size: [42, 38], anchor: [20, 41], height: 22 },
+  'house-4b': { tiles: [1, 1], size: [49, 44], anchor: [26, 45], height: 26 },
+  'house-4b-damaged': { tiles: [1, 1], size: [49, 44], anchor: [26, 45], height: 26 },
+  'house-4c': { tiles: [1, 1], size: [50, 39], anchor: [25, 40], height: 26 },
+  'house-4c-damaged': { tiles: [1, 1], size: [50, 39], anchor: [25, 40], height: 26 },
+  'house-5b': { tiles: [1, 1], size: [51, 53], anchor: [25, 54], height: 30 },
+  'house-5b-damaged': { tiles: [1, 1], size: [51, 53], anchor: [25, 54], height: 30 },
+  'house-5c': { tiles: [1, 1], size: [48, 57], anchor: [24, 58], height: 30 },
+  'house-5c-damaged': { tiles: [1, 1], size: [48, 57], anchor: [24, 58], height: 30 },
+  'house-6b': { tiles: [1, 1], size: [51, 63], anchor: [25, 64], height: 40 },
+  'house-6b-damaged': { tiles: [1, 1], size: [51, 63], anchor: [25, 64], height: 40 },
+  'house-6c': { tiles: [1, 1], size: [49, 67], anchor: [25, 68], height: 40 },
+  'house-6c-damaged': { tiles: [1, 1], size: [49, 67], anchor: [25, 68], height: 40 },
+  'house-7b': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
+  'house-7b-damaged': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
+  'house-7c': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 },
+  // The triumphal arch (#45).
+  'arch-site-1': { tiles: [3, 3], size: [140, 72], anchor: [70, 73], height: 0 },
+  'arch-site-2': { tiles: [3, 3], size: [140, 87], anchor: [70, 88], height: 16 },
+  'arch-site-3': { tiles: [3, 3], size: [140, 111], anchor: [70, 112], height: 40 },
+  'arch': { tiles: [3, 3], size: [140, 125], anchor: [70, 126], height: 56 },
+  'statue-poet': { tiles: [1, 1], size: [36, 57], anchor: [18, 60], height: 45 },
+  'clay-pit': { tiles: [2, 2], size: [87, 51], anchor: [44, 54], height: 0 },
+  'farm-olive': { tiles: [4, 4], size: [188, 111], anchor: [94, 112], height: 0 },
+  'workshop-oil': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'workshop-wine': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'workshop-oil-damaged': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'workshop-wine-damaged': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'goods-oil-1': { tiles: [1, 1], size: [40, 27], anchor: [20, 29], height: 0 },
+  'goods-oil-2': { tiles: [1, 1], size: [40, 31], anchor: [20, 33], height: 0 },
+  'goods-oil-3': { tiles: [1, 1], size: [40, 41], anchor: [20, 43], height: 0 },
+  'wall-new-site-x-1': { tiles: [1, 1], size: [38, 26], anchor: [19, 28], height: 0 },
+  'wall-new-site-x-2': { tiles: [1, 1], size: [41, 34], anchor: [22, 36], height: 0 },
+  'wall-new-site-y-1': { tiles: [1, 1], size: [38, 26], anchor: [19, 28], height: 0 },
+  'wall-new-site-y-2': { tiles: [1, 1], size: [41, 34], anchor: [19, 36], height: 0 },
+  'wall-new-gate-site-y': { tiles: [1, 1], size: [46, 38], anchor: [23, 38], height: 0 },
+  'wall-new-tower-site': { tiles: [1, 1], size: [52, 45], anchor: [26, 44], height: 0 },
+  'house-7c-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 }
+};
+
+// Moving pictures from assets/effects/: four frames in a row, `anchor` is
+// the middle of a frame's bottom edge (#44).
+export const EFFECT_ART = {
+  'fire-small': { frame: [20, 24], anchor: [10, 24] },
+  'fire-big': { frame: [32, 40], anchor: [16, 40] },
+  'smoke': { frame: [28, 48], anchor: [14, 48] }
 };
 
 // Every image main.js preloads from assets/buildings/.
@@ -61,7 +165,8 @@ export const artHeight = (art) => (CITY_ART[art] ?? PENDING_ART[art]).height;
 export const hasArt = (art) => Object.hasOwn(CITY_ART, art) || Object.hasOwn(PENDING_ART, art);
 
 // Scenery the player does not own, so it is not part of the city state.
-export const SHIP = { x: 15, y: 17 };
+export const BERTH = { x: 10, y: 17 }; // the merchant ship's front tile at the dock (#42)
+export const QUAY = { pottery: [14, 14], wine: [13, 14], marble: [13, 13], wheat: [14, 13], oil: [15, 13] };
 export const TREES = [
   ...[[20, 8], [21, 10], [-1, -1], [9, 0], [13, 1], [12, -1], [15, 10], [1, 11],
     [11, 10], [24, 4], [-7, 4], [17, 20], [8, 21], [15, 1], [4, 0]]
@@ -70,7 +175,7 @@ export const TREES = [
     .map(([x, y]) => ({ art: 'cypress', x, y }))
 ];
 
-// Soldiers stand here, and festivals set up here: nothing gets built on it.
+// Soldiers stand here, festivals set up here and goods wait on the QUAY: nothing gets built on it.
 export const GUARDS = [[16, 5], [17, 5], [16, 4]];
 export const FESTIVAL_SITES = [[1, 5], [13, 5], [9, 10]];
 
@@ -78,11 +183,16 @@ const ART_BY_KIND = {
   workshop: 'workshop-pottery',
   'wheat-farm': 'farm-wheat',
   'vegetable-farm': 'farm-vegetable',
-  vineyard: 'farm-vineyard'
+  vineyard: 'farm-vineyard',
+  'olive-farm': 'farm-olive',
+  'oil-press': 'workshop-oil',
+  winery: 'workshop-wine',
+  statue: 'statue-poet'
 };
 
 // Which picture a building shows right now.
 export function artFor(building, { warehouseLevel = 1 } = {}) {
+  if (building.fire) return `${ART_BY_KIND[building.kind] ?? building.kind}-damaged`; // (#44)
   if (building.kind === 'warehouse') return `warehouse-${warehouseLevel}`;
   if (building.kind === 'market') {
     if (building.complete) return 'market';
@@ -91,7 +201,22 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
   return ART_BY_KIND[building.kind] ?? building.kind;
 }
 
-export const houseArt = ({ level }) => `house-${level}`;
+// A building site by its footprint and how far along it is.
+// Only the arch is 3x3, and it rises in three steps (#45).
+export const siteArt = ([w], progress) => (w === 3 ? `arch-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
+  : `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`);
+
+// Which of the three looks a plot has, from where it is: '' for about half
+// the plots, b for three in ten, c for two in ten (#63). Nothing is saved,
+// and a house keeps its look as it grows.
+export function houseLook(x, y) {
+  let mixed = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  mixed = Math.imul(mixed ^ (mixed >>> 13), 1274126177);
+  const share = ((mixed ^ (mixed >>> 16)) >>> 0) % 10;
+  return share < 5 ? '' : share < 8 ? 'b' : 'c';
+}
+export const houseArt = ({ level, fire, x, y }) =>
+  `house-${level}${level >= 2 ? houseLook(x, y) : ''}${fire ? '-damaged' : ''}`;
 
 export function footprint(art, x, y) {
   const [w, d] = artTiles(art);

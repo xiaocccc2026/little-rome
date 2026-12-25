@@ -1,12 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, immigrationOutlook, settleCityMonth } from '../src/game-state.js';
+import { isDistrict } from '../src/districts.js';
 import { riverKind } from '../src/pixel-art.js';
 import {
   ORDER_COSTS, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, takenTiles
 } from '../src/orders.js';
 
-const KINDS = Object.keys(ORDER_COSTS);
+// The districts have one place each: tests/districts.test.js.
+const KINDS = Object.keys(ORDER_COSTS).filter((kind) => !isDistrict(kind));
+// Enough for anything, the arch included.
+const rich = () => {
+  const city = createGameState();
+  city.denarii = 50000;
+  city.stock.marble = 40;
+  city.visitors.met.poet = 1; // the statue waits (#56)
+  return city;
+};
 const key = ([x, y]) => `${x},${y}`;
 const build = (city, kind, turn) => {
   const { project } = placeOrder(city, planOrder(city, kind, turn).plan);
@@ -18,12 +28,14 @@ test('prices are the ones the design sets', () => {
   // docs/data-standards.md, via src/public.js for the public buildings.
   assert.deepEqual(ORDER_COSTS, {
     road: 4, housing: 10, farm: 40, 'vegetable-farm': 40,
-    school: 50, bathhouse: 50, library: 75, well: 5
+    school: 50, bathhouse: 50, library: 75, well: 5, prefecture: 30,
+    'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45, arch: 20500, statue: 0,
+    'district-north': 4000, 'district-south': 7000
   });
 });
 
 test('every suggested spot is free grass with a road at its side', () => {
-  const city = createGameState();
+  const city = rich();
   const taken = takenTiles(city);
   const roads = reachableRoads(city);
   for (const kind of KINDS) {
@@ -50,13 +62,13 @@ test('asking again gives another spot and comes round in the end', () => {
 
 test('an order takes the price once and reserves the ground', () => {
   for (const kind of KINDS) {
-    const city = createGameState();
+    const city = rich();
     const { plan } = planOrder(city, kind);
     const { project } = placeOrder(city, plan);
-    assert.equal(city.denarii, 2450 - plan.cost);
+    assert.equal(city.denarii, 50000 - plan.cost);
     assert.equal(city.projects[0], project);
-    assert.equal(placeOrder(city, plan).reason, 'noSpot');
-    assert.equal(city.denarii, 2450 - plan.cost);
+    assert.equal(placeOrder(city, plan).reason, kind === 'arch' ? 'onlyOne' : kind === 'statue' ? 'noStatue' : 'noSpot');
+    assert.equal(city.denarii, 50000 - plan.cost);
   }
 });
 
@@ -67,7 +79,7 @@ test('a road costs 4 per tile', () => {
 
 test('without the money nothing happens and money never goes negative', () => {
   for (const kind of KINDS) {
-    const city = createGameState();
+    const city = rich();
     const { plan } = planOrder(city, kind);
     city.denarii = ORDER_COSTS[kind] - 1;
     assert.equal(planOrder(city, kind).reason, 'noMoney');
@@ -84,7 +96,7 @@ test('short of money, the road is shorter instead of refused', () => {
 });
 
 test('with no road there is no spot', () => {
-  const city = createGameState();
+  const city = rich();
   city.roads = [];
   for (const kind of KINDS) assert.equal(planOrder(city, kind).reason, 'noSpot');
 });

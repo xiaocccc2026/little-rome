@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { capacityOf } from '../src/housing.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,7 +105,7 @@ test('the city layout lives in the state: roads, residences, buildings', () => {
   // Residences: 40 plots, nine occupied.
   assert.equal(city.residences.length, 40);
   assert.equal(city.residences.filter((home) => home.residents > 0).length, 9);
-  assert.ok(city.residences.every((home) => home.capacity === 28 && home.level >= 0 && home.level < 7));
+  assert.ok(city.residences.every((home) => home.capacity === capacityOf(home) && home.level >= 0 && home.level < 7));
   // Buildings: two public, market still a construction site, dock by the river.
   assert.deepEqual(
     city.buildings.filter((b) => b.public).map((b) => b.kind),

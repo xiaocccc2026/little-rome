@@ -2,8 +2,16 @@
 // src/save.js; this file only knows what a valid city looks like.
 import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
-import { MAX_HOUSE_LEVEL, startingHouseLevel } from './housing.js';
+import { isChronicle } from './chronicle.js';
+import { eventsFromNow, isEvents } from './events.js';
+import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
+import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
+import { isHarbour, skipPastShips } from './harbour.js';
+import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
+import { GOODS } from './trade.js';
+import { isVisitors, visitorsFromNow } from './visitors.js';
+import { isWorksState, startWorks } from './workshops.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
 
@@ -27,7 +35,7 @@ function upgradeOldState(old) {
   if (old.speed !== undefined) city.speedScale = old.speed;
   if (old.paused !== undefined) city.paused = old.paused;
   city.gameDay = old.gameDay ?? 1;
-  if (isAmount(old.warehouseStock)) city.warehouseStock = old.warehouseStock;
+  if (isAmount(old.warehouseStock)) city.stock.pottery = old.warehouseStock;
   if (isAmount(old.foodStock)) city.foodStock = old.foodStock;
   let difference = Math.round(old.population) - city.population;
   for (const home of city.residences) {
@@ -55,16 +63,39 @@ export function restoreCity(saved) {
   }
   // Saves from before year two (#1) have no counts for the new orders.
   state.built = { ...createGameState().built, ...state.built };
+  // Up to v0.2.60 a save only said how many goals were done (#43).
+  if (!Array.isArray(saved.goalsMet)) state.goalsMet = goalsMetBefore(state.goalsDone ?? 0);
+  delete state.goalsDone;
+  // Up to v0.2.60 the warehouse held one number, all of it pottery (#42).
+  if ('warehouseStock' in state) {
+    if (!isAmount(state.warehouseStock)) fail('stock');
+    if (!saved.stock) state.stock.pottery = state.warehouseStock;
+    delete state.warehouseStock;
+  }
+  // Up to v0.2.68 there was no oil, and nothing was kept back (#53).
+  const fresh = createGameState();
+  state.stock = { ...fresh.stock, oil: 0, ...state.stock };
+  if (state.harbour?.orders) {
+    for (const good of Object.keys(GOODS)) {
+      if (state.harbour.orders[good] === undefined || state.harbour.orders[good]) {
+        state.harbour.orders[good] = { ...fresh.harbour.orders[good], ...state.harbour.orders[good] };
+      }
+    }
+  }
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
-  if (!isAmount(state.warehouseStock) || !isAmount(state.foodStock)) fail('stock');
+  if (!state.stock || !Object.keys(createGameState().stock).every((good) => isAmount(state.stock[good]))
+    || !isAmount(state.foodStock)) fail('stock');
+  if (!isHarbour(state.harbour)) fail('harbour');
   for (const list of ['roads', 'residences', 'buildings', 'walls', 'projects']) {
     if (!Array.isArray(state[list]) || !state[list].every(isPlaced)) fail(list);
   }
   if (!state.residences.every((home) => isAmount(home.residents) && isAmount(home.capacity)
     && Number.isInteger(home.level) && home.level >= 0 && home.level <= MAX_HOUSE_LEVEL)) fail('residents');
-  if (!Object.keys(ORDER_COSTS).every((kind) => isAmount(state.built[kind])) || !isAmount(state.goalsDone)) fail('goals');
+  if (!Object.keys(ORDER_COSTS).every((kind) => isAmount(state.built[kind])) || !state.goalsMet.every((id) => typeof id === 'string')) fail('goals');
+  // Better houses hold more people since #43. Nobody moves, no house changes.
+  for (const home of state.residences) home.capacity = capacityOf(home);
   // Pending pictures (src/city-art.js) are known buildings too: a save
   // with a school in it must load before the school picture arrives.
   if (![...state.buildings.map((building) => artFor(building)), ...state.walls.map(({ kind }) => kind)]
@@ -73,11 +104,30 @@ export function restoreCity(saved) {
     || !state.buildings.some(({ kind }) => kind === 'warehouse')) fail('missing building');
   if (!state.projects.every((project) => Object.hasOwn(ORDER_COSTS, project.kind) && isTile(project.access)
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
+    && (!isDistrict(project.kind) || (Array.isArray(project.streets) && project.streets.every(isTile)))
     && isAmount(project.progress))) fail('projects');
+  if (!wallsFit(state)) fail('walls');
+  startWorks(state);
+  if (!isWorksState(state)) fail('workshops');
   state.population = populationOf(state);
+  // Up to v0.2.69 nobody counted how many people there ever were.
+  state.mostPeople = saved.mostPeople ?? Math.max(mostPeopleIn(state), state.population);
+  if (!isAmount(state.mostPeople)) fail('title');
+  if (state.endingDay !== null && !(Number.isInteger(state.endingDay) && state.endingDay >= 1)) fail('ending');
+  if (!saved.events) eventsFromNow(state);
+  if (!isEvents(state.events)) fail('events');
+  if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
+  if (!isVisitors(state.visitors)) fail('visitors');
+  state.chronicle ??= null; // before v0.2.68 (#55)
+  if (!isChronicle(state.chronicle)) fail('chronicle');
+  if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined
+    || (Number.isInteger(fire?.day) && Number.isInteger(fire.until)))) fail('fire');
   // The date is what counts: days were longer up to v0.2.54.
   if (Math.floor(state.elapsedGameSeconds / SECONDS_PER_DAY) + 1 !== state.gameDay) {
     state.elapsedGameSeconds = (state.gameDay - 1) * SECONDS_PER_DAY;
   }
+  if (!saved.harbour) skipPastShips(state);
+  // Up to v0.2.64 there were no titles: an old city gets its own quietly (#45).
+  if (!('endingDay' in saved)) fillGoals(state);
   return state;
 }

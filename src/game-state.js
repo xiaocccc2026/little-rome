@@ -7,9 +7,15 @@
 // there is a single copy of each rule. City coordinates throughout;
 // the screen's iso x is city x + 4.
 
+import { FOOD, START } from './balance.js';
+import { startingEvents } from './events.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
-import { startingHouseLevel } from './housing.js';
+import { capacityOf, startingHouseLevel } from './housing.js';
+import { startingHarbour } from './trade.js';
+import { startingVisitors } from './visitors.js';
+import { startingStock } from './warehouse-stock.js';
+import { startWorks } from './workshops.js';
 
 // The calendar (#8): one day lasts this long at 1x, so a month is a
 // minute and a season three. Walking speed is set apart, in main.js.
@@ -22,11 +28,11 @@ const FIXED_JOBS = 236;
 // Food, from docs/data-standards.md: a wheat farm brings in 19.2 loads of
 // 100 a year, a person eats half a unit a month, a granary holds 2400.
 // Vineyards make wine, which is not food.
-const MONTHLY_FOOD_PER_FARM = 160;
+const MONTHLY_FOOD_PER_FARM = FOOD.farm;
 // A vegetable farm brings in 9.6 loads a year where wheat brings 19.2
 // (docs/data-standards.md), so half the food for the same ten workers.
-const MONTHLY_FOOD_PER_VEGETABLE_FARM = 80;
-const FOOD_PER_RESIDENT_MONTH = 0.5;
+const MONTHLY_FOOD_PER_VEGETABLE_FARM = FOOD.vegetableFarm;
+const FOOD_PER_RESIDENT_MONTH = FOOD.person;
 const GRANARY_CAPACITY = 2400;
 
 // Starting road network, as segments. The x=19 column bridges the
@@ -59,10 +65,10 @@ function startingResidences() {
     [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
     [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
     [7,11,0],[10,3,0],[11,3,0],[12,4,0],[14,8,0],[8,10,0]
-  ].map(([x, y, residents]) => ({
-    x, y, residents, capacity: 28, level: startingHouseLevel({ x, y }),
-    workersRecruited: 0, buildersAssigned: 0
-  }));
+  ].map(([x, y, residents]) => {
+    const level = startingHouseLevel({ x, y });
+    return { x, y, residents, capacity: capacityOf({ level }), level, workersRecruited: 0, buildersAssigned: 0 };
+  });
 }
 
 // Starting buildings. x, y is the front tile (see city-art.js). Public
@@ -105,17 +111,18 @@ function startingWalls() {
 }
 
 function createGameState() {
-  return {
-    denarii: 2450,
+  const city = {
+    denarii: START.denarii,
     population: 186,
     gameDay: 1,
     elapsedGameSeconds: 0,
     speedScale: 1,
     paused: false,
-    taxRatePercent: 7,
+    taxRatePercent: START.taxRatePercent,
     deficitMonths: 0,
-    warehouseStock: 30,
-    foodStock: 600,
+    stock: startingStock(), // the warehouse, good by good (src/warehouse-stock.js)
+    harbour: startingHarbour(), // the player's orders for the merchant ship (src/harbour.js)
+    foodStock: START.food,
     lastSettlement: null,
     roads: startingRoads(),
     residences: startingResidences(),
@@ -123,9 +130,18 @@ function createGameState() {
     walls: startingWalls(),
     projects: [], // building sites the player ordered (src/orders.js)
     immigrantsArrived: 0, // households, not people
-    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0 }, // orders finished
-    goalsDone: 0 // src/guidance.js
+    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0,
+      'clay-pit': 0, workshop: 0, 'olive-farm': 0, 'oil-press': 0, vineyard: 0, winery: 0, arch: 0, 'district-north': 0, 'district-south': 0, statue: 0 }, // orders finished
+    deliveries: [], // carts on the road (src/workshops.js)
+    chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
+    visitors: startingVisitors(), // the poet, the merchant, the veteran (src/visitors.js)
+    events: startingEvents(), // festivals, winter, fire (src/events.js)
+    goalsMet: [], // ids, src/guidance.js
+    mostPeople: 186, // ever, for the title (src/titles.js)
+    endingDay: null // when the first game ended (src/titles.js)
   };
+  startWorks(city);
+  return city;
 }
 
 // People live in houses; the population is always their sum.

@@ -1,88 +1,73 @@
 import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
-import { GROW_DAYS, growHouses, homeNeeds } from './housing.js';
+import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
+import { SERVICE_RANGE, homesReached, isServing, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
-import { WAREHOUSE_CAPACITY, advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
+import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
+import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
+import { createWorkshopView } from './workshop-view.js';
+import { chainOf, isSite } from './chains.js';
+import { DISTRICT_KINDS, areasOf, gainOf, isDistrict, newWalls } from './districts.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
   anchoredScroll, clampZoom, groundTile, inBoxShadow, inRoundShadow,
-  riverKind, shadePixels, snapScroll, snapZoom, stepZoom,
+  riverKind, snapScroll, snapZoom, stepZoom,
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, SHIP, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt
+  CITY_ART, CITY_ART_KEYS, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
 } from './city-art.js';
+import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
+import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
+import { createEventsView } from './events-view.js';
+import { dateOf } from './season.js';
+import { createAlbum, photoArea, takePhoto } from './album.js';
+import { startChronicle, writeIssue } from './chronicle.js';
+import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
+import { personText } from './people-talk.js';
+import { citizenOf } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
-import { CARTS, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
+import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, ORDER_KINDS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
+  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf
 } from './orders.js';
+import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
+import { createEndingView } from './ending-view.js';
+import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
+import { VISITORS, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
+import { cartHasLoad, settleShip } from './harbour.js';
+import { createHarbourView } from './harbour-view.js';
+import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { translations } from './i18n.js';
 import { createAmbientSound } from './sound.js';
+import { createPerf } from './perf.js';
+import { createGround, groundScreen, paletteNumbers, readPixels } from './ground-paint.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.59';
+const APP_VERSION = '0.2.73';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
 const loading = document.getElementById('loading');
-const city = createGameState();
-window.__littleRome = city;
-
-const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const SEASON_LENGTH = 90;
-let currentSeason = 'spring';
-let seasonProgress = 0;
-let targetSeason = 'spring';
-let seasonTransition = 0;
-let seasonTransitioning = false;
-let festivalActive = null;
-let festivalProgress = 0;
-
-const FESTIVALS = [
-  { id: 'ludi_romani', season: 'autumn', day: 45, duration: 12, nameKey: 'festivalLudiRomani', decoKey: 'festivalLudiRomaniDeco' },
-  { id: 'saturnalia', season: 'winter', day: 15, duration: 7, nameKey: 'festivalSaturnalia', decoKey: 'festivalSaturnaliaDeco' },
-  { id: 'floralia', season: 'spring', day: 30, duration: 6, nameKey: 'festivalFloralia', decoKey: 'festivalFloraliaDeco' },
-  { id: 'vestalia', season: 'summer', day: 10, duration: 8, nameKey: 'festivalVestalia', decoKey: 'festivalVestaliaDeco' },
-  { id: 'ceres', season: 'spring', day: 60, duration: 5, nameKey: 'festivalCeres', decoKey: 'festivalCeresDeco' }
-];
-
-const festivalDecorations = {
-  ludi_romani: { color: 0xc84a3a, bannerColor: 0xffd84a, particleColor: 0xff6a3a },
-  saturnalia: { color: 0x8a4a8a, bannerColor: 0xffd84a, particleColor: 0xaa6a8a },
-  floralia: { color: 0xc86a8a, bannerColor: 0xffd8a8, particleColor: 0xe88aa8 },
-  vestalia: { color: 0xf8d84a, bannerColor: 0xfff8a8, particleColor: 0xf8c84a },
-  ceres: { color: 0x8ab85a, bannerColor: 0xd8f88a, particleColor: 0x8ac85a }
+// Every new city gets dice of its own (#44); a saved one keeps them.
+const newCity = () => {
+  const fresh = createGameState();
+  fresh.events.seed = Math.floor(Math.random() * 2 ** 31);
+  startChronicle(fresh, Date.now());
+  return fresh;
 };
+const city = newCity();
+window.__littleRome = city;
+// ?perf=1 shows how smoothly the game runs (#46).
+const perf = createPerf(new URLSearchParams(location.search).get('perf') === '1');
 
-let seasonTransitionFrom = 'spring';
-let refreshFestivalVisuals = () => {};
-function updateSeasonState(delta = 0) {
-  const seasonIndex = Math.floor((city.gameDay - 1) / SEASON_LENGTH) % SEASONS.length;
-  const nextSeason = SEASONS[seasonIndex];
-  if (nextSeason !== currentSeason) {
-    seasonTransitionFrom = currentSeason;
-    targetSeason = nextSeason;
-    currentSeason = nextSeason;
-    seasonTransition = 0;
-    seasonTransitioning = true;
-  }
-  if (seasonTransitioning) {
-    seasonTransition = Math.min(1, seasonTransition + delta / 6000);
-    if (seasonTransition >= 1) seasonTransitioning = false;
-  }
-  seasonProgress = ((city.gameDay - 1) % SEASON_LENGTH) / SEASON_LENGTH;
-  const seasonDay = ((city.gameDay - 1) % SEASON_LENGTH) + 1;
-  festivalActive = FESTIVALS.find((festival) =>
-    festival.season === currentSeason
-    && seasonDay >= festival.day
-    && seasonDay < festival.day + festival.duration) || null;
-  festivalProgress = festivalActive
-    ? (seasonDay - festivalActive.day) / festivalActive.duration
-    : 0;
+const groundTiles = new Map(); // tile pictures as palette numbers, read once
+let currentSeason = 'spring';
+function updateSeasonState() {
+  currentSeason = dateOf(city.gameDay).season;
 }
 
 const speedInput = document.getElementById('speed');
@@ -110,7 +95,7 @@ let detailLabels = [];
 let detailLabelsVisible = false;
 const detailLabelsButton = document.getElementById('detail-labels');
 function applyLabelVisibility() {
-  const appreciating = app.classList.contains('appreciation');
+  const appreciating = app.classList.contains('appreciation') || app.classList.contains('ending');
   detailLabels.forEach((label) => label.setVisible(detailLabelsVisible && !appreciating));
   landmarkLabels.forEach(({ text }) => text.setVisible(detailLabelsVisible && !appreciating));
   if (appreciating) sceneView?.select(null);
@@ -132,6 +117,22 @@ function formatDate() {
   return `建城第 ${year - 752} 年 ${month}月 ${day}日`;
 }
 
+// "Year 1, month 3" for the paper: month 0 is the first.
+const monthText = (month) => fill('newsMonth', {
+  year: Math.floor(month / 12) + (activeLocale === 'zh-TW' ? 1 : 753), month: month % 12 + 1
+});
+const photoCaption = ({ day, population }) => fill('photoCaption', {
+  year: Math.floor((day - 1) / 360) + (activeLocale === 'zh-TW' ? 1 : 753), season: t(dateOf(day).season), population: population.toLocaleString('en-US')
+});
+
+// The page of people the player has noticed (#56).
+const peopleMet = () => VISITORS.map((id) => {
+  const day = city.visitors.met[id];
+  return day === undefined
+    ? { picture: `assets/ui/portrait-${id}-unknown.png`, name: t('visitorUnknown'), words: '' }
+    : { picture: `assets/ui/portrait-${id}.png`, name: `${t(`visitor_${id}`)} · ${monthText(Math.floor((day - 1) / 30))}`, words: t(`visitorSays_${id}`) };
+});
+
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
 let messageAt = 0;
 function showMessage(key, params = {}) {
@@ -139,9 +140,13 @@ function showMessage(key, params = {}) {
   messageBar.textContent = fill(key, params);
 }
 
-// Small news must not push out something the player just did.
+// Small news must not push out something the player just did, but newer
+// news replaces older.
 function showNews(key, params) {
-  if (performance.now() - messageAt > 6000) showMessage(key, params);
+  const saidAt = messageAt;
+  if (performance.now() - saidAt <= 6000) return;
+  showMessage(key, params);
+  messageAt = saidAt;
 }
 
 // The goal strip and the advisor (#8, src/guidance.js).
@@ -149,36 +154,112 @@ const goalBar = document.getElementById('goal-bar');
 const advisorOrder = document.getElementById('advisor-order');
 function renderGuidance() {
   const goal = currentGoal(city);
-  goalBar.hidden = !goal;
+  const record = goal ? null : nextRecord(city);
+  goalBar.hidden = !goal && !record;
+  if (record) goalBar.textContent = fill('record', record);
   if (goal) {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
   }
-  const { key, params, order: kind, turn } = adviceFor(city);
-  document.getElementById('advisor-message').textContent = fill(`advice_${key}`, params);
-  advisorOrder.hidden = !kind;
+  const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
+  document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
+    ...params, order: t(params.building), building: t(`label_${params.building}`)
+  });
+  advisorOrder.hidden = !kind && !clearing && !trade;
+  advisorOrder.dataset.trade = trade ? JSON.stringify(trade) : ''; // what to buy (#45)
+  // Which houses to clear for a building with no plot (#41).
+  advisorOrder.dataset.clearing = clearing ? JSON.stringify(clearing) : '';
   advisorOrder.dataset.kind = kind ?? '';
   // A road suggestion names the exact run that opens ground (#1).
   advisorOrder.dataset.turn = turn ?? 0;
   if (kind) advisorOrder.textContent = fill('adviceOrder', { order: t(kind), cost: ORDER_COSTS[kind] });
+  else if (clearing) advisorOrder.textContent = t('adviceClear');
+  else if (trade) advisorOrder.textContent = fill('adviceTrade', trade);
 }
 
 function checkGoals() {
   const reached = advanceGoals(city);
   if (reached.length) showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
+  const title = advanceTitle(city);
+  const next = nextTitleAt(city);
+  if (title) endingView.celebrate(title, next && t(`goal_people${next}`));
+  const facts = takeEnding(city);
+  if (!facts) return;
+  autosave(); // seen once, even if the page closes now
+  endOrder();
+  tradeSheet.close();
+  endingView.open({ ...facts, title: titleOf(city) });
+}
+
+// A new title, and the ending (#45).
+const endingView = createEndingView({
+  card: document.getElementById('title-card'), screen: document.getElementById('ending'), t, fill,
+  onOpen: () => showWholeCity(true),
+  onClose: () => {
+    showWholeCity(false);
+    panelToggle.focus();
+  },
+  onRestart: () => startOver()
+});
+function showWholeCity(on) {
+  app.classList.toggle('ending', on);
+  applyLabelVisibility();
+  sceneView?.panorama(on);
 }
 
 function renderStats() {
   renderGuidance();
+  tradeSheet.render();
+  eventCard.render();
+  document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
   document.getElementById('date-value').textContent = formatDate();
+  document.getElementById('title-value').textContent = t(`title_${titleOf(city)}`);
   const seasonName = t(currentSeason);
   const festival = document.createElement('span');
   festival.className = 'festival';
-  if (festivalActive) festival.textContent = ` · ${t(festivalActive.nameKey)}`;
+  const held = festivalOn(city);
+  if (held) festival.textContent = ` · ${t(FESTIVAL_NAMES[held.id])}`;
   document.getElementById('season-value').replaceChildren(seasonName, festival);
 }
+
+// What to sell to and buy from the merchant ship (#42).
+const tradeButton = document.getElementById('trade');
+const tradeSheet = createTradeSheet({
+  sheet: document.getElementById('trade-sheet'), city, t, fill, onChange: () => autosave()
+});
+function openTrade() {
+  clearTheView();
+  tradeSheet.open();
+}
+tradeButton.addEventListener('click', openTrade);
+
+// "Rome Today" each month and a picture of the city each season (#55).
+const newsSheet = createNewsSheet({
+  sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
+  city, t, fill, dateText: monthText, onOpen: () => clearTheView()
+});
+const albumButton = document.getElementById('album');
+const saveStore = createSaveStore({ appVersion: APP_VERSION });
+const album = createAlbum(saveStore.photos);
+const albumSheet = createAlbumSheet({
+  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, people: peopleMet, onOpen: () => clearTheView()
+});
+albumButton.addEventListener('click', () => {
+  albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
+});
+
+// Festivals, firewood, fires: one question at a time (#44).
+const eventCard = createEventCard({
+  card: document.getElementById('event-card'), city, t, fill,
+  onLook: (x, y) => sceneView?.lookAt(x, y),
+  onAnswer: ({ type, id, cost }) => {
+    showMessage(`answered_${type}_${id}`, { cost });
+    renderStats();
+    autosave();
+  }
+});
 
 function setPanelTab(tab) {
   const showingOrders = tab === 'orders';
@@ -189,7 +270,10 @@ function setPanelTab(tab) {
 }
 
 function setAppreciationMode(enabled) {
-  if (enabled) endOrder();
+  if (enabled) {
+    endOrder();
+    closeSheets();
+  }
   app.classList.toggle('appreciation', enabled);
   appreciationExit.classList.toggle('visible', enabled);
   appreciationExit.setAttribute('aria-hidden', String(!enabled));
@@ -215,6 +299,8 @@ function updateLanguage() {
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
   document.getElementById('season-label').textContent = t('season');
+  document.getElementById('title-label').textContent = t('title');
+  endingView.render();
   document.getElementById('panel-title').textContent = t('panel');
   document.getElementById('orders-tab').textContent = t('orders');
   document.getElementById('advisors-tab').textContent = t('advisors');
@@ -224,6 +310,18 @@ function updateLanguage() {
   for (const kind of ORDER_KINDS) {
     document.getElementById(`order-${kind}`).textContent = t(kind);
   }
+  for (const kind of DISTRICT_KINDS) {
+    const more = document.createElement('small');
+    more.textContent = districtLine(kind);
+    document.getElementById(`order-${kind}`).append(more);
+  }
+  orderGroups.forEach((button) => { button.textContent = t(`group_${button.dataset.group}`); });
+  demolishButton.textContent = t('demolish');
+  tradeButton.textContent = t('trade');
+  tradeSheet.render();
+  document.getElementById('album-label').textContent = t('album');
+  newsSheet.render();
+  albumSheet.render();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -231,7 +329,6 @@ function updateLanguage() {
   appreciationExit.textContent = t('restore');
   updateAmbientSoundButton();
   renderStats();
-  refreshFestivalVisuals();
   versionLabel.textContent = `v${APP_VERSION}`;
   versionLabel.title = t('versionNote');
   versionLabel.setAttribute('aria-label', `${versionLabel.textContent}. ${t('versionNote')}`);
@@ -263,19 +360,63 @@ advisorsTab.addEventListener('click', () => setPanelTab('advisors'));
 
 // Orders (#5): the city suggests a spot, the player accepts it, asks for
 // another or walks away. The scene draws the preview and the work.
+// The orders in four groups, one shown at a time (#52).
+const orderGroups = [...document.querySelectorAll('#order-groups button')];
+function showGroup(name) {
+  orderGroups.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.group === name)));
+  document.querySelectorAll('.order-grid').forEach((grid) => { grid.hidden = grid.dataset.group !== name; });
+}
+const districtLine = (kind) => (city.built[kind] > 0 ? t('districtOpen')
+  : fill('districtOffer', { cost: ORDER_COSTS[kind], count: gainOf(kind) }));
 const orderBar = document.getElementById('order-bar');
 const orderText = document.getElementById('order-text');
 const orderConfirm = document.getElementById('order-confirm');
 const orderAnother = document.getElementById('order-another');
 const orderCancel = document.getElementById('order-cancel');
-let order = null; // { kind, turn, plan, choices }
-let sceneView = null; // { showPreview, startProject, select, restart }, set by create()
+const demolishButton = document.getElementById('demolish');
+// What the bar is about: { kind, turn, plan, choices } or, when the player
+// pointed at a bad spot, { kind, turn, choices, reason, cost }. Taking
+// things down (#41): { demolish: true, things, plan }.
+let order = null;
+let sceneView = null; // { showPreview, startProject, showDemolished, select, restart }, set by create()
+
+function nameOf({ type, item }) {
+  if (type === 'road') return t('roadPiece');
+  if (type === 'house') return t('house');
+  const kind = type === 'site' ? item.kind : orderOf(item);
+  return t(`label_${kind}`) ?? t({ housing: 'house', farm: 'wheat-farm' }[kind] ?? kind);
+}
+
+function demolishText({ things, plan }) {
+  if (!things.length) return t('demolishPick');
+  if (plan.reason) return t(`keep_${plan.reason}`);
+  const many = things.every(({ type }) => type === 'house') ? 'demolishHouses' : 'demolishMany';
+  const lines = [fill(things.length > 1 ? many : things[0].type === 'site' ? 'demolishSite' : 'demolishThing',
+    { count: things.length, thing: nameOf(things[0]), refund: plan.refund })];
+  for (const [key, value] of [['demolishMarble', plan.marble], ['demolishMoving', plan.moving], ['demolishLeaving', plan.leaving], ['demolishJobs', plan.jobs]]) {
+    if (value) lines.push(fill(key, plan));
+  }
+  return lines.join(' · ');
+}
+
+const marbleFor = (kind) => (ORDER_SPECS[kind].marble ? ` · ${fill('costMarble', ORDER_SPECS[kind])}` : '');
+function orderLine({ kind, plan, reason, ...lacking }) {
+  if (reason) return `${t(kind)} · ${fill(`spot_${reason}`, lacking)}`;
+  const length = kind === 'road' ? ` · ${fill('roadLength', { count: plan.tiles.length })}` : '';
+  const serves = SERVICE_RANGE[kind] ? ` · ${fill('serves', { count: homesReached(city.residences, kind, plan.tiles).length })}` : '';
+  if (isDistrict(kind)) return `${t(kind)} · ${districtLine(kind)}`;
+  return `${t(kind)}${length} · ${fill('cost', { cost: plan.cost })}${marbleFor(kind)}${serves}`;
+}
 
 function renderOrderBar() {
   orderBar.hidden = !order;
   if (!order) return;
-  orderText.textContent = `${t(order.kind)} · ${fill('cost', { cost: order.plan.cost })}`;
-  orderConfirm.textContent = t('orderConfirm');
+  const refused = Boolean(order.reason ?? order.plan?.reason);
+  orderText.textContent = order.demolish ? demolishText(order) : orderLine(order);
+  orderBar.classList.toggle('refused', refused);
+  orderConfirm.textContent = t(order.demolish ? 'demolish' : 'orderConfirm');
+  orderConfirm.disabled = refused || !order.plan;
+  orderAnother.hidden = Boolean(order.demolish);
   orderAnother.textContent = t('orderAnother');
   orderAnother.disabled = order.choices < 2;
   orderCancel.textContent = t('orderCancel');
@@ -287,9 +428,24 @@ function endOrder() {
   renderOrderBar();
 }
 
-function refuseOrder(kind, { reason, cost }) {
+function refuseOrder(kind, { reason, things, ...lacking }) {
   endOrder();
-  if (reason === 'noMoney') showMessage('orderNoMoney', { cost });
+  if (isDistrict(kind) && reason !== 'noMoney') {
+    // Something stands where the wall or the street has to go (#52).
+    if (things?.length) startDemolish(things.map(([x, y]) => thingOn(city, x, y)).filter(Boolean));
+    if (reason === 'onlyOne') showMessage('districtOnce');
+    else if (reason === 'needsNorth') showMessage('districtNeedsNorth');
+    else showMessage(things?.length ? `advice_${reason}` : `orderNoSpot_${kind}`, { building: t(`label_${kind}`), count: things?.length });
+    return;
+  }
+  // No plot left: show which houses would have to go (#41).
+  const clearing = reason === 'noSpot' && clearingFor(city, kind);
+  if (clearing) startDemolish(clearing);
+  const houses = clearing && clearing.every(({ type }) => type === 'house');
+  if (reason === 'noMoney') showMessage('orderNoMoney', lacking);
+  else if (reason === 'noMarble') showMessage('orderNoMarble', lacking);
+  else if (reason === 'onlyOne') showMessage('spot_onlyOne');
+  else if (clearing) showMessage(houses ? 'advice_needClearing' : 'advice_needClearingMixed', { order: t(kind), count: clearing.length });
   else showMessage(`orderNoSpot_${kind}`);
 }
 
@@ -303,18 +459,74 @@ function suggestSpot(kind, turn) {
   order = { kind, turn, ...suggestion };
   sceneView.showPreview(order.plan);
   renderOrderBar();
+  showMessage(isDistrict(order.kind) ? 'districtHint' : 'spotHint');
+}
+
+// On a phone the panel covers the map, so step aside for the preview.
+function closeSheets() {
+  tradeSheet.close();
+  newsSheet.close();
+  albumSheet.close();
+}
+function clearTheView() {
+  closeSheets();
+  if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
 }
 
 function startOrder(kind, turn = 0) {
-  // On a phone the panel covers the map, so step aside for the preview.
-  if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
+  clearTheView();
   suggestSpot(kind, turn);
 }
+
+function startDemolish(things = []) {
+  if (!sceneView) return;
+  clearTheView();
+  pickForDemolish(things, true);
+}
+
+function pickForDemolish(things, pan = false) {
+  order = { demolish: true, things, plan: things.length ? planDemolish(city, things) : null };
+  sceneView.showPreview(order.plan && { ...order.plan, demolish: true }, { pan });
+  renderOrderBar();
+}
+
+// A tap on the map while the bar is open moves the order there, or picks
+// what to take down. Returns false when there is nothing going on.
+function tapWithOrder({ x, y }, thing) {
+  if (!order) return false;
+  if (order.demolish) {
+    const picked = thing ?? thingOn(city, x, y);
+    if (picked) pickForDemolish([picked]);
+    else { pickForDemolish([]); showMessage('keep_nothing'); }
+    return true;
+  }
+  const { kind, turn, choices } = order;
+  const { plan, ...refusal } = planAt(city, kind, x, y);
+  order = { kind, turn, choices, plan, ...refusal };
+  sceneView.showPreview(plan ?? { kind, tiles: refusal.tiles, refused: true }, { pan: false });
+  renderOrderBar();
+  return true;
+}
+
+orderGroups.forEach((button) => button.addEventListener('click', () => showGroup(button.dataset.group)));
+showGroup('homes');
 for (const kind of ORDER_KINDS) {
   document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
 }
-advisorOrder.addEventListener('click', () =>
-  startOrder(advisorOrder.dataset.kind, Number(advisorOrder.dataset.turn ?? 0)));
+demolishButton.addEventListener('click', () => { startDemolish(); showMessage('demolishHint'); });
+advisorOrder.addEventListener('click', () => {
+  const { kind, turn, clearing, trade } = advisorOrder.dataset;
+  if (trade) {
+    const { good, amount } = JSON.parse(trade);
+    Object.assign(city.harbour.orders[good], { on: true, amount });
+    openTrade();
+    renderStats();
+    autosave();
+    return undefined;
+  }
+  if (!clearing) return startOrder(kind, Number(turn ?? 0));
+  return startDemolish(JSON.parse(clearing).map(([x, y]) => thingOn(city, x, y)).filter(Boolean));
+});
 // The goal leads to the order that gets you there, else to the advisor.
 goalBar.addEventListener('click', () => {
   const goal = currentGoal(city);
@@ -322,13 +534,35 @@ goalBar.addEventListener('click', () => {
     startOrder(goal.order);
     return;
   }
+  if (goal?.id === 'marble') {
+    openTrade();
+    return;
+  }
   setPanelTab('advisors');
   if (app.classList.contains('panel-collapsed')) panelToggle.click();
 });
 orderAnother.addEventListener('click', () => { if (order) suggestSpot(order.kind, order.turn + 1); });
 orderCancel.addEventListener('click', endOrder);
+
+function carryOutDemolish({ things }) {
+  const done = demolish(city, things);
+  if (done.reason) {
+    pickForDemolish(things);
+    return;
+  }
+  endOrder();
+  sceneView.showDemolished(things, done);
+  renderStats();
+  showMessage(things[0].type === 'site' ? (done.marble ? 'siteCancelledMarble' : 'siteCancelled') : 'demolished', done);
+  autosave();
+}
+
 orderConfirm.addEventListener('click', () => {
-  if (!order) return;
+  if (!order?.plan) return;
+  if (order.demolish) {
+    carryOutDemolish(order);
+    return;
+  }
   const { kind, plan } = order;
   const placed = placeOrder(city, plan);
   if (!placed.project) {
@@ -357,7 +591,6 @@ const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
 // the page carries on from whichever of the two is newer.
 const MANUAL_SLOT = 0;
 const AUTO_SLOT = 1;
-const saveStore = createSaveStore({ appVersion: APP_VERSION });
 // Off when an existing save could not be read: never write over a city
 // the player might still get back.
 let autosaveOn = true;
@@ -371,17 +604,19 @@ async function saveCity(slot) {
 }
 
 function autosave() {
-  if (autosaveOn) saveCity(AUTO_SLOT).catch((error) => console.warn('Could not autosave:', error));
+  if (autosaveOn) perf.time('save', () => saveCity(AUTO_SLOT)).catch((error) => console.warn('Could not autosave:', error));
 }
 
 function takeOver(record) {
   if (record.saveSchemaVersion > SAVE_SCHEMA_VERSION) throw new Error('The save is from a newer version');
   Object.assign(city, restoreCity(record.state));
+  if (!city.chronicle) startChronicle(city, Date.now());
 }
 
 // Redraw everything from the city state.
 function showCity() {
   endOrder();
+  endingView.hideCard();
   speedInput.value = String(city.speedScale);
   updateSeasonState();
   sceneView?.restart();
@@ -428,17 +663,27 @@ function disarmRestart() {
   restartTimer = null;
   restartButton.textContent = t('restart');
 }
+// Without an answer about the old photos the city stays; a broken album
+// must not decide. Resolves to whether a new city was begun.
+async function startOver() {
+  const old = await albumSheet.askAboutOld().catch(() => 'keep');
+  if (!old) return false;
+  if (old === 'discard') await album.clear().catch((error) => console.warn('Could not empty the album:', error));
+  Object.assign(city, newCity());
+  autosaveOn = true;
+  showCity();
+  autosave();
+  showMessage('restarted');
+  return true;
+}
 restartButton.addEventListener('click', () => {
   if (!restartTimer) {
     restartButton.textContent = t('restartConfirm');
     restartTimer = setTimeout(disarmRestart, 5000);
     return;
   }
-  Object.assign(city, createGameState());
-  autosaveOn = true;
-  showCity();
-  autosave();
-  showMessage('restarted');
+  disarmRestart();
+  startOver();
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -492,6 +737,9 @@ const game = new Phaser.Game({
       for (const key of CITY_ART_KEYS) {
         this.load.image(key, `assets/buildings/${key}.png`);
       }
+      for (const [key, { frame: [frameWidth, frameHeight] }] of Object.entries(EFFECT_ART)) {
+        this.load.spritesheet(key, `assets/effects/${key}.png`, { frameWidth, frameHeight });
+      }
       for (const look of Object.keys(PEOPLE)) {
         const { width, height } = frameOf(look);
         this.load.spritesheet(`people-${look}`, `assets/people/${look}.png`, { frameWidth: width, frameHeight: height });
@@ -501,6 +749,7 @@ const game = new Phaser.Game({
       }
     },
     create() {
+      const loaded = perf.begin('load');
       loading.remove();
       const tw = TILE_W;
       const th = TILE_H;
@@ -544,6 +793,10 @@ const game = new Phaser.Game({
       camera.centerOn(cityCenter.x, cityCenter.y - 14 + (viewportHeight / 2 - freeMiddle) / camera.zoom);
       // Turning the phone keeps the same spot in the middle (#7).
       const onResize = (size, base, display, previousWidth, previousHeight) => {
+        if (wholeCity) {
+          frameCity();
+          return;
+        }
         camera.scrollX += (previousWidth - size.width) / 2;
         camera.scrollY += (previousHeight - size.height) / 2;
         camera.setBounds(0, 0, worldWidth, worldHeight);
@@ -561,6 +814,42 @@ const game = new Phaser.Game({
       });
       frameWatcher.observe(frame);
       let panTarget = null; // where an order preview wants the camera
+      // The ending shows the whole city from wall to wall (#45): on whole
+      // pixels where the screen is big enough, else smaller and smoothed.
+      let wholeCity = null; // the camera to go back to
+      const smooth = (on) => Object.values(this.textures.list).forEach((texture) =>
+        texture.setFilter(on ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST));
+      const frameCity = () => {
+        const corners = areasOf(city).flatMap(({ west: w, east: e, north: n, south: s }) => [cityIso(w, s), cityIso(e, n), cityIso(w, n), cityIso(e, s)]);
+        const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
+        const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const box = document.querySelector('.ending-box').getBoundingClientRect();
+        // On a phone the box takes the whole width at the bottom.
+        const free = box.width > camera.width * 0.7 ? box.top : camera.height;
+        const fit = Math.min(camera.width / (east - west + tw * 2), free / (south - north + th * 5));
+        const zoom = fit >= 1 ? Math.min(3, Math.floor(fit)) : fit;
+        smooth(zoom < 1);
+        camera.setZoom(zoom);
+        camera.centerOn((west + east) / 2, (north + south) / 2 - th + (camera.height - free) / 2 / zoom);
+      };
+      const showAll = () => {
+        wholeCity ??= { zoom: camera.zoom, x: camera.scrollX, y: camera.scrollY };
+        panTarget = null;
+        camera.removeBounds();
+        mapLabels.forEach((label) => label.setAlpha(0));
+        frameCity();
+      };
+      const showAsBefore = () => {
+        if (!wholeCity) return;
+        smooth(false);
+        mapLabels.forEach((label) => label.setAlpha(1));
+        const { zoom, x, y } = wholeCity;
+        wholeCity = null;
+        camera.setBounds(0, 0, worldWidth, worldHeight);
+        camera.setZoom(zoom);
+        camera.setScroll(x, y);
+        targetZoom = snapZoom(zoom);
+      };
 
       let targetZoom = camera.zoom;
       const snapTargetZoom = () => { targetZoom = snapZoom(targetZoom); };
@@ -598,6 +887,7 @@ const game = new Phaser.Game({
           }
         }
       };
+      let touched = () => null; // who is under the finger, once there are people (#54)
       this.input.on('pointerdown', (pointer) => {
         if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
         activePointers.add(pointer.id);
@@ -613,6 +903,7 @@ const game = new Phaser.Game({
         panTarget = null;
         dragState = {
           pointerId: pointer.id,
+          person: touched(pointer.x, pointer.y),
           x: pointer.x,
           y: pointer.y,
           scrollX: camera.scrollX,
@@ -639,6 +930,8 @@ const game = new Phaser.Game({
           return;
         }
         if (!dragState || pointer.id !== dragState.pointerId || !pointer.isDown) return;
+        // Dragging the map lets go of the person it follows (#54).
+        if (followed && Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) >= 8) select(null);
         camera.scrollX = dragState.scrollX - (pointer.x - dragState.x) / camera.zoom;
         camera.scrollY = dragState.scrollY - (pointer.y - dragState.y) / camera.zoom;
       });
@@ -651,7 +944,7 @@ const game = new Phaser.Game({
         }
         // A press that hardly moved is a tap: tell about what is there.
         if (dragState && Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) < 8) {
-          select(thingAt(pointer.x, pointer.y));
+          tapAt(pointer.x, pointer.y, dragState.person);
         }
         stopDragging(pointer);
       });
@@ -680,8 +973,8 @@ const game = new Phaser.Game({
       let roadKeys = roadKeysOf(city);
 
       // Pixel ground (#16): grass, banks, river, roads and the
-      // bridge deck are 48x24 palette tiles stamped once onto a
-      // single canvas texture. Diamonds tessellate edge to edge, so
+      // bridge deck are 48x24 palette tiles stamped onto a single
+      // texture (src/ground-paint.js). Diamonds tessellate edge to edge, so
       // banks and road/bridge joints have no gaps. Light from the
       // left, shadows to the right, per #15.
       const g = this.add.graphics();
@@ -691,15 +984,22 @@ const game = new Phaser.Game({
         | (has(x, y + 1) ? ROAD_SOUTH : 0) | (has(x, y - 1) ? ROAD_NORTH : 0)}`;
       if (this.textures.exists('pixel-ground')) this.textures.remove('pixel-ground');
       const groundTexture = this.textures.createCanvas('pixel-ground', worldWidth, worldHeight);
-      const groundCtx = groundTexture.getContext();
-      groundCtx.imageSmoothingEnabled = false;
-      const tileSource = (key) => (this.textures.exists(key)
-        ? this.textures.get(key).getSourceImage() : null);
+      const { width: groundWidth, height: groundHeight } = groundTexture.canvas;
+      const ground = createGround({
+        width: groundWidth, height: groundHeight, screen: groundScreen(groundTexture, this.renderer)
+      });
+      ground.setSeason(SEASON_GROUND[currentSeason]);
+      const tilePixels = (key) => {
+        if (!groundTiles.has(key) && this.textures.exists(key)) {
+          groundTiles.set(key, paletteNumbers(readPixels(this.textures.get(key).getSourceImage())));
+        }
+        return groundTiles.get(key);
+      };
       // Stamp the tiles that touch one rectangle of the map: all of it at
       // the start, a small patch when something gets built.
-      const stampGround = ({ left, top, right, bottom }) => {
-        groundCtx.fillStyle = PALETTE.G2;
-        groundCtx.fillRect(left, top, right - left, bottom - top);
+      const stampGround = (area) => {
+        const { left, top, right, bottom } = area;
+        ground.fill(area, 'G2');
         const minSum = Math.floor((top - oy) * 2 / th) - 2;
         const maxSum = Math.ceil((bottom - oy) * 2 / th) + 2;
         const minDiff = Math.floor((left - ox) * 2 / tw) - 2;
@@ -716,14 +1016,14 @@ const game = new Phaser.Game({
             if (roadKeys.has(`${cityX},${y}`)) {
               key = kind === 'grass' ? roadTile(cityX, y, (a, b) => roadKeys.has(`${a},${b}`)) : 'bridge';
             } else {
-              const tile = groundTile(x, y);
+              const shape = groundTile(x, y);
               const variants = kind === 'grass' ? 8 : kind === 'water' ? 3 : 2;
-              key = tile.includes('corner') ? tile
-                : `${tile}-${terrainNoise(x, y, 7) % variants}`;
+              key = shape.includes('corner') ? shape
+                : `${shape}-${terrainNoise(x, y, 7) % variants}`;
             }
-            const source = tileSource(key);
-            if (source) {
-              groundCtx.drawImage(source, Math.round(p.x - tw / 2), Math.round(p.y - th / 2));
+            const tile = tilePixels(key);
+            if (tile) {
+              ground.stamp(area, tile, Math.round(p.x - tw / 2), Math.round(p.y - th / 2));
             } else {
               // Tile failed to load: flat palette diamond keeps the
               // map readable instead of leaving a hole.
@@ -794,21 +1094,17 @@ const game = new Phaser.Game({
 
       // Shadows are part of the ground, not of the sprites: darken the
       // tiles by one palette step so every pixel stays in the 32
-      // colours. Water is left alone except under the ship.
+      // colours. Water is left alone.
       const paintGround = (area) => {
         const left = Math.max(0, Math.floor(area.left));
         const top = Math.max(0, Math.floor(area.top));
-        const right = Math.min(worldWidth, Math.ceil(area.right));
-        const bottom = Math.min(worldHeight, Math.ceil(area.bottom));
+        const right = Math.min(groundWidth, Math.ceil(area.right));
+        const bottom = Math.min(groundHeight, Math.ceil(area.bottom));
         const width = right - left;
         const height = bottom - top;
         if (width <= 0 || height <= 0) return;
-        groundCtx.save();
-        groundCtx.beginPath();
-        groundCtx.rect(left, top, width, height);
-        groundCtx.clip();
-        stampGround({ left, top, right, bottom });
-        groundCtx.restore();
+        const patch = { left, top, right, bottom };
+        stampGround(patch);
         const shaded = new Uint8Array(width * height);
         const shade = (x0, y0, w, h, test) => {
           const x1 = Math.min(right, Math.ceil(x0 + w));
@@ -837,27 +1133,20 @@ const game = new Phaser.Game({
           const round = { cx: p.x, cy: p.y, r: art === 'tree' ? 11 : 6 };
           shade(p.x - tw, p.y - th, tw * 2, th * 2, (px, py) => inRoundShadow(px, py, round));
         }
-        const shipFront = cityIso(SHIP.x, SHIP.y);
-        shade(shipFront.x - tw, shipFront.y - th, tw * 2, th * 2, (px, py) =>
-          inRoundShadow(px, py, { cx: shipFront.x - 2, cy: shipFront.y + 6, r: 24 }));
-        // One read and one write: reading a canvas back is the slow part.
-        const ground = groundCtx.getImageData(left, top, width, height);
-        shadePixels(ground, (px, py) => shaded[py * width + px] === 1);
-        recolourPixels(ground, SEASON_GROUND[currentSeason]);
-        groundCtx.putImageData(ground, left, top);
-        groundTexture.refresh();
+        ground.shade(patch, shaded);
+        ground.show(patch);
       };
       paintGround({ left: 0, top: 0, right: worldWidth, bottom: worldHeight });
       this.add.image(0, 0, 'pixel-ground').setOrigin(0, 0).setDepth(-1);
       // Repaint around some tiles, with room for the longest shadow.
       const repaintAround = (tiles) => {
         const spots = tiles.map(([x, y]) => cityIso(x, y));
-        paintGround({
+        perf.time('repaint', () => paintGround({
           left: Math.min(...spots.map(({ x }) => x)) - tw * 2,
           right: Math.max(...spots.map(({ x }) => x)) + tw * 3,
           top: Math.min(...spots.map(({ y }) => y)) - th * 2,
           bottom: Math.max(...spots.map(({ y }) => y)) + th * 3
-        });
+        }));
       };
 
       // Leaves turn with the season; cypresses stay green all year.
@@ -879,31 +1168,31 @@ const game = new Phaser.Game({
       };
       let paintedSeason = currentSeason;
       const showSeason = () => {
-        if (paintedSeason === currentSeason) return;
         paintedSeason = currentSeason;
-        paintGround({ left: 0, top: 0, right: worldWidth, bottom: worldHeight });
+        ground.setSeason(SEASON_GROUND[currentSeason], { spread: true });
         treeSprites.forEach((sprite, { art }) => sprite.setTexture(treeArt(art)));
         grassShadow();
         showMessage('seasonStarts', { season: t(currentSeason) });
       };
       const treeSprites = new Map();
-      for (const tree of standingTrees()) {
-        const { art, x, y } = tree;
-        const p = cityIso(x, y);
-        if (!this.textures.exists(art)) continue;
-        const source = this.textures.get(art).getSourceImage();
-        treeSprites.set(tree, this.add.image(Math.round(p.x - source.width / 2), p.y - source.height + 2, treeArt(art))
-          .setOrigin(0, 0).setDepth(p.y));
-      }
-      const clearTrees = () => {
+      // Trees go when something is built on them and grow back when it goes.
+      const syncTrees = () => {
         const left = new Set(standingTrees());
         treeSprites.forEach((sprite, tree) => {
           if (left.has(tree)) return;
           sprite.destroy();
           treeSprites.delete(tree);
         });
+        for (const tree of left) {
+          const { art, x, y } = tree;
+          if (treeSprites.has(tree) || !this.textures.exists(art)) continue;
+          const p = cityIso(x, y);
+          const source = this.textures.get(art).getSourceImage();
+          treeSprites.set(tree, this.add.image(Math.round(p.x - source.width / 2), p.y - source.height + 2, treeArt(art))
+            .setOrigin(0, 0).setDepth(p.y));
+        }
       };
-      placeArt('ship', SHIP.x, SHIP.y);
+      syncTrees();
 
       // Bridge rails and piers over the pixel deck tiles stamped
       // into the ground. Deck cells are the road column where it
@@ -975,8 +1264,20 @@ const game = new Phaser.Game({
         this.time.delayedCall(2500, () => mark.destroy());
       };
       city.residences.forEach(showHouse);
-      for (const { kind, x, y } of city.walls) placeArt(kind, x, y);
-      let warehouseLevel = warehouseFillLevel(city.warehouseStock);
+      const wallSprites = new Map();
+      const showWalls = () => {
+        wallSprites.forEach((sprite, wall) => {
+          if (city.walls.includes(wall)) return;
+          sprite.destroy();
+          wallSprites.delete(wall);
+        });
+        for (const wall of city.walls) if (!wallSprites.has(wall)) wallSprites.set(wall, placeArt(wall.kind, wall.x, wall.y));
+        const sign = landmarkLabels.find(({ key }) => key === 'walls');
+        const top = cityIso(7, areasOf(city)[0].north);
+        sign?.text.setPosition(top.x, top.y - 46);
+      };
+      showWalls();
+      let warehouseLevel = warehouseFillLevel(totalStock(city.stock));
       const artOf = (building) => artFor(building, { warehouseLevel });
       const buildingSprites = new Map();
       // Swap in the picture that matches the building's state now, e.g.
@@ -991,13 +1292,12 @@ const game = new Phaser.Game({
       };
       city.buildings.forEach(showBuilding);
 
-      // Live warehouse stock (src/warehouse-stock.js): pottery workshop
-      // produces in, market consumes out, export caravan drains a
-      // near-full warehouse. The picture follows fill thirds.
+      // The workshops and their carts (#53) fill the warehouse, the houses
+      // and the ship (#42) empty it. The picture follows fill thirds.
       const advanceWarehouse = (gameDeltaSeconds) => {
-        const advanced = advanceWarehouseStock(city.warehouseStock, gameDeltaSeconds / SECONDS_PER_DAY);
-        city.warehouseStock = advanced.stock;
-        warehouseLevel = advanced.fillLevel;
+        advanceWorkshops(city, gameDeltaSeconds / SECONDS_PER_DAY);
+        workshopView.update();
+        warehouseLevel = warehouseFillLevel(totalStock(city.stock));
         showBuilding(buildingOf(city, 'warehouse'));
       };
 
@@ -1047,13 +1347,16 @@ const game = new Phaser.Game({
         person.shadow.destroy();
       };
 
+      const workshopView = createWorkshopView({ city, cityIso, makePerson, removePerson, showPerson, facingFor });
+
       // The legion guards the gate on the road to Rome.
+      const guards = [];
       for (const [x, y] of GUARDS) {
-        makePerson(x, y, 'soldier', { ground: 'grass', standing: true });
+        guards.push(Object.assign(makePerson(x, y, 'soldier', { ground: 'grass', standing: true }), { who: { is: 'soldier', at: [x, y] } }));
       }
 
       landmarkLabels = [
-        { key: 'walls', text: this.add.text(cityIso(7, -4).x, cityIso(7, -4).y - 46, t('walls'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+        { key: 'walls', text: this.add.text(cityIso(7, areasOf(city)[0].north).x, cityIso(7, areasOf(city)[0].north).y - 46, t('walls'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) },
         { key: 'legion', text: this.add.text(cityIso(16, 4).x, cityIso(16, 4).y - 24, t('legion'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) }
       ];
 
@@ -1063,10 +1366,6 @@ const game = new Phaser.Game({
       // these Maps, never on the state objects: the state stays plain
       // data so saving it (#6) cannot drag Phaser objects along.
       const houses = city.residences;
-      const facilityRoutes = {
-        temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
-        theater: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]]
-      };
       // A little sign over a building that is short of staff (#7): the
       // picture itself stays solid.
       if (!this.textures.exists('needs-staff')) {
@@ -1086,6 +1385,10 @@ const game = new Phaser.Game({
           .flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
       ]);
       let buildingTiles = tilesInUse();
+      const harbour = createHarbourView({
+        city, placeArt, cityIso, isFree: (x, y) => !roadKeys.has(`${x},${y}`) && !buildingTiles.has(`${x},${y}`)
+      });
+      let shipPhase = harbour.update();
       const isWalkableRoad = ([x, y]) =>
         roadKeys.has(`${x},${y}`) && !buildingTiles.has(`${x},${y}`);
       const validateRoadRoute = (route) => {
@@ -1123,7 +1426,7 @@ const game = new Phaser.Game({
       // A recruiter for a building with no fixed route walks the roads
       // past the most lived-in homes within a short loop and back.
       const recruiterRoute = (facility) => {
-        if (facilityRoutes[facility.kind]) return facilityRoutes[facility.kind];
+        if (!facility.access && RECRUITER_ROUTES[facility.kind]) return RECRUITER_ROUTES[facility.kind];
         const beside = footprint(artOf(facility), facility.x, facility.y)
           .flatMap(([x, y]) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]])
           .filter(isWalkableRoad);
@@ -1238,35 +1541,66 @@ const game = new Phaser.Game({
         refreshSelection();
       };
       // Tap a building to read about it: one label at a time, on top (#7).
+      const repairText = ({ fire }) => fill('repairing', { days: Math.max(1, fire.until - city.events.day) });
+      // "Clay 3 · pottery 1, next batch in 6 days", or why it stands still.
+      function worksText(works) {
+        const { good, raw } = chainOf(works.kind);
+        const hands = handsIn(city).get(works);
+        const state = worksState(city, works, hands);
+        if (isSite(works.kind)) {
+          return `${t(`good_${raw}`)} ${Math.floor(works.store)}/${PILE}\n${t(`site_${state}`)}`;
+        }
+        return `${t(`good_${raw}`)} ${works.raw} · ${t(`good_${good}`)} ${works.made}\n${state === 'working'
+          ? fill('works_working', { days: works.batch === null ? 6 : daysLeft(works, hands) }) : t(`works_${state}`)}`;
+      }
       function describe(thing) {
         if (thing.residents !== undefined) {
-          const needs = homeNeeds(city, thing, reachableRoadKeys) ?? 'ready';
-          return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${
-            needs === 'road' ? t('needsRoad') : t(`home_${needs}`)}`;
+          const survey = surveyHomes(city);
+          const needs = homeNeeds(city, thing, survey) ?? 'ready';
+          if (thing.fire) return `${t('house')} · ${t('level')} ${thing.level + 1}\n${repairText(thing)}`;
+          const wish = needs === 'road' ? t('needsRoad') : t(`home_${needs}`)
+            ?? fill('home_lacks', { list: missingServices(thing, survey).map((kind) => t(`label_${kind}`) ?? t(kind)).join(t('listComma')) });
+          return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${wish}`;
         }
         const name = t(`label_${thing.kind}`) ?? t(thing.kind);
+        const serves = SERVICE_RANGE[thing.kind] ? `\n${isServing(thing)
+          ? fill('serves', { count: homesReached(city.residences, thing.kind, tilesOfBuilding(thing)).length }) : t('closed')}` : '';
+        if (thing.fire) return `${name}\n${repairText(thing)}`;
         if (thing.public) {
           const short = thing.workersAssigned < thing.workersRequired ? ` · ${t('idle')}` : '';
-          return `${name} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}`;
+          return `${name} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}${serves}`;
         }
         if (thing === site && !site.complete) return `${t('construction')} · ${t('market')} · ${Math.floor(site.progress)}%`;
         const detail = {
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
-          warehouse: () => `${t('goods')} ${Math.round(city.warehouseStock)}/${WAREHOUSE_CAPACITY}`,
+          warehouse: () => `${t('goods')} ${Math.floor(totalStock(city.stock))}/${WAREHOUSE_CAPACITY}\n${
+            Object.entries(city.stock).map(([good, amount]) => `${t(`good_${good}`)} ${Math.floor(amount)}`).join(' · ')}`,
           'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
           'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
-        }[thing.kind];
-        return detail ? `${name} · ${detail()}` : name;
+        }[thing.kind] ?? (chainOf(thing.kind) && (() => worksText(thing)));
+        return detail ? `${name} · ${detail()}` : `${name}${serves}`;
       }
       let selected = null;
+      let followed = null; // the person the card is about (#54)
+      let followedSaid = 0;
       const selectionLabel = this.add.text(0, 0, '', {
         fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
       function refreshSelection() {
         if (selected) selectionLabel.setText(describe(selected));
       }
+      // The ground a building looks after (#43), marked under everything.
+      let rangeMarks = [];
+      const showRange = (kind, tiles) => {
+        rangeMarks.forEach((mark) => mark.destroy());
+        rangeMarks = !SERVICE_RANGE[kind] ? [] : tilesReached(kind, tiles)
+          .filter(([x, y]) => isInsideWalls(city, x, y))
+          .map(([x, y]) => placeArt('mark-range', x, y).setDepth(-0.35));
+      };
       function select(thing) {
         selected = thing;
+        followed = null;
+        showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : []);
         selectionLabel.setVisible(Boolean(thing));
         if (!thing) return;
         const art = thing.residents !== undefined ? houseArt(thing) : artOf(thing);
@@ -1292,6 +1626,103 @@ const game = new Phaser.Game({
         pictures.sort((a, b) => b[1].depth - a[1].depth);
         return pictures[0]?.[0] ?? null;
       }
+      const onShip = (x, y) => {
+        const sprite = harbour.shipSprite();
+        return Boolean(sprite?.texture) && textures.getPixelAlpha(
+          Math.floor(x - sprite.x), Math.floor(y - sprite.y), sprite.texture.key) > 0;
+      };
+      // A tap: move the order or pick what to take down when the bar is
+      // open (#41), else tell about what is there.
+      // Someone in the street (#54). Nobody stands still for a finger: it
+      // counts within 20 screen pixels of the body or of the last few steps,
+      // and at the moment it touches, not when it lifts.
+      let trailAt = 0;
+      const peopleOut = () => [
+        ...guards, ...workshopView.people(), ...walkers, ...recruiters, ...immigrants.map(({ sprite }) => sprite), ...[...crews.values()].flat()
+      ];
+      const personAt = (screenX, screenY) => {
+        const at = camera.getWorldPoint(screenX, screenY);
+        const far = (person) => {
+          const { x, y } = person;
+          const [backX, backY] = [(person.wasX ?? x) - x, (person.wasY ?? y) - y];
+          const along = Phaser.Math.Clamp(
+            ((at.x - x) * backX + (at.y - y + 9) * backY) / (backX ** 2 + backY ** 2 || 1), 0, 1);
+          return Math.hypot(x + backX * along - at.x, y + backY * along - 9 - at.y) * camera.zoom;
+        };
+        return peopleOut().filter((person) => far(person) <= 20).sort((a, b) => far(a) - far(b))[0] ?? null;
+      };
+      const rememberSteps = () => {
+        if (this.time.now - trailAt < 200) return;
+        trailAt = this.time.now;
+        peopleOut().forEach((person) => {
+          [person.wasX, person.wasY] = [person.atX ?? person.x, person.atY ?? person.y];
+          [person.atX, person.atY] = [person.x, person.y];
+        });
+      };
+      const whoIs = (person) => {
+        if (person.facility) return { is: 'recruiter', facility: person.facility };
+        const { who } = person;
+        if (who.is === 'citizen') return { ...who, to: person.route[person.index] ?? person.route[0] };
+        if (who.is === 'cart') return { ...who, loaded: who.loaded ?? person.look !== 'cart-empty' };
+        if (who.is === 'builder') return { ...who, arrived: person.arrived };
+        return who;
+      };
+      const sayWho = () => {
+        followedSaid = this.time.now;
+        const words = personText(city, whoIs(followed), { t, fill, locale: activeLocale });
+        if (selectionLabel.text !== words) selectionLabel.setText(words);
+      };
+      const showFollowed = () => {
+        if (!followed) return;
+        if (!followed.sprite.active) { // went in, or the work is done
+          select(null);
+          return;
+        }
+        if (this.time.now - followedSaid > 400) sayWho();
+        selectionLabel.setScale(1 / camera.zoom)
+          .setPosition(Math.round(followed.x), Math.round(followed.y) - 26);
+        if (!dragState && !pinchActive) panTarget = { x: followed.x, y: followed.y - 24 };
+      };
+      // The first time someone special is noticed they give their gift (#56).
+      const greet = (id) => {
+        if (!meetVisitor(city, id)) return;
+        showMessage(`met_${id}`);
+        renderStats();
+        albumSheet.render();
+        autosave();
+      };
+      const follow = (person) => {
+        select(null);
+        greet(person.who?.is);
+        followed = person;
+        sayWho();
+        selectionLabel.setVisible(true);
+        showFollowed();
+        // Their home lights up for a moment.
+        const { who } = person;
+        const home = who?.is === 'citizen' ? citizenOf(city, who.index)?.home : who?.home;
+        if (!home) return;
+        const light = placeArt('mark-ok', home.x, home.y).setDepth(LABEL_DEPTH - 1);
+        this.tweens.add({ targets: light, alpha: 0.2, duration: 350, yoyo: true, repeat: 3, onComplete: () => light.destroy() });
+      };
+      touched = (screenX, screenY) => (order ? null : personAt(screenX, screenY));
+      const tapAt = (screenX, screenY, person) => {
+        if (person && !order && person.sprite.active) {
+          follow(person);
+          return;
+        }
+        const thing = thingAt(screenX, screenY);
+        const { x, y } = camera.getWorldPoint(screenX, screenY);
+        const grid = gridAt(x, y);
+        const type = thing && (thing.residents !== undefined ? 'house' : 'building');
+        if (!tapWithOrder({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, thing && { type, item: thing })) {
+          // The ship and the dock open the trade sheet (#42).
+          if (thing?.kind === 'dock' || onShip(x, y)) {
+            select(null);
+            openTrade();
+          } else select(thing);
+        }
+      };
       const recruitAtRoad = (recruiter, gridX, gridY) => {
         const facility = recruiter.facility;
         if (facility.workersAssigned >= facility.workersRequired) return;
@@ -1347,7 +1778,7 @@ const game = new Phaser.Game({
         crews.set(job, paths.map((path, index) => Object.assign(
           makePerson(path[0][0], path[0][1], 'builder'),
           {
-            route: path, index: 1, arrived: false,
+            route: path, index: 1, arrived: false, who: { is: 'builder', kind: job.kind },
             place: [(index - 1) * (alongX ? 14 : -14), (index - 1) * 7],
             heading: [front[0] - roadX, front[1] - roadY]
           }
@@ -1365,19 +1796,20 @@ const game = new Phaser.Game({
         // Food and jobs count too (#3 follow-up): when the outlook turns
         // negative, nobody new moves in even if houses stand empty.
         const vacantHousing = houses
-          .filter((house) => accessRoadFor(house))
+          .filter((house) => !house.fire && accessRoadFor(house))
           .reduce((sum, house) => sum + Math.max(0, house.capacity - house.residents - pendingFor(house)), 0);
         const facilityJobs = facilities.reduce((sum, facility) => sum + facility.workersRequired, 0);
         if (immigrationOutlook(city, { vacantHousing, facilityJobs }).migration <= 0) return;
         // Among equally empty homes the newest goes first, so a house the
         // player just ordered soon has someone living in it.
-        const home = chooseImmigrantHome([...houses].reverse(), pendingFor, (house) => !!accessRoadFor(house));
+        const home = chooseImmigrantHome([...houses].reverse(), pendingFor, (house) => !house.fire && !!accessRoadFor(house));
         const access = home && accessRoadFor(home);
         const path = access && findRoadPath(CITY_ENTRY, access);
         if (!home || !path || path.length === 0) return;
         const immigrant = makePerson(CITY_ENTRY[0], CITY_ENTRY[1], 'immigrant');
         immigrant.route = path;
         immigrant.index = 1;
+        immigrant.who = { is: 'immigrant', home };
         immigrants.push({ sprite: immigrant, home });
       };
       const finishMarket = () => {
@@ -1403,6 +1835,7 @@ const game = new Phaser.Game({
       const projectArt = ({ kind }) => (kind === 'housing' ? houseArt({ level: 0 })
         : artFor({ kind: kind === 'farm' ? FARM_KIND : kind }));
       const projectImages = (plan) => {
+        if (isDistrict(plan.kind)) return newWalls(plan.kind).map(({ kind, x, y }) => placeArt(kind, x, y));
         if (plan.kind !== 'road') return [placeArt(projectArt(plan), plan.x, plan.y)];
         const own = new Set([...plan.tiles, plan.access].map(([x, y]) => `${x},${y}`));
         return plan.tiles.map(([x, y]) => {
@@ -1412,29 +1845,46 @@ const game = new Phaser.Game({
         });
       };
       const showProgress = (project) => {
-        const { images } = projectViews.get(project);
-        const done = project.progress / 100;
+        const view = projectViews.get(project);
         if (project.kind === 'road') {
-          images.forEach((image, index) => image.setVisible(done * images.length >= index + 1));
+          view.images.forEach((image, index) => image.setVisible(project.progress / 100 * view.images.length >= index + 1));
           return;
         }
-        const [image] = images;
-        if (!image.setCrop) return; // missing picture: a plain patch marks the spot
-        const rows = Math.floor(image.height * done);
-        image.setVisible(rows > 0).setCrop(0, image.height - rows, image.width, rows);
+        if (isDistrict(project.kind)) {
+          // Foundations first, then the wall goes up in two steps.
+          const stage = Math.min(2, Math.floor(project.progress / 30));
+          if (view.art === stage) return;
+          view.images.forEach((image) => image.destroy());
+          Object.assign(view, { art: stage, images: stage === 0 ? [] : newWalls(project.kind).map(({ kind, x, y }) => placeArt(
+            kind === 'wall-tower' ? 'wall-new-tower-site' : kind === 'wall-gate-y' ? 'wall-new-gate-site-y'
+              : `wall-new-site-${kind.at(-1)}-${stage}`, x, y)) });
+          return;
+        }
+        const art = siteArt(artTiles(projectArt(project)), project.progress);
+        if (view.art === art) return;
+        view.images.forEach((image) => image.destroy());
+        Object.assign(view, { art, images: [placeArt(art, project.x, project.y)] });
       };
       const showProject = (project) => {
-        projectViews.set(project, { patch: earthPatch(project.tiles), images: projectImages(project) });
+        projectViews.set(project, { patch: earthPatch(isDistrict(project.kind) ? [...newWalls(project.kind).map(({ x, y }) => [x, y]), ...project.streets] : project.tiles), images: project.kind === 'road' ? projectImages(project) : [] });
         showProgress(project);
         sendCrew(project, project.tiles[0]);
       };
-      const finishProject = (project) => {
-        const added = completeProject(city, project);
+      const hideProject = (project) => {
         const { patch, images } = projectViews.get(project);
         [patch, ...images].forEach((item) => item.destroy());
         projectViews.delete(project);
         dismissCrew(project);
-        if (project.kind === 'road') {
+      };
+      const finishProject = (project) => {
+        const added = completeProject(city, project);
+        hideProject(project);
+        if (isDistrict(project.kind)) {
+          roadKeys = roadKeysOf(city);
+          showWalls();
+          syncTrees();
+          updateLanguage();
+        } else if (project.kind === 'road') {
           roadKeys = roadKeysOf(city);
         } else if (project.kind === 'housing') {
           showHouse(added);
@@ -1444,29 +1894,99 @@ const game = new Phaser.Game({
         }
         buildingTiles = tilesInUse();
         reachableRoadKeys = reachableRoads(city);
-        repaintAround(project.tiles);
+        repaintAround([...project.tiles, ...(project.streets ?? [])]);
         refreshSimulation();
         showMessage(`built_${project.kind}`);
         autosave();
       };
 
+      // Rubble lies about for a few days where something stood (#41).
+      const RUBBLE_DAYS = 8;
+      let rubble = []; // { tiles, sprite, until }
+      const clearRubble = (tiles = []) => {
+        const covered = new Set(tiles.map(String));
+        rubble = rubble.filter(({ tiles: own, sprite, until }) => {
+          if (city.gameDay < until && !own.some((tile) => covered.has(String(tile)))) return true;
+          sprite.destroy();
+          return false;
+        });
+      };
+      const leaveRubble = (x, y, [w, d]) => {
+        const size = w > 1 ? 2 : 1;
+        for (let i = 0; i < w; i += size) {
+          for (let j = 0; j < d; j += size) {
+            const art = size === 2 ? 'rubble-2x2' : `rubble-${terrainNoise(x - i, y - j) % 2 + 1}`;
+            rubble.push({
+              tiles: footprint(art, x - i, y - j), until: city.gameDay + RUBBLE_DAYS,
+              sprite: placeArt(art, x - i, y - j).setDepth(-0.3)
+            });
+          }
+        }
+      };
+      const removeFacility = (facility) => {
+        const view = facilityViews.get(facility);
+        const recruiter = recruiters.find((person) => person.facility === facility);
+        const gone = [view.label, recruiter.marker];
+        [view.needsStaff, ...gone].forEach((item) => item.destroy());
+        removePerson(recruiter);
+        recruiters.splice(recruiters.indexOf(recruiter), 1);
+        facilities.splice(facilities.indexOf(facility), 1);
+        facilityViews.delete(facility);
+        detailLabels = detailLabels.filter((label) => !gone.includes(label));
+        mapLabels = mapLabels.filter((label) => !gone.includes(label));
+      };
+      const showDemolished = (things, { tiles }) => {
+        select(null);
+        for (const { type, item } of things) {
+          if (type === 'site') hideProject(item);
+          if (type === 'house') {
+            houseSprites.get(item).destroy();
+            houseSprites.delete(item);
+            leaveRubble(item.x, item.y, [1, 1]);
+          }
+          if (type === 'building') {
+            const { art, sprite } = buildingSprites.get(item);
+            sprite.destroy();
+            buildingSprites.delete(item);
+            if (facilityViews.has(item)) removeFacility(item);
+            leaveRubble(item.x, item.y, artTiles(art));
+          }
+        }
+        roadKeys = roadKeysOf(city);
+        buildingTiles = tilesInUse();
+        reachableRoadKeys = reachableRoads(city);
+        // Recruiters whose way is gone set out again on a new one.
+        for (const recruiter of recruiters) {
+          if (recruiter.route.every(isWalkableRoad)) continue;
+          recruiter.route = validateRoadRoute(recruiterRoute(recruiter.facility));
+          recruiter.index = 1;
+          Object.assign(recruiter, cityIso(...recruiter.route[0]));
+        }
+        syncTrees();
+        repaintAround(tiles);
+        refreshSimulation();
+      };
+
       // Order preview: a see-through picture on marked tiles, over
       // everything else so it cannot hide behind a roof.
       let preview = [];
-      const showPreview = (plan) => {
+      const showPreview = (plan, { pan = true } = {}) => {
         preview.forEach((item) => item.destroy());
         preview = [];
         panTarget = null;
+        showRange(null);
         if (!plan) return;
-        const marks = this.add.graphics().setDepth(LABEL_DEPTH - 2);
-        for (const [x, y] of plan.tiles) {
-          const p = cityIso(x, y);
-          polygon(marks, diamond(p.x, p.y - th / 2), paletteColor('P2'), 0.7, paletteColor('R'));
-        }
-        preview = [marks, ...projectImages(plan).map((image) => image.setAlpha(0.75).setDepth(LABEL_DEPTH - 1))];
+        select(null);
+        const bad = plan.refused || plan.demolish;
+        if (!bad) showRange(plan.kind, plan.tiles);
+        // The marks lie over the picture, or it would hide the green.
+        const marks = plan.tiles.map(([x, y]) => placeArt(bad ? 'mark-no' : 'mark-ok', x, y).setDepth(LABEL_DEPTH - 1));
+        const pictures = bad ? [] : projectImages(plan)
+          .map((image) => image.setAlpha(0.75).setDepth(LABEL_DEPTH - 2));
+        preview = [...marks, ...pictures];
         const spots = plan.tiles.map(([x, y]) => cityIso(x, y));
         // A bobbing arrow, so the spot is easy to find among the roofs.
-        const highest = Math.max(0, ...preview.slice(1).map((image) => spots[0].y - image.y));
+        const highest = Math.max(0, ...pictures.map((image) => spots[0].y - image.y));
         const arrow = this.add.graphics().setDepth(LABEL_DEPTH - 1);
         for (let row = 0; row < 7; row += 1) {
           arrow.fillStyle(paletteColor(row === 0 ? 'T3' : 'R')).fillRect(row - 7, row, 15 - row * 2, 1);
@@ -1475,6 +1995,7 @@ const game = new Phaser.Game({
         const middle = Math.round(spots.reduce((sum, { x }) => sum + x, 0) / spots.length);
         arrow.setPosition(middle, 0).setData('top', Math.round(spots[0].y - highest - 16));
         preview.push(arrow);
+        if (!pan) return;
         panTarget = {
           x: spots.reduce((sum, { x }) => sum + x, 0) / spots.length,
           y: spots.reduce((sum, { y }) => sum + y, 0) / spots.length
@@ -1495,113 +2016,130 @@ const game = new Phaser.Game({
 
       // Townspeople and carts circle their routes for ever.
       const walkers = [
-        ...STROLLERS.map(({ look, route }) => ({ look, route })),
-        ...CARTS.map((cart) => ({ look: cart.look, route: cartRoute(cart), cart }))
-      ].map(({ look, route, cart }) => {
+        ...STROLLERS.map(({ look, route }, index) => ({ look, route, who: { is: 'citizen', index } })),
+        ...CARTS.map((cart, index) => ({ look: cart.look, route: cartRoute(cart), cart, who: { is: 'cart', index } }))
+      ].map(({ look, route, cart, who }) => {
         routeTiles(route).forEach((tile) => validateRoadRoute([tile]));
-        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart });
+        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart, who });
       });
 
-      const festivalSites = FESTIVAL_SITES.map(([x, y]) => {
-        const point = cityIso(x, y);
-        return { x: point.x, y: point.y + 12 };
-      });
-      // One layer per site so buildings in front still cover it.
-      const festivalLayers = festivalSites.map((site) => this.add.graphics().setDepth(site.y - 12));
-      let festivalArtwork = festivalLayers[0];
-      const drawFestivalFlag = (site, decoration, index) => {
-        const x = site.x + (index - 1) * 9;
-        const top = site.y - 42;
-        festivalArtwork.lineStyle(2, 0x705238, 0.95).lineBetween(x, top, x, site.y);
-        polygon(festivalArtwork, [
-          { x, y: top + 1 }, { x: x + 15, y: top + 5 },
-          { x: x + 11, y: top + 13 }, { x, y: top + 11 }
-        ], index % 2 ? decoration.color : decoration.bannerColor, 1, 0x705238, 0.75);
-        festivalArtwork.fillStyle(decoration.particleColor, 0.9)
-          .fillCircle(x + 5 + Math.sin(city.elapsedGameSeconds + index) * 3, top - 4, 2);
+      // More people in the streets for a big festival, and a prefect with a
+      // bucket for each fire station (#44).
+      const visitors = { reveller: [], prefect: [] };
+      const keepWalking = (group, looks) => {
+        while (visitors[group].length > looks.length) {
+          const walker = visitors[group].pop();
+          walkers.splice(walkers.indexOf(walker), 1);
+          removePerson(walker);
+        }
+        while (visitors[group].length < looks.length) {
+          const index = visitors[group].length;
+          const route = [...STROLLERS[index].route].reverse();
+          const walker = Object.assign(makePerson(route[0][0], route[0][1], looks[index]), {
+            route, who: { is: group, index, look: looks[index], festival: festivalOn(city)?.id }
+          });
+          visitors[group].push(walker);
+          walkers.push(walker);
+        }
+      };
+      const showVisitors = () => {
+        keepWalking('reveller', festivalOn(city)?.size === 'big' ? STROLLERS.map(({ look }) => look) : []);
+        keepWalking('prefect', city.buildings.filter((building) => building.kind === 'prefecture' && isServing(building))
+          .slice(0, 3).map(() => 'prefect'));
+      };
+      showVisitors();
+      // The poet about the library, the merchant by the dock, the veteran
+      // in by the east gate (#56). No label and no news of it.
+      const beforeLibrary = () => {
+        const roads = reachableRoads(city);
+        const library = city.buildings.find(({ kind }) => kind === 'library');
+        const beside = (x, y) => [[x, y + 1], [x + 1, y], [x - 1, y], [x, y - 1]].filter((tile) => roads.has(String(tile)));
+        const start = library && tilesOfBuilding(library).flatMap(([x, y]) => beside(x, y))[0];
+        if (!start) return null;
+        const way = [start];
+        while (way.length < 6) {
+          const next = beside(...way.at(-1)).find((tile) => !way.some((other) => String(other) === String(tile)));
+          if (!next) break;
+          way.push(next);
+        }
+        return [...way, ...way.slice(1, -1).reverse()];
+      };
+      const special = new Map();
+      let veteran = null;
+      const showSpecial = () => {
+        const here = visitorsHere(city);
+        for (const [id, person] of special) {
+          if (here.includes(id) || person === followed) continue;
+          special.delete(id);
+          walkers.splice(walkers.indexOf(person), 1);
+          removePerson(person);
+        }
+        for (const id of here) {
+          const route = !special.has(id) && (id === 'poet' ? beforeLibrary() : [...VISITOR_ROUTES[id], ...VISITOR_ROUTES[id].slice(1, -1).reverse()]);
+          if (!route) continue;
+          const person = Object.assign(makePerson(...route[0], id, { ground: id === 'trader' ? 'grass' : 'road' }), { route, who: { is: id } });
+          special.set(id, person);
+          walkers.push(person);
+        }
+        // Once his story is told he takes his post beside the guards.
+        const post = veteranPost(city);
+        if (post && !veteran && !special.has('veteran')) {
+          veteran = Object.assign(makePerson(...post, 'veteran', { ground: 'grass', standing: true }), { who: { is: 'veteran', guards: true } });
+          guards.push(veteran);
+        }
+      };
+      advanceVisitors(city);
+      showSpecial();
+      const eventsView = createEventsView({ scene: this, city, placeArt, cityIso, isFree: (x, y) => !thingOn(city, x, y) });
+      eventsView.update(0);
+      const tellEvents = (news) => {
+        for (const { type, item } of news) {
+          if (type === 'card') eventCard.render();
+          if (!item) continue;
+          if (city.residences.includes(item)) showHouse(item);
+          else if (city.buildings.includes(item)) showBuilding(item);
+          else continue;
+          repaintAround(item.residents !== undefined ? [[item.x, item.y]] : tilesOfBuilding(item));
+          showMessage(type === 'fire' ? 'fireStarted' : 'fireRepaired');
+        }
+        if (news.length) autosave();
       };
 
-      refreshFestivalVisuals = () => {
-        festivalLayers.forEach((layer) => layer.clear());
-        if (!festivalActive) return;
-        const decoration = festivalDecorations[festivalActive.id];
-        const pulse = 0.78 + Math.sin(city.elapsedGameSeconds * 3) * 0.12;
-        festivalSites.forEach((site, index) => {
-          festivalArtwork = festivalLayers[index];
-          const x = site.x;
-          const y = site.y;
-          if (festivalActive.id === 'ludi_romani') {
-            drawFestivalFlag(site, decoration, index);
-          } else if (festivalActive.id === 'saturnalia') {
-            festivalArtwork.lineStyle(4, decoration.color, 0.95)
-              .strokeCircle(x, y - 18, 12);
-            festivalArtwork.fillStyle(decoration.particleColor, 0.95)
-              .fillCircle(x - 8, y - 25, 2).fillCircle(x + 8, y - 11, 2);
-            [-5, 5].forEach((offset) => {
-              festivalArtwork.fillStyle(decoration.color, 0.85).fillRect(x + offset - 2, y - 9, 4, 10);
-              festivalArtwork.fillStyle(decoration.bannerColor, pulse)
-                .fillCircle(x + offset, y - 12, 4);
-              polygon(festivalArtwork, [
-                { x: x + offset, y: y - 21 }, { x: x + offset - 4, y: y - 13 },
-                { x: x + offset + 4, y: y - 13 }
-              ], decoration.bannerColor, pulse);
-            });
-          } else if (festivalActive.id === 'floralia') {
-            festivalArtwork.lineStyle(3, decoration.color, 0.95)
-              .lineBetween(x - 17, y - 16, x - 9, y - 7)
-              .lineBetween(x - 9, y - 7, x, y - 15)
-              .lineBetween(x, y - 15, x + 9, y - 7)
-              .lineBetween(x + 9, y - 7, x + 17, y - 16);
-            for (let petal = 0; petal < 5; petal += 1) {
-              const px = x - 13 + petal * 7;
-              const py = y - 14 + (petal % 2) * 5;
-              festivalArtwork.fillStyle(decoration.bannerColor, 1)
-                .fillCircle(px, py, 3);
-              festivalArtwork.fillStyle(decoration.particleColor, pulse)
-                .fillCircle(px + Math.sin(city.elapsedGameSeconds + petal) * 4, py - 8, 2);
-            }
-          } else if (festivalActive.id === 'vestalia') {
-            festivalArtwork.fillStyle(decoration.color, 0.95)
-              .fillRect(x - 12, y - 12, 24, 8);
-            festivalArtwork.fillStyle(decoration.bannerColor, pulse)
-              .fillCircle(x, y - 20, 10);
-            for (const offset of [-7, 0, 7]) {
-              polygon(festivalArtwork, [
-                { x: x + offset, y: y - 41 },
-                { x: x + offset - 4, y: y - 24 },
-                { x: x + offset + 4, y: y - 24 }
-              ], decoration.bannerColor, pulse);
-            }
-            festivalArtwork.fillStyle(decoration.particleColor, 1)
-              .fillEllipse(x - 7, y - 7, 9, 5).fillEllipse(x + 7, y - 7, 9, 5);
-          } else if (festivalActive.id === 'ceres') {
-            festivalArtwork.fillStyle(decoration.color, 0.95)
-              .fillRect(x - 14, y - 8, 28, 8);
-            festivalArtwork.fillStyle(decoration.bannerColor, 1)
-              .fillTriangle(x - 16, y - 9, x, y - 15, x + 16, y - 9);
-            for (let stalk = -2; stalk <= 2; stalk += 1) {
-              const stalkX = x + stalk * 6;
-              festivalArtwork.lineStyle(2, decoration.bannerColor, 1)
-                .lineBetween(stalkX, y - 13, stalkX + stalk * 2, y - 35);
-              festivalArtwork.fillStyle(decoration.particleColor, 1)
-                .fillEllipse(stalkX + stalk * 2, y - 35, 4, 7);
-            }
-          }
-        });
+      // The whole city as it stands, wherever the player is looking (#55).
+      const photograph = () => {
+        const { gameDay: day, population, chronicle } = city;
+        const spots = [
+          ...city.walls, ...city.residences, ...city.buildings
+        ].map(({ x, y }) => cityIso(x, y));
+        const sprites = this.children.list
+          .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
+            && depth > -1 && depth < LABEL_DEPTH - 1 && texture.key !== 'needs-staff')
+          .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
+            x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
+          }));
+        takePhoto({
+          area: photoArea(spots, { width: groundWidth, height: groundHeight }),
+          ground: groundTexture.canvas, sprites, canvas: document.createElement('canvas')
+        }).then((image) => album.add({ city: chronicle.city, day, population, image }))
+          .then(() => albumSheet.refresh())
+          .catch((error) => console.warn('Could not take a picture:', error));
       };
-      refreshFestivalVisuals();
 
       city.projects.forEach(showProject);
       sendMarketCrew();
       sceneView = {
         showPreview,
         select,
+        showDemolished,
         startProject: (project) => {
-          clearTrees();
+          syncTrees();
+          clearRubble(project.tiles);
           repaintAround(project.tiles);
           showProject(project);
         },
-        restart: () => this.scene.restart()
+        lookAt: (x, y) => { panTarget = cityIso(x, y); },
+        restart: () => this.scene.restart(),
+        panorama: (on) => (on ? showAll() : showAsBefore())
       };
 
       const onUpdate = (_, rawDelta) => {
@@ -1609,9 +2147,9 @@ const game = new Phaser.Game({
         // jump the city forward by the whole time away.
         const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
-        let nextZoom = clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
+        let nextZoom = wholeCity ? camera.zoom : clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
         // Settle exactly on the level instead of creeping toward it.
-        if (Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
+        if (!wholeCity && Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
         if (nextZoom !== camera.zoom) {
           // Keep the world point under the cursor fixed with explicit
           // camera math; getWorldPoint here reads last frame's matrix
@@ -1626,15 +2164,19 @@ const game = new Phaser.Game({
           camera.scrollX = anchored.scrollX;
           camera.scrollY = anchored.scrollY;
         }
+        rememberSteps();
+        showFollowed();
         if (panTarget) {
           const aim = camera.getScroll(panTarget.x, panTarget.y);
           const far = Math.hypot(aim.x - camera.scrollX, aim.y - camera.scrollY);
-          const ease = far < 1 ? 1 : 1 - Math.exp(-delta * 0.006);
+          // At least two pixels a frame: the camera rounds to whole pixels
+          // and smaller steps never arrived, so it kept pulling (#41).
+          const ease = far < 2 ? 1 : Math.max(2 / far, 1 - Math.exp(-delta * 0.006));
           camera.scrollX += (aim.x - camera.scrollX) * ease;
           camera.scrollY += (aim.y - camera.scrollY) * ease;
           if (ease === 1) panTarget = null;
         }
-        if (camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
+        if (!wholeCity && camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
           // Resting on an integer level: put scroll on the 1/zoom grid
           // so every pixel is the same size on screen (#16). Dragging
           // then pans in exact screen-pixel steps.
@@ -1643,50 +2185,81 @@ const game = new Phaser.Game({
         }
         // Same size on screen at every zoom, so the words stay sharp.
         mapLabels.forEach((label) => label.setScale(1 / camera.zoom));
+        // Also while paused: a season half spread still finishes.
+        if (ground.spreading) perf.time('season', () => ground.step());
         const arrow = preview.at(-1);
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
-        if (city.paused) return;
+        if (city.paused || wholeCity) return;
         const previousDay = city.gameDay;
-        const gameDelta = delta * city.speedScale / 1000;
+        // Slower for a while when a card needs reading (#44).
+        const speed = clockSpeed(city);
+        const gameDelta = delta * speed / 1000;
         city.elapsedGameSeconds += gameDelta;
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
-        const hadFestival = Boolean(festivalActive);
-        updateSeasonState(delta);
-        showSeason();
+        const hadFestival = Boolean(festivalOn(city));
+        tellEvents(advanceEvents(city));
+        updateSeasonState();
+        if (paintedSeason !== currentSeason) perf.time('season', showSeason);
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
-        if (passed(30)) settleCityMonth(city);
-        if (passed(GROW_DAYS)) {
-          const grown = growHouses(city);
-          if (grown) {
-            showHouse(grown.home);
-            repaintAround([[grown.home.x, grown.home.y]]);
-            markChange(grown.home, grown.change);
-            showNews(grown.change > 0 ? 'houseGrew' : 'houseFell');
-          }
+        if (passed(30)) {
+          settleCityMonth(city);
+          writeIssue(city);
+          newsSheet.render();
         }
-        if (festivalActive && !hadFestival) showNews(festivalActive.nameKey);
+        // The last day of a season (#55).
+        if (Math.floor(city.gameDay / 90) !== Math.floor(previousDay / 90)) perf.time('photo', photograph);
+        const traded = settleShip(city);
+        if (traded) {
+          showNews('shipTraded', { net: traded.net > 0 ? `+${traded.net}` : traded.net });
+          renderStats();
+          autosave();
+        }
+        // A festival lets a second house grow at each step (#44).
+        for (const grown of passed(GROW_DAYS) ? growthStep(city, growSteps(city)) : []) {
+          showHouse(grown.home);
+          repaintAround([[grown.home.x, grown.home.y]]);
+          markChange(grown.home, grown.change);
+          showNews(grown.change > 0 ? 'houseGrew' : 'houseFell');
+        }
+        const held = festivalOn(city);
+        if (held && !hadFestival) showNews(FESTIVAL_NAMES[held.id]);
+        if (Boolean(held) !== hadFestival) showVisitors();
+        const phase = harbour.update();
+        if (phase === 'docked' && shipPhase !== phase) showNews('shipArrived');
+        shipPhase = phase;
         if (passed(1)) {
+          advanceVisitors(city);
+          showSpecial();
+          clearRubble();
           checkGoals();
+          showVisitors();
           renderStats();
           refreshSelection();
         }
         // Not only when the page closes: a write started then may not finish.
         if (passed(10)) autosave();
         advanceWarehouse(gameDelta);
-        refreshFestivalVisuals();
-        const step = 38 * city.speedScale * delta / 1000;
+        eventsView.update(this.time.now);
+        const step = 38 * speed * delta / 1000;
         immigrationTimer -= gameDelta;
         if (immigrationTimer <= 0) {
           launchImmigrant();
-          immigrationTimer = 8;
+          immigrationTimer = 8 / arrivalRate(city);
         }
         immigrants.forEach((immigrant, index) => {
           if (!movePerson(immigrant.sprite, step)) return;
-          const { home } = immigrant;
+          // Their house was taken down on the way (#41): try another.
+          const home = houses.includes(immigrant.home) ? immigrant.home
+            : chooseImmigrantHome(houses, () => 0, (house) => !house.fire && !!accessRoadFor(house));
+          if (!home) {
+            removePerson(immigrant.sprite);
+            immigrants.splice(index, 1);
+            return;
+          }
           home.residents = Math.min(home.capacity, home.residents + HOUSEHOLD);
           city.population = populationOf(city);
           city.immigrantsArrived += 1;
-          if (city.immigrantsArrived <= 3) immigrant.home.buildersAssigned += 1;
+          if (city.immigrantsArrived <= 3) home.buildersAssigned += 1;
           removePerson(immigrant.sprite);
           immigrants.splice(index, 1);
           renderStats();
@@ -1727,11 +2300,16 @@ const game = new Phaser.Game({
           }
         }
         walkers.forEach((walker) => {
-          if (walker.cart) walker.look = cartLook(walker.cart, walker.index);
+          if (walker.cart) {
+            // Loaded or not is settled where the trip starts (#42).
+            if (walker.index === 0 || walker.hasLoad === undefined) walker.hasLoad = cartHasLoad(city, walker.cart);
+            walker.look = cartLook(walker.cart, walker.index, walker.hasLoad);
+          }
           if (movePerson(walker, step)) walker.index = 0;
         });
       };
       this.events.on('update', onUpdate);
+      loaded();
       // Loading a save restarts the scene; Phaser keeps these otherwise.
       this.events.once('shutdown', () => {
         sceneView = null;

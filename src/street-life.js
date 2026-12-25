@@ -17,20 +17,22 @@ export const STROLLERS = [
 ];
 
 // Carts go out loaded along `out` and come back empty the same way:
-// pottery from the workshop to the warehouse, wheat from the farm
-// through the east gate to the granary.
+// wheat from the farm through the east gate to the granary and marble from
+// the lane by the south gate to the warehouse (#42). The carts of the
+// workshops go where their load is due (#53, src/workshop-view.js).
 export const CARTS = [
-  { look: 'cart-amphora', out: [[17, 6], [9, 6], [9, 9], [5, 9]] },
-  { look: 'cart-grain', out: [[19, 3], [19, 6], [5, 6], [5, 2]] }
+  { look: 'cart-grain', good: 'wheat', out: [[19, 3], [19, 6], [5, 6], [5, 2]] },
+  { look: 'cart-marble', good: 'marble', out: [[10, 9], [5, 9]] }
 ];
 
 export function cartRoute({ out }) {
   return [...out, ...out.slice(1, -1).reverse()];
 }
 
-// `target` is the index of the corner the cart is heading for.
-export function cartLook({ look, out }, target) {
-  return target >= 1 && target < out.length ? look : 'cart-empty';
+// `target` is the index of the corner the cart is heading for. With
+// nothing to fetch the cart makes the trip empty (cartHasLoad, harbour.js).
+export function cartLook({ look, out }, target, hasLoad = true) {
+  return hasLoad && target >= 1 && target < out.length ? look : 'cart-empty';
 }
 
 // Every tile a closed route passes, corner to corner. Throws on a leg
@@ -47,3 +49,17 @@ export function routeTiles(route) {
   });
   return tiles;
 }
+
+// The starting temple and theater send their recruiters the same way for
+// ever: every tile of the round trip.
+export const RECRUITER_ROUTES = {
+  temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
+  theater: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]]
+};
+
+// Roads that must stay, because somebody walks them for ever (#41).
+export const FIXED_ROUTE_TILES = new Set([
+  ...STROLLERS.flatMap(({ route }) => routeTiles(route)),
+  ...CARTS.flatMap((cart) => routeTiles(cartRoute(cart))),
+  ...Object.values(RECRUITER_ROUTES).flat()
+].map(([x, y]) => `${x},${y}`));

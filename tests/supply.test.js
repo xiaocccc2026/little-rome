@@ -16,6 +16,7 @@ import {
   createCart,
   transferAtDock
 } from '../src/supply.js';
+import { WAREHOUSE_CAPACITY as CITY_WAREHOUSE } from '../src/warehouse-stock.js';
 
 test('granaries accept food only and enforce shared capacity immutably', () => {
   const granary = createGranary({ wheat: 1200, vegetables: 200 });
@@ -28,13 +29,12 @@ test('granaries accept food only and enforce shared capacity immutably', () => {
   assert.throws(() => addStock(granary, 'pottery', 1), /cannot be stored/);
 });
 
-test('warehouses accept goods in up to eight four-load stacks', () => {
+test('warehouses accept goods in up to four stacks, as much as the warehouse on the map', () => {
   const full = createWarehouse({
-    wine: 4, oil: 4, iron: 4, timber: 4,
-    clay: 4, marble: 4, weapons: 4, furniture: 4
+    wine: 25, oil: 25, iron: 25, marble: 25
   });
 
-  assert.equal(WAREHOUSE_CAPACITY, 32);
+  assert.equal(WAREHOUSE_CAPACITY, CITY_WAREHOUSE);
   assert.equal(full.inventory.wine, WAREHOUSE_LOADS_PER_SLOT);
   assert.throws(() => addStock(full, 'pottery', 1), /storage spaces/);
   assert.throws(() => addStock(full, 'wine', 1), /stack capacity/);
@@ -57,7 +57,7 @@ test('visible pile levels represent empty, one-third, half, and full stock', () 
   assert.equal(getVisiblePileLevel(50, 100), PILE_LEVELS.HALF);
   assert.equal(getVisiblePileLevel(99, 100), PILE_LEVELS.HALF);
   assert.equal(getVisiblePileLevel(100, 100), PILE_LEVELS.FULL);
-  assert.equal(getStoragePileLevel(createWarehouse({ oil: 2 }), 'oil'), PILE_LEVELS.HALF);
+  assert.equal(getStoragePileLevel(createWarehouse({ oil: 13 }), 'oil'), PILE_LEVELS.HALF);
   assert.throws(() => getVisiblePileLevel(1, 0), /capacity/);
 });
 
