@@ -42,10 +42,10 @@ export const pick = (tiles, most, far, worth) => {
 // Grass that nothing stands on. `trees` are the ones still standing.
 export function openGround(city, trees) {
   const taken = new Set([
-    ...city.roads, ...city.residences, ...city.walls, ...trees
+    ...city.roads, ...city.residences, ...city.walls, ...city.aqueducts, ...trees
   ].map(({ x, y }) => keyOf(x, y)));
   for (const [x, y] of [
-    ...city.projects.flatMap(({ tiles }) => tiles), ...city.buildings.flatMap(tilesOfBuilding), ...FESTIVAL_SITES
+    ...city.projects.flatMap(({ tiles }) => tiles), ...city.buildings.flatMap(tilesOfBuilding), ...FESTIVAL_SITES, city.spring
   ]) taken.add(keyOf(x, y));
   return (x, y) => riverKind(x + 4, y) === 'grass' && !taken.has(keyOf(x, y));
 }
@@ -54,6 +54,7 @@ export function openGround(city, trees) {
 export function yards(city, trees) {
   const open = openGround(city, trees);
   const roads = new Set(city.roads.map(({ x, y }) => keyOf(x, y)));
+  for (const { x, y } of city.aqueducts) roads.delete(keyOf(x, y)); // arches overhead
   const low = (x, y) => open(x, y) || roads.has(keyOf(x, y));
   const at = [];
   for (const { west, east, north, south } of areasOf(city)) {

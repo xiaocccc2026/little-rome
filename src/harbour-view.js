@@ -32,6 +32,7 @@ export function createHarbourView({ city, placeArt, cityIso, isFree }) {
     const here = cityIso(BERTH.x - away, BERTH.y);
     const [dx, dy] = [Math.round(here.x - berth.x), Math.round(here.y - berth.y)];
     ship.sprite.setPosition(ship.left + dx, ship.top + dy).setDepth(ship.depth + dy);
+    Object.assign(ship, { phase, x: here.x, y: here.y, speed: { in: 2 * (1 - at), docked: 0, out: 6 * at }[phase] });
   }
 
   function showPiles() {
@@ -52,6 +53,10 @@ export function createHarbourView({ city, placeArt, cityIso, isFree }) {
       now.forEach(showShip);
       return now.map(({ phase }) => phase);
     },
+    // For the wake and the porters (#101): each ship on its way, as
+    // { phase, x, y, speed }, or null, and whether one lies at the dock.
+    underWay: () => ships.map((ship) => (ship && ship.phase !== 'docked' ? ship : null)),
+    docked: () => ships.some((ship) => ship?.phase === 'docked'),
     // The ships' pictures, for finding what was tapped.
     shipSprites: () => ships.filter(Boolean).map(({ sprite }) => sprite)
   };
