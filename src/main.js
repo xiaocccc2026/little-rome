@@ -1554,15 +1554,18 @@ const game = new Phaser.Game({
 
       // Houses and facilities are the state objects themselves, so
       // residents/workers the simulation updates are the city's own
-      // numbers; only the label/artwork/route are render attachments.
+      // numbers. Render attachments (labels, artwork, routes) live in
+      // these Maps, never on the state objects: the state stays plain
+      // data so saving it (#6) cannot drag Phaser objects along.
       const houses = city.residences;
+      const houseLabels = new Map();
       houses.forEach((house) => {
-        house.label = this.add.text(cityIso(house.x, house.y).x, cityIso(house.x, house.y).y - 38, '', {
+        houseLabels.set(house, this.add.text(cityIso(house.x, house.y).x, cityIso(house.x, house.y).y - 38, '', {
           fontSize: '10px',
           color: '#493625',
           backgroundColor: '#f3dfad',
           padding: { x: 3, y: 1 }
-        }).setOrigin(0.5);
+        }).setOrigin(0.5));
       });
       const facilityRoutes = {
         temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
@@ -1570,17 +1573,19 @@ const game = new Phaser.Game({
       };
       const facilityArtwork = { temple: templeArtwork, theater: theaterArtwork };
       const facilities = city.buildings.filter((building) => building.public);
+      const facilityViews = new Map();
       facilities.forEach((facility) => {
-        facility.name = facility.kind;
-        facility.artwork = facilityArtwork[facility.kind];
-        facility.route = facilityRoutes[facility.kind];
-        facility.label = this.add.text(cityIso(facility.x, facility.y).x,
-          cityIso(facility.x, facility.y).y - (facility.kind === 'temple' ? 124 : 122), '', {
-          fontSize: '11px',
-          color: '#493625',
-          backgroundColor: '#f3dfad',
-          padding: { x: 4, y: 2 }
-        }).setOrigin(0.5);
+        facilityViews.set(facility, {
+          artwork: facilityArtwork[facility.kind],
+          route: facilityRoutes[facility.kind],
+          label: this.add.text(cityIso(facility.x, facility.y).x,
+            cityIso(facility.x, facility.y).y - (facility.kind === 'temple' ? 124 : 122), '', {
+            fontSize: '11px',
+            color: '#493625',
+            backgroundColor: '#f3dfad',
+            padding: { x: 4, y: 2 }
+          }).setOrigin(0.5)
+        });
       });
 
       const site = buildingOf(city, 'market');
@@ -1743,8 +1748,9 @@ const game = new Phaser.Game({
       const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
       const builders = [];
       const recruiters = facilities.map((facility, index) => {
-        const sprite = makePerson(facility.route[0][0], facility.route[0][1], 0x76518d);
-        sprite.route = validateRoadRoute(facility.route);
+        const route = facilityViews.get(facility).route;
+        const sprite = makePerson(route[0][0], route[0][1], 0x76518d);
+        sprite.route = validateRoadRoute(route);
         sprite.index = 1;
         sprite.facility = facility;
         sprite.phase = index * 0.8;
@@ -1762,13 +1768,14 @@ const game = new Phaser.Game({
       const refreshSimulation = () => {
         houses.forEach((house) => {
           const roadNote = accessRoadFor(house) ? '' : ` · ${t('needsRoad')}`;
-          house.label.setText(`${t('residents')} ${house.residents}/${house.capacity}${roadNote}`);
+          houseLabels.get(house).setText(`${t('residents')} ${house.residents}/${house.capacity}${roadNote}`);
         });
         facilities.forEach((facility) => {
+          const view = facilityViews.get(facility);
           const ratio = facility.workersAssigned / facility.workersRequired;
-          facility.artwork.setAlpha(0.35 + ratio * 0.65);
+          view.artwork.setAlpha(0.35 + ratio * 0.65);
           const status = ratio < 1 ? ` · ${t('idle')}` : '';
-          facility.label.setText(`${t(facility.name)} · ${t('staffing')} ${facility.workersAssigned}/${facility.workersRequired} · ${t('efficiency')} ${Math.round(ratio * 100)}%${status}`);
+          view.label.setText(`${t(facility.kind)} · ${t('staffing')} ${facility.workersAssigned}/${facility.workersRequired} · ${t('efficiency')} ${Math.round(ratio * 100)}%${status}`);
         });
         recruiters.forEach((recruiter) => recruiter.marker.setText(t('recruiter')));
         roadLabel.setText(t('roadToRome'));
@@ -1881,8 +1888,8 @@ const game = new Phaser.Game({
         builders.forEach((builder) => builder.container.setVisible(false));
       };
       detailLabels = [
-        ...houses.map((house) => house.label),
-        ...facilities.map((facility) => facility.label),
+        ...houses.map((house) => houseLabels.get(house)),
+        ...facilities.map((facility) => facilityViews.get(facility).label),
         siteLabel,
         ...recruiters.map((recruiter) => recruiter.marker)
       ];

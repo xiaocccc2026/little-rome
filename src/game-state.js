@@ -66,7 +66,7 @@ function startingBuildings() {
     { kind: 'workshop', x: 17, y: 8 },
     { kind: 'dock', x: 12, y: 13 },
     { kind: 'market', x: 11, y: 8, complete: false, progress: 0, access: [11, 9] },
-    { kind: 'wheat-farm', x: 18, y: -4 },
+    { kind: 'wheat-farm', x: 18, y: 0 },
     { kind: 'vineyard', x: -7, y: 10 }
   ];
 }

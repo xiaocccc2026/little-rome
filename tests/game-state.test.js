@@ -118,6 +118,38 @@ test('the city layout lives in the state: roads, residences, buildings', () => {
   assert.notEqual(city.residences[0].residents, 0);
 });
 
+test('every starting building sits at its original city coordinates', () => {
+  const city = createGameState();
+  // City coordinates; the screen's iso x is city x + 4, so the wheat
+  // farm drawn at screen (22, 0) is city (18, 0), not (18, -4).
+  const expected = {
+    temple: [2, 2],
+    theater: [-2, 5],
+    granary: [7, 2],
+    warehouse: [3, 9],
+    workshop: [17, 8],
+    dock: [12, 13],
+    market: [11, 8],
+    'wheat-farm': [18, 0],
+    vineyard: [-7, 10]
+  };
+  assert.equal(city.buildings.length, Object.keys(expected).length);
+  for (const [kind, [x, y]] of Object.entries(expected)) {
+    const building = buildingOf(city, kind);
+    assert.ok(building, `${kind} should exist`);
+    assert.deepEqual([building.x, building.y], [x, y], `${kind} starting coordinates`);
+  }
+});
+
+test('render attachments stay off the state objects', () => {
+  // Labels/artwork/routes are Phaser-side; main.js keeps them in its
+  // own Maps so the state stays plain, saveable data.
+  const main = readFileSync(path.join(here, '..', 'src', 'main.js'), 'utf8');
+  assert.doesNotMatch(main, /\b(?:house|facility)\.(?:label|artwork|route)\s*=/);
+  const city = createGameState();
+  assert.deepEqual(JSON.parse(JSON.stringify(city)), city);
+});
+
 test('settlement defaults read the city itself', () => {
   const city = createGameState();
   const expected = settleMonth({
