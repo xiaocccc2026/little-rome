@@ -30,6 +30,9 @@ import { createRatingSheet } from './rating-sheet.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
 import { startChronicle, writeIssue } from './chronicle.js';
+import { takeBadges } from './codex.js';
+import { advanceRecord } from './record.js';
+import { createCodexSheet } from './codex-sheet.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { personText } from './people-talk.js';
 import { citizenOf } from './townspeople.js';
@@ -59,7 +62,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.80';
+const APP_VERSION = '0.2.81';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -209,6 +212,7 @@ function renderGuidance() {
 }
 
 function checkGoals() {
+  checkBadges(); // a goal has the last word
   const reached = advanceGoals(city);
   if (reached.length) {
     showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
@@ -300,11 +304,28 @@ const places = createPlaces({
   onLost: () => standStill()
 });
 const albumSheet = createAlbumSheet({
-  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, people: peopleMet, onOpen: () => clearTheView()
+  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, onOpen: () => clearTheView()
 });
 albumButton.addEventListener('click', () => {
   albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
 });
+
+// Buildings, people and badges (#75).
+const codexSheet = createCodexSheet({
+  sheet: document.getElementById('codex-sheet'), buttons: [document.getElementById('codex'), panelToggle], city, t, fill,
+  people: peopleMet, badges: () => settings.get('badges'), isNew: () => settings.get('badgesNew'),
+  onSeen: () => settings.set({ badgesNew: false }), onOpen: () => clearTheView(),
+  dateText: (at) => new Date(at).toLocaleDateString(activeLocale)
+});
+document.getElementById('codex').addEventListener('click', () => codexSheet.open());
+function checkBadges() {
+  const { fresh, badges } = takeBadges(settings.get('badges'), city);
+  if (!fresh.length) return;
+  settings.set({ badges, badgesNew: true });
+  if (fresh.length === 1) showMessage('badgeWon', { badge: t(`badge_${fresh[0]}`) });
+  else showMessage('badgesWon', { count: fresh.length });
+  codexSheet.render();
+}
 
 // Language, sound, labels, starting over (#68).
 const settingsSheet = createSettingsSheet({
@@ -397,6 +418,8 @@ function updateLanguage() {
   document.getElementById('album-label').textContent = t('album');
   newsSheet.render();
   albumSheet.render();
+  document.getElementById('codex').textContent = t('codex');
+  codexSheet.render();
   placesButton.textContent = t('places');
   placesSheet.render();
   startSheet.render();
@@ -556,6 +579,7 @@ function closeSheets() {
   ratingSheet.close();
   newsSheet.close();
   albumSheet.close();
+  codexSheet.close();
   startSheet.close();
   placesSheet.close();
   settingsSheet.close();
@@ -2070,7 +2094,8 @@ const game = new Phaser.Game({
         if (!meetVisitor(city, id)) return;
         showMessage(`met_${id}`);
         renderStats();
-        albumSheet.render();
+        checkBadges();
+        codexSheet.render();
         autosave();
       };
       const follow = (person) => {
@@ -2700,6 +2725,7 @@ const game = new Phaser.Game({
         shipPhases = phases;
         if (passed(1)) {
           advanceVisitors(city);
+          advanceRecord(city);
           showSpecial();
           clearRubble();
           checkGoals();

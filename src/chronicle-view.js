@@ -71,7 +71,7 @@ export function createNewsSheet({ sheet, button, city, t, fill, dateText, onOpen
   return { render, close };
 }
 
-export function createAlbumSheet({ sheet, album, t, fill, caption, people, onOpen }) {
+export function createAlbumSheet({ sheet, album, t, fill, caption, onOpen }) {
   const heading = element('div', sheet, 'panel-heading');
   const title = element('h2', heading);
   title.id = 'album-title';
@@ -79,22 +79,8 @@ export function createAlbumSheet({ sheet, album, t, fill, caption, people, onOpe
   closeButton.textContent = '×';
   const note = element('p', sheet);
   const pages = element('div', sheet, 'album-pages');
-  // Who the player has met in the streets (#56); the others are a shadow.
-  const met = element('div', sheet, 'album-people');
   const actions = element('div', sheet, 'panel-actions');
   const compare = element('button', actions);
-  const turnPage = element('button', actions);
-  let showsPeople = false;
-  const renderPeople = () => met.replaceChildren(...people().map(({ picture, name, words }) => {
-    const box = document.createElement('figure');
-    const portrait = element('img', box);
-    portrait.src = picture;
-    portrait.alt = '';
-    const caption = element('figcaption', box);
-    element('b', caption).textContent = name;
-    element('span', caption).textContent = words;
-    return box;
-  }));
   const question = element('div', sheet, 'panel-actions');
   const [keep, discard, cancel] = [0, 1, 2].map(() => element('button', question));
   let photos = [];
@@ -163,13 +149,9 @@ export function createAlbumSheet({ sheet, album, t, fill, caption, people, onOpe
     title.textContent = t('album');
     closeButton.setAttribute('aria-label', t('close'));
     question.hidden = !answer;
-    pages.hidden = Boolean(answer) || showsPeople || !photos.length;
-    met.hidden = Boolean(answer) || !showsPeople;
-    if (!met.hidden) renderPeople();
-    actions.hidden = Boolean(answer);
-    compare.hidden = showsPeople || photos.length < 2;
-    turnPage.textContent = t(showsPeople ? 'albumPhotos' : 'albumPeople');
-    note.textContent = showsPeople && !answer ? t('albumPeopleNote') : answer ? fill('albumAsk', { count: photos.length })
+    pages.hidden = Boolean(answer) || !photos.length;
+    actions.hidden = Boolean(answer) || photos.length < 2;
+    note.textContent = answer ? fill('albumAsk', { count: photos.length })
       : [photos.length ? '' : t('albumEmpty'), album.kept ? '' : t('albumNotKept')].filter(Boolean).join(' ');
     note.hidden = !note.textContent;
     keep.textContent = t('albumKeep');
@@ -196,10 +178,6 @@ export function createAlbumSheet({ sheet, album, t, fill, caption, people, onOpe
     if (!second.box.hidden) [first.index, second.index] = [0, photos.length - 1];
     render();
   });
-  turnPage.addEventListener('click', () => {
-    showsPeople = !showsPeople;
-    render();
-  });
   closeButton.addEventListener('click', close);
   onEscape(sheet, close);
   for (const [button, value] of [[keep, 'keep'], [discard, 'discard'], [cancel, null]]) {
@@ -217,7 +195,6 @@ export function createAlbumSheet({ sheet, album, t, fill, caption, people, onOpe
   return {
     async open() {
       onOpen();
-      showsPeople = false;
       await show();
     },
     close,

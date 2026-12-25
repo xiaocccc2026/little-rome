@@ -15,6 +15,7 @@ import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
 import { startingHarbour } from './trade.js';
+import { startingRecord } from './record.js';
 import { startingVisitors } from './visitors.js';
 import { startingStock } from './warehouse-stock.js';
 import { startWorks } from './workshops.js';
@@ -127,6 +128,7 @@ function createGameState(scenario = 'road') {
     deliveries: [], // carts on the road (src/workshops.js)
     chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
     visitors: startingVisitors(), // the poet, the merchant, the veteran (src/visitors.js)
+    record: startingRecord(), // what badges look back on (src/codex.js)
     events: startingEvents(), // festivals, winter, fire (src/events.js)
     goalsMet: [], // ids, src/guidance.js
     cheered: 0, // the mark all four ratings were celebrated at (src/city-rating.js)
