@@ -1,5 +1,5 @@
-import { buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
-import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
+import { MONTHLY_FOOD_PER_FARM, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { WAREHOUSE_CAPACITY, advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, TILE_W, TILE_H,
@@ -20,7 +20,7 @@ import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.53';
+const APP_VERSION = '0.2.54';
 const LABEL_DEPTH = 100000;
 const translations = {
   'zh-TW': {
@@ -47,7 +47,9 @@ const translations = {
     noSave: '目前沒有可載入的存檔。', initialMessage: '羅馬小城欣欣向榮。',
     roadToRome: '通往羅馬', residents: '居民', needsRoad: '需要道路', construction: '施工',
     foundation: '地基', wallsStage: '牆體', roofStage: '屋頂', market: '市場',
-    staffing: '人力', idle: '閒置', efficiency: '效率', recruiter: '招募員',
+    staffing: '人力', idle: '缺人', food: '存糧', goods: '貨量', monthlyFood: '每月產糧',
+    granary: '糧倉', warehouse: '倉庫', workshop: '陶器工坊', dock: '碼頭', 'wheat-farm': '麥田', vineyard: '葡萄園',
+    efficiency: '效率', recruiter: '招募員',
     ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關',
     spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季',
     season: '季節',
@@ -81,7 +83,9 @@ const translations = {
     noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.',
     roadToRome: 'Road to Rome', residents: 'Residents', needsRoad: 'Needs road', construction: 'Building',
     foundation: 'Foundation', wallsStage: 'Walls', roofStage: 'Roof', market: 'Market',
-    staffing: 'Staff', idle: 'Idle', efficiency: 'Efficiency', recruiter: 'Recruiter',
+    staffing: 'Staff', idle: 'Short of staff', food: 'Food', goods: 'Goods', monthlyFood: 'Food per month',
+    granary: 'Granary', warehouse: 'Warehouse', workshop: 'Pottery', dock: 'Dock', 'wheat-farm': 'Wheat farm', vineyard: 'Vineyard',
+    efficiency: 'Efficiency', recruiter: 'Recruiter',
     ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off',
     spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
     season: 'Season',
@@ -115,7 +119,9 @@ const translations = {
     noSave: '読み込めるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。',
     roadToRome: 'ローマへの道', residents: '住民', needsRoad: '道路が必要', construction: '建設中',
     foundation: '基礎', wallsStage: '壁', roofStage: '屋根', market: '市場',
-    staffing: '人員', idle: '休止', efficiency: '効率', recruiter: '採用係',
+    staffing: '人員', idle: '人手不足', food: '食料', goods: '在庫', monthlyFood: '月の収穫',
+    granary: '穀物庫', warehouse: '倉庫', workshop: '陶器工房', dock: '埠頭', 'wheat-farm': '麦畑', vineyard: 'ぶどう園',
+    efficiency: '効率', recruiter: '採用係',
     ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示',
     spring: '春', summer: '夏', autumn: '秋', winter: '冬',
     season: '季節',
@@ -212,6 +218,7 @@ function applyLabelVisibility() {
   const appreciating = app.classList.contains('appreciation');
   detailLabels.forEach((label) => label.setVisible(detailLabelsVisible && !appreciating));
   landmarkLabels.forEach(({ text }) => text.setVisible(detailLabelsVisible && !appreciating));
+  if (appreciating) sceneView?.select(null);
   detailLabelsButton.textContent = t(detailLabelsVisible ? 'labelsOn' : 'labelsOff');
   detailLabelsButton.setAttribute('aria-pressed', String(detailLabelsVisible));
 }
@@ -334,7 +341,7 @@ const orderConfirm = document.getElementById('order-confirm');
 const orderAnother = document.getElementById('order-another');
 const orderCancel = document.getElementById('order-cancel');
 let order = null; // { kind, turn, plan, choices }
-let sceneView = null; // { showPreview, startProject, restart }, set by create()
+let sceneView = null; // { showPreview, startProject, select, restart }, set by create()
 
 function renderOrderBar() {
   orderBar.hidden = !order;
@@ -788,11 +795,32 @@ const game = new Phaser.Game({
       camera.setBounds(0, 0, worldWidth, worldHeight);
       // Zoom rests on integer levels only (#15): 1x on phones, 2x on
       // desktop; pinch/wheel snap to the nearest level on release.
-      camera.setZoom(viewportWidth < 760 ? 1 : 2);
+      camera.setZoom(viewportWidth < 760 || viewportHeight < 560 ? 1 : 2);
       const cityCenter = cityIso(7, 4); // middle of the walls
-      camera.centerOn(cityCenter.x, cityCenter.y + 3);
-      const onResize = () => camera.setBounds(0, 0, worldWidth, worldHeight);
+      // Centre the town in the part of the screen the bars leave free, a
+      // little high so the temple roof shows.
+      const barsBottom = document.getElementById('topbar').getBoundingClientRect().bottom;
+      const messageTop = messageBar.getBoundingClientRect().top;
+      const freeMiddle = (barsBottom + messageTop) / 2;
+      camera.centerOn(cityCenter.x, cityCenter.y - 14 + (viewportHeight / 2 - freeMiddle) / camera.zoom);
+      // Turning the phone keeps the same spot in the middle (#7).
+      const onResize = (size, base, display, previousWidth, previousHeight) => {
+        camera.scrollX += (previousWidth - size.width) / 2;
+        camera.scrollY += (previousHeight - size.height) / 2;
+        camera.setBounds(0, 0, worldWidth, worldHeight);
+      };
       this.scale.on('resize', onResize);
+      // When a phone turns, Phaser 3.90 redraws at the old size and then
+      // takes the new one as already handled, so the canvas stays one turn
+      // behind and looks stretched. Watch the container ourselves.
+      const frame = document.getElementById('game');
+      const frameWatcher = new ResizeObserver(() => {
+        const { width, height } = frame.getBoundingClientRect();
+        if (width > 0 && height > 0 && (width !== this.scale.width || height !== this.scale.height)) {
+          this.scale.setParentSize(width, height);
+        }
+      });
+      frameWatcher.observe(frame);
       let panTarget = null; // where an order preview wants the camera
 
       let targetZoom = camera.zoom;
@@ -881,6 +909,10 @@ const game = new Phaser.Game({
         if (pinchActive) {
           endPinch();
           return;
+        }
+        // A press that hardly moved is a tap: tell about what is there.
+        if (dragState && Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) < 8) {
+          select(thingAt(pointer.x, pointer.y));
         }
         stopDragging(pointer);
       });
@@ -1156,7 +1188,9 @@ const game = new Phaser.Game({
 
       // Buildings, houses and walls come from the city state; the views
       // map keeps their sprites off the state objects.
-      for (const home of city.residences) placeArt(houseArt(home), home.x, home.y);
+      const houseSprites = new Map();
+      const showHouse = (home) => houseSprites.set(home, placeArt(houseArt(home), home.x, home.y));
+      city.residences.forEach(showHouse);
       for (const { kind, x, y } of city.walls) placeArt(kind, x, y);
       let warehouseLevel = warehouseFillLevel(city.warehouseStock);
       const artOf = (building) => artFor(building, { warehouseLevel });
@@ -1245,29 +1279,32 @@ const game = new Phaser.Game({
       // these Maps, never on the state objects: the state stays plain
       // data so saving it (#6) cannot drag Phaser objects along.
       const houses = city.residences;
-      const houseLabels = new Map();
-      const addHouseLabel = (house) => {
-        const at = labelPoint(houseArt(house), house.x, house.y);
-        const label = this.add.text(at.x, at.y, '', {
-          fontSize: '10px',
-          color: '#493625',
-          backgroundColor: '#f3dfad',
-          padding: { x: 3, y: 1 }
-        }).setOrigin(0.5).setDepth(LABEL_DEPTH);
-        houseLabels.set(house, label);
-        return label;
-      };
-      houses.forEach(addHouseLabel);
       const facilityRoutes = {
         temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
         theater: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]]
       };
+      // A little sign over a building that is short of staff (#7): the
+      // picture itself stays solid.
+      if (!this.textures.exists('needs-staff')) {
+        const rows = ['.KKKKKKKKK.', 'KPPPPPPPPPK', 'KPPPPRPPPPK', 'KPPPRRRPPPK', 'KPPPRRRPPPK', 'KPPPPRPPPPK',
+          'KPPPPRPPPPK', 'KPPPPPPPPPK', 'KPPPPRPPPPK', 'KPPPPPPPPPK', '.KKKPPPKKK.', '....KPK....', '.....K.....'];
+        const texture = this.textures.createCanvas('needs-staff', 11, 13);
+        const context = texture.getContext();
+        rows.forEach((row, y) => [...row].forEach((cell, x) => {
+          if (cell === '.') return;
+          context.fillStyle = PALETTE[cell === 'P' ? 'P3' : cell];
+          context.fillRect(x, y, 1, 1);
+        }));
+        texture.refresh();
+      }
       const facilities = city.buildings.filter((building) => building.public);
       const facilityViews = new Map();
       facilities.forEach((facility) => {
         const at = labelPoint(artOf(facility), facility.x, facility.y);
         facilityViews.set(facility, {
           route: facilityRoutes[facility.kind],
+          needsStaff: this.add.image(Math.round(at.x) - 5, Math.round(at.y) - 8, 'needs-staff')
+            .setOrigin(0, 0).setDepth(LABEL_DEPTH - 3),
           label: this.add.text(at.x, at.y, '', {
             fontSize: '11px',
             color: '#493625',
@@ -1289,6 +1326,7 @@ const game = new Phaser.Game({
         const stage = site.progress < 30 ? t('foundation')
           : site.progress < 68 ? t('wallsStage') : t('roofStage');
         siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
+        refreshSelection();
       };
       const roadLabelPosition = cityIso(19, 17);
       const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
@@ -1354,21 +1392,69 @@ const game = new Phaser.Game({
       });
       let immigrationTimer = 4;
       const refreshSimulation = () => {
-        houses.forEach((house) => {
-          const roadNote = accessRoadFor(house) ? '' : ` · ${t('needsRoad')}`;
-          houseLabels.get(house).setText(`${t('residents')} ${house.residents}/${house.capacity}${roadNote}`);
-        });
         facilities.forEach((facility) => {
           const view = facilityViews.get(facility);
-          const ratio = facility.workersAssigned / facility.workersRequired;
-          const status = ratio < 1 ? ` · ${t('idle')}` : '';
-          view.label.setText(`${t(facility.kind)} · ${t('staffing')} ${facility.workersAssigned}/${facility.workersRequired} · ${t('efficiency')} ${Math.round(ratio * 100)}%${status}`);
+          view.needsStaff.setVisible(facility.workersAssigned < facility.workersRequired);
+          view.label.setText(describe(facility));
         });
         recruiters.forEach((recruiter) => recruiter.marker.setText(t('recruiter')));
         roadLabel.setText(t('roadToRome'));
         if (site.complete) siteLabel.setText(t('market'));
         else updateSiteLabel();
+        refreshSelection();
       };
+      // Tap a building to read about it: one label at a time, on top (#7).
+      function describe(thing) {
+        if (thing.residents !== undefined) {
+          const roadNote = accessRoadFor(thing) ? '' : ` · ${t('needsRoad')}`;
+          return `${t('residents')} ${thing.residents}/${thing.capacity}${roadNote}`;
+        }
+        if (thing.public) {
+          const short = thing.workersAssigned < thing.workersRequired ? ` · ${t('idle')}` : '';
+          return `${t(thing.kind)} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}`;
+        }
+        if (thing === site && !site.complete) return `${t('construction')} · ${t('market')} · ${Math.floor(site.progress)}%`;
+        const detail = {
+          granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
+          warehouse: () => `${t('goods')} ${Math.round(city.warehouseStock)}/${WAREHOUSE_CAPACITY}`,
+          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
+          vineyard: () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`
+        }[thing.kind];
+        return detail ? `${t(thing.kind)} · ${detail()}` : t(thing.kind);
+      }
+      let selected = null;
+      const selectionLabel = this.add.text(0, 0, '', {
+        fontSize: '12px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 5, y: 3 }
+      }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
+      function refreshSelection() {
+        if (selected) selectionLabel.setText(describe(selected));
+      }
+      function select(thing) {
+        selected = thing;
+        selectionLabel.setVisible(Boolean(thing));
+        if (!thing) return;
+        const art = thing.residents !== undefined ? houseArt(thing) : artOf(thing);
+        const at = labelPoint(art, thing.x, thing.y);
+        refreshSelection();
+        // Keep the whole label on screen when the building is at the edge.
+        const half = selectionLabel.width / 2 + 4;
+        const middle = camera.scrollX + camera.width / 2;
+        const reach = Math.max(0, camera.width / camera.zoom / 2 - half);
+        selectionLabel.setPosition(
+          Math.round(Phaser.Math.Clamp(at.x, middle - reach, middle + reach)), Math.round(at.y) + 6);
+      }
+      const { textures } = this;
+      // The front-most picture with a solid pixel under the finger.
+      function thingAt(screenX, screenY) {
+        const { x, y } = camera.getWorldPoint(screenX, screenY);
+        const pictures = [
+          ...houseSprites,
+          ...[...buildingSprites].map(([building, { sprite }]) => [building, sprite])
+        ].filter(([, sprite]) => sprite.texture && textures.getPixelAlpha(
+          Math.floor(x - sprite.x), Math.floor(y - sprite.y), sprite.texture.key) > 0);
+        pictures.sort((a, b) => b[1].depth - a[1].depth);
+        return pictures[0]?.[0] ?? null;
+      }
       const recruitAtRoad = (recruiter, gridX, gridY) => {
         const facility = recruiter.facility;
         if (facility.workersAssigned >= facility.workersRequired) return;
@@ -1514,9 +1600,7 @@ const game = new Phaser.Game({
         if (project.kind === 'road') {
           roadKeys = roadKeysOf(city);
         } else if (project.kind === 'housing') {
-          placeArt(houseArt(added), added.x, added.y);
-          detailLabels.push(addHouseLabel(added));
-          applyLabelVisibility();
+          showHouse(added);
         } else {
           showBuilding(added);
         }
@@ -1559,7 +1643,6 @@ const game = new Phaser.Game({
         };
       };
       detailLabels = [
-        ...houses.map((house) => houseLabels.get(house)),
         ...facilities.map((facility) => facilityViews.get(facility).label),
         siteLabel,
         ...recruiters.map((recruiter) => recruiter.marker)
@@ -1673,6 +1756,7 @@ const game = new Phaser.Game({
       sendMarketCrew();
       sceneView = {
         showPreview,
+        select,
         startProject: (project) => {
           clearTrees();
           repaintAround(project.tiles);
@@ -1731,6 +1815,7 @@ const game = new Phaser.Game({
         }
         if (city.gameDay !== previousDay) {
           renderStats();
+          refreshSelection();
           // Daily, not monthly: a month is half an hour at normal speed, and
           // a write started while the page closes may not finish.
           autosave();
@@ -1799,6 +1884,7 @@ const game = new Phaser.Game({
         sceneView = null;
         this.events.off('update', onUpdate);
         this.scale.off('resize', onResize);
+        frameWatcher.disconnect();
       });
     }
   }

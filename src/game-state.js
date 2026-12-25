@@ -164,4 +164,4 @@ function immigrationOutlook(city, { vacantHousing = 0, facilityJobs = 0 } = {}) 
   });
 }
 
-export { createGameState, settleCityMonth, immigrationOutlook, buildingOf, populationOf, FIXED_JOBS };
+export { createGameState, settleCityMonth, immigrationOutlook, buildingOf, MONTHLY_FOOD_PER_FARM, populationOf, FIXED_JOBS };
