@@ -1,4 +1,8 @@
-const APP_VERSION = '0.2.45';
+import { createGameState, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
+import { chooseImmigrantHome } from './migration.js';
+
+const APP_VERSION = '0.2.46';
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
@@ -38,7 +42,7 @@ const translations = {
     date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
     versionNote: 'Includes v0.2.7 save migration', migrated: 'Migrated the v0.2.7 save.',
     ordersHeading: 'Build the city', data: 'Save & language', advisorHeading: 'Advisor report',
-    advisorMessage: 'The city is thriving. Watch the budget and population, then issue new orders.',
+    advisorMessage: 'The city is thriving. Watch the budget and city.population, then issue new orders.',
     load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
     collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
     road: 'Build road', housing: 'Build housing', farm: 'Build farm',
@@ -91,12 +95,8 @@ const translations = {
 };
 let activeLocale = 'zh-TW';
 const loading = document.getElementById('loading');
-let speedScale = 1;
-let paused = false;
-let denarii = 2450;
-let population = 186;
-let elapsedGameSeconds = 0;
-let gameDay = 1;
+const city = createGameState();
+window.__littleRome = city;
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const SEASON_LENGTH = 90;
@@ -187,7 +187,7 @@ let seasonTransitionFrom = 'spring';
 let refreshSeasonalVisuals = () => {};
 let refreshFestivalVisuals = () => {};
 function updateSeasonState(delta = 0) {
-  const seasonIndex = Math.floor((gameDay - 1) / SEASON_LENGTH) % SEASONS.length;
+  const seasonIndex = Math.floor((city.gameDay - 1) / SEASON_LENGTH) % SEASONS.length;
   const nextSeason = SEASONS[seasonIndex];
   if (nextSeason !== currentSeason) {
     seasonTransitionFrom = currentSeason;
@@ -200,8 +200,8 @@ function updateSeasonState(delta = 0) {
     seasonTransition = Math.min(1, seasonTransition + delta / 6000);
     if (seasonTransition >= 1) seasonTransitioning = false;
   }
-  seasonProgress = ((gameDay - 1) % SEASON_LENGTH) / SEASON_LENGTH;
-  const seasonDay = ((gameDay - 1) % SEASON_LENGTH) + 1;
+  seasonProgress = ((city.gameDay - 1) % SEASON_LENGTH) / SEASON_LENGTH;
+  const seasonDay = ((city.gameDay - 1) % SEASON_LENGTH) + 1;
   festivalActive = FESTIVALS.find((festival) =>
     festival.season === currentSeason
     && seasonDay >= festival.day
@@ -258,9 +258,9 @@ detailLabelsButton.addEventListener('click', () => {
 let refreshSimulationLabels = () => {};
 
 function formatDate() {
-  const month = Math.floor(((gameDay - 1) % 360) / 30) + 1;
-  const day = ((gameDay - 1) % 30) + 1;
-  const year = 753 + Math.floor((gameDay - 1) / 360);
+  const month = Math.floor(((city.gameDay - 1) % 360) / 30) + 1;
+  const day = ((city.gameDay - 1) % 30) + 1;
+  const year = 753 + Math.floor((city.gameDay - 1) / 360);
   if (activeLocale === 'en') return `${day} / ${month} / ${year} AUC`;
   if (activeLocale === 'ja') return `${year}年 ${month}月 ${day}日`;
   return `建城第 ${year - 752} 年 ${month}月 ${day}日`;
@@ -271,8 +271,8 @@ function showMessage(key) {
 }
 
 function renderStats() {
-  document.getElementById('budget-value').textContent = denarii.toLocaleString(activeLocale);
-  document.getElementById('population-value').textContent = population.toLocaleString(activeLocale);
+  document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
+  document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
   document.getElementById('date-value').textContent = formatDate();
   const seasonName = t(currentSeason);
   const festivalName = festivalActive ? ` · ${t(festivalActive.nameKey)}` : '';
@@ -300,7 +300,7 @@ function updateLanguage() {
   document.documentElement.lang = activeLocale;
   document.title = `Little Rome — ${activeLocale === 'zh-TW' ? '羅馬小城' : activeLocale === 'ja' ? '小さなローマ' : 'Isometric City'}`;
   loading.textContent = t('loading');
-  pauseButton.textContent = paused ? t('resume') : t('pause');
+  pauseButton.textContent = city.paused ? t('resume') : t('pause');
   speedInput.setAttribute('aria-label', t('gameSpeed'));
   speedLabel.textContent = t('speed');
   saveButton.textContent = t('save');
@@ -339,11 +339,11 @@ function updateLanguage() {
 }
 
 speedInput.addEventListener('change', () => {
-  speedScale = Number(speedInput.value);
+  city.speedScale = Number(speedInput.value);
 });
 pauseButton.addEventListener('click', () => {
-  paused = !paused;
-  pauseButton.textContent = paused ? t('resume') : t('pause');
+  city.paused = !city.paused;
+  pauseButton.textContent = city.paused ? t('resume') : t('pause');
 });
 languageInput.addEventListener('change', () => {
   activeLocale = languageInput.value;
@@ -613,7 +613,7 @@ saveButton.addEventListener('click', async () => {
           createdAt: existing ? existing.createdAt : now,
           updatedAt: Math.max(now, existing ? existing.updatedAt + 1 : now),
           playTimeSeconds: 0,
-          state: { funds: denarii, population, speed: speedScale, paused, gameDay }
+          state: { funds: city.denarii, population: city.population, speed: city.speedScale, paused: city.paused, gameDay: city.gameDay, warehouseStock: city.warehouseStock, foodStock: city.foodStock }
         });
       };
       transaction.oncomplete = resolve;
@@ -668,13 +668,15 @@ loadButton.addEventListener('click', async () => {
       || (state.gameDay !== undefined && (!Number.isInteger(state.gameDay) || state.gameDay < 1))) {
       throw new Error('Save data is invalid');
     }
-    denarii = state.funds;
-    population = state.population;
-    speedScale = state.speed;
-    paused = state.paused;
-    gameDay = state.gameDay || 1;
-    elapsedGameSeconds = (gameDay - 1) * 60;
-    speedInput.value = String(speedScale);
+    city.denarii = state.funds;
+    city.population = state.population;
+    city.speedScale = state.speed;
+    city.paused = state.paused;
+    city.gameDay = state.gameDay || 1;
+    city.elapsedGameSeconds = (city.gameDay - 1) * 60;
+    if (Number.isFinite(state.warehouseStock)) city.warehouseStock = state.warehouseStock;
+    if (Number.isFinite(state.foodStock)) city.foodStock = state.foodStock;
+    speedInput.value = String(city.speedScale);
     updateLanguage();
     showMessage(record.migratedFrom === 1 ? 'migrated' : 'loaded');
   } catch (error) {
@@ -1334,14 +1336,12 @@ const game = new Phaser.Game({
         doorWindow(g, p.x + 2, base - 18, 18);
         roofTiles(g, p.x, base - 29, 56, 26, 15, 0x934a32);
       };
-      // Live warehouse stock (mirrors src/warehouse-stock.js): pottery
-      // workshop produces in, market consumes out, export caravan
-      // drains a near-full warehouse. Texture follows fill thirds so
-      // goods piles visibly grow and shrink.
-      let warehouseStock = 30;
-      let warehouseLevel = 1;
+      // Live warehouse stock (src/warehouse-stock.js): pottery workshop
+      // produces in, market consumes out, export caravan drains a
+      // near-full warehouse. Texture follows fill thirds so goods piles
+      // visibly grow and shrink.
+      let warehouseLevel = warehouseFillLevel(city.warehouseStock);
       let warehouseArtwork = null;
-      const warehouseFillLevel = (stock) => (stock < 100 / 3 ? 1 : stock <= 200 / 3 ? 2 : 3);
       if (this.textures.exists('supply-warehouse-1')) {
         warehouseArtwork = addSupplyBuilding('supply-warehouse-1', 3, 9, 2.0);
       } else {
@@ -1349,10 +1349,9 @@ const game = new Phaser.Game({
       }
       const advanceWarehouse = (gameDeltaSeconds) => {
         if (!warehouseArtwork) return;
-        warehouseStock += (8 - 5) * gameDeltaSeconds / 60;
-        if (warehouseStock >= 90) warehouseStock -= 45;
-        warehouseStock = Math.min(100, Math.max(0, warehouseStock));
-        const level = warehouseFillLevel(warehouseStock);
+        const advanced = advanceWarehouseStock(city.warehouseStock, gameDeltaSeconds / 60);
+        city.warehouseStock = advanced.stock;
+        const level = advanced.fillLevel;
         if (level !== warehouseLevel && this.textures.exists(`supply-warehouse-${level}`)) {
           warehouseLevel = level;
           const width = tw * 2.0;
@@ -1847,18 +1846,7 @@ const game = new Phaser.Game({
       const accessRoadFor = (plot) => roadNeighbors([plot.x, plot.y])
         .find(([x, y]) => reachableRoadKeys.has(`${x},${y}`));
       const immigrants = [];
-      // Mirror of src/migration.js chooseImmigrantHome until #4 wires
-      // the screen to src modules: disconnected homes must not be
-      // chosen, or immigration stalls on a house nobody can reach.
-      const chooseImmigrantHome = () => {
-        const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
-        return houses
-          .filter((house) => accessRoadFor(house))
-          .filter((house) => house.residents + pendingFor(house) < house.capacity)
-          .sort((a, b) =>
-            (a.residents + pendingFor(a)) / a.capacity -
-            (b.residents + pendingFor(b)) / b.capacity)[0];
-      };
+      const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
       const builders = [];
       const recruiters = facilities.map((facility, index) => {
         const sprite = makePerson(facility.route[0][0], facility.route[0][1], 0x76518d);
@@ -1946,7 +1934,14 @@ const game = new Phaser.Game({
       const immigrantHomes = [];
       const launchImmigrant = () => {
         if (immigrants.length >= 2) return;
-        const home = chooseImmigrantHome();
+        // Food and jobs count too (#3 follow-up): when the outlook turns
+        // negative, nobody new moves in even if houses stand empty.
+        const vacantHousing = houses
+          .filter((house) => accessRoadFor(house))
+          .reduce((sum, house) => sum + Math.max(0, house.capacity - house.residents - pendingFor(house)), 0);
+        const facilityJobs = facilities.reduce((sum, facility) => sum + facility.workersRequired, 0);
+        if (immigrationOutlook(city, { vacantHousing, facilityJobs }).migration <= 0) return;
+        const home = chooseImmigrantHome(houses, pendingFor, (house) => !!accessRoadFor(house));
         const access = home && accessRoadFor(home);
         const path = access && findRoadPath(immigrantEntry, access);
         if (!home || !path || path.length === 0) return;
@@ -2100,14 +2095,14 @@ const game = new Phaser.Game({
           { x: x + 11, y: top + 13 }, { x, y: top + 11 }
         ], index % 2 ? decoration.color : decoration.bannerColor, 1, 0x705238, 0.75);
         festivalArtwork.fillStyle(decoration.particleColor, 0.9)
-          .fillCircle(x + 5 + Math.sin(elapsedGameSeconds + index) * 3, top - 4, 2);
+          .fillCircle(x + 5 + Math.sin(city.elapsedGameSeconds + index) * 3, top - 4, 2);
       };
 
       refreshFestivalVisuals = () => {
         festivalArtwork.clear();
         if (!festivalActive) return;
         const decoration = festivalDecorations[festivalActive.id];
-        const pulse = 0.78 + Math.sin(elapsedGameSeconds * 3) * 0.12;
+        const pulse = 0.78 + Math.sin(city.elapsedGameSeconds * 3) * 0.12;
         festivalSites.forEach((site, index) => {
           const x = site.x;
           const y = site.y;
@@ -2139,7 +2134,7 @@ const game = new Phaser.Game({
               festivalArtwork.fillStyle(decoration.bannerColor, 1)
                 .fillCircle(px, py, 3);
               festivalArtwork.fillStyle(decoration.particleColor, pulse)
-                .fillCircle(px + Math.sin(elapsedGameSeconds + petal) * 4, py - 8, 2);
+                .fillCircle(px + Math.sin(city.elapsedGameSeconds + petal) * 4, py - 8, 2);
             }
           } else if (festivalActive.id === 'vestalia') {
             festivalArtwork.fillStyle(decoration.color, 0.95)
@@ -2183,17 +2178,24 @@ const game = new Phaser.Game({
           camera.scrollX += worldBefore.x - worldAfter.x;
           camera.scrollY += worldBefore.y - worldAfter.y;
         }
-        if (paused) return;
-        const previousDay = gameDay;
-        const gameDelta = delta * speedScale / 1000;
-        elapsedGameSeconds += gameDelta;
-        gameDay = Math.floor(elapsedGameSeconds / 60) + 1;
+        if (city.paused) return;
+        const previousDay = city.gameDay;
+        const gameDelta = delta * city.speedScale / 1000;
+        city.elapsedGameSeconds += gameDelta;
+        city.gameDay = Math.floor(city.elapsedGameSeconds / 60) + 1;
         updateSeasonState(delta);
-        if (gameDay !== previousDay) renderStats();
+        if (Math.floor((city.gameDay - 1) / 30) !== Math.floor((previousDay - 1) / 30)) {
+          settleCityMonth(city, {
+            residences: houses.map((house) => ({ level: 1, population: house.residents })),
+            roadCount: roadKeys.size,
+            publicBuildings: facilities.map(() => ({ monthlyMaintenance: 2 }))
+          });
+        }
+        if (city.gameDay !== previousDay) renderStats();
         advanceWarehouse(gameDelta);
         refreshSeasonalVisuals();
         refreshFestivalVisuals();
-        const step = 38 * speedScale * delta / 1000;
+        const step = 38 * city.speedScale * delta / 1000;
         immigrationTimer -= gameDelta;
         if (immigrationTimer <= 0) {
           launchImmigrant();
@@ -2202,7 +2204,7 @@ const game = new Phaser.Game({
         immigrants.forEach((immigrant, index) => {
           if (!movePerson(immigrant.sprite, step)) return;
           immigrant.home.residents += 1;
-          population += 1;
+          city.population += 1;
           immigrantsArrived += 1;
           if (immigrantsArrived <= 3) immigrant.home.buildersAssigned += 1;
           immigrantHomes.push(immigrant.home);
@@ -2239,7 +2241,7 @@ const game = new Phaser.Game({
           const dx = target.x - walker.container.x;
           const dy = target.y - walker.container.y;
           const remaining = Math.hypot(dx, dy);
-          walker.phase += delta * 0.012 * speedScale;
+          walker.phase += delta * 0.012 * city.speedScale;
           const stride = Math.sin(walker.phase) * 3;
           walker.container.list[1].setRotation(stride * 0.12);
           walker.container.list[2].setRotation(-stride * 0.12);
