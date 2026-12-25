@@ -457,7 +457,7 @@ const undo = createUndo(city);
 const recentView = createRecentView({
   row: document.getElementById('recent-orders'), heading: document.getElementById('recent-heading'), t, fill,
   kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS),
-  costOf: (kind) => ORDER_COSTS[kind], onPick: (kind) => startOrder(kind)
+  costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => startOrder(kind)
 });
 const undoView = createUndoView({
   button: document.getElementById('undo'), undo, t, fill, nameOf, say: showMessage,
