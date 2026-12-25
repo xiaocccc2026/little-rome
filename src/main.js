@@ -1,4 +1,4 @@
-import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
+import { adviceFor, advanceGoals, currentGoal, foodWarning } from './guidance.js';
 import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, rangeOf, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
@@ -268,8 +268,11 @@ function renderGuidance() {
     goalBar.append(line);
   }
   const rome = senateLine(city, { t, fill }); // (#116)
-  romeBar.hidden = !rome;
-  romeBar.textContent = rome ?? '';
+  // Food first: the letter also waits in the city hall (#179).
+  const hunger = foodWarning(city);
+  romeBar.hidden = !hunger && !rome;
+  romeBar.classList.toggle('hunger', Boolean(hunger));
+  romeBar.textContent = hunger ? fill(hunger.key, { count: hunger.months, amount: hunger.buy }) : rome ?? '';
   renderAdvice();
 }
 
@@ -397,7 +400,20 @@ const cityHallSheet = createCityHallSheet({
   }
 });
 cityHallButton.addEventListener('click', () => cityHallSheet.open());
-romeBar.addEventListener('click', () => cityHallSheet.open());
+romeBar.addEventListener('click', () => {
+  const hunger = foodWarning(city);
+  if (!hunger) return cityHallSheet.open();
+  if (!hunger.buy) {
+    setPanelTab('advisors');
+    if (app.classList.contains('panel-collapsed')) panelToggle.click();
+    return undefined;
+  }
+  Object.assign(city.harbour.orders.wheat, { on: true, amount: hunger.buy });
+  openTrade(); // what the ship brings now, and the way to change it
+  renderStats();
+  autosave();
+  return undefined;
+});
 
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({

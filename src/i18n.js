@@ -1254,6 +1254,23 @@ const KEYBOARD = {
 };
 for (const [locale, words] of Object.entries(KEYBOARD)) Object.assign(translations[locale], words);
 
+// The granary runs low (#179): a button over the map, so what it does comes last.
+const FOOD_WARNING = {
+  'zh-TW': {
+    foodLowBuy: '糧食只剩 {count} 個月 · 按這裡買小麥，每船 {amount} 袋', foodSoonBuy: '糧食這個月就會吃完 · 按這裡買小麥，每船 {amount} 袋', foodGoneBuy: '糧倉空了 · 按這裡買小麥，每船 {amount} 袋',
+    foodLowAsk: '糧食只剩 {count} 個月 · 按這裡問顧問', foodSoonAsk: '糧食這個月就會吃完 · 按這裡問顧問', foodGoneAsk: '糧倉空了 · 按這裡問顧問'
+  },
+  en: {
+    foodLowBuy: 'Food for {count} months · buy wheat, {amount} sacks a ship', foodSoonBuy: 'Food runs out this month · buy wheat, {amount} sacks a ship', foodGoneBuy: 'The granary is empty · buy wheat, {amount} sacks a ship',
+    foodLowAsk: 'Food for {count} months · ask your advisor', foodSoonAsk: 'Food runs out this month · ask your advisor', foodGoneAsk: 'The granary is empty · ask your advisor'
+  },
+  ja: {
+    foodLowBuy: '食料はあと{count}か月 · 小麦を買う（1隻{amount}袋）', foodSoonBuy: '食料は今月でなくなります · 小麦を買う（1隻{amount}袋）', foodGoneBuy: '穀物庫が空です · 小麦を買う（1隻{amount}袋）',
+    foodLowAsk: '食料はあと{count}か月 · 顧問に聞く', foodSoonAsk: '食料は今月でなくなります · 顧問に聞く', foodGoneAsk: '穀物庫が空です · 顧問に聞く'
+  }
+};
+for (const [locale, words] of Object.entries(FOOD_WARNING)) Object.assign(translations[locale], words);
+
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {
   'zh-TW': [['城牆裡面', '村子裡'], ['城牆裡', '村子裡'], ['城牆外面', '村子外'], ['城牆外', '村子外']],
