@@ -5,16 +5,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 
-const html = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html'), 'utf8');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const html = readFileSync(path.join(here, '..', 'src', 'main.js'), 'utf8');
+const indexHtml = readFileSync(path.join(here, '..', 'index.html'), 'utf8');
 const locales = ['zh-TW', 'en', 'ja'];
 
 function readTranslations() {
-  const match = html.match(/const translations = (\{[\s\S]*?\n    \});/);
-  assert.ok(match, 'index.html should define the translations table');
+  const match = html.match(/const translations = (\{[\s\S]*?\n\});/);
+  assert.ok(match, 'src/main.js should define the translations table');
   return runInNewContext(`(${match[1]})`);
 }
 
-test('index.html translation locales have identical keys', () => {
+test('src/main.js translation locales have identical keys', () => {
   const translations = readTranslations();
   const expectedLocales = [...locales].sort();
   assert.deepEqual(Object.keys(translations).sort(), expectedLocales);
@@ -29,7 +31,7 @@ test('index.html translation locales have identical keys', () => {
   }
 });
 
-test('index.html translation values are non-empty strings', () => {
+test('src/main.js translation values are non-empty strings', () => {
   const translations = readTranslations();
 
   for (const locale of locales) {
@@ -42,9 +44,9 @@ test('index.html translation values are non-empty strings', () => {
 
 test('APP_VERSION matches the version displayed by #version', () => {
   const appVersion = html.match(/const APP_VERSION = '([^']+)';/);
-  const displayedVersion = html.match(/<span id="version">([^<]*)<\/span>/);
+  const displayedVersion = indexHtml.match(/<span id="version">([^<]*)<\/span>/);
 
-  assert.ok(appVersion, 'index.html should define APP_VERSION');
+  assert.ok(appVersion, 'src/main.js should define APP_VERSION');
   assert.ok(displayedVersion, 'index.html should display #version');
   assert.equal(displayedVersion[1], `v${appVersion[1]}`);
 });
