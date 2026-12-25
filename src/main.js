@@ -78,6 +78,7 @@ import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { counted, translations, unwalled, withCommas } from './i18n.js';
+import { tuneFor } from './event-tunes.js';
 import { createSound } from './sound.js';
 import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
@@ -91,7 +92,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.92';
+const APP_VERSION = '0.2.93';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -138,8 +139,11 @@ const updateButton = document.getElementById('update');
 const installButton = document.getElementById('install');
 const installSteps = document.getElementById('install-steps');
 const messageText = document.getElementById('message-text');
-// Long news takes two lines on a phone: what stands above it moves up.
-new ResizeObserver(() => document.documentElement.style.setProperty('--message', `${messageBar.offsetHeight}px`)).observe(messageBar);
+// Long news or a long goal takes two lines on a phone: what stands above
+// them moves up.
+for (const [name, bar] of [['--message', messageBar], ['--goal', document.getElementById('goal-bar')]]) {
+  new ResizeObserver(() => document.documentElement.style.setProperty(name, `${bar.offsetHeight}px`)).observe(bar);
+}
 const ordersTab = document.getElementById('orders-tab');
 const advisorsTab = document.getElementById('advisors-tab');
 const ordersSection = document.getElementById('orders-section');
@@ -2469,7 +2473,7 @@ const game = new Phaser.Game({
         const card = document.getElementById('detail-card').getBoundingClientRect();
         const foot = cityIso(thing.x, thing.y);
         const [footX, footY] = [(foot.x - camera.worldView.x) * camera.zoom, (foot.y + th / 2 - camera.worldView.y) * camera.zoom];
-        if (footX > card.left && footY > card.top) {
+        if (card.top > camera.height / 3 && footX > card.left && footY > card.top) {
           panTarget = { x: card.width < camera.width * 0.7 ? camera.midPoint.x + (footX - card.left + 40) / camera.zoom : camera.midPoint.x, y: card.width < camera.width * 0.7 ? camera.midPoint.y : foot.y + (camera.height - card.top) / 2 / camera.zoom - 20 };
         }
       }
@@ -2819,6 +2823,7 @@ const game = new Phaser.Game({
         refreshSimulation();
         showMessage(`built_${project.kind}`);
         sound.play('built');
+        if (project.kind === 'arch') sound.event('arch'); // (#162)
         autosave();
       };
 
@@ -3089,6 +3094,8 @@ const game = new Phaser.Game({
       if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
+          const tune = tuneFor({ type, item, ...rest }, city.events.card); // (#162)
+          if (tune) sound.event(tune);
           if (type === 'story') {
             // What the city has to get ready for must not be missed (#115).
             (person === undefined ? showMessage : showNews)(rest.what, { ...rest, ...storyParams({ person, ...rest }, { t, locale: activeLocale }) });

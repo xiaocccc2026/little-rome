@@ -63,3 +63,11 @@ export function eventTune(name) {
   }
   return { notes, length: most * beat };
 }
+
+// Which tune a piece of the city's news calls for, if any. `card`: the event
+// card that is open.
+export function tuneFor({ type, item, what }, card = null) {
+  if (type === 'fire') return item ? 'fire' : null;
+  if (type === 'card') return card?.type === 'raid' ? 'raid' : null;
+  return type === 'story' && what === 'harvest_good' ? 'harvest' : null;
+}

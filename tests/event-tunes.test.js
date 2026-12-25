@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EVENT_TUNES, EVENT_TUNE_NAMES, eventTune } from '../src/event-tunes.js';
+import { EVENT_TUNES, EVENT_TUNE_NAMES, eventTune, tuneFor } from '../src/event-tunes.js';
 import { INSTRUMENTS, RATE } from '../src/instruments.js';
 import { createMusicPlayer } from '../src/music-player.js';
 
@@ -61,4 +61,14 @@ test('the music steps back; only what matters more cuts in; nothing is left', ()
   player.stop();
   assert.equal(player.sounding(), 0);
   assert.equal(nodes.filter(({ to }) => to.length).length, 0);
+});
+
+test('which news has a tune', () => {
+  assert.equal(tuneFor({ type: 'fire', item: {} }), 'fire');
+  assert.equal(tuneFor({ type: 'repaired', item: {} }), null);
+  assert.equal(tuneFor({ type: 'card' }, { type: 'raid' }), 'raid');
+  assert.equal(tuneFor({ type: 'card' }, { type: 'fire' }), null);
+  assert.equal(tuneFor({ type: 'card' }), null);
+  assert.equal(tuneFor({ type: 'story', what: 'harvest_good' }), 'harvest');
+  assert.equal(tuneFor({ type: 'story', what: 'harvest_dry' }), null);
 });
