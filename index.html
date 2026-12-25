@@ -142,7 +142,7 @@
     .order-grid[hidden] { display: none; }
     .order-grid[data-group="grow"] { grid-template-columns: 1fr; }
     .order-grid small { display: block; font-size: 0.78rem; opacity: 0.8; }
-    #order-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 0 8px; }
+    #order-groups { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; margin: 0 0 8px; }
     #order-groups button { margin: 0; padding-inline: 2px; text-align: center; font-size: 0.82rem; }
     #order-groups button[aria-pressed="true"] { background: #ecc049; }
     .panel-actions button { width: auto; flex: 1; text-align: center; }
@@ -637,6 +637,28 @@
       .ending-box { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
       #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
     }
+    /* Decorations, one tap each (#111). Where the order bar would be. */
+    #decor-bar {
+      left: 50%;
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      width: max-content;
+      max-width: calc(100vw - 20px);
+      padding: 8px 12px;
+      font-weight: bold;
+    }
+    #decor-bar[hidden], #decor-bar button[hidden] { display: none; }
+    #decor-bar button { flex: none; min-height: 36px; }
+    #decor-done, .order-grid[data-group="decor"] button[aria-pressed="true"] { background: #ecc049; }
+    #decor-bar:not([hidden]) ~ #event-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 116px); }
+    @media (max-width: 700px) {
+      #decor-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+      #decor-bar:not([hidden]) ~ #goal-bar, #decor-bar:not([hidden]) ~ #event-card { display: none; }
+    }
     @media (max-width: 380px) {
       .stat-value { font-size: 0.78rem; }
       #topbar { padding: 5px 6px; }
@@ -701,6 +723,7 @@
           <button type="button" data-group="public"></button>
           <button type="button" data-group="works"></button>
           <button type="button" data-group="grow"></button>
+          <button type="button" data-group="decor"></button>
         </div>
         <div class="order-grid" data-group="homes">
           <button type="button" id="order-road"></button>
@@ -736,6 +759,7 @@
           <button type="button" id="order-district-north"></button>
           <button type="button" id="order-district-south"></button>
         </div>
+        <div class="order-grid" data-group="decor" hidden></div>
         <button id="demolish" type="button"></button>
         <button id="ratings" type="button"></button>
         <button id="trade" type="button"></button>
@@ -761,6 +785,7 @@
       <button id="order-another" type="button"></button>
       <button id="order-cancel" type="button"></button>
     </div>
+    <div id="decor-bar" class="ui" role="group" aria-labelledby="decor-text" hidden></div>
     <section id="event-card" class="ui" role="group" aria-labelledby="event-title" hidden></section>
     <section id="news-sheet" class="ui" role="dialog" aria-labelledby="news-title" hidden></section>
     <section id="album-sheet" class="ui" role="dialog" aria-labelledby="album-title" hidden></section>
@@ -846,6 +871,9 @@
         "./src/save.js": "./src/save.js?v=0.2.89",
         "./src/public.js": "./src/public.js?v=0.2.89",
         "./src/demolish.js": "./src/demolish.js?v=0.2.89",
+        "./src/decor.js": "./src/decor.js?v=0.2.89",
+        "./src/decor-view.js": "./src/decor-view.js?v=0.2.89",
+        "./src/decor-bar.js": "./src/decor-bar.js?v=0.2.89",
         "./src/i18n.js": "./src/i18n.js?v=0.2.89",
         "./src/sound.js": "./src/sound.js?v=0.2.89",
         "./src/perf.js": "./src/perf.js?v=0.2.89",

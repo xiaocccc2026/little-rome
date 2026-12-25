@@ -385,7 +385,12 @@ export const translations = {
     endingTime: '花了', endingYears: '{years} 年 {months} 個月', endingPeople: '人口', endingBuilt: '蓋了幾棟', endingContinue: '繼續蓋',
     advice_cityFull: '有 {percent}% 的人沒工作，城牆裡也滿了。房子升級、辦節慶，日子還是能更好。',
     advice_cityFullMarble: '城牆裡滿了，還有 {percent}% 的人沒工作。先為凱旋門買大理石：還缺 {left} 塊，一船最多 {amount} 塊。',
-    advice_cityFullSave: '城牆裡滿了，還有 {percent}% 的人沒工作。現在先存錢蓋凱旋門，還差 {left} 第納里。'
+    advice_cityFullSave: '城牆裡滿了，還有 {percent}% 的人沒工作。現在先存錢蓋凱旋門，還差 {left} 第納里。',
+    // Decorations (#111)
+    group_decor: '美化', decor_flowers: '花圃', decor_cypress: '柏樹', decor_bench: '長椅', decor_paving: '石板',
+    decorHint: '點空地擺一個，點擺好的就收回，錢全退。', decorBar: '{name} · {count}/{limit} · 國庫 {money}', decorDone: '完成', decorTurn: '轉方向',
+    decorNo_inside: '只能擺在城牆裡。', decorNo_taken: '這裡已經有東西了。', decorNo_tree: '這裡有一棵樹。',
+    decorNo_limit: '最多擺 {limit} 個，先收回幾個。', decorNo_noMoney: '國庫不夠，一個要 {cost} 第納里。'
   },
   en: {
     // Settings and the first steps (#68)
@@ -788,7 +793,12 @@ export const translations = {
     endingTime: 'Time taken', endingYears: '{years} y {months} m', endingPeople: 'People', endingBuilt: 'Built', endingContinue: 'Keep building',
     advice_cityFull: '{percent}% have no work, and there is no room left inside the walls. Better homes and festivals still make life better.',
     advice_cityFullMarble: 'The city is full and {percent}% have no work. Buy marble for the arch now: {left} blocks to go, {amount} a ship at most.',
-    advice_cityFullSave: 'The city is full and {percent}% have no work. Save for the triumphal arch: {left} denarii to go.'
+    advice_cityFullSave: 'The city is full and {percent}% have no work. Save for the triumphal arch: {left} denarii to go.',
+    // Decorations (#111)
+    group_decor: 'Decor', decor_flowers: 'Flower bed', decor_cypress: 'Cypress', decor_bench: 'Bench', decor_paving: 'Paving',
+    decorHint: 'Tap free ground to place one. Tap it again to take it back for all its money.', decorBar: '{name} · {count}/{limit} · {money} denarii', decorDone: 'Done', decorTurn: 'Turn',
+    decorNo_inside: 'These go inside the walls only.', decorNo_taken: 'Something is here already.', decorNo_tree: 'A tree stands here.',
+    decorNo_limit: 'No more than {limit}. Take some back first.', decorNo_noMoney: 'Not enough money: one costs {cost} denarii.'
   },
   ja: {
     // Settings and the first steps (#68)
@@ -1179,7 +1189,12 @@ export const translations = {
     endingTime: 'かかった時間', endingYears: '{years}年{months}か月', endingPeople: '人口', endingBuilt: '建てた数', endingContinue: '続けて建てる',
     advice_cityFull: '{percent}%の人に仕事がなく、城内はもういっぱいです。良い家と祭りで暮らしはまだ良くなります。',
     advice_cityFullMarble: '城内はいっぱいで、{percent}%の人に仕事がありません。今は凱旋門の大理石を買いましょう。あと{left}個、1隻に{amount}個まで。',
-    advice_cityFullSave: '城内はいっぱいで、{percent}%の人に仕事がありません。凱旋門のためにお金をためましょう。あと{left} デナリウス。'
+    advice_cityFullSave: '城内はいっぱいで、{percent}%の人に仕事がありません。凱旋門のためにお金をためましょう。あと{left} デナリウス。',
+    // Decorations (#111)
+    group_decor: '飾り', decor_flowers: '花壇', decor_cypress: '糸杉', decor_bench: 'ベンチ', decor_paving: '石畳',
+    decorHint: '空き地をタップすると置けます。もう一度タップすると片付き、全額戻ります。', decorBar: '{name} · {count}/{limit} · 国庫 {money}', decorDone: '完了', decorTurn: '向きを変える',
+    decorNo_inside: '城壁の内側にだけ置けます。', decorNo_taken: 'ここにはもう何かあります。', decorNo_tree: 'ここには木があります。',
+    decorNo_limit: '{limit}個までです。先にいくつか片付けましょう。', decorNo_noMoney: 'お金が足りません。1つ{cost} デナリウスです。'
   }
 };
 

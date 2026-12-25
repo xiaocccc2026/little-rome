@@ -48,6 +48,8 @@ import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } f
 import {
   ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
 } from './orders.js';
+import { loadDecor, createDecorView, PAVING } from './decor-view.js';
+import { createDecorBar } from './decor-bar.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
@@ -416,6 +418,7 @@ function updateLanguage() {
   loadButton.textContent = t('load');
   disarmRestart();
   renderOrderBar();
+  decorBar.render();
   document.getElementById('budget-label').textContent = t('denarii');
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
@@ -519,6 +522,28 @@ let order = null;
 let tutorial = null; // the first steps (#68), once the city is known
 let sceneView = null; // { showPreview, startProject, showDemolished, select, restart }, set by create()
 
+// Flower beds, benches and the like, one tap each (#111).
+const decorBar = createDecorBar({
+  bar: document.getElementById('decor-bar'), grid: document.querySelector('.order-grid[data-group="decor"]'), city, t, fill,
+  onStart: () => {
+    endOrder();
+    clearTheView();
+    sceneView?.select(null);
+    showMessage('decorHint');
+  },
+  onChange: (x, y, back) => {
+    sceneView.showDecor([[x, y]]);
+    sound.play(back ? 'demolish' : 'confirm');
+    renderStats();
+    autosave();
+  },
+  onRefuse: (x, y, reason, values) => {
+    sceneView.refuseDecor(x, y);
+    if (reason === 'noMoney') sound.play('noMoney');
+    showMessage(`decorNo_${reason}`, values);
+  }
+});
+
 function nameOf({ type, item }) {
   if (type === 'road') return t('roadPiece');
   if (type === 'aqueduct') return t('label_aqueduct');
@@ -566,6 +591,7 @@ function renderOrderBar() {
 
 function endOrder() {
   order = null;
+  decorBar.stop();
   sceneView?.showPreview(null);
   renderOrderBar();
 }
@@ -612,6 +638,7 @@ function suggestSpot(kind, turn) {
 
 // On a phone the panel covers the map, so step aside for the preview.
 function closeSheets() {
+  decorBar.stop();
   tradeSheet.close();
   ratingSheet.close();
   newsSheet.close();
@@ -650,6 +677,7 @@ function tapWithOrder({ x, y }, thing) {
   if (order.demolish) {
     const picked = thing ?? thingOn(city, x, y);
     if (picked) pickForDemolish([picked]);
+    else if (decorBar.takeBack(x, y)) return true;
     else { pickForDemolish([]); showMessage('keep_nothing'); }
     return true;
   }
@@ -1160,6 +1188,7 @@ const game = new Phaser.Game({
         this.load.spritesheet(`people-${look}`, `assets/people/${look}.png?v=${APP_VERSION}`, { frameWidth: width, frameHeight: height });
       }
       loadSky(this.load);
+      loadDecor(this.load);
       if (!calm) loadCritters(this.load);
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png?v=${APP_VERSION}`);
@@ -1470,6 +1499,8 @@ const game = new Phaser.Game({
             let key;
             if (roadKeys.has(`${cityX},${y}`)) {
               key = kind === 'grass' ? roadTile(cityX, y, (a, b) => roadKeys.has(`${a},${b}`)) : 'bridge';
+            } else if (decorView.isPaved(cityX, y)) {
+              key = PAVING; // (#111)
             } else {
               const shape = groundTile(x, y);
               const variants = kind === 'grass' ? 8 : kind === 'water' ? 3 : 2;
@@ -1641,7 +1672,7 @@ const game = new Phaser.Game({
             return inBoxShadow(grid.x, grid.y, caster) && onLand(grid);
           });
         }
-        for (const { art, x, y } of standingTrees()) {
+        for (const { art, x, y } of [...standingTrees(), ...decorView.cypresses()]) {
           const p = cityIso(x, y);
           const round = { cx: p.x, cy: p.y, r: art === 'tree' ? 11 : 6 };
           shade(p.x - tw, p.y - th, tw * 2, th * 2, (px, py) => inRoundShadow(px, py, round));
@@ -1649,6 +1680,8 @@ const game = new Phaser.Game({
         ground.shade(patch, shaded);
         ground.show(patch);
       };
+      const decorView = createDecorView({ scene: this, city, cityIso, placeArt, season: () => currentSeason, markDepth: LABEL_DEPTH - 1 });
+      decorView.update();
       paintGround({ left: 0, top: 0, right: worldWidth, bottom: worldHeight });
       this.add.image(0, 0, 'pixel-ground').setOrigin(0, 0).setDepth(-1);
       // Repaint around some tiles, with room for the longest shadow.
@@ -1685,6 +1718,7 @@ const game = new Phaser.Game({
         ground.setSeason(SEASON_GROUND[currentSeason], { spread: true });
         if (siteView) spreadGrass();
         treeSprites.forEach((sprite, { art }) => sprite.setTexture(treeArt(art)));
+        decorView.update();
         showSnow();
         fetchWinter();
         grassShadow();
@@ -2262,7 +2296,7 @@ const game = new Phaser.Game({
         const light = placeArt('mark-ok', home.x, home.y).setDepth(LABEL_DEPTH - 1);
         this.tweens.add({ targets: light, alpha: 0.2, duration: 350, yoyo: true, repeat: 3, onComplete: () => light.destroy() });
       };
-      touched = (screenX, screenY) => (order ? null : personAt(screenX, screenY));
+      touched = (screenX, screenY) => (order || decorBar.isOpen ? null : personAt(screenX, screenY));
       const tapAt = (screenX, screenY, person) => {
         if (person && !order && person.sprite.active) {
           follow(person);
@@ -2271,6 +2305,8 @@ const game = new Phaser.Game({
         const thing = thingAt(screenX, screenY);
         const { x, y } = camera.getWorldPoint(screenX, screenY);
         const grid = gridAt(x, y);
+        const front = houseSprites.get(thing) ?? buildingSprites.get(thing)?.sprite;
+        if (decorBar.tap({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, { item: decorView.pick(x, y, front?.depth), covered: Boolean(thing) })) return;
         const type = thing && (thing.residents !== undefined ? 'house' : 'building');
         if (!tapWithOrder({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, thing && { type, item: thing })) {
           // The ship and the dock open the trade sheet (#42).
@@ -2466,6 +2502,7 @@ const game = new Phaser.Game({
           if (added.public) addFacility(added);
         }
         if (project.kind === 'aqueduct' || DRINKS.includes(project.kind) || isDistrict(project.kind)) showWater();
+        decorView.update();
         buildingTiles = tilesInUse();
         reachableRoadKeys = reachableRoads(city);
         repaintAround([...project.tiles, ...(project.streets ?? [])]);
@@ -2706,7 +2743,7 @@ const game = new Phaser.Game({
       const eventsView = createEventsView({ scene: this, city, placeArt, cityIso, isFree: (x, y) => !thingOn(city, x, y) });
       eventsView.update(0);
       // Animals and hearth smoke (#95), unless the player asked for calm.
-      const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
+      const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], people: () => walkers });
       const tellEvents = (news) => {
         for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
@@ -2764,7 +2801,7 @@ const game = new Phaser.Game({
       const sky = createSkyView({
         scene: this, city, cityIso, world: { width: worldWidth, height: worldHeight }, depth: SKY_DEPTH,
         hiders: () => [
-          ...houseSprites.values(), ...[...buildingSprites.values()].map(({ sprite }) => sprite), ...wallSprites.values(), ...treeSprites.values(),
+          ...houseSprites.values(), ...[...buildingSprites.values()].map(({ sprite }) => sprite), ...wallSprites.values(), ...treeSprites.values(), ...decorView.sprites(),
           ...[...waterSprites.values()].map(({ sprite }) => sprite)
         ].filter(({ type, scene }) => type === 'Image' && scene),
         // Whoever has work to do or a feast to go to stays.
@@ -2783,8 +2820,15 @@ const game = new Phaser.Game({
         showPreview,
         select,
         showDemolished,
+        showDecor: (tiles) => {
+          decorView.update();
+          clearRubble(tiles);
+          repaintAround(tiles);
+        },
+        refuseDecor: decorView.refuse,
         startProject: (project) => {
           syncTrees();
+          decorView.update();
           clearRubble(project.tiles);
           repaintAround(project.tiles);
           showProject(project);

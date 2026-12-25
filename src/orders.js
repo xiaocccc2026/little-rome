@@ -7,6 +7,7 @@ import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, WORK } from './balance.js';
 import { newWorks } from './chains.js';
 import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, onRing, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
 import { hasWall, scenarioOf } from './scenarios.js';
+import { decorGivesWay } from './decor.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
 import { DRINKS, SPRING, isBesideWater, refreshWater, waterWays, wetTiles } from './aqueduct.js';
@@ -516,6 +517,7 @@ export function placeOrder(city, plan) {
     city.harbour.orders.marble.on = false; // nothing else uses it
   }
   city.projects.push(project);
+  decorGivesWay(city, [...project.tiles, ...(project.streets ?? [])]); // (#111)
   return { project };
 }
 
@@ -560,7 +562,10 @@ export function completeProject(city, project) {
     updateWater(city);
     return city.aqueducts;
   }
-  if (isDistrict(project.kind)) return openDistrict(city, project);
+  if (isDistrict(project.kind)) {
+    decorGivesWay(city, project.streets ?? []);
+    return openDistrict(city, project);
+  }
   if (project.kind === 'housing') {
     const home = newResidence(project.x, project.y);
     city.residences.push(home);

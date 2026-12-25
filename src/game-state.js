@@ -127,6 +127,7 @@ function createGameState(scenario = 'road') {
     spring: [...SPRING], // where the water comes from (src/aqueduct.js)
     aqueducts: [], // its pieces, { x, y, wet }
     projects: [], // building sites the player ordered (src/orders.js)
+    decor: [], // flower beds and the like, { kind, x, y } (src/decor.js)
     immigrantsArrived: 0, // households, not people
     built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0, 'small-temple': 0, clinic: 0, theater: 0,
       'clay-pit': 0, workshop: 0, 'olive-farm': 0, 'oil-press': 0, vineyard: 0, winery: 0, arch: 0, 'district-north': 0, 'district-south': 0, 'city-wall': 0, statue: 0,
