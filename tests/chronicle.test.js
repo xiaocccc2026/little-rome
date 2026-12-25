@@ -150,7 +150,7 @@ test('the red dot is for each city, survives a reload and stays off while readin
     const settings = createSettings({ storage: () => storage });
     const [sheet, button] = [Object.assign(fakeElement(), { hidden: true }), fakeElement()];
     const news = createNewsSheet({
-      sheet, button, city, t: (key) => key, fill: (key) => key, dateText: String, personName: String, onOpen() {},
+      sheet, button, city, t: (key) => key, fill: (key) => key, dateText: String, wordsFor: () => ({}), onOpen() {},
       read: () => settings.get('newsRead'), onRead: (newsRead) => settings.set({ newsRead })
     });
     news.render();
