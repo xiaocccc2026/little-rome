@@ -21,10 +21,9 @@ def frames(name,n,w,h,fn):
 # ------------------------------------------------ choosing a spot, building sites, rubble
 def mark(ok):
     def f():
-        # The free mark wears a pale rim so it stands out on summer grass; the X runs along the tile's own axes.
+        # The free mark is only a pale rim, so the building under it still shows, and stands out on summer grass; the X runs along the tile's own axes.
         U,V=gx-X0,gy-Y0; m=(U>=0)&(U<1)&(V>=0)&(V<1); u=np.minimum(np.minimum(U,1-U),np.minimum(V,1-V)); A,Bc=('S4','G1') if ok else ('T3','R')
         s.a[m&(u<(.09 if ok else .07))]=IX[A]; s.a[m&(u>=(.09 if ok else .07))&(u<(.16 if ok else .12))]=IX[Bc]
-        if ok: s.a[m&(u>=.16)&((s.xx+s.yy)%2==0)]=IX['G4']
         if not ok: s.a[m&(u>=.12)&((np.abs(U-.5)<.07)|(np.abs(V-.5)<.07))]=IX['R']
     return f
 def stake(o,x,y,h=9): a,b=o.P(x,y); o.rect(a-1,b-h,2,h,'E2'); o.rect(a,b-h,1,h,'E1')
