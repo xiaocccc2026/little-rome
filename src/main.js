@@ -50,7 +50,7 @@ import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { SIGNS, createInfoView } from './info-view.js';
 import { createDetailCard } from './details-view.js';
-import { startOf as orderFrom } from './details.js';
+import { wayToMend } from './details.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { recordMonth, startYearbook } from './yearbook.js';
 import { createYearView } from './year-view.js';
@@ -482,7 +482,7 @@ const detailCard = createDetailCard({
       openTrade();
       return;
     }
-    const { order: kind, turn, at, tooFar } = orderFrom(city, act);
+    const { order: kind, turn, at, tooFar } = wayToMend(city, act);
     if (at) startOrderAt(kind, at);
     else startOrder(kind, turn);
     if (tooFar && order) showMessage('detailTooFar');

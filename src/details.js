@@ -146,7 +146,7 @@ export function detailsOf(city, thing) {
 }
 
 // What the button starts: { order, turn } or { order, at }, once it is pressed.
-export function startOf(city, { order, at, home }) {
+export function wayToMend(city, { order, at, home }) {
   if (at || !home || !Object.hasOwn(SERVICE_RANGE, order)) return { order, at, turn: 0 };
   return spotFor(city, order, [home]) ?? { order, turn: 0, tooFar: true };
 }
