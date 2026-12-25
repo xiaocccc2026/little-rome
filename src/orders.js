@@ -148,14 +148,21 @@ function checkSpot({ taken, roads, heads, box }, kind, x, y) {
 
 export function spotPlans(city, kind) {
   const survey = surveyOf(city);
-  const { box } = survey;
-  const area = ORDER_SPECS[kind].inside
-    ? { west: box.west + 1, east: box.east - 1, north: box.north + 1, south: box.south - 1 } : BOUNDS;
+  const [w, d] = ORDER_SPECS[kind].tiles;
   const plans = [];
-  for (let x = area.west; x <= area.east; x += 1) {
-    for (let y = area.north; y <= area.south; y += 1) {
-      const { plan } = checkSpot(survey, kind, x, y);
-      if (plan) plans.push(plan);
+  const tried = new Set();
+  // Only ground beside a road can do, so look there and nowhere else.
+  for (const road of survey.roads) {
+    const [roadX, roadY] = road.split(',').map(Number);
+    for (const [a, b] of around(roadX, roadY)) {
+      if (survey.taken.has(keyOf(a, b))) continue;
+      for (const [x, y] of tilesOf(kind, a + w - 1, b + d - 1)) {
+        const key = keyOf(x, y);
+        if (tried.has(key)) continue;
+        tried.add(key);
+        const { plan } = checkSpot(survey, kind, x, y);
+        if (plan) plans.push(plan);
+      }
     }
   }
   return plans;

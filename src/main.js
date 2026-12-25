@@ -6,7 +6,7 @@ import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
   anchoredScroll, clampZoom, groundTile, inBoxShadow, inRoundShadow,
-  riverKind, shadePixels, snapScroll, snapZoom, stepZoom,
+  riverKind, snapScroll, snapZoom, stepZoom,
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
@@ -25,19 +25,24 @@ import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { translations } from './i18n.js';
 import { createAmbientSound } from './sound.js';
+import { createPerf } from './perf.js';
+import { createGround, groundScreen, paletteNumbers, readPixels } from './ground-paint.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.60';
+const APP_VERSION = '0.2.62';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
 const loading = document.getElementById('loading');
 const city = createGameState();
 window.__littleRome = city;
+// ?perf=1 shows how smoothly the game runs (#46).
+const perf = createPerf(new URLSearchParams(location.search).get('perf') === '1');
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const SEASON_LENGTH = 90;
+const groundTiles = new Map(); // tile pictures as palette numbers, read once
 let currentSeason = 'spring';
 let seasonProgress = 0;
 let targetSeason = 'spring';
@@ -162,7 +167,7 @@ function renderGuidance() {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
   }
-  const { key, params, order: kind, turn, demolish: clearing } = adviceFor(city);
+  const { key, params, order: kind, turn, demolish: clearing } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, { ...params, order: t(params.building) });
   advisorOrder.hidden = !kind && !clearing;
   // Which houses to clear for a building with no plot (#41).
@@ -495,7 +500,7 @@ async function saveCity(slot) {
 }
 
 function autosave() {
-  if (autosaveOn) saveCity(AUTO_SLOT).catch((error) => console.warn('Could not autosave:', error));
+  if (autosaveOn) perf.time('save', () => saveCity(AUTO_SLOT)).catch((error) => console.warn('Could not autosave:', error));
 }
 
 function takeOver(record) {
@@ -625,6 +630,7 @@ const game = new Phaser.Game({
       }
     },
     create() {
+      const loaded = perf.begin('load');
       loading.remove();
       const tw = TILE_W;
       const th = TILE_H;
@@ -804,8 +810,8 @@ const game = new Phaser.Game({
       let roadKeys = roadKeysOf(city);
 
       // Pixel ground (#16): grass, banks, river, roads and the
-      // bridge deck are 48x24 palette tiles stamped once onto a
-      // single canvas texture. Diamonds tessellate edge to edge, so
+      // bridge deck are 48x24 palette tiles stamped onto a single
+      // texture (src/ground-paint.js). Diamonds tessellate edge to edge, so
       // banks and road/bridge joints have no gaps. Light from the
       // left, shadows to the right, per #15.
       const g = this.add.graphics();
@@ -815,15 +821,22 @@ const game = new Phaser.Game({
         | (has(x, y + 1) ? ROAD_SOUTH : 0) | (has(x, y - 1) ? ROAD_NORTH : 0)}`;
       if (this.textures.exists('pixel-ground')) this.textures.remove('pixel-ground');
       const groundTexture = this.textures.createCanvas('pixel-ground', worldWidth, worldHeight);
-      const groundCtx = groundTexture.getContext();
-      groundCtx.imageSmoothingEnabled = false;
-      const tileSource = (key) => (this.textures.exists(key)
-        ? this.textures.get(key).getSourceImage() : null);
+      const { width: groundWidth, height: groundHeight } = groundTexture.canvas;
+      const ground = createGround({
+        width: groundWidth, height: groundHeight, screen: groundScreen(groundTexture, this.renderer)
+      });
+      ground.setSeason(SEASON_GROUND[currentSeason]);
+      const tilePixels = (key) => {
+        if (!groundTiles.has(key) && this.textures.exists(key)) {
+          groundTiles.set(key, paletteNumbers(readPixels(this.textures.get(key).getSourceImage())));
+        }
+        return groundTiles.get(key);
+      };
       // Stamp the tiles that touch one rectangle of the map: all of it at
       // the start, a small patch when something gets built.
-      const stampGround = ({ left, top, right, bottom }) => {
-        groundCtx.fillStyle = PALETTE.G2;
-        groundCtx.fillRect(left, top, right - left, bottom - top);
+      const stampGround = (area) => {
+        const { left, top, right, bottom } = area;
+        ground.fill(area, 'G2');
         const minSum = Math.floor((top - oy) * 2 / th) - 2;
         const maxSum = Math.ceil((bottom - oy) * 2 / th) + 2;
         const minDiff = Math.floor((left - ox) * 2 / tw) - 2;
@@ -840,14 +853,14 @@ const game = new Phaser.Game({
             if (roadKeys.has(`${cityX},${y}`)) {
               key = kind === 'grass' ? roadTile(cityX, y, (a, b) => roadKeys.has(`${a},${b}`)) : 'bridge';
             } else {
-              const tile = groundTile(x, y);
+              const shape = groundTile(x, y);
               const variants = kind === 'grass' ? 8 : kind === 'water' ? 3 : 2;
-              key = tile.includes('corner') ? tile
-                : `${tile}-${terrainNoise(x, y, 7) % variants}`;
+              key = shape.includes('corner') ? shape
+                : `${shape}-${terrainNoise(x, y, 7) % variants}`;
             }
-            const source = tileSource(key);
-            if (source) {
-              groundCtx.drawImage(source, Math.round(p.x - tw / 2), Math.round(p.y - th / 2));
+            const tile = tilePixels(key);
+            if (tile) {
+              ground.stamp(area, tile, Math.round(p.x - tw / 2), Math.round(p.y - th / 2));
             } else {
               // Tile failed to load: flat palette diamond keeps the
               // map readable instead of leaving a hole.
@@ -922,17 +935,13 @@ const game = new Phaser.Game({
       const paintGround = (area) => {
         const left = Math.max(0, Math.floor(area.left));
         const top = Math.max(0, Math.floor(area.top));
-        const right = Math.min(worldWidth, Math.ceil(area.right));
-        const bottom = Math.min(worldHeight, Math.ceil(area.bottom));
+        const right = Math.min(groundWidth, Math.ceil(area.right));
+        const bottom = Math.min(groundHeight, Math.ceil(area.bottom));
         const width = right - left;
         const height = bottom - top;
         if (width <= 0 || height <= 0) return;
-        groundCtx.save();
-        groundCtx.beginPath();
-        groundCtx.rect(left, top, width, height);
-        groundCtx.clip();
-        stampGround({ left, top, right, bottom });
-        groundCtx.restore();
+        const patch = { left, top, right, bottom };
+        stampGround(patch);
         const shaded = new Uint8Array(width * height);
         const shade = (x0, y0, w, h, test) => {
           const x1 = Math.min(right, Math.ceil(x0 + w));
@@ -961,24 +970,20 @@ const game = new Phaser.Game({
           const round = { cx: p.x, cy: p.y, r: art === 'tree' ? 11 : 6 };
           shade(p.x - tw, p.y - th, tw * 2, th * 2, (px, py) => inRoundShadow(px, py, round));
         }
-        // One read and one write: reading a canvas back is the slow part.
-        const ground = groundCtx.getImageData(left, top, width, height);
-        shadePixels(ground, (px, py) => shaded[py * width + px] === 1);
-        recolourPixels(ground, SEASON_GROUND[currentSeason]);
-        groundCtx.putImageData(ground, left, top);
-        groundTexture.refresh();
+        ground.shade(patch, shaded);
+        ground.show(patch);
       };
       paintGround({ left: 0, top: 0, right: worldWidth, bottom: worldHeight });
       this.add.image(0, 0, 'pixel-ground').setOrigin(0, 0).setDepth(-1);
       // Repaint around some tiles, with room for the longest shadow.
       const repaintAround = (tiles) => {
         const spots = tiles.map(([x, y]) => cityIso(x, y));
-        paintGround({
+        perf.time('repaint', () => paintGround({
           left: Math.min(...spots.map(({ x }) => x)) - tw * 2,
           right: Math.max(...spots.map(({ x }) => x)) + tw * 3,
           top: Math.min(...spots.map(({ y }) => y)) - th * 2,
           bottom: Math.max(...spots.map(({ y }) => y)) + th * 3
-        });
+        }));
       };
 
       // Leaves turn with the season; cypresses stay green all year.
@@ -1000,9 +1005,8 @@ const game = new Phaser.Game({
       };
       let paintedSeason = currentSeason;
       const showSeason = () => {
-        if (paintedSeason === currentSeason) return;
         paintedSeason = currentSeason;
-        paintGround({ left: 0, top: 0, right: worldWidth, bottom: worldHeight });
+        ground.setSeason(SEASON_GROUND[currentSeason], { spread: true });
         treeSprites.forEach((sprite, { art }) => sprite.setTexture(treeArt(art)));
         grassShadow();
         showMessage('seasonStarts', { season: t(currentSeason) });
@@ -1671,9 +1675,10 @@ const game = new Phaser.Game({
         if (!plan) return;
         select(null);
         const bad = plan.refused || plan.demolish;
-        const marks = plan.tiles.map(([x, y]) => placeArt(bad ? 'mark-no' : 'mark-ok', x, y).setDepth(LABEL_DEPTH - 2));
+        // The marks lie over the picture, or it would hide the green.
+        const marks = plan.tiles.map(([x, y]) => placeArt(bad ? 'mark-no' : 'mark-ok', x, y).setDepth(LABEL_DEPTH - 1));
         const pictures = bad ? [] : projectImages(plan)
-          .map((image) => image.setAlpha(0.75).setDepth(LABEL_DEPTH - 1));
+          .map((image) => image.setAlpha(0.75).setDepth(LABEL_DEPTH - 2));
         preview = [...marks, ...pictures];
         const spots = plan.tiles.map(([x, y]) => cityIso(x, y));
         // A bobbing arrow, so the spot is easy to find among the roofs.
@@ -1859,6 +1864,8 @@ const game = new Phaser.Game({
         }
         // Same size on screen at every zoom, so the words stay sharp.
         mapLabels.forEach((label) => label.setScale(1 / camera.zoom));
+        // Also while paused: a season half spread still finishes.
+        if (ground.spreading) perf.time('season', () => ground.step());
         const arrow = preview.at(-1);
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused) return;
@@ -1868,7 +1875,7 @@ const game = new Phaser.Game({
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
         const hadFestival = Boolean(festivalActive);
         updateSeasonState(delta);
-        showSeason();
+        if (paintedSeason !== currentSeason) perf.time('season', showSeason);
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
         if (passed(30)) settleCityMonth(city);
         const traded = settleShip(city);
@@ -1969,6 +1976,7 @@ const game = new Phaser.Game({
         });
       };
       this.events.on('update', onUpdate);
+      loaded();
       // Loading a save restarts the scene; Phaser keeps these otherwise.
       this.events.once('shutdown', () => {
         sceneView = null;
