@@ -1,7 +1,11 @@
 // The one city state the screen reads and the rules update (#4).
+// Roads, residences and buildings live here too, so the screen, the
+// monthly settlement and (next, #5/#6) building and saving all read
+// the same city instead of each keeping its own copy of the layout.
 // Rendering lives in main.js; money, food and immigration rules live in
 // economy.js / migration.js / warehouse-stock.js and are wired in here so
-// there is a single copy of each rule.
+// there is a single copy of each rule. City coordinates throughout;
+// the screen's iso x is city x + 4.
 
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
@@ -13,6 +17,59 @@ const FIXED_JOBS = 236;
 // Monthly food from the two farms; each resident eats 1 unit a month.
 const MONTHLY_FOOD_PRODUCTION = 1000;
 const FOOD_PER_RESIDENT_MONTH = 1;
+
+// Starting road network, as segments. The x=19 column bridges the
+// river to the road to Rome; the rest is the town grid.
+function startingRoads() {
+  const roads = [];
+  const seen = new Set();
+  const add = (x, y) => {
+    const key = `${x},${y}`;
+    if (!seen.has(key)) { seen.add(key); roads.push({ x, y }); }
+  };
+  for (let x = -2; x <= 19; x += 1) add(x, 6);
+  for (let y = 2; y <= 9; y += 1) add(5, y);
+  for (let y = 5; y <= 8; y += 1) add(9, y);
+  for (let x = 5; x <= 11; x += 1) add(x, 9);
+  add(8, 4); add(9, 4);
+  for (let y = 3; y <= 22; y += 1) add(19, y);
+  return roads;
+}
+
+// Starting residences: [x, y, residents]. Nine occupied houses hold
+// the starting 186 people; the rest are empty plots immigrants fill.
+function startingResidences() {
+  return [
+    [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
+    [4,8,20],[6,8,20],[7,7,20],[8,3,21],
+    [2,5,0],[2,7,0],[4,3,0],[4,5,0],[4,7,0],
+    [6,4,0],[6,7,0],[4,2,0],[8,8,0],[8,5,0],
+    [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0],
+    [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
+    [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
+    [7,11,0],[10,3,0],[11,3,0],[12,4,0],[14,8,0],[8,10,0]
+  ].map(([x, y, residents]) => ({
+    x, y, residents, capacity: 28, level: 1,
+    workersRecruited: 0, buildersAssigned: 0
+  }));
+}
+
+// Starting buildings. Public buildings recruit staff and cost monthly
+// maintenance; the market is a construction site until builders finish
+// it. Farms are plots, dock/warehouse/granary/workshop are supply.
+function startingBuildings() {
+  return [
+    { kind: 'temple', x: 2, y: 2, public: true, workersRequired: 6, workersAssigned: 0, monthlyMaintenance: 2 },
+    { kind: 'theater', x: -2, y: 5, public: true, workersRequired: 8, workersAssigned: 0, monthlyMaintenance: 2 },
+    { kind: 'granary', x: 7, y: 2 },
+    { kind: 'warehouse', x: 3, y: 9 },
+    { kind: 'workshop', x: 17, y: 8 },
+    { kind: 'dock', x: 12, y: 13 },
+    { kind: 'market', x: 11, y: 8, complete: false, progress: 0, access: [11, 9] },
+    { kind: 'wheat-farm', x: 18, y: -4 },
+    { kind: 'vineyard', x: -7, y: 10 }
+  ];
+}
 
 function createGameState() {
   return {
@@ -26,13 +83,26 @@ function createGameState() {
     deficitMonths: 0,
     warehouseStock: 30,
     foodStock: 600,
-    lastSettlement: null
+    lastSettlement: null,
+    roads: startingRoads(),
+    residences: startingResidences(),
+    buildings: startingBuildings()
   };
+}
+
+function buildingOf(city, kind) {
+  return city.buildings.find((building) => building.kind === kind);
 }
 
 // Monthly settlement: residential tax in, road/public maintenance out,
 // farms feed the city. Mutates and returns the settlement breakdown.
-function settleCityMonth(city, { residences = [], roadCount = 0, publicBuildings = [] } = {}) {
+function settleCityMonth(city, overrides = {}) {
+  // Defaults come from the city itself; overrides exist for tests.
+  const residences = overrides.residences
+    ?? city.residences.map((home) => ({ level: home.level, population: home.residents }));
+  const roadCount = overrides.roadCount ?? city.roads.length;
+  const publicBuildings = overrides.publicBuildings
+    ?? city.buildings.filter((building) => building.public);
   const result = settleMonth({
     balance: city.denarii,
     deficitMonths: city.deficitMonths,
@@ -65,4 +135,4 @@ function immigrationOutlook(city, { vacantHousing = 0, facilityJobs = 0 } = {}) 
   });
 }
 
-export { createGameState, settleCityMonth, immigrationOutlook, FIXED_JOBS };
+export { createGameState, settleCityMonth, immigrationOutlook, buildingOf, FIXED_JOBS };
