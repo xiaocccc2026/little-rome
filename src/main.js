@@ -61,7 +61,7 @@ import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
-import { translations, unwalled } from './i18n.js';
+import { counted, translations, unwalled } from './i18n.js';
 import { createSound } from './sound.js';
 import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
@@ -184,7 +184,7 @@ const peopleMet = () => EVERYONE.map((id) => {
     : { picture: `assets/ui/portrait-${id}.png?v=${APP_VERSION}`, name: `${t(`visitor_${id}`)} · ${monthText(Math.floor((day - 1) / 30))}`, words: `${t(`visitorSays_${id}`)}${left ? `\n${fill(`help_${id}`, { days: left })}` : ''}` };
 });
 
-const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
+const fill = (key, params) => counted(activeLocale, t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]));
 const citizenName = (index) => citizens()[index].name[activeLocale];
 let messageAt = 0;
 function showMessage(key, params = {}) {
@@ -625,7 +625,7 @@ function closeSheets() {
 }
 function clearTheView() {
   closeSheets();
-  if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
+  if ((window.innerWidth <= 700 || window.innerHeight <= 500) && !app.classList.contains('panel-collapsed')) panelToggle.click();
 }
 
 function startOrder(kind, turn = 0) {
