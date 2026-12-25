@@ -119,7 +119,7 @@
       width: min(310px, calc(100vw - 20px));
       padding: 12px;
       overflow: auto;
-      transition: transform 180ms ease;
+      transition: transform 180ms ease, visibility 180ms;
     }
     #side-panel h2 { margin: 0; font-size: 1rem; }
     .panel-heading, .panel-tabs, .panel-actions { display: flex; align-items: center; gap: 7px; }
@@ -208,6 +208,7 @@
     .event-face { float: left; margin: -4px 8px 2px 0; background-repeat: no-repeat; image-rendering: pixelated; }
     .event-face[hidden] { display: none; }
     .event-answers { clear: both; }
+    small { font-size: max(0.8em, 12px); }
     #goal-bar small { display: block; margin-top: 2px; }
     #goal-bar small:empty { display: none; }
     .event-look { margin-left: 8px; padding: 2px 8px; }
@@ -418,7 +419,7 @@
     .places .panel-actions button { flex: 1 1 auto; padding: 0 10px; line-height: 1.3; }
     #places-sheet .places-why { margin: 0 0 10px; color: #2a1c22; padding: 8px; background: #ecc049; font-weight: bold; }
     .places-why[hidden] { display: none; }
-    .place-picture span { padding: 4px; color: #f7e8c4; font-size: 0.72rem; text-align: center; }
+    .place-picture span { padding: 4px; color: #f7e8c4; font-size: 0.75rem; text-align: center; }
     /* The opening screen (#94). The picture is a city at dusk, drawn at whole
        pixels; the lights are a second one that comes on over it. */
     #title-screen {
@@ -565,7 +566,8 @@
     .ending-buttons button { flex: 1; min-height: 44px; }
     #ending-continue { background: #ecc049; }
     #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle { display: none !important; }
-    #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); }
+    /* Away, and not in the way of the keyboard or a screen reader either. */
+    #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); visibility: hidden; }
     button, select {
       min-height: var(--tap);
       border: 2px solid #2a1c22;
@@ -614,7 +616,7 @@
       #app:not(.panel-collapsed) #goal-bar, #order-bar:not([hidden]) ~ #goal-bar { display: none; }
       #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 78px); width: auto; }
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
-      #app:not(.panel-collapsed) #version { display: none; }
+      #app:not(.panel-collapsed) #version, #app:has(#order-bar:not([hidden])) #version { display: none; }
       /* One thing at a time: the goal and the card wait, their days go on. */
       #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
       #tutorial-card { right: 10px; left: 10px; width: auto; }
