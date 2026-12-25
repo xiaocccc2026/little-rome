@@ -437,6 +437,7 @@ function updateLanguage() {
     document.getElementById(`order-${kind}`).append(more);
   }
   document.getElementById('order-city-wall').hidden = scenarioOf(city).walls;
+  document.getElementById('order-theater').hidden = scenarioOf(city).theater; // it has one already (#107)
   orderGroups.forEach((button) => { button.textContent = t(`group_${button.dataset.group}`); });
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
@@ -591,7 +592,7 @@ function refuseOrder(kind, { reason, things, ...lacking }) {
   const houses = clearing && clearing.every(({ type }) => type === 'house');
   if (reason === 'noMoney') showMessage('orderNoMoney', lacking);
   else if (reason === 'noMarble') showMessage('orderNoMarble', lacking);
-  else if (reason === 'onlyOne' || reason === 'oneArena') showMessage(`spot_${reason}`);
+  else if (['onlyOne', 'oneArena', 'oneTheater'].includes(reason)) showMessage(`spot_${reason}`);
   else if (clearing) showMessage(houses ? 'advice_needClearing' : 'advice_needClearingMixed', { order: t(kind), count: clearing.length });
   else showMessage(`orderNoSpot_${kind}`);
 }
@@ -2428,7 +2429,7 @@ const game = new Phaser.Game({
           Object.assign(view, { art: stage, images: project.tiles.map((tile) => placeArt(aqueductSite(city, project.tiles, tile, project.progress), ...tile)) });
           return;
         }
-        const art = siteArt(artTiles(projectArt(project)), project.progress);
+        const art = siteArt(artTiles(projectArt(project)), project.progress, project.kind);
         if (view.art === art) return;
         view.images.forEach((image) => image.destroy());
         Object.assign(view, { art, images: [placeArt(art, project.x, project.y)] });

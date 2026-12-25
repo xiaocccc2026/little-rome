@@ -14,7 +14,7 @@ import { CHAINS } from './chains.js';
 import { GROWTH, gainOf, isDistrict, plannedFor } from './districts.js';
 import { hasWon, scenarioOf } from './scenarios.js';
 import { homeNeeds, missingServices, surveyHomes } from './housing.js';
-import { ORDER_COSTS, ORDER_SPECS, lacks, openGround, orderChoices, planDistrict, stepsToRoom } from './orders.js';
+import { ORDER_COSTS, ORDER_SPECS, hasTheOne, lacks, openGround, orderChoices, planDistrict, stepsToRoom } from './orders.js';
 import { USED_FROM, nextWorks } from './workshops.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
 import { RATIONS_PER_SACK, soldInYear } from './harbour.js';
@@ -300,12 +300,12 @@ const scarce = (search, kind) => ['school', 'bathhouse', 'library'].includes(kin
 // Which service are the most houses waiting for, and where would it
 // reach most of them (#43)? Buildings under way or short of staff count
 // as there already, and a house that also lacks something nobody can
-// order (it is too far from the theater) is not waiting.
+// order (it is too far from the only theater) is not waiting.
 const ORDERABLE = SERVICES.filter((service) => Object.hasOwn(ORDER_SPECS, service));
 const WORTH_BUILDING = 3; // houses
 function waitingFor(city) {
   const survey = surveyHomes(city, { planned: true });
-  const waiting = new Map(ORDERABLE.map((service) => [service, []]));
+  const waiting = new Map(ORDERABLE.filter((service) => !hasTheOne(city, service)).map((service) => [service, []]));
   for (const home of city.residences) {
     if (home.residents === 0 || home.level >= 7 || homeNeeds(city, home, survey) === 'road') continue;
     // Goods come from the workshops, see goodsAdvice (#53).
@@ -547,7 +547,8 @@ function jobAdvice(city, search, percent, urgent) {
   if (clearing) return clearing;
   // Work that the houses are waiting for as well comes first (#43).
   const service = serviceAdvice(city, search);
-  if (service && JOB_ORDERS.includes(service.order)) return service;
+  // The theater is work for eight, and later its large plot is gone (#107).
+  if (service && [...JOB_ORDERS, 'theater'].includes(service.order)) return service;
   const job = jobOrder(city, search);
   if (job && job !== goal && scarce(search, job)) {
     const road = search.roadOpeningMore(job);
