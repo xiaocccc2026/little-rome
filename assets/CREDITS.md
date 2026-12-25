@@ -197,6 +197,7 @@
 | `people/prefect.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/icon-album.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/icon-news.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/icon-settings.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/clay-pit.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/farm-olive.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/workshop-oil.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

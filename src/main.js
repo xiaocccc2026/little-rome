@@ -43,14 +43,19 @@ import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { translations } from './i18n.js';
 import { createAmbientSound } from './sound.js';
 import { createPerf } from './perf.js';
+import { createSettings } from './settings.js';
+import { createSettingsSheet } from './settings-view.js';
+import { openingTutorial } from './tutorial.js';
+import { createTutorial } from './tutorial-view.js';
 import { createGround, groundScreen, paletteNumbers, readPixels } from './ground-paint.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.73';
+const APP_VERSION = '0.2.75';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
-let activeLocale = 'zh-TW';
+const settings = createSettings({ storage: () => window.localStorage, languages: navigator.languages });
+let activeLocale = settings.get('locale');
 const loading = document.getElementById('loading');
 // Every new city gets dice of its own (#44); a saved one keeps them.
 const newCity = () => {
@@ -92,7 +97,7 @@ const advisorsSection = document.getElementById('advisors-section');
 const t = (key) => translations[activeLocale][key];
 let landmarkLabels = [];
 let detailLabels = [];
-let detailLabelsVisible = false;
+let detailLabelsVisible = settings.get('labels');
 const detailLabelsButton = document.getElementById('detail-labels');
 function applyLabelVisibility() {
   const appreciating = app.classList.contains('appreciation') || app.classList.contains('ending');
@@ -104,6 +109,7 @@ function applyLabelVisibility() {
 }
 detailLabelsButton.addEventListener('click', () => {
   detailLabelsVisible = !detailLabelsVisible;
+  settings.set({ labels: detailLabelsVisible });
   applyLabelVisibility();
 });
 let refreshSimulationLabels = () => {};
@@ -250,6 +256,18 @@ albumButton.addEventListener('click', () => {
   albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
 });
 
+// Language, sound, labels, starting over (#68).
+const settingsSheet = createSettingsSheet({
+  sheet: document.getElementById('settings-sheet'), button: document.getElementById('settings'), t,
+  onOpen: () => clearTheView(),
+  onReplay: () => {
+    endOrder();
+    clearTheView();
+    setPanelTab('orders');
+    tutorial.replay();
+  }
+});
+
 // Festivals, firewood, fires: one question at a time (#44).
 const eventCard = createEventCard({
   card: document.getElementById('event-card'), city, t, fill,
@@ -291,7 +309,10 @@ function updateLanguage() {
   speedLabel.textContent = t('speed');
   saveButton.textContent = t('save');
   languageLabel.textContent = t('language');
+  languageInput.value = activeLocale;
   languageInput.setAttribute('aria-label', t('language'));
+  settingsSheet.render();
+  tutorial?.render();
   loadButton.textContent = t('load');
   disarmRestart();
   renderOrderBar();
@@ -308,7 +329,7 @@ function updateLanguage() {
   document.getElementById('advisors-heading').textContent = t('advisorHeading');
   document.getElementById('data-heading').textContent = t('data');
   for (const kind of ORDER_KINDS) {
-    document.getElementById(`order-${kind}`).textContent = t(kind);
+    document.getElementById(`order-${kind}`).textContent = t(isDistrict(kind) ? kind : `label_${kind}`);
   }
   for (const kind of DISTRICT_KINDS) {
     const more = document.createElement('small');
@@ -346,6 +367,7 @@ pauseButton.addEventListener('click', () => {
 });
 languageInput.addEventListener('change', () => {
   activeLocale = languageInput.value;
+  settings.set({ locale: activeLocale });
   updateLanguage();
 });
 
@@ -378,6 +400,7 @@ const demolishButton = document.getElementById('demolish');
 // pointed at a bad spot, { kind, turn, choices, reason, cost }. Taking
 // things down (#41): { demolish: true, things, plan }.
 let order = null;
+let tutorial = null; // the first steps (#68), once the city is known
 let sceneView = null; // { showPreview, startProject, showDemolished, select, restart }, set by create()
 
 function nameOf({ type, item }) {
@@ -467,6 +490,7 @@ function closeSheets() {
   tradeSheet.close();
   newsSheet.close();
   albumSheet.close();
+  settingsSheet.close();
 }
 function clearTheView() {
   closeSheets();
@@ -503,6 +527,7 @@ function tapWithOrder({ x, y }, thing) {
   const { kind, turn, choices } = order;
   const { plan, ...refusal } = planAt(city, kind, x, y);
   order = { kind, turn, choices, plan, ...refusal };
+  if (plan) tutorial?.note('spot');
   sceneView.showPreview(plan ?? { kind, tiles: refusal.tiles, refused: true }, { pan: false });
   renderOrderBar();
   return true;
@@ -541,7 +566,11 @@ goalBar.addEventListener('click', () => {
   setPanelTab('advisors');
   if (app.classList.contains('panel-collapsed')) panelToggle.click();
 });
-orderAnother.addEventListener('click', () => { if (order) suggestSpot(order.kind, order.turn + 1); });
+orderAnother.addEventListener('click', () => {
+  if (!order) return;
+  suggestSpot(order.kind, order.turn + 1);
+  if (order?.plan) tutorial?.note('spot');
+});
 orderCancel.addEventListener('click', endOrder);
 
 function carryOutDemolish({ things }) {
@@ -585,6 +614,17 @@ document.addEventListener('keydown', (event) => {
 });
 
 const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
+const soundIsOn = () => ambientSoundButton.getAttribute('aria-pressed') === 'true';
+ambientSoundButton.addEventListener('click', () => settings.set({ sound: soundIsOn() }));
+// A browser plays nothing before the first touch, so sound left on last
+// time comes back with it (#68).
+if (settings.get('sound')) {
+  const wake = ({ target }) => {
+    ['pointerup', 'keydown'].forEach((type) => document.removeEventListener(type, wake, true));
+    if (!soundIsOn() && !ambientSoundButton.contains(target)) ambientSoundButton.click();
+  };
+  ['pointerup', 'keydown'].forEach((type) => document.addEventListener(type, wake, true));
+}
 
 // Saves (#6): the whole city goes through src/save.js. Slot 0 is the
 // player's own save. Slot 1 is kept up to date by the game, and opening
@@ -683,6 +723,7 @@ restartButton.addEventListener('click', () => {
     return;
   }
   disarmRestart();
+  settingsSheet.close();
   startOver();
 });
 
@@ -714,6 +755,17 @@ async function resumeCity() {
 }
 const openingMessage = await resumeCity();
 speedInput.value = String(city.speedScale);
+
+// The first steps (#68): for a first city only, and on from where the
+// player left them.
+tutorial = createTutorial({
+  app, card: document.getElementById('tutorial-card'), frame: document.getElementById('tutorial-frame'), city, t, fill,
+  tutorial: openingTutorial({ kept: settings.get('tutorial'), isNew: openingMessage === 'initialMessage', city }),
+  orderKind: () => (order?.demolish ? 'demolish' : order?.kind ?? null),
+  homes: { find: () => sceneView?.findHome(), frame: (home) => sceneView?.homeFrame(home) },
+  onChange: (kept) => settings.set({ tutorial: kept }),
+  onEnd: (key) => showMessage(key)
+});
 
 const game = new Phaser.Game({
   // AUTO (WebGL, Canvas fallback): the Canvas renderer stretched one
@@ -1598,6 +1650,7 @@ const game = new Phaser.Game({
           .map(([x, y]) => placeArt('mark-range', x, y).setDepth(-0.35));
       };
       function select(thing) {
+        if (thing?.residents !== undefined) tutorial.note('look');
         selected = thing;
         followed = null;
         showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : []);
@@ -1618,6 +1671,9 @@ const game = new Phaser.Game({
       // The front-most picture with a solid pixel under the finger.
       function thingAt(screenX, screenY) {
         const { x, y } = camera.getWorldPoint(screenX, screenY);
+        return frontMost(x, y);
+      }
+      function frontMost(x, y) {
         const pictures = [
           ...houseSprites,
           ...[...buildingSprites].map(([building, { sprite }]) => [building, sprite])
@@ -2138,6 +2194,25 @@ const game = new Phaser.Game({
           showProject(project);
         },
         lookAt: (x, y) => { panTarget = cityIso(x, y); },
+        // For the tutorial (#68): a lived-in house nothing stands in front of, brought
+        // to the middle of the screen, and where it is now.
+        findHome: () => {
+          const { centerX, centerY } = camera.worldView;
+          const away = ([, { x, y }]) => Math.hypot(x - centerX, y - centerY);
+          const found = [...houseSprites].filter(([home, sprite]) => sprite.texture && home.residents > 0).sort((a, b) => away(a) - away(b))
+            .find(([home, { x, y, width, height }]) => frontMost(x + width / 2, y + height * 0.6) === home)?.[0];
+          if (found) panTarget = cityIso(found.x, found.y);
+          return found;
+        },
+        homeFrame: (home) => {
+          const sprite = houseSprites.get(home);
+          if (!sprite?.texture) return null;
+          const { x, y } = camera.worldView;
+          return {
+            left: (sprite.x - x) * camera.zoom, top: (sprite.y - y) * camera.zoom,
+            width: sprite.width * camera.zoom, height: sprite.height * camera.zoom
+          };
+        },
         restart: () => this.scene.restart(),
         panorama: (on) => (on ? showAll() : showAsBefore())
       };
@@ -2322,3 +2397,4 @@ const game = new Phaser.Game({
 });
 showMessage(openingMessage);
 updateLanguage();
+tutorial.start();

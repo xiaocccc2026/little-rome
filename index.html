@@ -122,7 +122,7 @@
     /* Eight orders (#1): two columns, so they fit a phone panel
        without pushing save and language off the bottom. */
     .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0 0 7px; }
-    .order-grid button { margin: 0; }
+    .order-grid button { margin: 0; padding-inline: 7px; font-size: 0.85rem; }
     .order-grid[hidden] { display: none; }
     .order-grid[data-group="grow"] { grid-template-columns: 1fr; }
     .order-grid small { display: block; font-size: 0.78rem; opacity: 0.8; }
@@ -224,9 +224,9 @@
     .trade-result { font-size: 0.85rem; font-weight: bold; text-align: right; }
     .trade-result.short { color: #8c3828; }
     #trade-sheet .trade-total { padding-top: 8px; border-top: 2px solid #2a1c22; font-weight: bold; }
-    #news { position: relative; display: grid; place-items: center; width: 40px; padding: 0; }
+    #news, #settings { position: relative; display: grid; place-items: center; width: 40px; padding: 0; }
     #news[hidden] { display: none; }
-    #news img, #album img { image-rendering: pixelated; }
+    #news img, #settings img, #album img { image-rendering: pixelated; }
     #news.unread::after {
       content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px;
       border: 2px solid #2a1c22; background: #a52a38;
@@ -270,6 +270,45 @@
     .album-people figure { display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px; background: #dfc495; }
     .album-people img { flex: none; width: 64px; height: 64px; image-rendering: pixelated; }
     .album-people figcaption { display: grid; gap: 4px; font-size: 0.88rem; line-height: 1.4; white-space: pre-line; }
+    /* Settings and the tutorial (#68). */
+    #settings-sheet {
+      z-index: 5;
+      top: calc(max(10px, env(safe-area-inset-top)) + 84px);
+      left: max(10px, env(safe-area-inset-left));
+      width: min(330px, calc(100vw - 20px));
+      max-height: calc(100vh - 150px);
+      max-height: calc(100dvh - 150px);
+      padding: 12px;
+      overflow: auto;
+    }
+    #settings-sheet[hidden] { display: none; }
+    #settings-sheet h2 { margin: 0; font-size: 1rem; }
+    #settings-sheet h3 { margin: 14px 0 8px; font-size: 0.9rem; }
+    #settings-look, #settings-game { display: grid; gap: 7px; }
+    #settings-look button, #settings-game button { text-align: left; }
+    #tutorial-card {
+      z-index: 4;
+      top: calc(max(10px, env(safe-area-inset-top)) + 86px);
+      right: max(10px, env(safe-area-inset-right));
+      width: min(320px, calc(100vw - 20px));
+      padding: 10px 12px;
+      border-color: #8c3828;
+      font-size: 0.88rem;
+    }
+    #tutorial-card[hidden], #tutorial-frame[hidden] { display: none; }
+    #tutorial-card strong { display: block; margin-top: 4px; font-size: 1rem; }
+    #tutorial-card p { margin: 4px 0 0; line-height: 1.45; }
+    .tutorial-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #84644f; font-weight: bold; }
+    #tutorial-skip { min-height: 30px; padding: 2px 9px; }
+    #tutorial-frame {
+      position: absolute;
+      z-index: 5;
+      border: 3px solid #a52a38;
+      box-shadow: 0 0 0 2px #f6e8c6;
+      pointer-events: none;
+      animation: tutorial-frame 1s steps(2) infinite;
+    }
+    @keyframes tutorial-frame { 50% { border-color: #ecc049; } }
     @media (max-width: 700px) { .comparing .album-pages { grid-template-columns: 1fr; } }
     #trade-sheet .trade-last { margin-bottom: 0; color: #84644f; }
     #appreciation-exit {
@@ -369,6 +408,11 @@
       #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 78px); width: auto; }
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
       #app:not(.panel-collapsed) #version { display: none; }
+      /* One thing at a time: the goal and the card wait, their days go on. */
+      #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
+      #tutorial-card { right: 10px; left: 10px; width: auto; }
+      #app.tutoring:not(.panel-collapsed) #tutorial-card { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+      #app.tutoring #side-panel { bottom: 210px; }
       #order-text { width: 100%; text-align: center; }
       .ending-box { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
       #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
@@ -379,7 +423,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #side-panel { transition: none; }
-      #title-card { animation: none; }
+      #title-card, #tutorial-frame { animation: none; }
     }
   </style>
 </head>
@@ -387,7 +431,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.73</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.75</span></div>
       <div id="stats">
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="#ecc049" d="M3 1h5v2h2v5h-2v2h-5v-2h-2v-5h2z"/><path fill="#c08a26" d="M5 3h2v5h-2z"/></svg><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v5h2v6h-9v-6h2z"/><path fill="#f1ab6b" d="M4 1h3v3h-3z"/><path fill="#a52a38" d="M2 6h7v4h-7z"/></svg><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -408,7 +452,7 @@
           <option value="5">5×</option>
         </select>
       </label>
-      <button id="detail-labels" type="button" aria-pressed="false"></button>
+      <button id="settings" type="button" aria-controls="settings-sheet" aria-expanded="false"><img src="assets/ui/icon-settings.png" width="22" height="22" alt=""></button>
       <button id="news" type="button" hidden><img src="assets/ui/icon-news.png" width="22" height="22" alt=""></button>
     </div>
     <button id="panel-toggle" type="button" aria-controls="side-panel" aria-expanded="false"></button>
@@ -460,19 +504,11 @@
         <button id="trade" type="button"></button>
         <button id="album" type="button"><img src="assets/ui/icon-album.png" width="22" height="22" alt=""><span id="album-label"></span></button>
         <button id="appreciation" type="button"></button>
-        <button id="ambient-sound" type="button" aria-pressed="false"></button>
         <h3 id="data-heading"></h3>
         <div class="panel-actions">
           <button id="save" type="button">Save</button>
           <button id="load" type="button">Load</button>
         </div>
-        <button id="restart" type="button">Start over</button>
-        <label class="field-label" for="language" id="language-label"></label>
-        <select id="language" aria-label="Language">
-          <option value="zh-TW">繁體中文</option>
-          <option value="en">English</option>
-          <option value="ja">日本語</option>
-        </select>
       </section>
       <section id="advisors-section" class="panel-section" role="tabpanel" hidden>
         <h3 id="advisors-heading"></h3>
@@ -490,6 +526,32 @@
     <section id="news-sheet" class="ui" role="dialog" aria-labelledby="news-title" hidden></section>
     <section id="album-sheet" class="ui" role="dialog" aria-labelledby="album-title" hidden></section>
     <section id="trade-sheet" class="ui" role="dialog" aria-labelledby="trade-title" hidden></section>
+    <section id="settings-sheet" class="ui" role="dialog" aria-labelledby="settings-title" hidden>
+      <div class="panel-heading">
+        <h2 id="settings-title"></h2>
+        <button id="settings-close" type="button">×</button>
+      </div>
+      <label class="field-label" for="language" id="language-label"></label>
+      <select id="language" aria-label="Language">
+        <option value="zh-TW">繁體中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+      </select>
+      <h3 id="settings-look-heading"></h3>
+      <!-- Sound and view: the volume and the night go here. -->
+      <div id="settings-look">
+        <button id="ambient-sound" type="button" aria-pressed="false"></button>
+        <button id="detail-labels" type="button" aria-pressed="false"></button>
+      </div>
+      <h3 id="settings-game-heading"></h3>
+      <!-- The game itself: installing goes here. -->
+      <div id="settings-game">
+        <button id="tutorial-replay" type="button"></button>
+        <button id="restart" type="button">Start over</button>
+      </div>
+    </section>
+    <section id="tutorial-card" class="ui" aria-live="polite" hidden></section>
+    <div id="tutorial-frame" aria-hidden="true" hidden></div>
     <button id="goal-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>
@@ -502,55 +564,59 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/game-state.js": "./src/game-state.js?v=0.2.73",
-        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.73",
-        "./src/migration.js": "./src/migration.js?v=0.2.73",
-        "./src/economy.js": "./src/economy.js?v=0.2.73",
-        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.73",
-        "./src/city-art.js": "./src/city-art.js?v=0.2.73",
-        "./src/people-art.js": "./src/people-art.js?v=0.2.73",
-        "./src/street-life.js": "./src/street-life.js?v=0.2.73",
-        "./src/orders.js": "./src/orders.js?v=0.2.73",
-        "./src/city-save.js": "./src/city-save.js?v=0.2.73",
-        "./src/housing.js": "./src/housing.js?v=0.2.73",
-        "./src/guidance.js": "./src/guidance.js?v=0.2.73",
-        "./src/advisor.js": "./src/advisor.js?v=0.2.73",
-        "./src/save.js": "./src/save.js?v=0.2.73",
-        "./src/public.js": "./src/public.js?v=0.2.73",
-        "./src/demolish.js": "./src/demolish.js?v=0.2.73",
-        "./src/i18n.js": "./src/i18n.js?v=0.2.73",
-        "./src/sound.js": "./src/sound.js?v=0.2.73",
-        "./src/perf.js": "./src/perf.js?v=0.2.73",
-        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.73",
-        "./src/trade.js": "./src/trade.js?v=0.2.73",
-        "./src/harbour.js": "./src/harbour.js?v=0.2.73",
-        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.73",
-        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.73",
-        "./src/education.js": "./src/education.js?v=0.2.73",
-        "./src/health.js": "./src/health.js?v=0.2.73",
-        "./src/water.js": "./src/water.js?v=0.2.73",
-        "./src/services.js": "./src/services.js?v=0.2.73",
-        "./src/season.js": "./src/season.js?v=0.2.73",
-        "./src/events.js": "./src/events.js?v=0.2.73",
-        "./src/event-card.js": "./src/event-card.js?v=0.2.73",
-        "./src/events-view.js": "./src/events-view.js?v=0.2.73",
-        "./src/people-names.js": "./src/people-names.js?v=0.2.73",
-        "./src/townspeople.js": "./src/townspeople.js?v=0.2.73",
-        "./src/people-talk.js": "./src/people-talk.js?v=0.2.73",
-        "./src/chronicle.js": "./src/chronicle.js?v=0.2.73",
-        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.73",
-        "./src/album.js": "./src/album.js?v=0.2.73",
-        "./src/chains.js": "./src/chains.js?v=0.2.73",
-        "./src/districts.js": "./src/districts.js?v=0.2.73",
-        "./src/balance.js": "./src/balance.js?v=0.2.73",
-        "./src/visitors.js": "./src/visitors.js?v=0.2.73",
-        "./src/workshops.js": "./src/workshops.js?v=0.2.73",
-        "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.73",
-        "./src/titles.js": "./src/titles.js?v=0.2.73",
-        "./src/ending-view.js": "./src/ending-view.js?v=0.2.73"
+        "./src/game-state.js": "./src/game-state.js?v=0.2.75",
+        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.75",
+        "./src/migration.js": "./src/migration.js?v=0.2.75",
+        "./src/economy.js": "./src/economy.js?v=0.2.75",
+        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.75",
+        "./src/city-art.js": "./src/city-art.js?v=0.2.75",
+        "./src/people-art.js": "./src/people-art.js?v=0.2.75",
+        "./src/street-life.js": "./src/street-life.js?v=0.2.75",
+        "./src/orders.js": "./src/orders.js?v=0.2.75",
+        "./src/city-save.js": "./src/city-save.js?v=0.2.75",
+        "./src/housing.js": "./src/housing.js?v=0.2.75",
+        "./src/guidance.js": "./src/guidance.js?v=0.2.75",
+        "./src/advisor.js": "./src/advisor.js?v=0.2.75",
+        "./src/save.js": "./src/save.js?v=0.2.75",
+        "./src/public.js": "./src/public.js?v=0.2.75",
+        "./src/demolish.js": "./src/demolish.js?v=0.2.75",
+        "./src/i18n.js": "./src/i18n.js?v=0.2.75",
+        "./src/sound.js": "./src/sound.js?v=0.2.75",
+        "./src/perf.js": "./src/perf.js?v=0.2.75",
+        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.75",
+        "./src/trade.js": "./src/trade.js?v=0.2.75",
+        "./src/harbour.js": "./src/harbour.js?v=0.2.75",
+        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.75",
+        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.75",
+        "./src/education.js": "./src/education.js?v=0.2.75",
+        "./src/health.js": "./src/health.js?v=0.2.75",
+        "./src/water.js": "./src/water.js?v=0.2.75",
+        "./src/services.js": "./src/services.js?v=0.2.75",
+        "./src/season.js": "./src/season.js?v=0.2.75",
+        "./src/events.js": "./src/events.js?v=0.2.75",
+        "./src/event-card.js": "./src/event-card.js?v=0.2.75",
+        "./src/events-view.js": "./src/events-view.js?v=0.2.75",
+        "./src/people-names.js": "./src/people-names.js?v=0.2.75",
+        "./src/townspeople.js": "./src/townspeople.js?v=0.2.75",
+        "./src/people-talk.js": "./src/people-talk.js?v=0.2.75",
+        "./src/chronicle.js": "./src/chronicle.js?v=0.2.75",
+        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.75",
+        "./src/album.js": "./src/album.js?v=0.2.75",
+        "./src/chains.js": "./src/chains.js?v=0.2.75",
+        "./src/districts.js": "./src/districts.js?v=0.2.75",
+        "./src/balance.js": "./src/balance.js?v=0.2.75",
+        "./src/visitors.js": "./src/visitors.js?v=0.2.75",
+        "./src/workshops.js": "./src/workshops.js?v=0.2.75",
+        "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.75",
+        "./src/titles.js": "./src/titles.js?v=0.2.75",
+        "./src/ending-view.js": "./src/ending-view.js?v=0.2.75",
+        "./src/settings.js": "./src/settings.js?v=0.2.75",
+        "./src/settings-view.js": "./src/settings-view.js?v=0.2.75",
+        "./src/tutorial.js": "./src/tutorial.js?v=0.2.75",
+        "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.2.75"
       }
     }
   </script>
-  <script type="module" src="src/main.js?v=0.2.73"></script>
+  <script type="module" src="src/main.js?v=0.2.75"></script>
 </body>
 </html>
