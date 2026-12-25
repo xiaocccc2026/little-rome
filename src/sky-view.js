@@ -257,11 +257,11 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
     dark.setAlpha(darkness * NIGHT.alpha).setVisible(darkness > 0);
     const lit = new Set(darkness > 0 ? litHomes(city.residences, darkness) : []);
     lights.forEach(({ image, home, pool }) => {
-      image.setVisible(pool ? darkness > 0 : lit.has(home));
+      image.setVisible(false);
       if (pool) image.setAlpha(darkness);
     });
     torches.forEach(({ sprite }, index) => {
-      sprite.setVisible(darkness > 0).setAlpha(darkness);
+      sprite.setVisible(false);
       if (darkness > 0) sprite.setFrame((Math.floor(now / TORCH.every) + index) % 4);
     });
     sendHome();
