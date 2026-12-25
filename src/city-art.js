@@ -113,6 +113,15 @@ export const CITY_ART = {
   'house-7b': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
   'house-7b-damaged': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
   'house-7c': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 },
+  'clay-pit': { tiles: [2, 2], size: [87, 51], anchor: [44, 54], height: 0 },
+  'farm-olive': { tiles: [4, 4], size: [188, 111], anchor: [94, 112], height: 0 },
+  'workshop-oil': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'workshop-wine': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'workshop-oil-damaged': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'workshop-wine-damaged': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'goods-oil-1': { tiles: [1, 1], size: [40, 27], anchor: [20, 29], height: 0 },
+  'goods-oil-2': { tiles: [1, 1], size: [40, 31], anchor: [20, 33], height: 0 },
+  'goods-oil-3': { tiles: [1, 1], size: [40, 41], anchor: [20, 43], height: 0 },
   'house-7c-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 }
 };
 
@@ -145,7 +154,7 @@ export const hasArt = (art) => Object.hasOwn(CITY_ART, art) || Object.hasOwn(PEN
 
 // Scenery the player does not own, so it is not part of the city state.
 export const BERTH = { x: 10, y: 17 }; // the merchant ship's front tile at the dock (#42)
-export const QUAY = { pottery: [14, 14], wine: [13, 14], marble: [13, 13], wheat: [14, 13] };
+export const QUAY = { pottery: [14, 14], wine: [13, 14], marble: [13, 13], wheat: [14, 13], oil: [15, 13] };
 export const TREES = [
   ...[[20, 8], [21, 10], [-1, -1], [9, 0], [13, 1], [12, -1], [15, 10], [1, 11],
     [11, 10], [24, 4], [-7, 4], [17, 20], [8, 21], [15, 1], [4, 0]]
@@ -162,12 +171,15 @@ const ART_BY_KIND = {
   workshop: 'workshop-pottery',
   'wheat-farm': 'farm-wheat',
   'vegetable-farm': 'farm-vegetable',
-  vineyard: 'farm-vineyard'
+  vineyard: 'farm-vineyard',
+  'olive-farm': 'farm-olive',
+  'oil-press': 'workshop-oil',
+  winery: 'workshop-wine'
 };
 
 // Which picture a building shows right now.
 export function artFor(building, { warehouseLevel = 1 } = {}) {
-  if (building.fire) return `${building.kind}-damaged`; // (#44)
+  if (building.fire) return `${ART_BY_KIND[building.kind] ?? building.kind}-damaged`; // (#44)
   if (building.kind === 'warehouse') return `warehouse-${warehouseLevel}`;
   if (building.kind === 'market') {
     if (building.complete) return 'market';

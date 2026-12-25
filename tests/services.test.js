@@ -14,6 +14,7 @@ function village() {
   const home = city.residences.find(({ x, y }) => x === 6 && y === 5);
   Object.assign(home, { level: 0, residents: 28 });
   city.residences = [home];
+  city.stock = { pottery: 5, oil: 5, wine: 5, marble: 0 };
   Object.assign(buildingOf(city, 'market'), { complete: true });
   for (const kind of ['temple', 'theater']) buildingOf(city, kind).workersAssigned = buildingOf(city, kind).workersRequired;
   for (const [kind, x, y, workersRequired] of [['well', 8, 2, 0], ['school', 11, 5, 10], ['bathhouse', 7, 11, 10], ['library', 12, 3, 20]]) {
@@ -21,7 +22,9 @@ function village() {
   }
   return { city, home };
 }
-const without = (city, service) => ({ ...city, buildings: city.buildings.filter(({ kind }) => kind !== service) });
+const without = (city, service) => ({
+  ...city, stock: { ...city.stock, ...(service in city.stock ? { [service]: 0 } : {}) }, buildings: city.buildings.filter(({ kind }) => kind !== service)
+});
 
 test('every level needs its services: one short and the house waits, back again and it grows', () => {
   LEVEL_SERVICES.forEach((services, level) => {

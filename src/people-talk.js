@@ -37,9 +37,9 @@ export function personText(city, who, { t, fill, locale }) {
     prefect: () => `${nameOf('man', who.index, 77)[locale]}\n${t('personPatrols')}`,
     reveller: () => `${nameOf(who.look, who.index, 55)[locale]}\n${fill('personCelebrates', { festival: t(FESTIVAL_NAMES[who.festival]) })}`,
     cart() {
-      const { good } = CARTS[who.index];
+      const good = who.good ?? CARTS[who.index].good;
       return `${t('person_cart')}\n${fill(who.loaded ? 'personHauls' : 'personFetches', {
-        good: t(`good_${good}`), place: place(CART_GOES_TO[good] ?? 'warehouse')
+        good: t(`good_${good}`), place: place(who.to ?? CART_GOES_TO[good] ?? 'warehouse')
       })}`;
     }
   };

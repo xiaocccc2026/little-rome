@@ -22,7 +22,7 @@ const REPAIR_DAYS = { fast: 3, slow: 40 };
 const WITH_WELL = 0.4;
 const WITH_PREFECTS = 0.25;
 const WORST_CHANCE = 0.85; // of a fire in one window, when nobody is looked after
-const BURNABLE = ['market', 'school', 'bathhouse', 'library'];
+const BURNABLE = ['market', 'school', 'bathhouse', 'library', 'oil-press', 'winery'];
 // A big festival is still talked about for a while.
 const AFTERGLOW = { big: 12, small: 0 };
 

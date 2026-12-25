@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { artFor } from '../src/city-art.js';
+import { CHAINS } from '../src/chains.js';
 import { createGameState } from '../src/game-state.js';
 import { translations } from '../src/i18n.js';
 import { PEOPLE_NAMES } from '../src/people-names.js';
 import { personText } from '../src/people-talk.js';
-import { STROLLERS } from '../src/street-life.js';
+import { CARTS, STROLLERS } from '../src/street-life.js';
 import { CITIZENS, citizenOf, nameOf } from '../src/townspeople.js';
 import { playCity } from './play-city.mjs';
 
@@ -92,7 +93,9 @@ test('every kind of person has a card without gaps in three languages', () => {
     ...STROLLERS.map((_, index) => ({ is: 'citizen', index, to: [5, 6] })),
     { is: 'immigrant', home }, { is: 'soldier', at: [16, 5] }, { is: 'prefect', index: 0 },
     { is: 'reveller', index: 1, look: 'woman-teal', festival: 'floralia' },
-    ...[0, 1, 2, 3].flatMap((index) => [{ is: 'cart', index, loaded: true }, { is: 'cart', index, loaded: false }]),
+    ...CARTS.flatMap((_, index) => [{ is: 'cart', index, loaded: true }, { is: 'cart', index, loaded: false }]),
+    ...CHAINS.flatMap(({ good, raw, workshop }) => [
+      { is: 'cart', good, loaded: true, to: 'warehouse' }, { is: 'cart', good: raw, loaded: true, to: workshop }]),
     ...grown.buildings.filter((building) => building.public).map((facility) => ({ is: 'recruiter', facility })),
     ...['road', 'housing', 'farm', 'vegetable-farm', 'school', 'well', 'prefecture'].map((kind) => ({ is: 'builder', kind, arrived: true }))
   ];

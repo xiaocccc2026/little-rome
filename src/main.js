@@ -2,7 +2,10 @@ import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
 import { GROW_DAYS, growHouses, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
-import { WAREHOUSE_CAPACITY, advanceWarehouseStock, totalStock, warehouseFillLevel } from './warehouse-stock.js';
+import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
+import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
+import { createWorkshopView } from './workshop-view.js';
+import { chainOf, isSite } from './chains.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
@@ -40,7 +43,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.68';
+const APP_VERSION = '0.2.69';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
@@ -145,7 +148,9 @@ function renderGuidance() {
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
   }
   const { key, params, order: kind, turn, demolish: clearing } = perf.time('advisor', () => adviceFor(city));
-  document.getElementById('advisor-message').textContent = fill(`advice_${key}`, { ...params, order: t(params.building) });
+  document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
+    ...params, order: t(params.building), building: t(`label_${params.building}`)
+  });
   advisorOrder.hidden = !kind && !clearing;
   // Which houses to clear for a building with no plot (#41).
   advisorOrder.dataset.clearing = clearing ? JSON.stringify(clearing) : '';
@@ -1142,11 +1147,11 @@ const game = new Phaser.Game({
       };
       city.buildings.forEach(showBuilding);
 
-      // Live warehouse stock (src/warehouse-stock.js): the workshop and the
-      // vineyard fill it, the market and the ship (#42) empty it. The
-      // picture follows fill thirds.
+      // The workshops and their carts (#53) fill the warehouse, the houses
+      // and the ship (#42) empty it. The picture follows fill thirds.
       const advanceWarehouse = (gameDeltaSeconds) => {
-        city.stock = advanceWarehouseStock(city.stock, gameDeltaSeconds / SECONDS_PER_DAY);
+        advanceWorkshops(city, gameDeltaSeconds / SECONDS_PER_DAY);
+        workshopView.update();
         warehouseLevel = warehouseFillLevel(totalStock(city.stock));
         showBuilding(buildingOf(city, 'warehouse'));
       };
@@ -1196,6 +1201,8 @@ const game = new Phaser.Game({
         person.sprite.destroy();
         person.shadow.destroy();
       };
+
+      const workshopView = createWorkshopView({ city, cityIso, makePerson, removePerson, showPerson, facingFor });
 
       // The legion guards the gate on the road to Rome.
       const guards = [];
@@ -1390,6 +1397,17 @@ const game = new Phaser.Game({
       };
       // Tap a building to read about it: one label at a time, on top (#7).
       const repairText = ({ fire }) => fill('repairing', { days: Math.max(1, fire.until - city.events.day) });
+      // "Clay 3 · pottery 1, next batch in 6 days", or why it stands still.
+      function worksText(works) {
+        const { good, raw } = chainOf(works.kind);
+        const hands = handsIn(city).get(works);
+        const state = worksState(city, works, hands);
+        if (isSite(works.kind)) {
+          return `${t(`good_${raw}`)} ${Math.floor(works.store)}/${PILE}\n${t(`site_${state}`)}`;
+        }
+        return `${t(`good_${raw}`)} ${works.raw} · ${t(`good_${good}`)} ${works.made}\n${state === 'working'
+          ? fill('works_working', { days: works.batch === null ? 6 : daysLeft(works, hands) }) : t(`works_${state}`)}`;
+      }
       function describe(thing) {
         if (thing.residents !== undefined) {
           const survey = surveyHomes(city);
@@ -1414,7 +1432,7 @@ const game = new Phaser.Game({
             Object.entries(city.stock).map(([good, amount]) => `${t(`good_${good}`)} ${Math.floor(amount)}`).join(' · ')}`,
           'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
           'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
-        }[thing.kind];
+        }[thing.kind] ?? (chainOf(thing.kind) && (() => worksText(thing)));
         return detail ? `${name} · ${detail()}` : `${name}${serves}`;
       }
       let selected = null;
@@ -1475,7 +1493,7 @@ const game = new Phaser.Game({
       // and at the moment it touches, not when it lifts.
       let trailAt = 0;
       const peopleOut = () => [
-        ...guards, ...walkers, ...recruiters, ...immigrants.map(({ sprite }) => sprite), ...[...crews.values()].flat()
+        ...guards, ...workshopView.people(), ...walkers, ...recruiters, ...immigrants.map(({ sprite }) => sprite), ...[...crews.values()].flat()
       ];
       const personAt = (screenX, screenY) => {
         const at = camera.getWorldPoint(screenX, screenY);
@@ -1500,7 +1518,7 @@ const game = new Phaser.Game({
         if (person.facility) return { is: 'recruiter', facility: person.facility };
         const { who } = person;
         if (who.is === 'citizen') return { ...who, to: person.route[person.index] ?? person.route[0] };
-        if (who.is === 'cart') return { ...who, loaded: person.look !== 'cart-empty' };
+        if (who.is === 'cart') return { ...who, loaded: who.loaded ?? person.look !== 'cart-empty' };
         if (who.is === 'builder') return { ...who, arrived: person.arrived };
         return who;
       };

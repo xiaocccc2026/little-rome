@@ -4,7 +4,7 @@
 import { BERTH, QUAY } from './city-art.js';
 import { quayPiles, shipAt, shipLoaded } from './harbour.js';
 
-const PILE_ART = { pottery: 'jars', wine: 'wine', wheat: 'sacks', marble: 'marble' };
+const PILE_ART = { pottery: 'jars', oil: 'oil', wine: 'wine', wheat: 'sacks', marble: 'marble' };
 const UPSTREAM = 38; // tiles from the berth to beyond the edge of the map
 
 export function createHarbourView({ city, placeArt, cityIso, isFree }) {

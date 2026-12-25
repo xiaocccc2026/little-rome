@@ -193,3 +193,16 @@
 | `people/prefect.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/icon-album.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/icon-news.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/clay-pit.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/farm-olive.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-oil.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-wine.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-oil-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-wine-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-oil-1.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-oil-2.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-oil-3.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-clay.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-olives.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-grapes.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-oil.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

@@ -1,14 +1,11 @@
-// What lies in the warehouse, good by good (#42). The pottery workshop
-// brings jars in and the market uses some up; the vineyard sends wine;
-// marble only comes by ship (src/harbour.js). Nothing leaves by itself:
-// a full shelf just stops the workshop. Pure functions.
+// What lies in the warehouse, good by good (#42). Carts from the workshops
+// bring pottery, oil and wine and the houses use some (src/workshops.js);
+// marble only comes by ship (src/harbour.js). Pure functions.
 const WAREHOUSE_CAPACITY = 100;
 // Each good has its own shelf, so jars never crowd out the marble.
-const SHELVES = { pottery: 40, wine: 20, marble: 40 };
-const PER_DAY = { pottery: 8, wine: 0.7, marble: 0 };
-const USED_PER_DAY = { pottery: 5, wine: 0, marble: 0 };
+const SHELVES = { pottery: 30, oil: 15, wine: 15, marble: 40 };
 
-const startingStock = () => ({ pottery: 30, wine: 0, marble: 0 });
+const startingStock = () => ({ pottery: 30, oil: 0, wine: 0, marble: 0 });
 
 const totalStock = (stock) => Object.keys(SHELVES).reduce((sum, good) => sum + (stock[good] ?? 0), 0);
 
@@ -28,18 +25,6 @@ function warehouseFillLevel(stock, capacity = WAREHOUSE_CAPACITY) {
   return 3;
 }
 
-function advanceWarehouseStock(stock, days, { perDay = PER_DAY, usedPerDay = USED_PER_DAY } = {}) {
-  if (!Number.isFinite(days) || days < 0 || !Object.keys(SHELVES).every((good) => Number.isFinite(stock[good]))) {
-    throw new RangeError('stock and days must be finite, days >= 0');
-  }
-  const next = { ...stock };
-  for (const good of Object.keys(SHELVES)) {
-    const change = (perDay[good] - usedPerDay[good]) * days;
-    next[good] = Math.max(0, next[good] + Math.min(change, roomFor(next, good)));
-  }
-  return next;
-}
-
 export {
-  WAREHOUSE_CAPACITY, SHELVES, startingStock, totalStock, roomFor, warehouseFillLevel, advanceWarehouseStock
+  WAREHOUSE_CAPACITY, SHELVES, startingStock, totalStock, roomFor, warehouseFillLevel
 };

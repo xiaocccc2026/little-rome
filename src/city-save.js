@@ -8,6 +8,8 @@ import { goalsMetBefore } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { ORDER_COSTS } from './orders.js';
+import { GOODS } from './trade.js';
+import { isWorksState, startWorks } from './workshops.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
 
@@ -68,6 +70,16 @@ export function restoreCity(saved) {
     if (!saved.stock) state.stock.pottery = state.warehouseStock;
     delete state.warehouseStock;
   }
+  // Up to v0.2.68 there was no oil, and nothing was kept back (#53).
+  const fresh = createGameState();
+  state.stock = { ...fresh.stock, oil: 0, ...state.stock };
+  if (state.harbour?.orders) {
+    for (const good of Object.keys(GOODS)) {
+      if (state.harbour.orders[good] === undefined || state.harbour.orders[good]) {
+        state.harbour.orders[good] = { ...fresh.harbour.orders[good], ...state.harbour.orders[good] };
+      }
+    }
+  }
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
@@ -91,6 +103,8 @@ export function restoreCity(saved) {
   if (!state.projects.every((project) => Object.hasOwn(ORDER_COSTS, project.kind) && isTile(project.access)
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
     && isAmount(project.progress))) fail('projects');
+  startWorks(state);
+  if (!isWorksState(state)) fail('workshops');
   state.population = populationOf(state);
   if (!saved.events) eventsFromNow(state);
   if (!isEvents(state.events)) fail('events');

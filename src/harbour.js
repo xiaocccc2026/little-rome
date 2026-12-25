@@ -4,7 +4,7 @@
 // src/harbour-view.js, the sheet src/trade-sheet.js.
 import { GRANARY_CAPACITY, SECONDS_PER_DAY } from './game-state.js';
 import { GOODS, calculateMonthlyTradeNet, calculateTradeValue } from './trade.js';
-import { SHELVES, roomFor } from './warehouse-stock.js';
+import { roomFor } from './warehouse-stock.js';
 
 export const MONTH_DAYS = 30;
 // Days into the month. The ship is a matter of the date alone, so a save
@@ -37,7 +37,7 @@ export function tradePlan(city) {
   for (const [good, { way, price, quota }] of Object.entries(GOODS)) {
     const order = city.harbour.orders[good];
     const wanted = order.on ? Math.min(order.amount, quota) : 0;
-    const limits = way === 'sell' ? { stock: Math.floor(stock[good]) } : {
+    const limits = way === 'sell' ? { stock: Math.max(0, Math.floor(stock[good] - (order.keep ?? 0))) } : {
       ...(good === 'wheat'
         ? { granary: Math.floor((GRANARY_CAPACITY - city.foodStock) / RATIONS_PER_SACK) }
         : { warehouse: Math.floor(roomFor(stock, good)) }),
@@ -118,11 +118,12 @@ export function cartHasLoad(city, { good }) {
   if (good === 'wheat') return city.foodStock < GRANARY_CAPACITY;
   // Marble comes ashore once a ship has brought some, until the next one.
   if (good === 'marble') return (city.harbour.last?.amounts.marble ?? 0) > 0;
-  return city.stock[good] < SHELVES[good];
+  return true;
 }
 
-const isOrder = (order, { quota }) => order && typeof order.on === 'boolean'
-  && Number.isInteger(order.amount) && order.amount >= 0 && order.amount <= quota;
+const isOrder = (order, { quota, way }) => order && typeof order.on === 'boolean'
+  && Number.isInteger(order.amount) && order.amount >= 0 && order.amount <= quota
+  && (way !== 'sell' || (Number.isInteger(order.keep) && order.keep >= 0));
 
 export const isHarbour = (harbour) => Boolean(harbour) && Number.isInteger(harbour.paidMonth)
   && Object.entries(GOODS).every(([good, rules]) => isOrder(harbour.orders?.[good], rules))

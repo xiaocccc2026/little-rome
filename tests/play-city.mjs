@@ -23,6 +23,7 @@ import {
 import { adviceFor, advanceGoals, currentGoal, goalsDone } from '../src/guidance.js';
 import { advanceEvents, answerCard, arrivalRate, cardOf, growSteps } from '../src/events.js';
 import { growHouses } from '../src/housing.js';
+import { advanceWorkshops } from '../src/workshops.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
 
@@ -36,6 +37,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
     city.gameDay = start + day;
     advanceEvents(city).filter(({ type }) => type === 'fire').forEach(() => { seen.fires.push(day); });
     if (cardOf(city)) answerCard(city, answer(cardOf(city), city));
+    for (let part = 0; part < 2; part += 1) advanceWorkshops(city, 0.5);
     const market = buildingOf(city, 'market');
     if (!market.complete && city.immigrantsArrived >= 3) {
       market.progress = Math.min(100, market.progress + 2.4);

@@ -8,7 +8,9 @@
 import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
 import { clearingFor, orderOf } from './demolish.js';
+import { CHAINS } from './chains.js';
 import { homeNeeds, missingServices, surveyHomes } from './housing.js';
+import { USED_FROM, nextWorks } from './workshops.js';
 import { ORDER_COSTS, ORDER_SPECS, openGround, orderChoices } from './orders.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
 
@@ -141,6 +143,24 @@ function goalOrder(city) {
   return kind !== 'housing' && city.projects.some((project) => project.kind === kind) ? null : kind;
 }
 const needsPlot = (kind) => Boolean(kind && ORDER_SPECS[kind].inside && kind !== 'housing');
+const isGood = (service) => CHAINS.some(({ good }) => good === service);
+// The next building of a chain (#53): work for ten, and no ground inside.
+const chainOrder = (city, search, goods) => {
+  const kind = nextWorks(city, goods);
+  return kind && search.choices(kind).length ? kind : null;
+};
+// Houses that will need a good next, and nobody makes it yet. What is on
+// the shelf only bridges the time until then.
+function goodsAdvice(city, search) {
+  for (const { good } of CHAINS) {
+    const kind = nextWorks(city, [good]);
+    const count = city.residences.filter((home) => home.residents > 0 && home.level >= USED_FROM[good] - 1).length;
+    if (!kind || count < WORTH_BUILDING) continue;
+    const found = search.choices(kind).length ? { order: kind } : search.roadUnlocking([kind]);
+    if (found) return { key: 'goodsWaiting', params: { count, building: good }, ...found };
+  }
+  return null;
+}
 function jobOrder(city, search) {
   const goal = goalOrder(city);
   const reached = servicesOf(city, { planned: true });
@@ -151,6 +171,10 @@ function jobOrder(city, search) {
     return [kind, count === 0 ? -2 : lacking(kind) >= WORTH_BUILDING ? -1 : count];
   }));
   const kinds = [...JOB_ORDERS].sort((a, b) => rank.get(a) - rank.get(b));
+  // The next workshop or what it works with (#53) goes between a kind
+  // never built and the rest: a library has twice the work.
+  const works = chainOrder(city, search);
+  if (works) kinds.splice(kinds.findIndex((kind) => rank.get(kind) > -2) >>> 0, 0, works);
   if (JOB_ORDERS.includes(goal)) {
     kinds.splice(kinds.indexOf(goal), 1);
     kinds.unshift(goal);
@@ -170,7 +194,8 @@ function waitingFor(city) {
   const waiting = new Map(ORDERABLE.map((service) => [service, []]));
   for (const home of city.residences) {
     if (home.residents === 0 || home.level >= 7 || homeNeeds(city, home, survey) === 'road') continue;
-    const missing = missingServices(home, survey);
+    // Goods come from the workshops, see goodsAdvice (#53).
+    const missing = missingServices(home, survey).filter((service) => !isGood(service));
     if (missing.every((service) => waiting.has(service))) missing.forEach((service) => waiting.get(service).push(home));
   }
   return waiting;
@@ -340,6 +365,8 @@ function mostUrgent(city, search) {
   // The goal's own building, then what the most houses wait for (#43).
   const building = (wanted && wanted !== 'housing' && towardGoal()) || serviceAdvice(city, search);
   if (building) return building;
+  const goods = goodsAdvice(city, search);
+  if (goods) return goods;
   if (unemployment > 0.08) {
     const advice = jobAdvice(city, search, Math.round(unemployment * 100), false);
     if (advice.order || advice.demolish) return advice;
