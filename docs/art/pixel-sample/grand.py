@@ -278,7 +278,7 @@ def pot(x,y,k):
 def lights(path,sleep=.3):
     im=np.array(Image.open(path).convert('RGBA')); h,w=im.shape[:2]; a=np.full((h,w),-1)
     for i,q in enumerate(RGB): a[(im[...,:3]==q).all(-1)&(im[...,3]>0)]=i
-    dark=(a==IX['K']); seen=np.zeros((h,w),bool); out=np.full((h,w),-1)
+    dark=(a==IX['K']); p_=np.pad(a>=0,1); dark&=(p_[:-2,1:-1]&p_[2:,1:-1]&p_[1:-1,:-2]&p_[1:-1,2:]) if sleep<0 else True; seen=np.zeros((h,w),bool); out=np.full((h,w),-1)
     for y in range(h):
         for x in range(w):
             if not dark[y,x] or seen[y,x]: continue
@@ -290,14 +290,14 @@ def lights(path,sleep=.3):
                     if 0<=r<h and 0<=t<w and dark[r,t] and not seen[r,t]: seen[r,t]=True; st.append((r,t))
             ys=[p for p,_ in P]; xs=[q for _,q in P]; H=max(ys)-min(ys)+1; W=max(xs)-min(xs)+1
             edge=any(p in(0,h-1) or q in(0,w-1) or a[p-1,q]<0 or a[p+1,q]<0 or a[p,q-1]<0 or a[p,q+1]<0 for p,q in P)
-            if edge or not(1<=W<=12 and 3<=H<=16) or len(P)<3 or len(P)/(W*H)<.45: continue
+            if edge or not(1<=W<=(3 if sleep<0 else 12) and 3<=H<=16) or len(P)<3 or len(P)/(W*H)<.45: continue
             if hsh(min(xs),min(ys),len(path))<sleep: continue # someone is asleep
             for p,q in P: out[p,q]=IX['Y1'] if p-min(ys)<H*.65 else IX['T4']
             for p,q in P:
                 for d,e in ((1,0),(-1,0),(0,1),(0,-1)):
                     r,t=p+d,q+e
                     if out[r,t]<0 and a[r,t]>=0 and not dark[r,t] and (r+t)%2==0: out[r,t]=IX['T3']
-    return out if (out>=0).any() or not sleep else lights(path,0)
+    return out if (out>=0).any() or sleep<0 else lights(path,-1)
 def torch(o,a,b,i):
     o.rect(a-1,b-20,2,20,'E2'); o.rect(a,b-20,1,20,'E0'); o.rect(a-3,b-22,7,2,'S1'); o.rect(a-2,b-20,5,1,'S0'); o.rect(a-2,b-2,5,2,'S1')
     F=[["...r...","..rT...","..rYr..",".rTYTr.",".rYSYr.","..YSY.."],["....r..","...Tr..","..rYr..",".rYYTr.",".rYSYr.","..YSY.."],["...r...","...Tr..",".rTYr..",".rYYYr.",".TYSYr.","..YSY.."],["..r....","..rTr..","..rYT..",".rTYYr.",".rYSYT.","..YSY.."]][i]
