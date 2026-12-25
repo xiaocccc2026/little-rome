@@ -25,7 +25,8 @@ export function loadSky(load) {
 export function createSkyView({ scene, city, cityIso, world, depth, hiders, people }) {
   const { textures, add } = scene;
   const camera = scene.cameras.main;
-  const dark = add.rectangle(0, 0, world.width, world.height, NIGHT.colour).setOrigin(0, 0).setDepth(depth).setAlpha(0);
+  // Three times the map each way: from afar the meadow goes on past its edge (#85).
+  const dark = add.rectangle(-world.width, -world.height, world.width * 3, world.height * 3, NIGHT.colour).setOrigin(0, 0).setDepth(depth).setAlpha(0);
 
   // Solid pixels of a picture, read once.
   const reader = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -287,6 +288,18 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
       }
     },
     get darkness() { return darkness; },
+    // The night for a postcard (#76): what shines, wherever it is dark or not.
+    lightOf: (home) => textures.get(litArt(houseArt(home))).getSourceImage(),
+    torchesFor() {
+      const spots = torches.length ? torches : torchTiles(city).map(([x, y]) => {
+        const at = cityIso(x, y);
+        return { x: at.x + 20, y: at.y + 12 };
+      });
+      return spots.map(({ x, y }) => ({
+        x: x - TORCH.anchor[0], y: y - TORCH.anchor[1], depth: y, frame: textures.getFrame('sky-torch', 0),
+        light: { image: textures.get(`sky-${POOL.art}`).getSourceImage(), x: TORCH.anchor[0] - POOL.anchor[0], y: TORCH.anchor[1] - POOL.anchor[1], frame: textures.getFrame('sky-torch', 0) }
+      }));
+    },
     // For looking at a night without waiting for it.
     skipTo(seconds) { at = seconds; }
   };

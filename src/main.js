@@ -9,7 +9,7 @@ import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
 import { createWorkshopView } from './workshop-view.js';
 import { chainOf, isSite } from './chains.js';
-import { DISTRICT_KINDS, areasOf, gainOf, isDistrict, newWalls } from './districts.js';
+import { DISTRICTS, DISTRICT_KINDS, areasOf, gainOf, isDistrict, isOldWall, newWalls } from './districts.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
@@ -22,18 +22,25 @@ import {
 } from './city-art.js';
 import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
+import { promiseOf } from './petitions.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
-import { COVER_WIDTH, createAlbum, photoArea, takePhoto } from './album.js';
+import { COVER_WIDTH, createAlbum, drawPhoto, photoArea, takePhoto } from './album.js';
 import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
 import { takeCheer } from './city-rating.js';
 import { createRatingSheet } from './rating-sheet.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
 import { startChronicle, writeIssue } from './chronicle.js';
+import { takeBadges } from './codex.js';
+import { advanceRecord } from './record.js';
+import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
+import { createPostcardSheet } from './postcard-sheet.js';
+import { litHomes } from './sky.js';
+import { createCodexSheet } from './codex-sheet.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
-import { personText } from './people-talk.js';
-import { citizenOf } from './townspeople.js';
+import { homeText, personText } from './people-talk.js';
+import { citizenOf, citizens } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
@@ -60,7 +67,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.80';
+const APP_VERSION = '0.2.86';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -166,6 +173,7 @@ const peopleMet = () => VISITORS.map((id) => {
 });
 
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
+const citizenName = (index) => citizens()[index].name[activeLocale];
 let messageAt = 0;
 function showMessage(key, params = {}) {
   messageAt = performance.now();
@@ -187,11 +195,18 @@ const advisorOrder = document.getElementById('advisor-order');
 function renderGuidance() {
   const goal = currentGoal(city);
   const record = goal ? null : nextRecord(city);
-  goalBar.hidden = !goal && !record;
-  if (record) goalBar.textContent = fill('record', record);
+  const promise = promiseOf(city);
+  goalBar.hidden = !goal && !record && !promise;
+  goalBar.textContent = record ? fill('record', record) : '';
   if (goal) {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
+  }
+  // What was promised to someone, and how long there still is (#74).
+  if (promise) {
+    const line = document.createElement('small');
+    line.textContent = fill('promise', { name: citizenName(promise.person), what: t(`promise_${promise.id}`), days: promise.days });
+    goalBar.append(line);
   }
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
@@ -210,6 +225,7 @@ function renderGuidance() {
 }
 
 function checkGoals() {
+  checkBadges(); // a goal has the last word
   const reached = advanceGoals(city);
   if (reached.length) {
     showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
@@ -284,7 +300,7 @@ ratingsButton.addEventListener('click', () => ratingSheet.open());
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
   sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
-  city, t, fill, dateText: monthText, onOpen: () => clearTheView()
+  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView()
 });
 const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
@@ -301,11 +317,28 @@ const places = createPlaces({
   onLost: () => standStill()
 });
 const albumSheet = createAlbumSheet({
-  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, people: peopleMet, onOpen: () => clearTheView()
+  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, onOpen: () => clearTheView()
 });
 albumButton.addEventListener('click', () => {
   albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
 });
+
+// Buildings, people and badges (#75).
+const codexSheet = createCodexSheet({
+  sheet: document.getElementById('codex-sheet'), buttons: [document.getElementById('codex'), panelToggle], city, t, fill,
+  people: peopleMet, badges: () => settings.get('badges'), isNew: () => settings.get('badgesNew'),
+  onSeen: () => settings.set({ badgesNew: false }), onOpen: () => clearTheView(),
+  dateText: (at) => new Date(at).toLocaleDateString(activeLocale)
+});
+document.getElementById('codex').addEventListener('click', () => codexSheet.open());
+function checkBadges() {
+  const { fresh, badges } = takeBadges(settings.get('badges'), city);
+  if (!fresh.length) return;
+  settings.set({ badges, badgesNew: true });
+  if (fresh.length === 1) showMessage('badgeWon', { badge: t(`badge_${fresh[0]}`) });
+  else showMessage('badgesWon', { count: fresh.length });
+  codexSheet.render();
+}
 
 // Language, sound, labels, starting over (#68).
 const settingsSheet = createSettingsSheet({
@@ -323,9 +356,14 @@ const settingsSheet = createSettingsSheet({
 const eventCard = createEventCard({
   card: document.getElementById('event-card'), city, t, fill,
   onLook: (x, y) => sceneView?.lookAt(x, y),
-  onAnswer: ({ type, id, cost }) => {
-    showMessage(`answered_${type}_${id}`, { cost });
+  personOf: (index) => {
+    const { look } = citizens()[index];
+    return { name: citizenName(index), home: homeText(city, citizenOf(city, index).home, { t, fill }), look, ...frameOf(look) };
+  },
+  onAnswer: ({ type, id, cost, person }) => {
+    showMessage(`answered_${type}_${id}`, { cost, name: person === undefined ? '' : citizenName(person) });
     renderStats();
+    refreshSimulationLabels(); // twelve people may have moved in (#74)
     autosave();
   }
 });
@@ -339,6 +377,7 @@ function setPanelTab(tab) {
 }
 
 function setAppreciationMode(enabled) {
+  postcardSheet.close();
   if (enabled) {
     endOrder();
     closeSheets();
@@ -398,6 +437,8 @@ function updateLanguage() {
   document.getElementById('album-label').textContent = t('album');
   newsSheet.render();
   albumSheet.render();
+  document.getElementById('codex').textContent = t('codex');
+  codexSheet.render();
   placesButton.textContent = t('places');
   placesSheet.render();
   startSheet.render();
@@ -407,6 +448,7 @@ function updateLanguage() {
   panelClose.setAttribute('aria-label', t('close'));
   appreciationButton.textContent = t('appreciation');
   appreciationExit.textContent = t('restore');
+  postcardButton.textContent = t('cardMake');
   volumeView.render();
   renderStats();
   versionLabel.textContent = `v${APP_VERSION}`;
@@ -560,6 +602,7 @@ function closeSheets() {
   ratingSheet.close();
   newsSheet.close();
   albumSheet.close();
+  codexSheet.close();
   startSheet.close();
   placesSheet.close();
   settingsSheet.close();
@@ -678,6 +721,20 @@ orderConfirm.addEventListener('click', () => {
   showMessage('orderPlaced', { cost: placed.project.cost });
   autosave();
 });
+// A postcard of the city, from the view without panels (#76).
+const postcardButton = document.getElementById('postcard');
+const postcardSheet = createPostcardSheet({
+  sheet: document.getElementById('postcard-sheet'), t, font: LABEL_FONT, ink: PALETTE.K, game: 'Little Rome',
+  name: () => city.name, rename: (name) => { city.name = name; },
+  facts: () => fill('cardFacts', { year: dateOf(city.gameDay).year, people: city.population.toLocaleString(activeLocale), season: t(currentSeason) }),
+  file: () => fileName({ year: dateOf(city.gameDay).year, season: currentSeason }),
+  isNight: () => sceneView.isNight(), shoot: (wish) => sceneView.shoot(wish),
+  onClose: () => {
+    autosave();
+    postcardButton.focus();
+  }
+});
+postcardButton.addEventListener('click', () => postcardSheet.open());
 appreciationButton.addEventListener('click', () => setAppreciationMode(true));
 appreciationExit.addEventListener('click', () => setAppreciationMode(false));
 document.addEventListener('keydown', (event) => {
@@ -1084,6 +1141,10 @@ const game = new Phaser.Game({
           frameCity();
           return;
         }
+        if (siteView) {
+          frameSite();
+          return;
+        }
         camera.scrollX += (previousWidth - size.width) / 2;
         camera.scrollY += (previousHeight - size.height) / 2;
         camera.setBounds(0, 0, worldWidth, worldHeight);
@@ -1104,23 +1165,62 @@ const game = new Phaser.Game({
       // The ending shows the whole city from wall to wall (#45): on whole
       // pixels where the screen is big enough, else smaller and smoothed.
       let wholeCity = null; // the camera to go back to
+      let farGrass = null; // the meadow past the edge of the map (#85)
       const smooth = (on) => Object.values(this.textures.list).forEach((texture) =>
         texture.setFilter(on ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST));
-      const frameCity = () => {
-        const corners = areasOf(city).flatMap(({ west: w, east: e, north: n, south: s }) => [cityIso(w, s), cityIso(e, n), cityIso(w, n), cityIso(e, s)]);
+      // Fit boxes of tiles into the part of the screen between two heights.
+      const frameAreas = (areas, { above = 0, below = camera.height } = {}) => {
+        const corners = areas.flatMap(({ west: w, east: e, north: n, south: s }) => [cityIso(w, s), cityIso(e, n), cityIso(w, n), cityIso(e, s)]);
         const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
         const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-        const box = document.querySelector('.ending-box').getBoundingClientRect();
-        // On a phone the box takes the whole width at the bottom.
-        const free = box.width > camera.width * 0.7 ? box.top : camera.height;
+        const free = below - above;
         const fit = Math.min(camera.width / (east - west + tw * 2), free / (south - north + th * 5));
         const zoom = fit >= 1 ? Math.min(3, Math.floor(fit)) : fit;
         smooth(zoom < 1);
         camera.setZoom(zoom);
-        camera.centerOn((west + east) / 2, (north + south) / 2 - th + (camera.height - free) / 2 / zoom);
+        camera.centerOn((west + east) / 2, (north + south) / 2 - th + (camera.height - above - below) / 2 / zoom);
+        spreadGrass();
+      };
+      const frameCity = () => {
+        const box = document.querySelector('.ending-box').getBoundingClientRect();
+        // On a phone the box takes the whole width at the bottom.
+        frameAreas(areasOf(city), { below: box.width > camera.width * 0.7 ? box.top : camera.height });
+      };
+      const rememberView = () => ({ zoom: camera.zoom, x: camera.scrollX, y: camera.scrollY });
+      const returnTo = ({ zoom, x, y }) => {
+        smooth(false);
+        mapLabels.forEach((label) => label.setAlpha(1));
+        farGrass?.images.forEach((image) => image.setVisible(false));
+        camera.setBounds(0, 0, worldWidth, worldHeight);
+        camera.setZoom(zoom);
+        camera.setScroll(x, y);
+        targetZoom = snapZoom(zoom);
+      };
+      // A new district is chosen from afar too (#85), then the camera goes
+      // back to where it was.
+      let siteView = null;
+      const frameSite = () => frameAreas([siteView.box], {
+        above: document.getElementById('topbar').getBoundingClientRect().bottom + 44,
+        // The bar with the buttons comes a moment later; keep its place free.
+        below: messageBar.getBoundingClientRect().top - (camera.width < 760 ? 92 : 68)
+      });
+      const showSite = (box) => {
+        siteView ??= rememberView();
+        siteView.box = box;
+        panTarget = null;
+        camera.removeBounds();
+        mapLabels.forEach((label) => label.setAlpha(0));
+        frameSite();
+      };
+      const leaveSite = () => {
+        if (!siteView) return;
+        const back = siteView;
+        siteView = null;
+        returnTo(back);
       };
       const showAll = () => {
-        wholeCity ??= { zoom: camera.zoom, x: camera.scrollX, y: camera.scrollY };
+        leaveSite();
+        wholeCity ??= rememberView();
         panTarget = null;
         camera.removeBounds();
         mapLabels.forEach((label) => label.setAlpha(0));
@@ -1128,14 +1228,9 @@ const game = new Phaser.Game({
       };
       const showAsBefore = () => {
         if (!wholeCity) return;
-        smooth(false);
-        mapLabels.forEach((label) => label.setAlpha(1));
-        const { zoom, x, y } = wholeCity;
+        const back = wholeCity;
         wholeCity = null;
-        camera.setBounds(0, 0, worldWidth, worldHeight);
-        camera.setZoom(zoom);
-        camera.setScroll(x, y);
-        targetZoom = snapZoom(zoom);
+        returnTo(back);
       };
 
       let targetZoom = camera.zoom;
@@ -1323,6 +1418,47 @@ const game = new Phaser.Game({
         }
       };
 
+      // From afar a phone sees past the edge of the map. One patch of meadow,
+      // made so that its sides meet, repeats there; it is painted the first
+      // time someone looks (#85). It lies on the same grid as the map.
+      const meadow = () => {
+        const [across, down] = [20, 20]; // tiles
+        const [width, height] = [across * tw, down * th];
+        const whole = { left: 0, top: 0, right: width, bottom: height };
+        if (!farGrass) {
+          const texture = this.textures.exists('far-grass') ? this.textures.get('far-grass') : this.textures.createCanvas('far-grass', width, height);
+          farGrass = { images: [], season: null, texture, ground: createGround({ width, height, screen: groundScreen(texture, this.renderer) }) };
+          farGrass.ground.fill(whole, 'G2');
+          for (let row = 0; row <= down * 2; row += 1) {
+            for (let column = row % 2; column <= across * 2; column += 2) {
+              const tile = tilePixels(`grass-${terrainNoise(column % (across * 2), row % (down * 2), 7) % 8}`);
+              if (tile) farGrass.ground.stamp(whole, tile, (column - 1) * tw / 2, (row - 1) * th / 2);
+            }
+          }
+        }
+        if (farGrass.season !== currentSeason) {
+          farGrass.season = currentSeason;
+          farGrass.ground.setSeason(SEASON_GROUND[currentSeason]);
+          farGrass.ground.show(whole);
+        }
+        return { image: farGrass.texture.canvas, x: ox, y: oy };
+      };
+      const spreadGrass = () => {
+        const { width, height } = meadow().image;
+        farGrass.images.forEach((image) => image.destroy());
+        farGrass.images = [];
+        // What the camera sees, and as much again for a drag.
+        const [seenX, seenY] = [camera.width / camera.zoom, camera.height / camera.zoom];
+        const [middleX, middleY] = [camera.scrollX + camera.width / 2, camera.scrollY + camera.height / 2];
+        const start = (at, origin, size) => origin + Math.floor((at - origin) / size) * size;
+        for (let y = start(middleY - seenY, oy, height); y < middleY + seenY; y += height) {
+          for (let x = start(middleX - seenX, ox, width); x < middleX + seenX; x += width) {
+            if (x >= 0 && y >= 0 && x + width <= worldWidth && y + height <= worldHeight) continue;
+            farGrass.images.push(this.add.image(x, y, 'far-grass').setOrigin(0, 0).setDepth(-2));
+          }
+        }
+      };
+
       // Everything standing on the map uses one placement rule (#15):
       // the sprite's anchor pixel lands on the bottom corner of its
       // front tile, at native size, sorted by the middle of its
@@ -1474,6 +1610,7 @@ const game = new Phaser.Game({
       const showSeason = () => {
         paintedSeason = currentSeason;
         ground.setSeason(SEASON_GROUND[currentSeason], { spread: true });
+        if (siteView) spreadGrass();
         treeSprites.forEach((sprite, { art }) => sprite.setTexture(treeArt(art)));
         showSnow();
         fetchWinter();
@@ -2034,7 +2171,8 @@ const game = new Phaser.Game({
         if (!meetVisitor(city, id)) return;
         showMessage(`met_${id}`);
         renderStats();
-        albumSheet.render();
+        checkBadges();
+        codexSheet.render();
         autosave();
       };
       const follow = (person) => {
@@ -2332,6 +2470,36 @@ const game = new Phaser.Game({
         refreshSimulation();
       };
 
+      // A district (#85): its outline, the new wall and streets, and the old
+      // wall it takes down fading. The ground inside stays clear.
+      const showDistrict = (plan) => {
+        const { box } = DISTRICTS[plan.kind];
+        showSite(box);
+        const [w, e, n, s] = [box.west, box.east + 1, box.north, box.south + 1];
+        const outline = [[w, n], [e, n], [e, s], [w, s]].map(([x, y]) => {
+          const p = cityIso(x, y);
+          return { x: p.x, y: p.y - th / 2 };
+        });
+        const frame = this.add.graphics().setDepth(-0.3); // on the ground, behind the roofs
+        for (const [thick, colour] of [[5, 'K'], [2, plan.refused ? 'R' : 'T3']]) {
+          frame.lineStyle(thick / camera.zoom, paletteColor(colour), 1).strokePoints(outline, true, true);
+        }
+        preview = [frame];
+        if (plan.refused) return;
+        if (plan.kind === 'district-north') {
+          wallSprites.forEach((sprite, wall) => sprite.setAlpha(isOldWall(wall) ? 0.35 : 1));
+        }
+        const own = new Set([...plan.streets, plan.access].filter(Boolean).map(([x, y]) => `${x},${y}`));
+        const has = (a, b) => own.has(`${a},${b}`) || roadKeys.has(`${a},${b}`);
+        const streets = plan.streets.map(([x, y]) => {
+          const p = cityIso(x, y);
+          return this.add.image(p.x - tw / 2, p.y - th / 2, roadTile(x, y, has)).setOrigin(0, 0).setDepth(-0.4);
+        });
+        // Over the city, the ones in front last.
+        const walls = projectImages(plan).map((image) => image.setDepth(SKY_DEPTH + 2 + image.depth / 100));
+        preview.push(...[...streets, ...walls].map((image) => image.setAlpha(0.75)));
+      };
+
       // Order preview: a see-through picture on marked tiles, over
       // everything else so it cannot hide behind a roof.
       let preview = [];
@@ -2340,6 +2508,13 @@ const game = new Phaser.Game({
         preview = [];
         panTarget = null;
         showRange(null);
+        wallSprites.forEach((sprite) => sprite.setAlpha(1));
+        if (plan && isDistrict(plan.kind) && !plan.demolish) {
+          select(null);
+          showDistrict(plan);
+          return;
+        }
+        leaveSite();
         if (!plan) return;
         select(null);
         const bad = plan.refused || plan.demolish;
@@ -2458,8 +2633,13 @@ const game = new Phaser.Game({
       const eventsView = createEventsView({ scene: this, city, placeArt, cityIso, isFree: (x, y) => !thingOn(city, x, y) });
       eventsView.update(0);
       const tellEvents = (news) => {
-        for (const { type, item } of news) {
+        for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
+          if (type.startsWith('petition')) {
+            showMessage(type, { name: citizenName(person), count });
+            if (type !== 'petitionLate') sound.play('goal');
+            renderStats();
+          }
           if (!item) continue;
           if (city.residences.includes(item)) showHouse(item);
           else if (city.buildings.includes(item)) showBuilding(item);
@@ -2472,20 +2652,29 @@ const game = new Phaser.Game({
       };
 
       // The whole city as it stands, wherever the player is looking (#55).
-      const picture = (width) => {
-        const spots = [
-          ...city.walls, ...city.residences, ...city.buildings
-        ].map(({ x, y }) => cityIso(x, y));
-        const sprites = this.children.list
-          .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
-            && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
-          .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
-            x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
-          }));
-        return takePhoto({
-          area: photoArea(spots, { width: groundWidth, height: groundHeight }), width,
-          ground: groundTexture.canvas, sprites, canvas: document.createElement('canvas')
+      const wholeArea = () => photoArea([...city.walls, ...city.residences, ...city.buildings]
+        .map(({ x, y }) => cityIso(x, y)), { width: groundWidth, height: groundHeight });
+      const standingSprites = (lit = new Map()) => this.children.list
+        .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
+          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
+        .map((sprite) => {
+          const { x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame } = sprite;
+          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame, light: lit.get(sprite) };
         });
+      const picture = (width) => takePhoto({
+        area: wholeArea(), width, ground: groundTexture.canvas, sprites: standingSprites(), canvas: document.createElement('canvas')
+      });
+      // For a postcard (#76): the whole city or what is on screen.
+      const shoot = ({ shape, whole, night }) => {
+        const { x, y, width, height } = camera.worldView;
+        const area = cardArea({ shape, whole, box: wholeArea(), view: { left: x, top: y, width, height } });
+        const lit = new Map(night ? litHomes(city.residences, 1).map((home) => [houseSprites.get(home), { image: sky.lightOf(home) }]) : []);
+        const canvas = document.createElement('canvas');
+        perf.time('postcard', () => sky.byDay(() => drawPhoto({
+          area, width: cardFrame(shape).window[2], ground: groundTexture.canvas, meadow: meadow(), canvas,
+          sprites: standingSprites(lit), night: night && { ...CARD_NIGHT, torches: sky.torchesFor() }
+        })));
+        return canvas;
       };
       const photograph = () => {
         const facts = { city: city.chronicle.city, day: city.gameDay, population: city.population, place };
@@ -2510,6 +2699,8 @@ const game = new Phaser.Game({
       city.projects.forEach(showProject);
       sendMarketCrew();
       sceneView = {
+        shoot,
+        isNight: () => sky.darkness > 0.5,
         takeCover: () => sky.byDay(() => picture(COVER_WIDTH)).then((image) => album.setCover(place, image)),
         showPreview,
         select,
@@ -2549,9 +2740,9 @@ const game = new Phaser.Game({
         // jump the city forward by the whole time away.
         const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
-        let nextZoom = wholeCity ? camera.zoom : clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
+        let nextZoom = wholeCity || siteView ? camera.zoom : clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
         // Settle exactly on the level instead of creeping toward it.
-        if (!wholeCity && Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
+        if (!wholeCity && !siteView && Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
         if (nextZoom !== camera.zoom) {
           // Keep the world point under the cursor fixed with explicit
           // camera math; getWorldPoint here reads last frame's matrix
@@ -2578,7 +2769,7 @@ const game = new Phaser.Game({
           camera.scrollY += (aim.y - camera.scrollY) * ease;
           if (ease === 1) panTarget = null;
         }
-        if (!wholeCity && camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
+        if (!wholeCity && !siteView && camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
           // Resting on an integer level: put scroll on the 1/zoom grid
           // so every pixel is the same size on screen (#16). Dragging
           // then pans in exact screen-pixel steps.
@@ -2596,7 +2787,7 @@ const game = new Phaser.Game({
         sound.setNight(sky.darkness > 0.5);
         running.forEach((sprite) => sprite.setFrame(Math.floor(this.time.now / 150) % 4));
         const arrow = preview.at(-1);
-        if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
+        if (arrow?.getData('top')) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused || wholeCity) return;
         const previousDay = city.gameDay;
         // Slower for a while when a card needs reading (#44).
@@ -2648,6 +2839,7 @@ const game = new Phaser.Game({
         shipPhases = phases;
         if (passed(1)) {
           advanceVisitors(city);
+          advanceRecord(city);
           showSpecial();
           clearRubble();
           checkGoals();

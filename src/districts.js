@@ -59,7 +59,7 @@ export const onRing = (city, x, y) => !hasWall(city) && touches(CITY, x, y) && !
 export const plannedFor = (city, x, y) => onRing(city, x, y) || GROWTH
   .some((kind) => !(city.built[kind] > 0) && touches(DISTRICTS[kind].box, x, y));
 
-const isOldWall = ({ x, y }) => y === CITY.north && x > CITY.west && x < CITY.east;
+export const isOldWall = ({ x, y }) => y === CITY.north && x > CITY.west && x < CITY.east;
 
 // The pieces of wall a district adds. The first wall gets a gate wherever
 // a road of the city already goes through.

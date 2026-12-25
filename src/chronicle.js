@@ -65,7 +65,14 @@ export function writeIssue(city) {
   const facts = [peopleLine(chronicle.from, now), builtLine(chronicle.from, now), careLine(city)];
   // Someone special is on the way (#56). Fire and hunger stay on the page.
   const rumour = rumourOf(city);
-  if (rumour) facts[['fire', 'food'].includes(facts[2][0]) ? 1 : 2] = [rumour, {}];
+  const urgent = ['fire', 'food'].includes(facts[2][0]);
+  if (rumour) facts[urgent ? 1 : 2] = [rumour, {}];
+  // How a wish ended (#74), on whichever line is left; else next month.
+  const { report } = city.petitions;
+  if (report && !(rumour && urgent)) {
+    facts[rumour || urgent ? 1 : 2] = [report.key, { person: report.person }];
+    city.petitions.report = null;
+  }
   const lines = facts.map(([key, params], index) => {
     const before = last?.lines[index];
     // Never the same sentence two months running.

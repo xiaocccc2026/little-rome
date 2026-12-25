@@ -19,7 +19,7 @@ function mix(...numbers) {
 const least = (list, score) => list.reduce((best, item) => (best === null || score(item) < score(best) ? item : best), null);
 
 const isWoman = (look) => /^(woman|elder-woman|child-green)/.test(look);
-const isChild = (look) => look.startsWith('child');
+export const isChild = (look) => look.startsWith('child');
 const isElder = (look) => look.startsWith('elder');
 
 const nameTaken = { man: new Set(), woman: new Set() };
@@ -33,14 +33,21 @@ function newName(sex, ...from) {
 // Twelve people walk the streets and nine homes are lived in on the first
 // day, so three homes are families. The name goes with that first home:
 // moving does not change it.
-const FIRST_HOMES = createGameState().residences.filter(({ residents }) => residents > 0).map(({ x, y }) => [x, y]);
-export const CITIZENS = STROLLERS.map(({ look }, index) => {
-  const [x, y] = FIRST_HOMES[index % FIRST_HOMES.length];
-  return Object.freeze({ index, look, x, y, name: newName(isWoman(look) ? 'woman' : 'man', x, y, index) });
-});
+// Worked out when first asked for: the city's own rules read this file (#74).
+let known = null;
+export function citizens() {
+  if (known) return known;
+  const homes = createGameState().residences.filter(({ residents }) => residents > 0).map(({ x, y }) => [x, y]);
+  known = STROLLERS.map(({ look }, index) => {
+    const [x, y] = homes[index % homes.length];
+    return Object.freeze({ index, look, x, y, name: newName(isWoman(look) ? 'woman' : 'man', x, y, index) });
+  });
+  return known;
+}
 // Names for those without a home here: a guard, a prefect, a recruiter.
 // Never the name of one of the twelve.
 export const nameOf = (look, ...from) => {
+  citizens();
   const sex = isWoman(look) ? 'woman' : 'man';
   const list = PEOPLE_NAMES[sex].filter((_, index) => !nameTaken[sex].has(index));
   return list[mix(...from) % list.length];
@@ -82,7 +89,7 @@ function workOf(city, home, index) {
 // { name, home, moved, near, job }: `job` is { is: 'work', at }, or
 // { is: 'looking' | 'elder' | 'pupil' | 'child' }. null in an empty city.
 export function citizenOf(city, index) {
-  const citizen = CITIZENS[index];
+  const citizen = citizens()[index];
   const { home, moved } = homeOf(city, citizen);
   if (!home) return null;
   const job = () => {
