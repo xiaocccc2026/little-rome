@@ -89,10 +89,17 @@ const until = async (expression, words, ms = 60000) => {
 const RUNNING = `!document.getElementById('loading') && !!document.querySelector('#game canvas') && document.getElementById('version').textContent`;
 // Painting without a graphics card would take every bit of the machine.
 const stopPainting = () => ask('void (window.requestAnimationFrame = () => 0)');
+// Past the opening screen (#94), as a player goes.
+const goIn = async () => {
+  if (!await ask(`document.getElementById('title-screen')?.hidden === false`)) return;
+  await ask(`document.querySelector('.title-go').click()`);
+  await until(`document.getElementById('title-screen').hidden`, 'the opening screen to close');
+};
 const open = async (query = '') => {
   await send('Page.navigate', { url: 'about:blank' });
   await send('Page.navigate', { url: home + query });
   const opened = await until(RUNNING, 'the game to open');
+  await goIn();
   await stopPainting();
   return opened;
 };

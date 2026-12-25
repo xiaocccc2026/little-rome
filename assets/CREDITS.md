@@ -359,6 +359,9 @@
 | `buildings/fountain-dry.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `effects/fountain.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-arena.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/title-city.png` | `docs/art/pixel-sample/title.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/title-lights.png` | `docs/art/pixel-sample/title.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/title-logo.png` | `docs/art/pixel-sample/title.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-192.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512-maskable.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |

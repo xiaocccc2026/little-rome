@@ -1,0 +1,84 @@
+// The opening screen (#94): the name of the game over a city at dusk. Plain
+// DOM. The page shows the picture at once and the game loads behind it; the
+// town stands still until the player goes in.
+import { PLACES } from './places.js';
+
+// Where a new city can go without costing the player an old one: a place
+// with no save, never the one that is open. Null when there is none.
+export const freePlace = (records, playing) => PLACES.find((place) => place !== playing && !records[place]) ?? null;
+
+// `facts()` is the line about the city that waits, or null when there is none
+// yet. `onBegin` and `onNew` say whether a city was begun.
+export function createTitleView({ app, screen, t, facts, onBegin, onNew, onPlaces, onClose }) {
+  const element = (tag, parent, className) => {
+    const made = document.createElement(tag);
+    if (tag === 'button') made.type = 'button';
+    if (className) made.className = className;
+    parent.append(made);
+    return made;
+  };
+  const tagline = screen.querySelector('p');
+  const note = screen.querySelector('.title-note');
+  const box = element('div', screen.querySelector('.title-front'), 'title-buttons');
+  const go = element('button', box, 'title-go');
+  const goWords = element('b', go);
+  const goFacts = element('span', go);
+  const others = element('div', box);
+  const fresh = element('button', others);
+  const cities = element('button', others);
+  let open = !screen.hidden;
+  let ready = false;
+  let busy = false;
+
+  function render() {
+    if (!open) return;
+    const line = facts();
+    tagline.textContent = t('openTagline');
+    goWords.textContent = t(line ? 'openContinue' : 'openBegin');
+    goFacts.textContent = line ?? '';
+    goFacts.hidden = !line;
+    fresh.textContent = t('openNew');
+    fresh.hidden = !line;
+    cities.textContent = t('places');
+    note.textContent = ready ? '' : t('loading');
+    // The city they would leave is only there once the game has loaded.
+    fresh.disabled = cities.disabled = !ready || busy;
+    go.disabled = busy;
+  }
+  function close() {
+    if (!open) return;
+    open = false;
+    screen.hidden = true;
+    app.classList.remove('titled');
+    onClose();
+  }
+  // One thing at a time; a sheet may be asking something meanwhile.
+  const press = (action) => async () => {
+    if (busy) return;
+    busy = true;
+    render();
+    try {
+      if (await action()) close();
+    } finally {
+      busy = false;
+      render();
+    }
+  };
+  go.addEventListener('click', press(() => (facts() ? true : onBegin())));
+  fresh.addEventListener('click', press(onNew));
+  cities.addEventListener('click', press(onPlaces));
+
+  return {
+    get isOpen() { return open; },
+    close,
+    render,
+    start() {
+      render();
+      if (open) go.focus({ preventScroll: true });
+    },
+    ready() {
+      ready = true;
+      render();
+    }
+  };
+}
