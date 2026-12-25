@@ -67,7 +67,9 @@ test('five years with fixed dice: one a season at most, none in the first half y
         return null;
       }
     });
-    cards.slice(1).forEach(({ day }, index) => assert.ok(day - cards[index].day >= APART, `seed ${seed}: ${JSON.stringify([cards[index], cards[index + 1]])}`));
+    // The bandits (#115) come between the feast of Vesta and the fires: one card after the other.
+    const apart = (a, b) => ([a.type, b.type].includes('raid') ? PETITION_DAYS : APART);
+    cards.slice(1).forEach(({ day, type }, index) => assert.ok(day - cards[index].day >= apart(cards[index], { type }), `seed ${seed}: ${JSON.stringify([cards[index], cards[index + 1]])}`));
     const asks = cards.filter(({ type }) => type === 'petition').map(({ day }) => day);
     assert.ok(asks.every((day) => day > 180));
     assert.equal(new Set(asks.map((day) => Math.floor((day - 1) / 90))).size, asks.length);

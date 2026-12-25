@@ -17,6 +17,7 @@ import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
 import { helpOf } from './guests.js';
+import { harvestFactor } from './harvests.js';
 import { startingStories } from './stories.js';
 import { startingHarbour } from './trade.js';
 import { startingRecord } from './record.js';
@@ -193,7 +194,7 @@ function settleCityMonth(city, overrides = {}) {
   city.denarii = Math.round(result.balance);
   city.deficitMonths = result.deficitMonths;
   const { produced, eaten } = foodPerMonth(city);
-  city.foodStock = Math.min(GRANARY_CAPACITY, Math.max(0, city.foodStock + produced - eaten));
+  city.foodStock = Math.min(GRANARY_CAPACITY, Math.max(0, city.foodStock + produced * harvestFactor(city) - eaten));
   city.lastSettlement = result;
   return result;
 }

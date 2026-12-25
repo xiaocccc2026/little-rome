@@ -388,3 +388,18 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 - **加圖片之後：** 跑 `node tools/offline-list.mjs`，不然 `tests/offline.test.js` 不過。程式檔的清單直接讀 `index.html`，不用另外寫。
 - **圖示：** `tools/generate-app-icons.mjs` 用凱旋門放大，放在 `assets/app/`。
 - 驗收：`tests/offline.test.js`、`tools/offline-check.mjs`（`browser-check.mjs` 最後會跑）。截圖：`docs/screenshots/offline-update-desktop.jpg`、`offline-update-mobile.jpg`、`offline-install-iphone.jpg`。
+
+## 自己會發生的事（#114、#115）
+
+入口只有 `src/stories.js`：`src/events.js` 每天最後叫一次 `storyDay`，小報寫的時候叫 `tellPaper`。狀態都在 `city.stories`，每件事自己一份骰子，節慶、失火、請願的日子不會變。文字在 `src/story-words.js`。
+
+| 事情 | 什麼時候 | 結果 |
+|---|---|---|
+| 家庭（`families.js`） | 第 40 到 60 天開始，之後每 30 到 60 天一件 | 結婚、生小孩（人口 +1，一家最多三個）、上學、當學徒、換工作，輪流來 |
+| 客人（`guests.js`） | 第二年起，工程師第 35 到 85 天、建築師第 95 到 150 天 | 認出來後一季：詩人移民快 15%、建築師蓋得快 30%、工程師維修費少 30% |
+| 收成（`harvests.js`） | 第二年起，第 145 天看得出來，第 180 到 240 天發生 | 旱災三成、豐收一倍六，各 35%，影響兩次月結；不會連兩年旱災 |
+| 河盜（`river-raids.js`） | 第二年起、人口 400 以上，第 71 天看到船，第 101 天跳卡，最晚第 112 天到 | 擋得住的比例用 `src/combat.js` 算；最多拿走 12% 的錢（上限 400）和 25% 的貨 |
+
+- **守備：** 有城牆 58 加四個衛兵 12，每間有人手的消防隊 18（算三間），老兵 5，請十個人 30。河盜的力量是 40 ＋ 人口 ÷ 20，最多 150。
+- **街上說的話**（`street-talk.js`）：先說自己家的事，再說城裡真的有的事。每三個人有一個說最要緊的，其他人說別的，十天換一次。加一句話就是多一個題目和 `say_題目_0`、`say_題目_1`。
+- 有預告的事寫在目標下面。旱災從看得出來到結束都不下雨。

@@ -8,6 +8,7 @@
 //   a fire may break out                days 119-184 and 304-349, once each
 //   someone asks for something          days 119-151, 181-184 and 304-349, once each,
 //                                       30 days from any fire (#74, src/petitions.js)
+//   bandits on the river                day 101, closed before the first fire (#115, src/river-raids.js)
 import { ARRIVALS } from './balance.js';
 import { inLastYear, welcome } from './city-rating.js';
 import { FESTIVALS, dateOf, festivalStart } from './season.js';
@@ -15,6 +16,7 @@ import { unemploymentRate } from './game-state.js';
 import { answerPetition, isPetitionCard, petitionCosts, petitionDay } from './petitions.js';
 import { homesReached, isServing, rangeOf, tilesOfBuilding } from './services.js';
 import { helpOf } from './guests.js';
+import { answerRaid, raidCosts, raidFacts } from './river-raids.js';
 import { storyDay } from './stories.js';
 
 // The last days of every card run at normal speed: 22 real seconds to read
@@ -112,11 +114,12 @@ export function cardOf(city) {
       const item = burntAt(city, card);
       return { fast: isHome(item) ? 20 + item.level * 15 : 60, slow: 0 };
     },
-    petition: () => petitionCosts(city, card)
+    petition: () => petitionCosts(city, card),
+    raid: () => raidCosts(city)
   }[card.type]();
   if (!costs) return null; // whoever asked has moved away
   return {
-    ...card, item: card.type === 'fire' ? burntAt(city, card) : null,
+    ...card, ...(card.type === 'raid' ? raidFacts(city) : {}), item: card.type === 'fire' ? burntAt(city, card) : null,
     days: card.until - city.events.day,
     options: Object.entries(costs).map(([id, cost]) => ({ id, cost, affordable: cost === 0 || cost <= city.denarii }))
   };
@@ -145,6 +148,7 @@ export function answerCard(city, id) {
   if (card.type === 'firewood' && id === 'buy') events.firewoodYear = dateOf(events.day).year;
   if (card.type === 'fire' && id === 'fast') card.item.fire.until = Math.min(card.item.fire.until, events.day + REPAIR_DAYS.fast);
   if (card.type === 'petition') answerPetition(city, card, id);
+  if (card.type === 'raid') answerRaid(city, id);
   return { type: card.type, id, cost: option.cost, person: card.person };
 }
 
@@ -195,7 +199,7 @@ export function isEvents(events) {
     && Array.isArray(events.held) && events.held.every((item) => isDay(item?.day) && ['small', 'big'].includes(item.size))
     && Array.isArray(events.fires) && events.fires.every(isDay)
     && (events.fireDay === null || isDay(events.fireDay))
-    && (card === null || (['festival', 'firewood', 'fire', 'petition'].includes(card?.type) && isDay(card.until)
+    && (card === null || (['festival', 'firewood', 'fire', 'petition', 'raid'].includes(card?.type) && isDay(card.until)
       && (card.type !== 'petition' || isPetitionCard(card))
       && (card.type !== 'festival' || FESTIVALS.some(({ id }) => id === card.id))))
     && (festival === null || (FESTIVALS.some(({ id }) => id === festival?.id) && Object.hasOwn(AFTERGLOW, festival.size)
