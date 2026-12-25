@@ -54,7 +54,7 @@
   <style>
     * { box-sizing: border-box; }
     /* The height of a button: what a mouse needs, or a thumb. */
-    :root { --tap: 36px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 42px); --under-buttons: calc(var(--under-bar) + var(--tap) + 6px); }
+    :root { --message: 32px; /* how high the message bar is just now */ --tap: 36px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 42px); --under-buttons: calc(var(--under-bar) + var(--tap) + 6px); }
     :root.touch { --tap: 44px; }
     html, body { width: 100%; height: 100%; }
     body {
@@ -108,10 +108,10 @@
     }
     #brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
     #brand h1 { margin: 0; font-size: 1.1rem; letter-spacing: 0.03em; }
-    #version { color: #84644f; font-size: 0.75rem; }
+    #version { color: #5e4334; font-size: 0.75rem; }
     #stats { display: flex; align-items: center; gap: clamp(8px, 2vw, 24px); }
     .stat { display: flex; align-items: baseline; gap: 6px; }
-    .stat-label { color: #84644f; font-size: 0.8rem; font-weight: bold; white-space: nowrap; }
+    .stat-label { color: #5e4334; font-size: 0.8rem; font-weight: bold; white-space: nowrap; }
     #budget-value { color: #8c3828; }
     #season-value { color: #41633a; }
     .stat-icon { display: none; width: 11px; height: 11px; image-rendering: pixelated; }
@@ -128,7 +128,7 @@
     #speed-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #side-panel {
       top: var(--under-buttons);
-      bottom: 58px;
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       left: max(10px, env(safe-area-inset-left));
       width: min(310px, calc(100vw - 20px));
       padding: 12px;
@@ -186,7 +186,7 @@
     #install-steps { white-space: pre-line; }
     #order-bar {
       left: 50%;
-      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       transform: translateX(-50%);
       display: flex;
       flex-wrap: wrap;
@@ -212,7 +212,7 @@
     #order-bar.refused #order-text { color: #8c3828; }
     #event-card {
       left: max(10px, env(safe-area-inset-left));
-      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       width: min(330px, calc(100vw - 20px));
       padding: 10px 12px;
       font-size: 0.85rem;
@@ -220,7 +220,7 @@
     #event-card[hidden] { display: none; }
     /* Beside the open panel, never over its buttons (#85). */
     #app:not(.panel-collapsed) #event-card { left: calc(max(10px, env(safe-area-inset-left)) + 320px); }
-    #order-bar:not([hidden]) ~ #event-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 116px); }
+    #order-bar:not([hidden]) ~ #event-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 84px); }
     #event-card strong { font-size: 0.95rem; }
     #event-card p { margin: 4px 0 8px; line-height: 1.4; }
     .event-answers { display: grid; gap: 6px; }
@@ -239,7 +239,7 @@
     #trade-sheet {
       z-index: 5;
       left: 50%;
-      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       transform: translateX(-50%);
       width: min(430px, calc(100vw - 20px));
       max-height: calc(100vh - 160px);
@@ -270,7 +270,7 @@
     .rating-more li span + span { white-space: nowrap; }
     #rating-sheet p { margin: 6px 0; font-size: 0.82rem; line-height: 1.45; }
     .rating-more button { width: 100%; margin: 4px 0 0; text-align: center; }
-    #rating-sheet .rating-note { margin-bottom: 0; color: #84644f; }
+    #rating-sheet .rating-note { margin-bottom: 0; color: #5e4334; }
     #trade-sheet[hidden] { display: none; }
     #trade-sheet h2 { margin: 0; font-size: 1rem; }
     #trade-sheet p { margin: 6px 0; font-size: 0.85rem; line-height: 1.4; }
@@ -282,7 +282,7 @@
       padding: 7px 0;
       border-top: 2px solid #dfc495;
     }
-    .trade-row .trade-facts { grid-column: 2 / 4; color: #84644f; font-size: 0.78rem; text-align: right; }
+    .trade-row .trade-facts { grid-column: 2 / 4; color: #5e4334; font-size: 0.78rem; text-align: right; }
     .trade-stepper { display: flex; align-items: center; gap: 4px; }
     .trade-stepper button { width: max(38px, var(--tap)); padding: 0; }
     .trade-stepper button:disabled { opacity: 0.45; cursor: default; }
@@ -365,7 +365,7 @@
     .codex-list figcaption { display: grid; gap: 3px; min-width: 0; font-size: 0.85rem; line-height: 1.4; white-space: pre-line; }
     .codex-list b { display: block; font-size: 0.95rem; }
     .codex-list b::first-letter { text-transform: uppercase; }
-    .codex-list small { color: #84644f; }
+    .codex-list small { color: #5e4334; }
     /* The info map and the detail card (#128). */
     #info {
       position: absolute; z-index: 3; top: var(--under-buttons, calc(max(10px, env(safe-area-inset-top)) + 84px)); right: max(10px, env(safe-area-inset-right));
@@ -436,7 +436,7 @@
     #tutorial-card[hidden], #tutorial-frame[hidden] { display: none; }
     #tutorial-card strong { display: block; margin-top: 4px; font-size: 1rem; }
     #tutorial-card p { margin: 4px 0 0; line-height: 1.45; }
-    .tutorial-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #84644f; font-weight: bold; }
+    .tutorial-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #5e4334; font-weight: bold; }
     #tutorial-skip { min-height: 30px; padding: 2px 9px; }
     #tutorial-frame {
       position: absolute;
@@ -469,7 +469,7 @@
     .starts b { font-size: 0.98rem; }
     #places-sheet[hidden] { display: none; }
     #places-sheet h2 { margin: 0; font-size: 1rem; }
-    #places-sheet p { margin: 10px 0 0; color: #84644f; font-size: 0.8rem; line-height: 1.4; }
+    #places-sheet p { margin: 10px 0 0; color: #5e4334; font-size: 0.8rem; line-height: 1.4; }
     .places { display: grid; gap: 8px; }
     .places section { display: grid; grid-template-columns: 112px 1fr; gap: 6px 10px; padding: 8px; border: 2px solid transparent; background: #dfc495; }
     .places section.here { border-color: #2a1c22; }
@@ -553,7 +553,7 @@
     #elsewhere[hidden] { display: none; }
     #elsewhere .ui { position: static; max-width: 340px; padding: 16px; text-align: center; }
     #elsewhere p { margin: 0 0 12px; line-height: 1.5; }
-    #trade-sheet .trade-last { margin-bottom: 0; color: #84644f; }
+    #trade-sheet .trade-last { margin-bottom: 0; color: #5e4334; }
     #appreciation-exit {
       position: absolute;
       z-index: 5;
@@ -578,7 +578,7 @@
     }
     #app.appreciation #postcard-sheet:not([hidden]) { display: block !important; }
     #postcard-sheet h2 { margin: 0; font-size: 1rem; }
-    #postcard-sheet p { margin: 8px 0 0; color: #84644f; font-size: 0.8rem; }
+    #postcard-sheet p { margin: 8px 0 0; color: #5e4334; font-size: 0.8rem; }
     .card-preview { width: 100%; margin: 10px auto; background: #dfc495; }
     .card-preview.tall { width: min(100%, 300px); }
     .card-preview img { display: block; width: 100%; }
@@ -648,18 +648,28 @@
     button:hover, select:hover { background: #f6e8c6; }
     button:focus-visible, select:focus-visible { outline: 3px solid #3f6a75; outline-offset: 2px; }
     button[aria-pressed="true"], button[aria-selected="true"] { background: #ecc049; }
+    /* What is chosen has a thick line under it too, not only another colour. */
+    .panel-tabs button[aria-selected="true"], #order-groups button[aria-pressed="true"], .codex-tabs button[aria-pressed="true"],
+    .card-options button[aria-pressed="true"] { box-shadow: inset 0 -5px #2a1c22; }
+    /* Bigger words (#127): nearly every size here is in rem. */
+    .big-text #order-groups { grid-template-columns: 1fr 1fr; }
+    .big-text #settings-sheet { max-height: calc(100vh - 175px); max-height: calc(100dvh - 175px); }
+    :root.big-text { font-size: 19px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 46px); }
     @media (max-width: 700px) {
       #topbar { padding: 5px 8px; }
       #brand h1 { display: none; }
       #version {
         position: fixed;
         right: max(10px, env(safe-area-inset-right));
-        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px);
         padding: 1px 5px;
         background: #f6e8c6;
         pointer-events: none;
       }
       #stats { flex: 1; justify-content: space-between; gap: 6px; }
+      .big-text #stats { flex-wrap: wrap; justify-content: space-evenly; gap: 0 12px; }
+      :root.big-text { --under-bar: calc(max(10px, env(safe-area-inset-top)) + 66px); }
+      .big-text .order-grid button, .big-text #order-groups button { font-size: 0.8rem; }
       .stat { gap: 4px; align-items: center; }
       .stat-icon { display: block; }
       .stat-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -671,7 +681,7 @@
         top: auto;
         right: auto;
         left: max(10px, env(safe-area-inset-left));
-        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px);
         max-width: calc(100vw - 90px);
         min-height: 32px;
         padding: 4px 9px;
@@ -679,17 +689,17 @@
       }
       #event-card:not([hidden]) ~ #goal-bar small { display: none; }
       #app:not(.panel-collapsed) #goal-bar, #order-bar:not([hidden]) ~ #goal-bar { display: none; }
-      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 44px + var(--tap)); width: auto; }
+      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 15px + var(--tap)); width: auto; }
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
       #app:not(.panel-collapsed) #version, #app:has(#order-bar:not([hidden])) #version { display: none; }
       /* One thing at a time: the goal and the card wait, their days go on. */
       #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
       #tutorial-card { right: 10px; left: 10px; width: auto; }
-      #app.tutoring:not(.panel-collapsed) #tutorial-card { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+      #app.tutoring:not(.panel-collapsed) #tutorial-card { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px); }
       #app.tutoring #side-panel { bottom: 210px; }
       #order-text { width: 100%; text-align: center; }
       .ending-box { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
-      #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+      #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px); }
     }
     /* A phone on its side: little height, so what opens may take all of it. */
     @media (max-height: 500px) {
@@ -704,9 +714,12 @@
       #orders-section > .order-grid[data-group="public"], #orders-section > .order-grid[data-group="works"] { grid-template-columns: repeat(3, 1fr); }
       .panel-heading { margin-bottom: 6px; }
       #settings-sheet, #news-sheet { top: 10px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow: auto; }
-      #settings-sheet { width: min(560px, calc(100vw - 20px)); }
+      #settings-sheet, .big-text #settings-sheet { width: min(560px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+      .big-text #order-groups { grid-template-columns: repeat(4, 1fr); }
       #settings-look, #settings-game { grid-template-columns: 1fr 1fr; }
       #trade-sheet { bottom: 10px; width: min(560px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+      #event-card { bottom: 10px; z-index: 4; width: min(480px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow: auto; }
+      .event-answers { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
       /* One thing at a time, as when it stands upright. */
       #app:not(.panel-collapsed) #event-card, #app:not(.panel-collapsed) #goal-bar,
       #order-bar:not([hidden]) ~ #event-card, #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
@@ -878,6 +891,8 @@
         <button id="detail-labels" type="button" aria-pressed="false"></button>
         <button id="night" type="button" aria-pressed="true"></button>
         <button id="weather" type="button" aria-pressed="true"></button>
+        <button id="bigText" type="button" aria-pressed="false"></button>
+        <button id="saver" type="button" aria-pressed="false"></button>
       </div>
       <h3 id="settings-game-heading"></h3>
       <!-- The game itself: installing goes here. -->
@@ -996,7 +1011,8 @@
         "./src/details-view.js": "./src/details-view.js?v=0.2.89",
         "./src/i18n-insight.js": "./src/i18n-insight.js?v=0.2.89",
         "./src/street-sounds.js": "./src/street-sounds.js?v=0.2.89",
-        "./src/tap-sounds.js": "./src/tap-sounds.js?v=0.2.89"
+        "./src/tap-sounds.js": "./src/tap-sounds.js?v=0.2.89",
+        "./src/pace.js": "./src/pace.js?v=0.2.89",
       }
     }
   </script>

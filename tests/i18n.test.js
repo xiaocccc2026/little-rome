@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { counted, translations } from '../src/i18n.js';
+import { counted, translations, withCommas } from '../src/i18n.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const mainJs = readFileSync(path.join(here, '..', 'src', 'main.js'), 'utf8');
@@ -75,4 +75,11 @@ test('the advisor names what to buy, wheat as well as marble', () => {
     const { adviceTrade, good_marble: marble } = translations[locale];
     assert.ok(adviceTrade.includes('{good}') && !adviceTrade.includes(marble), `${locale}: ${adviceTrade}`);
   }
+});
+
+test('句子裡的大數字有千分號，年份沒有', () => {
+  assert.equal(withCommas('target', 6000), '6,000');
+  assert.equal(withCommas('now', 999), 999);
+  assert.equal(withCommas('year', 1001), 1001);
+  assert.equal(withCommas('amount', '2,450'), '2,450');
 });
