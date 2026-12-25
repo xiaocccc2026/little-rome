@@ -145,6 +145,16 @@ export const EFFECT_ART = {
   'smoke': { frame: [28, 48], anchor: [14, 48] }
 };
 
+// Pictures that have a second one with snow on the roof (#70), in
+// assets/winter/. The rest look the same all year.
+export const WINTER_ART = new Set([
+  'bathhouse', 'farm-olive', 'farm-vegetable', 'farm-vineyard', 'farm-wheat', 'granary', 'house-0',
+  'house-1', 'house-2', 'house-2b', 'house-2c', 'house-3', 'house-3b', 'house-3c', 'house-4', 'house-4b',
+  'house-4c', 'house-5', 'house-5b', 'house-5c', 'house-6', 'house-6b', 'house-6c', 'house-7', 'house-7b',
+  'house-7c', 'library', 'market', 'school', 'temple', 'theater', 'warehouse-1', 'warehouse-2',
+  'warehouse-3', 'well', 'workshop-oil', 'workshop-pottery', 'workshop-wine'
+]);
+
 // Every image main.js preloads from assets/buildings/.
 export const CITY_ART_KEYS = [...Object.keys(CITY_ART), 'tree', 'cypress'];
 

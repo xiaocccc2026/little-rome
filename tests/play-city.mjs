@@ -86,7 +86,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
       const advice = adviceFor(city);
       if (advice.trade) {
         const { good, amount } = advice.trade;
-        city.harbour.orders[good] = { on: true, amount };
+        Object.assign(city.harbour.orders[good], { on: true, amount });
         seen.trades.push({ day, good, amount });
       } else if (advice.demolish) {
         const done = demolish(city, advice.demolish.map(([x, y]) => thingOn(city, x, y)));

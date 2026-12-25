@@ -7,6 +7,7 @@ import { eventsFromNow, isEvents } from './events.js';
 import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
+import { SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
 import { GOODS } from './trade.js';
@@ -82,6 +83,7 @@ export function restoreCity(saved) {
       }
     }
   }
+  if (!SCENARIO_IDS.includes(state.scenario)) fail('scenario'); // none before v0.2.76: the first start
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');

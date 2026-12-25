@@ -1,6 +1,7 @@
 // Clay to pottery, olives to oil, grapes to wine (#53). Every load is
 // somewhere: on a pile, on a cart, in a batch or on a shelf, so what goes
 // in is what comes out. Pure rules on the city state.
+import { scenarioOf } from './scenarios.js';
 import { artFor, footprint } from './city-art.js';
 import { CHAINS, chainOf, isSite, isWorkshop, newWorks } from './chains.js';
 import { reachableRoads } from './orders.js';
@@ -49,7 +50,7 @@ const isTo = (building) => ({ to }) => to.kind === building.kind && to.x === bui
 const comingTo = (city, building) => city.deliveries.filter(isTo(building)).reduce((sum, { amount }) => sum + amount, 0);
 const comingIn = (city, good) => city.deliveries
   .filter((delivery) => delivery.good === good && delivery.to.kind === 'warehouse').reduce((sum, { amount }) => sum + amount, 0);
-const shelfOpen = (city, good) => roomFor(city.stock, good) - comingIn(city, good) >= LOAD;
+const shelfOpen = (city, good) => roomFor(city.stock, good, scenarioOf(city).shelves) - comingIn(city, good) >= LOAD;
 // The workshop that needs these raw goods most, or null.
 const takerOf = (city, workshop) => city.buildings
   .filter((building) => building.kind === workshop && !building.fire)
@@ -125,7 +126,7 @@ function send(city, good, from, to) {
 function arrive(city, delivery) {
   const { good, amount, to } = delivery;
   if (to.kind === 'warehouse') {
-    if (roomFor(city.stock, good) < amount) return false; // waits at the door
+    if (roomFor(city.stock, good, scenarioOf(city).shelves) < amount) return false; // waits at the door
     city.stock[good] += amount;
     return true;
   }
@@ -188,12 +189,15 @@ export const goodsAtHand = (city) => new Set(Object.keys(USED_FROM).filter((good
 
 // The next building a chain is short of, the first chain first: what is
 // dug or grown, then where it is worked. null when all three run.
-export function nextWorks(city, goods = CHAINS.map(({ good }) => good)) {
-  const has = (kind) => [...city.buildings, ...city.projects].some((item) => item.kind === kind);
-  for (const { good, site, workshop } of CHAINS) {
-    if (!goods.includes(good)) continue;
-    const kind = [site, workshop].find((item) => !has(item));
-    if (kind) return kind;
+// `sets` asks for every chain that many times (#58).
+export function nextWorks(city, goods = CHAINS.map(({ good }) => good), sets = 1) {
+  const count = (kind) => [...city.buildings, ...city.projects].filter((item) => item.kind === kind).length;
+  for (let set = 1; set <= sets; set += 1) {
+    for (const { good, site, workshop } of CHAINS) {
+      if (!goods.includes(good)) continue;
+      const kind = [site, workshop].find((item) => count(item) < set);
+      if (kind) return kind;
+    }
   }
   return null;
 }

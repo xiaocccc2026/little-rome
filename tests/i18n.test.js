@@ -41,3 +41,22 @@ test('APP_VERSION matches the version displayed by #version', () => {
   assert.ok(displayedVersion, 'index.html should display #version');
   assert.equal(displayedVersion[1], `v${appVersion[1]}`);
 });
+
+test('the three languages fill in the same values', () => {
+  const holes = (text) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort();
+  for (const [key, text] of Object.entries(translations['zh-TW'])) {
+    for (const locale of ['en', 'ja']) assert.deepEqual(holes(translations[locale][key]), holes(text), `${locale}.${key}`);
+  }
+});
+
+test('buttons named in the texts exist in that language', () => {
+  for (const locale of locales) {
+    const words = translations[locale];
+    for (const [text, ...names] of [
+      ['tutorText_advisor', 'advisors'], ['tutorText_house', 'orders', 'label_housing', 'orderConfirm'],
+      ['tutorText_spot', 'label_housing', 'orderAnother', 'orderCancel'], ['spotHint', 'orderAnother'], ['districtHint', 'orderConfirm']
+    ]) {
+      for (const name of names) assert.ok(words[text].includes(words[name]), `${locale}.${text} should say ${words[name]}`);
+    }
+  }
+});

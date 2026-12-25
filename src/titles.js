@@ -2,6 +2,8 @@
 // title is about people alone: the most the city ever had, so nobody
 // loses one and no unbuilt school holds one back. Pure rules; the screen
 // is src/ending-view.js.
+import { hasWon } from './scenarios.js';
+
 const STEPS = [['hamlet', 0], ['village', 500], ['town', 1000], ['roman', 1150]]; // lowest first
 export const TITLES = STEPS.map(([title]) => title);
 const stepOf = (people) => STEPS.filter(([, needed]) => people >= needed).length - 1;
@@ -29,10 +31,10 @@ export function cityFacts(city) {
   };
 }
 
-// The arch stands: the first game is over, once. Returns what the ending
+// The arch stands, or the last goal of another start is met: the game is over, once. Returns what the ending
 // tells, or null. The day goes into the save, so it never comes back.
 export function takeEnding(city) {
-  if (!city.built.arch || city.endingDay !== null) return null;
+  if (!hasWon(city) || city.endingDay !== null) return null;
   city.endingDay = city.gameDay;
   return cityFacts(city);
 }

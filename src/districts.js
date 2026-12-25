@@ -3,6 +3,8 @@
 //
 // `box` is the ring of the new wall. A district comes with its wall, its
 // gate and one street, so there is something to build along at once.
+import { hasWall } from './scenarios.js';
+
 const line = (from, to, tile) => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => tile(from + Math.sign(to - from) * i));
 
 const CITY = { west: -4, east: 18, north: -4, south: 12 };
@@ -14,9 +16,31 @@ export const DISTRICTS = {
   'district-south': {
     after: 'district-north', box: { west: -4, east: 18, north: 21, south: 29 }, gate: [18, 25],
     access: [19, 22], street: [...line(23, 25, (y) => [19, y]), ...line(18, -2, (x) => [x, 25])]
-  }
+  },
+  // The first wall itself, for a village that began without one (#58).
+  'city-wall': { box: CITY, ring: true, access: [17, 6], street: [] }
 };
 export const DISTRICT_KINDS = Object.keys(DISTRICTS);
+export const GROWTH = DISTRICT_KINDS.filter((kind) => !DISTRICTS[kind].ring);
+
+// City wall, one piece per tile (#9). It stays on the north bank and
+// leaves the farms outside. Two gates: the road to Rome passes the east
+// one, the south one faces the dock.
+export function startingWalls() {
+  const [west, east, north, south] = [-4, 18, -4, 12];
+  const special = new Map([
+    [`${west},${north}`, 'wall-tower'], [`${east},${north}`, 'wall-tower'],
+    [`${west},${south}`, 'wall-tower'], [`${east},${south}`, 'wall-tower'],
+    ['4,12', 'wall-tower'], ['11,12', 'wall-tower'], ['12,12', 'wall-gate-x'], ['13,12', 'wall-tower'],
+    ['18,5', 'wall-tower'], ['18,6', 'wall-gate-y'], ['18,7', 'wall-tower']
+  ]);
+  const walls = [];
+  const add = (x, y, straight) => walls.push({ kind: special.get(`${x},${y}`) ?? straight, x, y });
+  for (let x = west; x <= east; x += 1) { add(x, north, 'wall-x'); add(x, south, 'wall-x'); }
+  for (let y = north + 1; y < south; y += 1) { add(west, y, 'wall-y'); add(east, y, 'wall-y'); }
+  return walls;
+}
+
 export const isDistrict = (kind) => Object.hasOwn(DISTRICTS, kind);
 
 const keyOf = (x, y) => `${x},${y}`;
@@ -29,14 +53,22 @@ export function areasOf(city) {
   const north = hasNorth(city) ? DISTRICTS['district-north'].box.north : CITY.north;
   return [{ ...CITY, north }, ...(city.built['district-south'] > 0 ? [DISTRICTS['district-south'].box] : [])];
 }
+// Where the first wall will stand, as long as there is none (#58).
+export const onRing = (city, x, y) => !hasWall(city) && touches(CITY, x, y) && !inside(CITY, x, y);
 // Ground a later district will need: the city offers it to nobody else first.
-export const plannedFor = (city, x, y) => DISTRICT_KINDS
+export const plannedFor = (city, x, y) => onRing(city, x, y) || GROWTH
   .some((kind) => !(city.built[kind] > 0) && touches(DISTRICTS[kind].box, x, y));
 
 const isOldWall = ({ x, y }) => y === CITY.north && x > CITY.west && x < CITY.east;
 
-// The pieces of wall a district adds.
-export function newWalls(kind) {
+// The pieces of wall a district adds. The first wall gets a gate wherever
+// a road of the city already goes through.
+export function newWalls(kind, city = { roads: [] }) {
+  if (DISTRICTS[kind].ring) {
+    const paved = new Set(city.roads.map(({ x, y }) => keyOf(x, y)));
+    return startingWalls().map((wall) => (paved.has(keyOf(wall.x, wall.y)) && !wall.kind.startsWith('wall-gate')
+      ? { ...wall, kind: wall.y === CITY.north || wall.y === CITY.south ? 'wall-gate-x' : 'wall-gate-y' } : wall));
+  }
   const { box: { west, east, north, south }, gate } = DISTRICTS[kind];
   const walls = [];
   const add = (x, y, straight) => {
@@ -111,6 +143,14 @@ function wayNorth(city, { taken, roads }) {
 export function districtPlan(city, kind, { taken, roads, thingAt }) {
   const district = DISTRICTS[kind];
   const { box } = district;
+  if (district.ring) {
+    // Only roads can be in the way, and they get a gate.
+    const roadsNow = new Set(city.roads.map(({ x, y }) => keyOf(x, y)));
+    const tiles = newWalls(kind).map(({ x, y }) => [x, y]).filter(([x, y]) => !roadsNow.has(keyOf(x, y)));
+    const blocked = tiles.filter(([x, y]) => taken.has(keyOf(x, y)));
+    if (blocked.length) return { reason: 'districtWay', tiles: blocked, things: [] };
+    return { plan: { kind, x: box.east, y: box.south, tiles, streets: [], access: district.access } };
+  }
   const standing = new Set(city.walls.map(({ x, y }) => keyOf(x, y)));
   const ground = [];
   for (let x = box.west; x <= box.east; x += 1) {
@@ -141,7 +181,7 @@ export function districtPlan(city, kind, { taken, roads, thingAt }) {
 // The wall is up: the district is part of the city.
 export function openDistrict(city, { kind, streets }) {
   if (kind === 'district-north') city.walls = city.walls.filter((wall) => !isOldWall(wall));
-  const walls = newWalls(kind);
+  const walls = newWalls(kind, city);
   city.walls.push(...walls);
   const paved = new Set(city.roads.map(({ x, y }) => keyOf(x, y)));
   city.roads.push(...streets.filter(([x, y]) => !paved.has(keyOf(x, y))).map(([x, y]) => ({ x, y })));
@@ -150,7 +190,8 @@ export function openDistrict(city, { kind, streets }) {
 
 // A save must have the wall its districts say it has.
 export function wallsFit(city) {
+  if (!hasWall(city)) return city.walls.length === 0;
   const standing = new Set(city.walls.map(({ x, y }) => keyOf(x, y)));
-  return DISTRICT_KINDS.every((kind) => newWalls(kind).every(({ x, y }) => standing.has(keyOf(x, y))) === city.built[kind] > 0)
+  return GROWTH.every((kind) => newWalls(kind).every(({ x, y }) => standing.has(keyOf(x, y))) === city.built[kind] > 0)
     && city.walls.some(isOldWall) !== hasNorth(city);
 }

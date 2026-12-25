@@ -10,12 +10,13 @@ import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
 import { clearingFor, orderOf } from './demolish.js';
 import { CHAINS } from './chains.js';
-import { DISTRICT_KINDS, gainOf, isDistrict } from './districts.js';
+import { GROWTH, gainOf, isDistrict } from './districts.js';
+import { hasWon, scenarioOf } from './scenarios.js';
 import { homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { ORDER_COSTS, ORDER_SPECS, lacks, openGround, orderChoices, planDistrict, stepsToRoom } from './orders.js';
 import { USED_FROM, nextWorks } from './workshops.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
-import { RATIONS_PER_SACK } from './harbour.js';
+import { RATIONS_PER_SACK, soldInYear } from './harbour.js';
 import { GOODS } from './trade.js';
 
 const YEAR = 360;
@@ -82,10 +83,33 @@ export const GOALS = [
   { id: 'arch', order: 'arch', progress: built('arch', 1) }
 ];
 
+// Goals only the other starts have (#58, src/scenarios.js). `trade` ones
+// lead to the trade sheet.
+const sold = (target) => ({ id: `sold${target}`, trade: true, progress: (city) => [soldInYear(city), target] });
+const peopleGoal = (target) => ({ id: `people${target}`, order: 'housing', progress: people(target) });
+const MORE_GOALS = [
+  ...[100, 150, 200, 300, 800].map(peopleGoal),
+  { id: 'money2000', progress: treasury(2000) },
+  { id: 'money3000', progress: treasury(ORDER_COSTS['city-wall']) },
+  { id: 'cityWall', order: 'city-wall', progress: (city) => [Math.min(1, city.built['city-wall']), 1] },
+  { id: 'wheatByShip', trade: true, progress: (city) => [(city.harbour.last?.amounts.wheat ?? 0) > 0 ? 1 : 0, 1] },
+  { id: 'firstWorks', progress: (city) => [CHAINS.some(({ site, workshop }) => city.built[site] > 0 && city.built[workshop] > 0) ? 1 : 0, 1] },
+  ...[60, 200, 450, 700, 900, 1100].map(sold)
+];
+const BY_ID = new Map([...GOALS, ...MORE_GOALS].map((goal) => [goal.id, goal]));
+const LISTS = new Map(); // a start's goals, looked up once
+export function goalsOf(city) {
+  const { goals } = scenarioOf(city);
+  if (!goals) return GOALS;
+  if (!LISTS.has(goals)) LISTS.set(goals, goals.map((id) => BY_ID.get(id)));
+  return LISTS.get(goals);
+}
+const hasArchGoal = (city) => scenarioOf(city).last === 'arch';
+
 // Goals are remembered by name, so the list may grow or change order.
-const goalsLeft = (city) => GOALS.filter(({ id }) => !city.goalsMet.includes(id));
+const goalsLeft = (city) => goalsOf(city).filter(({ id }) => !city.goalsMet.includes(id));
 export const currentGoal = (city) => goalsLeft(city)[0] ?? null;
-export const goalsDone = (city) => GOALS.length - goalsLeft(city).length;
+export const goalsDone = (city) => goalsOf(city).length - goalsLeft(city).length;
 
 // The order goals had up to v0.2.60, when saves only kept a number.
 const GOALS_BEFORE = [
@@ -151,7 +175,7 @@ function searchIn(city) {
   // The arch needs the biggest plot inside the walls. While the city has
   // two or fewer left, the advisor builds around the best one (#45).
   const kept = () => remember('kept', () => {
-    if (lacks(city, 'arch')?.reason === 'onlyOne') return new Set();
+    if (!hasArchGoal(city) || lacks(city, 'arch')?.reason === 'onlyOne') return new Set();
     const plots = orderChoices(city, 'arch');
     return new Set(plots.length <= 2 ? plots.slice(0, 1).flatMap(({ tiles }) => tiles.map(String)) : []);
   });
@@ -213,11 +237,30 @@ const needsPlot = (kind) => Boolean(kind && ORDER_SPECS[kind].inside && kind !==
 const isGood = (service) => CHAINS.some(({ good }) => good === service);
 // The next building of a chain (#53): work for ten, and no ground inside.
 const chainOrder = (city, search, goods) => {
-  const kind = nextWorks(city, goods);
+  const kind = nextWorks(city, goods, scenarioOf(city).works);
   return kind && search.choices(kind).length ? kind : null;
 };
 // Houses that will need a good next, and nobody makes it yet. What is on
 // the shelf only bridges the time until then.
+// The first oil or wine is in the warehouse and nobody sells it yet: say
+// that the ship takes it (#82). Once a good was sold it is the player's
+// own business.
+function sellAdvice(city) {
+  for (const [good, { way, quota }] of Object.entries(GOODS)) {
+    const { on, keep } = city.harbour.orders[good];
+    if (way !== 'sell' || on || city.visitors.sold.includes(good) || Math.floor(city.stock[good]) <= (keep ?? 0)) continue;
+    return { key: 'sellGoods', params: { good }, order: null, trade: { good, amount: quota, sell: true } };
+  }
+  return null;
+}
+// A city that lives by trade needs more to sell (#58).
+function moreToSell(city, search) {
+  if (!currentGoal(city)?.id.startsWith('sold') && currentGoal(city)?.id !== 'firstWorks') return null;
+  const kind = nextWorks(city, undefined, scenarioOf(city).works);
+  if (!kind) return null;
+  const found = search.choices(kind).length ? { order: kind } : search.roadUnlocking([kind]);
+  return found && { key: 'moreToSell', params: { building: kind }, ...found };
+}
 function goodsAdvice(city, search) {
   for (const { good } of CHAINS) {
     const kind = nextWorks(city, [good]);
@@ -340,9 +383,9 @@ function clearingAdvice(city, search, kind) {
 // The walls are full: grow over them before pulling houses down (#52).
 // Something stays in the treasury for the first streets and houses.
 function expansionAdvice(city, search) {
-  const kind = DISTRICT_KINDS.find((district) => !(city.built[district] > 0));
+  const kind = GROWTH.find((district) => !(city.built[district] > 0));
   // The far bank must not eat the savings for the arch.
-  if (!kind || (kind === 'district-south' && !city.built.arch) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
+  if (!kind || (kind === 'district-south' && !hasWon(city)) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
     || city.denarii < ORDER_COSTS[kind] + EXPAND.left
     || (goalOrder(city) !== kind && search.room() >= EXPAND.room
       && !(unemploymentRate(city) > EXPAND.unemployed && !firstBuildable(search, JOB_ORDERS.filter((job) => ORDER_SPECS[job].inside))))) return null;
@@ -376,6 +419,7 @@ function cityFull(city, search, percent) {
   const { order, turn } = orRoad(city, search, [goalOrder(city)].filter((kind) => kind && kind !== 'arch'));
   if (order) return { key: 'goalNext', params: { building: order === 'road' ? 'road' : goalOrder(city) }, order, turn };
   const missing = lacks(city, 'arch');
+  if (!hasArchGoal(city)) return { key: 'cityFull', params: { percent }, order: null };
   if (missing?.reason === 'onlyOne') return { key: city.built.arch ? 'cityFull' : 'archRising', params: { percent }, order: null };
   const marble = marbleOrder(city);
   if (marble) return { ...marble, key: 'cityFullMarble', params: { ...marble.params, percent } };
@@ -399,6 +443,8 @@ function archPlace(city, search) {
 // Nothing to order: say what the city is waiting for (#45).
 function calm(city, surplus) {
   const goal = currentGoal(city)?.id;
+  if (goal === 'money3000' || goal === 'money2000') return { key: 'saveForWall', params: { left: ORDER_COSTS['city-wall'] - city.denarii }, order: null };
+  if (goal?.startsWith('sold')) return { key: 'sellingOn', params: { count: soldInYear(city), target: Number(goal.slice(4)) }, order: null };
   const missing = lacks(city, 'arch')?.reason;
   if (goal === 'arch' && missing === 'onlyOne') return { key: 'archRising', params: {}, order: null };
   if (goal === 'arch' && missing === 'noMoney') {
@@ -418,7 +464,8 @@ function goalFirst(city, search) {
 }
 
 function jobAdvice(city, search, percent, urgent) {
-  const next = goalFirst(city, search);
+  // Work for ten that also brings the trading goal closer (#58).
+  const next = goalFirst(city, search) ?? moreToSell(city, search);
   if (next) return next;
   const goal = goalOrder(city);
   const clearing = JOB_ORDERS.includes(goal) && clearingAdvice(city, search, goal);
@@ -460,24 +507,27 @@ export function adviceFor(city) {
 function mostUrgent(city, search) {
   const { produced, eaten } = foodPerMonth(city);
   const { on, amount } = city.harbour.orders.wheat;
-  const shortfall = eaten - produced - (on ? amount * RATIONS_PER_SACK : 0);
+  const noField = lacks(city, 'farm')?.reason === 'noField';
+  const shortfall = eaten - produced - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
   const monthsLeft = shortfall > 0 ? city.foodStock / shortfall : Infinity;
   const farmAdvice = (key, params) => {
     const kinds = ['farm', 'vegetable-farm'];
     // No field left, and no road that leads to one in time: the ship has wheat (#57).
     if (!on && !firstBuildable(search, kinds)
-      && (monthsLeft < 3 || (!search.roadUnlocking(kinds) && !search.roadToward('farm')))) {
+      && (monthsLeft < 3 || noField || (!search.roadUnlocking(kinds) && !search.roadToward('farm')))) {
       const { quota, price } = GOODS.wheat;
       if (city.denarii >= quota * price) {
         return { key: 'buyWheat', params: { amount: quota }, order: null, trade: { good: 'wheat', amount: quota } };
       }
     }
+    if (noField) return { key: 'shipFood', params, order: null };
     const { order, turn } = orRoad(city, search, kinds, true);
     return order === 'road'
       ? { key: 'needRoad', params: {}, order, turn } : { key, params, order };
   };
   if (city.foodStock <= 0 && shortfall > 0) return farmAdvice('foodOut', {});
 
+  const goalNow = currentGoal(city)?.id;
   const unemployment = unemploymentRate(city);
   const { alerts } = buildAdvisorAlerts({
     treasury: city.denarii,
@@ -518,9 +568,11 @@ function mostUrgent(city, search) {
       ? { key: 'needRoad', params: {}, order, turn }
       : { key: 'housingFull', params: { vacant }, order, ...(turn ? { turn } : {}) };
   }
-  if (shortfall > 0) {
+  if (shortfall > 0 || (goalNow === 'wheatByShip' && !on)) {
     return farmAdvice('foodShrinking', { months: Math.floor(monthsLeft) });
   }
+  const selling = sellAdvice(city);
+  if (selling) return selling;
   const market = buildingOf(city, 'market');
   const waiting = city.residences.filter((home) => home.residents > 0 && homeNeeds(city, home, survey) === 'market').length;
   if (!market.complete && waiting > 0) {
@@ -545,7 +597,7 @@ function mostUrgent(city, search) {
   const service = serviceAdvice(city, search);
   const building = (service?.order === wanted && service) || (wanted && wanted !== 'housing' && towardGoal()) || service;
   if (building) return building;
-  const goods = goal?.id !== 'firstHouse' && goodsAdvice(city, search);
+  const goods = goal?.id !== 'firstHouse' && (goodsAdvice(city, search) ?? moreToSell(city, search));
   if (goods) return goods;
   if (unemployment > 0.08) {
     const advice = jobAdvice(city, search, Math.round(unemployment * 100), false);
