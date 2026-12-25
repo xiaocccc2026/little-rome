@@ -308,7 +308,8 @@ ratingsButton.addEventListener('click', () => ratingSheet.open());
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
   sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
-  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView()
+  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView(),
+  read: () => settings.get('newsRead'), onRead: (newsRead) => settings.set({ newsRead })
 });
 const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
@@ -2727,12 +2728,15 @@ const game = new Phaser.Game({
       // The whole city as it stands, wherever the player is looking (#55).
       const wholeArea = () => photoArea([...city.walls, ...city.residences, ...city.buildings]
         .map(({ x, y }) => cityIso(x, y)), { width: groundWidth, height: groundHeight });
-      const standingSprites = (lit = new Map()) => this.children.list
+      // Not what the player is only trying out (#108): marks, a preview, and
+      // the old wall see-through because a new district would replace it.
+      const standingSprites = (lit = new Map(), walls = new Set(wallSprites.values())) => this.children.list
         .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
-          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
+          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff' && !texture.key.startsWith('mark-'))
+        .filter((sprite) => !preview.includes(sprite))
         .map((sprite) => {
           const { x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame } = sprite;
-          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame, light: lit.get(sprite) };
+          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha: walls.has(sprite) ? 1 : alpha, flipX, depth, frame, light: lit.get(sprite) };
         });
       const picture = (width) => takePhoto({
         area: wholeArea(), width, ground: groundTexture.canvas, sprites: standingSprites(), canvas: document.createElement('canvas')

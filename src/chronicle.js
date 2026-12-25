@@ -85,6 +85,11 @@ export function writeIssue(city) {
   return issue;
 }
 
+// The red dot (#108): `read` is city -> the last month that was opened,
+// kept with the settings.
+export const hasNews = ({ chronicle }, read) => Boolean(chronicle?.issues.length)
+  && read[chronicle.city] !== chronicle.issues.at(-1).month;
+
 export function isChronicle(chronicle) {
   const number = Number.isFinite;
   return chronicle === null || Boolean(chronicle && number(chronicle.city) && chronicle.from
