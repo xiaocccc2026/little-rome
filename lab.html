@@ -88,7 +88,7 @@ try{
     else if(!q.get('buttons')&&!q.get('perf'))for(const [k,go] of Object.entries(S)){await reset();C().events.card=null;try{await go();await wait(260);n++;for(const p of audit()){const key=p;if(!common.has(key))common.set(key,new Set());common.get(key).add(lang[0]+':'+k)}}catch(e){say('FAIL '+k+' '+e.message)}}
   }
   for(const [p,where] of common)say(p+'   ['+(where.size>6?where.size+' screens':[...where].join(' '))+']');
-  if(q.get('perf')){const s=q.get('speed');C().paused=false;if(s)C().speedScale=+s;for(let i=0;i<+(q.get('perf'));i++){await wait(10000);const m=f.contentWindow.performance.memory;say('t'+(i+1)*10+' '+JSON.stringify(f.contentWindow.__littleRomePerf.stats(),(k,v)=>typeof v==='number'?Math.round(v*10)/10:v)+' heap '+(m?Math.round(m.usedJSHeapSize/1e6):'?')+' day '+C().gameDay)}}
+  if(q.get('perf')){const s=q.get('speed');C().paused=false;if(s)C().speedScale=+s;const cont=setInterval(()=>{const e=$('#ending');if(e&&!e.hidden)$('#ending-continue')?.click()},300);for(let i=0;i<+(q.get('perf'));i++){await wait(10000);const m=f.contentWindow.performance.memory;say('t'+(i+1)*10+' '+JSON.stringify(f.contentWindow.__littleRomePerf.stats(),(k,v)=>typeof v==='number'?Math.round(v*10)/10:v)+' heap '+(m?Math.round(m.usedJSHeapSize/1e6):'?')+' day '+C().gameDay)}}
   say('DONE');
 }catch(e){say('STOP '+e.message+'\n'+e.stack)}
 
