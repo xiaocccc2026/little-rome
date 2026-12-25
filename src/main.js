@@ -449,7 +449,7 @@ function suggestSpot(kind, turn) {
   order = { kind, turn, ...suggestion };
   sceneView.showPreview(order.plan);
   renderOrderBar();
-  showMessage('spotHint');
+  showMessage(isDistrict(order.kind) ? 'districtHint' : 'spotHint');
 }
 
 // On a phone the panel covers the map, so step aside for the preview.

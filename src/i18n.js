@@ -149,6 +149,7 @@ export const translations = {
     // Choosing a spot and demolishing (#41)
     demolish: '拆除',
     demolishHint: '點要拆的建築、工地或一段路。',
+    districtHint: '白格子就是新的城區，按「確定」開工。',
     spotHint: '點地圖換地方，或按「換一塊」。',
     spot_taken: '這裡已經有東西了。',
     spot_road: '這裡接不到路。',
@@ -386,6 +387,7 @@ export const translations = {
     // Choosing a spot and demolishing (#41)
     demolish: 'Demolish',
     demolishHint: 'Tap the building, site or road tile to remove.',
+    districtHint: 'The white tiles are the new district. Confirm to start.',
     spotHint: 'Tap the map to move it, or press "Another spot".',
     spot_taken: 'Something is already here.',
     spot_road: 'No road reaches this spot.',
@@ -623,6 +625,7 @@ export const translations = {
     // Choosing a spot and demolishing (#41)
     demolish: '取り壊す',
     demolishHint: '取り壊す建物・工事・道路をタップしてください。',
+    districtHint: '白いマスが新しい地区です。「決定」で着工します。',
     spotHint: '地図をタップすると場所を変えられます。',
     spot_taken: 'ここにはもう何かあります。',
     spot_road: 'ここには道路が届きません。',
