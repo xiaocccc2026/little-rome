@@ -14,6 +14,8 @@ import { FESTIVALS, dateOf, festivalStart } from './season.js';
 import { unemploymentRate } from './game-state.js';
 import { answerPetition, isPetitionCard, petitionCosts, petitionDay } from './petitions.js';
 import { homesReached, isServing, rangeOf, tilesOfBuilding } from './services.js';
+import { helpOf } from './guests.js';
+import { storyDay } from './stories.js';
 
 // The last days of every card run at normal speed: 22 real seconds to read
 // it, whatever speed the player chose. A paused game does not count down.
@@ -168,7 +170,7 @@ function workThroughDay(city, news) {
     const item = breakOut(city);
     if (item) news.push({ type: 'fire', item }, { type: 'card' });
   }
-  news.push(...petitionDay(city));
+  news.push(...petitionDay(city), ...storyDay(city));
 }
 
 // Call as time passes; works through every day since the last call.
@@ -216,7 +218,7 @@ export const arrivalRate = (city) => {
   const days = isTalkedAbout(city) && city.events.festival.size === 'big' ? ARRIVALS.festival
     : city.built['district-north'] > 0 ? ARRIVALS.north : ARRIVALS.usual;
   const grateful = city.petitions.welcomeUntil > city.gameDay ? ARRIVALS.grateful : 1; // (#74)
-  return welcome(city) * grateful * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
+  return helpOf(city, 'poet') * welcome(city) * grateful * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
 };
 
 export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;

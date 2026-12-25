@@ -1,0 +1,61 @@
+// Words of the stories (#114), in three languages; src/i18n.js adds them to
+// all the others. The paper has three ways to say each thing.
+export const STORY_WORDS = {
+  'zh-TW': {
+    visitor_architect: '建築師', visitorSays_architect: '「好房子會自己站直。\n這座城的屋頂，讓我想多待一季。」',
+    met_architect: '建築師留下來幫忙，這一季蓋東西快三成。', help_architect: '還會幫忙 {days} 天：蓋東西快三成。',
+    visitor_engineer: '工程師', visitorSays_engineer: '「水往低處走，路往人多的地方走。\n你們兩樣都沒弄錯，我來把小毛病修一修。」',
+    met_engineer: '工程師幫忙檢查全城，這一季維修費少三成。', help_engineer: '還會幫忙 {days} 天：維修費少三成。',
+    help_poet: '詩還在外地流傳 {days} 天：搬來的人快一成五。',
+    news_architect_0: '有人在大街上一間一間地量屋簷。', news_architect_1: '聽說夏天會有位客人，專程來看我們的房子。', news_architect_2: '有人拿著一捲圖紙，問哪條街的房子最好。',
+    news_engineer_0: '有人蹲在路邊，看水往哪裡流。', news_engineer_1: '聽說春天會有位客人，拿著一根長尺。', news_engineer_2: '有人在打聽，這座城的水是誰接的。',
+    familyWith: '和{other}結婚了', familyChildren: '孩子：{children}', jobLearning: '{work}，還是學徒',
+    family_wedding: '{name}和{other}結婚了，以後住在一起。', family_birth: '{name}和{other}家多了一個孩子，叫{child}。',
+    family_school: '{child}第一天上學，{name}送到門口。', family_work: '{name}念完書，到{place}當學徒了。',
+    family_workChild: '{name}家的{child}長大了，到{place}上工。', family_job: '{name}換了工作，現在到{place}去。',
+    news_family_wedding_0: '{name}和{other}結婚了，整條街都去吃了蛋糕。', news_family_wedding_1: '{name}和{other}搬進同一個家，桌子小了點，笑聲不小。', news_family_wedding_2: '{name}和{other}成了一家人，鄰居撒了一地的花。',
+    news_family_birth_0: '{name}和{other}家添了一個孩子，取名{child}。', news_family_birth_1: '{child}來了！{name}和{other}好幾天沒睡。', news_family_birth_2: '{name}逢人就說{child}長得像自己，{other}只是笑。',
+    news_family_school_0: '{child}上學了，{name}在門口多站了一會兒。', news_family_school_1: '{child}第一天上學，把蠟板掉進水裡。', news_family_school_2: '{child}學會寫自己的名字，{other}把它貼在牆上。',
+    news_family_work_0: '{name}念完書，到{place}當學徒。', news_family_work_1: '{name}不再整天在街上玩了，{place}多了一個學徒。', news_family_work_2: '{place}來了新學徒，是{name}。',
+    news_family_workChild_0: '{name}家的{child}到{place}上工了。', news_family_workChild_1: '{child}領到第一份工錢，請{name}和{other}吃飯。', news_family_workChild_2: '時間過得真快，{child}已經在{place}做事了。',
+    news_family_job_0: '{name}換工作了，現在到{place}去。', news_family_job_1: '{name}說想試試別的，明天起在{place}。', news_family_job_2: '{place}多了一張熟面孔：{name}。'
+  },
+  en: {
+    visitor_architect: 'An architect', visitorSays_architect: '"A good house stands up straight by itself.\nYour roofs make me want to stay a season."',
+    met_architect: 'The architect stays to help. Building goes 30% faster this season.', help_architect: 'Helps for {days} more days: building goes 30% faster.',
+    visitor_engineer: 'An engineer', visitorSays_engineer: '"Water runs downhill, roads run to people.\nYou got both right. Let me fix the small things."',
+    met_engineer: 'The engineer checks the whole city. Upkeep costs 30% less this season.', help_engineer: 'Helps for {days} more days: upkeep costs 30% less.',
+    help_poet: 'The verses travel for {days} more days: newcomers arrive 15% faster.',
+    news_architect_0: 'Someone is measuring the eaves on Main Street, one by one.', news_architect_1: 'A summer guest is said to be coming just to see our houses.', news_architect_2: 'Someone with a roll of drawings asks which street has the best houses.',
+    news_engineer_0: 'Someone crouches by the road, watching where the water goes.', news_engineer_1: 'A spring guest with a long measuring rod is said to be coming.', news_engineer_2: 'Someone is asking who laid out the water in this city.',
+    familyWith: 'Married to {other}', familyChildren: 'Children: {children}', jobLearning: '{work}, still learning',
+    family_wedding: '{name} and {other} are married and now share a home.', family_birth: '{name} and {other} have a child: {child}.',
+    family_school: 'First day of school for {child}. {name} walked along to the door.', family_work: '{name} has finished school and is learning a trade. Place: {place}.',
+    family_workChild: '{child}, child of {name}, has grown up and started work. Place: {place}.', family_job: '{name} has a new job. Place: {place}.',
+    news_family_wedding_0: '{name} and {other} got married, and the whole street had cake.', news_family_wedding_1: '{name} and {other} now share a home and one very small table.', news_family_wedding_2: '{name} and {other} are a family. The neighbours threw flowers everywhere.',
+    news_family_birth_0: 'A child for {name} and {other}. The name is {child}.', news_family_birth_1: '{child} is here! {name} and {other} have not slept for days.', news_family_birth_2: '{name} tells everyone about the family likeness of {child}. {other} just smiles.',
+    news_family_school_0: '{child} started school. {name} stood at the door a little longer.', news_family_school_1: '{child} dropped a wax tablet in the water on the first day of school.', news_family_school_2: '{child} can write a whole name now. {other} hung it on the wall.',
+    news_family_work_0: '{name} has finished school. New apprentice, {place}.', news_family_work_1: 'No more playing in the street all day: {name} is learning a trade. Place: {place}.', news_family_work_2: 'A new apprentice, {name}. Place: {place}.',
+    news_family_workChild_0: '{child}, child of {name}, started work. Place: {place}.', news_family_workChild_1: '{child} earned a first wage and took {name} and {other} out to dinner.', news_family_workChild_2: 'How time flies: {child} is working already. Place: {place}.',
+    news_family_job_0: '{name} changed jobs. Now at: {place}.', news_family_job_1: '{name} wants to try something new. From tomorrow: {place}.', news_family_job_2: 'A familiar face in a new place: {name}. Look for: {place}.'
+  },
+  ja: {
+    visitor_architect: '建築家', visitorSays_architect: '「良い家は、自分でまっすぐ立つ。\nこの町の屋根を見て、ひと季節いたくなった。」',
+    met_architect: '建築家が手伝ってくれます。この季節は建てるのが三割早くなります。', help_architect: 'あと{days}日手伝う：建てるのが三割早い。',
+    visitor_engineer: '技師', visitorSays_engineer: '「水は低い方へ、道は人のいる方へ。\nどちらも合っている。小さな傷は直しておこう。」',
+    met_engineer: '技師が町じゅうを点検します。この季節は維持費が三割安くなります。', help_engineer: 'あと{days}日手伝う：維持費が三割安い。',
+    help_poet: '詩はあと{days}日広まる：移住者が15%早く来る。',
+    news_architect_0: '大通りで、軒を一軒ずつ測っている人がいる。', news_architect_1: '夏に、うちの家を見るためだけに来る客がいるらしい。', news_architect_2: '図面を持った人が、一番良い家の通りをたずねている。',
+    news_engineer_0: '道端にしゃがんで、水の流れを見ている人がいる。', news_engineer_1: '春に、長い物差しを持った客が来るらしい。', news_engineer_2: 'この町の水はだれが引いたのかと、たずねる人がいる。',
+    familyWith: '{other}と結婚している', familyChildren: '子ども：{children}', jobLearning: '{work}（見習い）',
+    family_wedding: '{name}と{other}が結婚し、一緒に住み始めました。', family_birth: '{name}と{other}に子どもが生まれました。名前は{child}。',
+    family_school: '{child}が初めて学校へ。{name}が門まで送りました。', family_work: '{name}が学校を終え、見習いになりました。場所：{place}。',
+    family_workChild: '{name}の家の{child}が大きくなり、働き始めました。場所：{place}。', family_job: '{name}が仕事を変えました。今の場所：{place}。',
+    news_family_wedding_0: '{name}と{other}が結婚。通りのみんながケーキを食べた。', news_family_wedding_1: '{name}と{other}は同じ家に。食卓は小さいけれど、楽しそう。', news_family_wedding_2: '{name}と{other}が家族になり、近所の人が花をまいた。',
+    news_family_birth_0: '{name}と{other}に子どもが生まれ、{child}と名付けた。', news_family_birth_1: '{child}がやって来た！{name}と{other}は何日も寝ていない。', news_family_birth_2: '{name}は「{child}は自分に似ている」と言い、{other}は笑っている。',
+    news_family_school_0: '{child}が学校へ。{name}はしばらく門の前に立っていた。', news_family_school_1: '{child}は学校の初日に、ろう板を水に落とした。', news_family_school_2: '{child}が自分の名前を書けた。{other}は壁に飾った。',
+    news_family_work_0: '{name}が学校を終えて見習いに。場所：{place}。', news_family_work_1: '一日じゅう通りで遊ぶのは終わり。{name}は見習いになった。場所：{place}。', news_family_work_2: '新しい見習いは{name}。場所：{place}。',
+    news_family_workChild_0: '{name}の家の{child}が働き始めた。場所：{place}。', news_family_workChild_1: '{child}が初めての給金で、{name}と{other}に食事をごちそうした。', news_family_workChild_2: '時のたつのは早い。{child}はもう働いている。場所：{place}。',
+    news_family_job_0: '{name}が仕事を変えた。今は：{place}。', news_family_job_1: '{name}は別のことを試したいそうだ。明日から：{place}。', news_family_job_2: '新しい場所に、おなじみの顔。{name}だ。場所：{place}。'
+  }
+};
