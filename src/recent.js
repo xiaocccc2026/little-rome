@@ -14,6 +14,11 @@ export function noteBuilt(recent, kind, specs) {
   return [kind, ...recent.filter((other) => other !== kind)].slice(0, RECENT_LIMIT);
 }
 
+// True when the row can only hold the goal's kind: nothing built yet.
+export function recentIsGoal(recent, specs) {
+  return ![...new Set(recent)].some((kind) => canRepeat(kind, specs));
+}
+
 // What the row shows: the kept list without what this version does not know,
 // or, before anything was built, the one the goal asks for.
 export function recentRow(recent, goalKind, specs) {
