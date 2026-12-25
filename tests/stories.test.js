@@ -7,7 +7,7 @@ import { GRANARY_CAPACITY, createGameState, settleCityMonth } from '../src/game-
 import { HARVEST, YIELD, harvestFactor } from '../src/harvests.js';
 import { translations } from '../src/i18n.js';
 import { personText } from '../src/people-talk.js';
-import { ASKS, CARD_DAYS, SEEN, TAKES, heldBack } from '../src/river-raids.js';
+import { ASKS, CARD_DAYS, SEEN, TAKES, boatsAt, heldBack } from '../src/river-raids.js';
 import { SCENARIO_IDS } from '../src/scenarios.js';
 import { dateOf } from '../src/season.js';
 import { warningsOf } from '../src/stories.js';
@@ -226,4 +226,20 @@ test('years of play in every start: everybody always has something to say, and n
     assert.ok(heard.size >= 12, `${scenario}: ${[...heard]}`);
     assert.ok(city.population > 300 && city.denarii > -500, `${scenario}: ${city.population} people, ${city.denarii}`);
   }
+});
+
+test('their boats come up the river while the card is open, and are gone a few days later', () => {
+  const city = big();
+  const at = (day) => { city.gameDay = day; city.elapsedGameSeconds = (day - 1) * 2; return boatsAt(city); };
+  assert.equal(at(480), null);
+  city.stories.river.day = 511;
+  assert.equal(at(480), null);
+  const way = Array.from({ length: CARD_DAYS + 1 }, (_, index) => at(500 + index));
+  assert.equal(way[0], 1);
+  assert.equal(way.at(-1), 0);
+  way.slice(1).forEach((now, index) => assert.ok(now < way[index]));
+  Object.assign(city.stories.river, { day: null, last: { day: 511, held: true } });
+  assert.equal(at(511), 0);
+  assert.ok(at(513) > 0);
+  assert.equal(at(517), null);
 });

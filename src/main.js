@@ -2712,7 +2712,8 @@ const game = new Phaser.Game({
       eventsView.update(0);
       // Animals and hearth smoke (#95), unless the player asked for calm.
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
-      const storiesView = createStoriesView({ scene: this, city, cityIso, walkers: () => walkers });
+      const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers });
+      storiesView.update();
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
           if (type === 'story') {
@@ -2940,6 +2941,7 @@ const game = new Phaser.Game({
         if (passed(10)) autosave();
         advanceWarehouse(gameDelta);
         eventsView.update(this.time.now);
+        storiesView.update();
         // In real time, like the sky: nobody runs because the days go faster.
         if (critters) {
           perf.time('critters', () => critters.update(Math.min(delta, 250) / 1000, {

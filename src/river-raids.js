@@ -19,6 +19,8 @@ export const TAKES = Object.freeze({ money: 0.12, most: 400, goods: 0.25 });
 export const TALKED_ABOUT = 20; // days
 const HIRED = 10;
 const MOST_STATIONS = 3;
+const LOOK = [2, 16]; // where their boats stop
+const SECONDS = 2; // a day, as in src/game-state.js
 
 export const startingRiver = () => ({
   seed: null, // dice of its own
@@ -95,11 +97,21 @@ export function raidDay(city) {
   if (river.day !== null && yearDay === ASKS) {
     if (events.card) river.day = null; // someone else is speaking: they row past
     else {
-      events.card = { type: 'raid', until: day + CARD_DAYS };
+      events.card = { type: 'raid', x: LOOK[0], y: LOOK[1], until: day + CARD_DAYS };
       news.push({ type: 'card' });
     }
   }
   return news;
+}
+
+// How far down the river their boats are, 1 out of sight and 0 before the
+// city; null when there are none. They leave faster than they come.
+const LEAVE_DAYS = 5;
+export function boatsAt({ gameDay, elapsedGameSeconds, stories: { river } }) {
+  const now = Math.max(gameDay, elapsedGameSeconds / SECONDS + 1);
+  if (river.day !== null) return river.day - now <= CARD_DAYS ? Math.max(0, (river.day - now) / CARD_DAYS) : null;
+  const gone = river.last ? (now - river.last.day) / LEAVE_DAYS : 1;
+  return gone < 1 ? Math.max(0, gone) : null;
 }
 
 const isDay = Number.isInteger;
