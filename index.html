@@ -459,10 +459,11 @@
     .title-go b { display: block; font-size: 1.15rem; }
     .title-go span { font-size: 0.82rem; }
     .title-go span[hidden], .title-buttons button[hidden] { display: none; }
-    /* Only what the title opens itself may show over it. */
-    #app.titled .ui:not([role="dialog"]):not(#message-bar), #app.titled #top-controls, #app.titled #panel-toggle, #app.titled #tutorial-frame, #app.titled #elsewhere { display: none; }
+    /* Only what the title opens itself may show over it. Hidden, not gone: the
+       map behind it is centred between the bars. */
+    #app.titled .ui:not([role="dialog"]):not(#message-bar), #app.titled #top-controls, #app.titled #panel-toggle, #app.titled #tutorial-frame, #app.titled #elsewhere { visibility: hidden; }
     #app.titled #message-bar { z-index: 6; }
-    #message-bar:empty { display: none; }
+    #message-bar:empty { visibility: hidden; }
     @media (max-width: 460px) { .title-front h1 img { width: 312px; height: 174px; } }
     @media (max-height: 600px) {
       .title-front { padding-block: 12px; }
