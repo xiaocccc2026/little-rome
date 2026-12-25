@@ -25,7 +25,7 @@ async function boot(lang,extra={}){
 }
 const D=()=>f.contentDocument,$=(s)=>D().querySelector(s),C=()=>f.contentWindow.__littleRome;
 const tap=(s)=>{const e=typeof s==='string'?$(s):s;if(!e)throw Error('no '+s);e.click()};
-const reset=async()=>{ // back to the bare map
+const reset=async()=>{ if(!$('#tutorial-card').hidden)tap('#tutorial-skip'); // back to the bare map
   for(const s of D().querySelectorAll('[role=dialog]'))if(!s.hidden){const x=[...s.querySelectorAll('button')].find(b=>b.textContent.trim()==='×');x?.click()}
   if(!$('#order-bar').hidden)tap('#order-cancel');
   if($('#app').classList.contains('appreciation'))tap('#appreciation-exit');
@@ -47,7 +47,8 @@ const S={
  order:()=>tap('#order-well'),orderLong:()=>tap('#order-bathhouse'),orderHouse:()=>tap('#order-housing'),
  demolish:()=>tap('#demolish'),
  event:async()=>{C().events.card={type:'firewood',until:C().events.day+20};D().getElementById('language').dispatchEvent(new Event('change'))},
- petition:async()=>{const {PETITIONS}=await import(base+'src/petitions.js');C().events.card={type:'petition',id:Object.keys(PETITIONS)[0]??'well',person:0,until:C().events.day+20};D().getElementById('language').dispatchEvent(new Event('change'))},
+ petition:async()=>{C().events.card={type:'petition',id:'market',person:0,until:C().events.day+20};C().events.petition={id:'market',person:0};D().getElementById('language').dispatchEvent(new Event('change'))},
+ tutorial:async()=>{tap('#settings');await wait(100);tap('#tutorial-replay')},tutorialPanel:async()=>{tap('#settings');await wait(100);tap('#tutorial-replay');await wait(300);tap('#panel-toggle')},
  appreciation:()=>tap('#appreciation'),
  postcard:async()=>{tap('#appreciation');tap('#postcard');await wait(1500)},
 };
