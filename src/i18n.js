@@ -39,7 +39,7 @@ export const translations = {
     districtOffer: '{cost} 第納里 · 多 {count} 格', districtOpen: '已經蓋好', districtOnce: '這一區已經擴建了。', districtNeedsNorth: '先把北區蓋好，再過河。',
     'built_district-north': '北區打開了，舊的北牆拆掉了！', 'built_district-south': '對岸的新城區打開了！',
     'orderNoSpot_district-north': '現在的路到不了北牆，先拆一段路或幾棟建築。', 'orderNoSpot_district-south': '現在還不能蓋到對岸。',
-    advice_expand: '城裡快沒空地了，{building}可以多出 {count} 格，擴建吧。', advice_districtFarm: '{building}的地上有 {count} 樣東西，先拆掉才能圍牆。', advice_districtWay: '往{building}的路被 {count} 間住宅擋住，拆掉就能擴建。',
+    advice_expand: '城裡快沒空地了，{building}可以多出 {count} 格，擴建吧。', advice_districtFarm: '{building}的地上有 {count} 樣東西，先拆掉才能圍牆。', advice_farmFirst: '{building}那邊的農田得拆，可是拆了糧食就不夠吃。先在別的地方蓋一座農場。', advice_districtWay: '往{building}的路被 {count} 間住宅擋住，拆掉就能擴建。',
     goal_north: '擴建北區', goal_people1250: '人口到 1250', goal_people1400: '人口到 1400',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '河邊沒有接得到路的空地可以挖陶土，先往河岸鋪路。',
@@ -423,7 +423,7 @@ export const translations = {
     districtOffer: '{cost} denarii · {count} more tiles', districtOpen: 'Already built', districtOnce: 'The city already has this district.', districtNeedsNorth: 'Finish the north first, then cross the river.',
     'built_district-north': 'The north is open and the old wall is gone!', 'built_district-south': 'The new district across the river is open!',
     'orderNoSpot_district-north': 'No street can reach the north wall. Remove a road or a few buildings first.', 'orderNoSpot_district-south': 'The far bank cannot be built yet.',
-    advice_expand: 'The city is running out of room. Expanding into {building} adds {count} tiles.', advice_districtFarm: 'Clear {count} from {building} before the wall can go up.', advice_districtWay: '{count} homes block the street to {building}. Clear them to expand.',
+    advice_expand: 'The city is running out of room. Expanding into {building} adds {count} tiles.', advice_districtFarm: 'Clear {count} from {building} before the wall can go up.', advice_farmFirst: 'A farm stands where {building} will go, and the city needs its food. Build another farm elsewhere first.', advice_districtWay: '{count} homes block the street to {building}. Clear them to expand.',
     goal_north: 'expand north', goal_people1250: 'reach 1250 people', goal_people1400: 'reach 1400 people',
     // Workshops (#53)
     'orderNoSpot_clay-pit': 'No free ground by the river that a road reaches. Build a road to the bank first.',
@@ -824,7 +824,7 @@ export const translations = {
     districtOffer: '{cost}デナリウス・{count}マス増', districtOpen: '完成済み', districtOnce: 'この地区はもうあります。', districtNeedsNorth: '先に北区を完成させましょう。',
     'built_district-north': '北区が開き、古い北の城壁がなくなりました！', 'built_district-south': '対岸の新しい地区が開きました！',
     'orderNoSpot_district-north': '北の城壁まで道路が届きません。道路か建物を少し取り壊しましょう。', 'orderNoSpot_district-south': 'まだ対岸には建てられません。',
-    advice_expand: '空き地が残りわずかです。{building}へ広げると{count}マス増えます。', advice_districtFarm: '{building}の土地にあるもの{count}つを取り壊すと、城壁を建てられます。', advice_districtWay: '{building}への道路を住宅{count}軒がふさいでいます。取り壊すと広げられます。',
+    advice_expand: '空き地が残りわずかです。{building}へ広げると{count}マス増えます。', advice_districtFarm: '{building}の土地にあるもの{count}つを取り壊すと、城壁を建てられます。', advice_farmFirst: '{building}の土地にある畑を壊すと食料が足りなくなります。先に別の場所に農場を作りましょう。', advice_districtWay: '{building}への道路を住宅{count}軒がふさいでいます。取り壊すと広げられます。',
     goal_north: '北へ広げる', goal_people1250: '人口1250人', goal_people1400: '人口1400人',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '川のそばに道路の届く空き地がありません。先に川岸へ道路を延ばしましょう。',

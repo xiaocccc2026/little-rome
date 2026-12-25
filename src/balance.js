@@ -40,6 +40,7 @@ export const FOOD = Object.freeze({ farm: 160, vegetableFarm: 80, person: 0.5 })
 export const ARRIVALS = Object.freeze({ usual: 4, north: 3, festival: 2, crowded: 0.15, grateful: 1.25 });
 
 export const GROW_DAYS = 6; // between two steps of a house
+export const GROW_SHARE = 14; // homes ready to grow for each that grows in one step (#105)
 export const HOUSE_CAPACITY = Object.freeze([28, 28, 28, 28, 28, 36, 44, 52]); // by level
 
 // The merchant ship, once a month: price for one, most it takes or brings.
