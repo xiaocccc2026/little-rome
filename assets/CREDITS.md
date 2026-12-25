@@ -369,3 +369,9 @@
 | `critters/hearth.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/pigeon.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/sheep.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/crier.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/garland.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/hoop.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/lamp.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/plants.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/wares.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
