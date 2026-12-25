@@ -6,12 +6,12 @@
 // suggests a road instead, because a road is what opens new ground, and
 // when no road helps it names the houses to take down (#41).
 import { careFor, ratingsOf, uncovered } from './city-rating.js';
-import { EXPAND } from './balance.js';
+import { EXPAND, FOOD } from './balance.js';
 import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
-import { clearingFor, orderOf } from './demolish.js';
+import { clearingFor, orderOf, thingOn } from './demolish.js';
 import { CHAINS } from './chains.js';
-import { GROWTH, gainOf, isDistrict } from './districts.js';
+import { GROWTH, gainOf, isDistrict, plannedFor } from './districts.js';
 import { hasWon, scenarioOf } from './scenarios.js';
 import { homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { ORDER_COSTS, ORDER_SPECS, lacks, openGround, orderChoices, planDistrict, stepsToRoom } from './orders.js';
@@ -267,7 +267,8 @@ function goodsAdvice(city, search) {
     const kind = nextWorks(city, [good]);
     const count = city.residences.filter((home) => home.residents > 0 && home.level >= USED_FROM[good] - 1).length;
     if (!kind || count < WORTH_BUILDING) continue;
-    const found = search.choices(kind).length ? { order: kind } : search.roadUnlocking([kind]);
+    const found = search.choices(kind).length ? { order: kind }
+      : search.roadUnlocking([kind]) ?? (currentGoal(city)?.id === 'fineHomes' ? search.roadToward(kind) : null);
     if (found) return { key: 'goodsWaiting', params: { count, building: good }, ...found };
   }
   return null;
@@ -381,19 +382,51 @@ function clearingAdvice(city, search, kind) {
   };
 }
 
+// What the city lacks each month beyond its fields and the wheat it has
+// ordered by ship, in rations; `lost` is what goes with some farms.
+function shortfallOf(city, lost = 0) {
+  const { produced, eaten } = foodPerMonth(city);
+  const { on, amount } = city.harbour.orders.wheat;
+  return eaten - (produced - lost) - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
+}
+// Would everyone still eat with these things gone (#104)?
+const RATIONS_OF = { farm: FOOD.farm, 'vegetable-farm': FOOD.vegetableFarm };
+const fedWithout = (city, things) => {
+  const lost = things.reduce((sum, [x, y]) => sum + (RATIONS_OF[orderOf(thingOn(city, x, y).item)] ?? 0), 0);
+  return lost === 0 || shortfallOf(city, lost) <= 0;
+};
+// The city still needs the farm that stands in the way: first another one,
+// on ground no wall will ever claim, or wheat by ship. One under way is
+// enough. Pulling it down first cost a village a year of hunger, and the
+// new farm came back to the same field (#104).
+function farmElsewhere(city, search, district) {
+  const farms = ['farm', 'vegetable-farm'];
+  const clear = ({ tiles }) => !tiles.some(([x, y]) => plannedFor(city, x, y));
+  if (city.projects.some((project) => farms.includes(project.kind) && clear(project))) return null;
+  for (const kind of farms) {
+    const plan = search.choices(kind).find(clear);
+    if (plan) return { key: 'farmFirst', params: { building: district }, order: kind, turn: plan.turn };
+  }
+  const { quota, price } = GOODS.wheat;
+  if (city.harbour.orders.wheat.on || city.denarii < quota * price) return null;
+  return { key: 'buyWheat', params: { amount: quota }, order: null, trade: { good: 'wheat', amount: quota } };
+}
+
 // The walls are full: grow over them before pulling houses down (#52).
-// Something stays in the treasury for the first streets and houses.
-function expansionAdvice(city, search) {
+// Something stays in the treasury for the first streets and houses. `full`
+// is for a city that found nowhere left to build, whatever ground it counts.
+function expansionAdvice(city, search, full = false) {
   const kind = GROWTH.find((district) => !(city.built[district] > 0));
   // The far bank must not eat the savings for the arch.
   if (!kind || (kind === 'district-south' && !hasWon(city)) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
     || city.denarii < ORDER_COSTS[kind] + EXPAND.left
-    || (goalOrder(city) !== kind && search.room() >= EXPAND.room
+    || (!full && goalOrder(city) !== kind && search.room() >= EXPAND.room
       && !(unemploymentRate(city) > EXPAND.unemployed && !firstBuildable(search, JOB_ORDERS.filter((job) => ORDER_SPECS[job].inside))))) return null;
   const { plan, reason, things } = search.district(kind);
   if (plan) return { key: 'expand', params: { building: kind, count: gainOf(kind) }, order: kind };
   // One or two farms can go. Pulling down more than that costs people their bread.
   if (!things.length || (reason === 'districtFarm' && things.length > 2)) return null;
+  if (!fedWithout(city, things)) return farmElsewhere(city, search, kind);
   return { key: reason, params: { building: kind, count: things.length }, order: null, demolish: things };
 }
 
@@ -419,6 +452,10 @@ function cityFull(city, search, percent) {
   // Not full yet when the goal still has a place (#45).
   const { order, turn } = orRoad(city, search, [goalOrder(city)].filter((kind) => kind && kind !== 'arch'));
   if (order) return { key: 'goalNext', params: { building: order === 'road' ? 'road' : goalOrder(city) }, order, turn };
+  // A wild city with a full purse once saved for its arch for good, with
+  // the whole north still to be had (#105).
+  const expansion = expansionAdvice(city, search, true);
+  if (expansion) return expansion;
   const missing = lacks(city, 'arch');
   if (!hasArchGoal(city)) return { key: 'cityFull', params: { percent }, order: null };
   if (missing?.reason === 'onlyOne') return { key: city.built.arch ? 'cityFull' : 'archRising', params: { percent }, order: null };
@@ -481,17 +518,29 @@ function calm(city, surplus) {
   return { key: 'allWell', params: { surplus }, order: null };
 }
 
+// The goal is a house and one can be built: say so.
+function firstHouse(city, search) {
+  if (currentGoal(city)?.id !== 'firstHouse' || city.projects.some(({ kind }) => kind === 'housing')) return null;
+  const found = besideTheGoal(city, search, 'housing');
+  return found && { key: 'goalNext', params: { building: found.order }, ...found };
+}
+
 // The goal's building gives no work, a well or a fire station: it still
 // has its turn when people lack work, or the goals stand still for good.
 function goalFirst(city, search) {
   const kind = goalOrder(city);
-  if (!kind || JOB_ORDERS.includes(kind) || kind === 'housing' || kind === 'arch' || !search.choices(kind).length) return null;
+  if (!kind || JOB_ORDERS.includes(kind) || kind === 'arch' || !search.choices(kind).length) return null;
+  // More people is not what a city without work needs, but one house is a
+  // goal of its own, and it is the player who has to build it (#105).
+  if (kind === 'housing') return firstHouse(city, search);
   return { key: 'goalNext', params: { building: kind }, order: kind };
 }
 
 function jobAdvice(city, search, percent, urgent) {
-  // Work for ten that also brings the trading goal closer (#58).
-  const next = goalFirst(city, search) ?? moreToSell(city, search);
+  // Work for ten that also brings the trading goal closer (#58), or the good
+  // homes: without pottery there are none, however many schools (#105).
+  const next = goalFirst(city, search) ?? moreToSell(city, search)
+    ?? (currentGoal(city)?.id === 'fineHomes' ? goodsAdvice(city, search) : null);
   if (next) return next;
   const goal = goalOrder(city);
   const clearing = JOB_ORDERS.includes(goal) && clearingAdvice(city, search, goal);
@@ -531,10 +580,9 @@ export function adviceFor(city) {
 }
 
 function mostUrgent(city, search) {
-  const { produced, eaten } = foodPerMonth(city);
-  const { on, amount } = city.harbour.orders.wheat;
+  const { on } = city.harbour.orders.wheat;
   const noField = lacks(city, 'farm')?.reason === 'noField';
-  const shortfall = eaten - produced - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
+  const shortfall = shortfallOf(city);
   const monthsLeft = shortfall > 0 ? city.foodStock / shortfall : Infinity;
   const farmAdvice = (key, params) => {
     const kinds = ['farm', 'vegetable-farm'];
@@ -565,6 +613,10 @@ function mostUrgent(city, search) {
   if (urgent?.category === 'food-shortage') {
     return farmAdvice('foodLow', { months: Math.max(1, Math.floor(monthsLeft)) });
   }
+  // Costs nothing and brings money, so it waits for nobody's job (#104): a
+  // port with many out of work once never heard of it.
+  const selling = sellAdvice(city);
+  if (selling) return selling;
   if (urgent?.category === 'treasury') return { key: 'treasuryLow', params: { denarii: city.denarii }, order: null };
   if (urgent?.category === 'monthly-balance') {
     return { key: 'losingMoney', params: { amount: Math.ceil(-city.lastSettlement.netIncome) }, order: null };
@@ -600,8 +652,6 @@ function mostUrgent(city, search) {
   if (shortfall > 0 || (goalNow === 'wheatByShip' && !on)) {
     return farmAdvice('foodShrinking', { months: Math.floor(monthsLeft) });
   }
-  const selling = sellAdvice(city);
-  if (selling) return selling;
   const market = buildingOf(city, 'market');
   const waiting = city.residences.filter((home) => home.residents > 0 && homeNeeds(city, home, survey) === 'market').length;
   if (!market.complete && waiting > 0) {
