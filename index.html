@@ -54,7 +54,7 @@
   <style>
     * { box-sizing: border-box; }
     /* The height of a button: what a mouse needs, or a thumb. */
-    :root { --message: 32px; /* how high the message bar is just now */ --tap: 36px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 42px); --under-buttons: calc(var(--under-bar) + var(--tap) + 6px); }
+    :root { --message: 32px; /* how high the message bar is just now */ --goal: 36px; --tap: 36px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 42px); --under-buttons: calc(var(--under-bar) + var(--tap) + 6px); }
     :root.touch { --tap: 44px; }
     html, body { width: 100%; height: 100%; }
     body {
@@ -689,7 +689,7 @@
       }
       #event-card:not([hidden]) ~ #goal-bar small { display: none; }
       #app:not(.panel-collapsed) #goal-bar, #order-bar:not([hidden]) ~ #goal-bar { display: none; }
-      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 15px + var(--tap)); width: auto; }
+      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 15px + max(var(--tap), var(--goal))); width: auto; }
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
       #app:not(.panel-collapsed) #version, #app:has(#order-bar:not([hidden])) #version { display: none; }
       /* One thing at a time: the goal and the card wait, their days go on. */
