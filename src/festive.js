@@ -86,7 +86,7 @@ export function crierFor(city, trees) {
   for (const { kind, x, y, complete, fire } of city.buildings) {
     if (kind !== 'market' || !complete || fire) continue;
     const spots = [[x, y + 1, 'right'], [x + 1, y, 'left'], [x - 1, y + 1, 'right'], [x + 1, y - 1, 'left']]
-      .filter(([a, b]) => !KEPT.has(keyOf(a, b)));
+      .filter(([a, b]) => !KEPT.has(keyOf(a, b)) && !city.aqueducts.some((piece) => piece.x === a && piece.y === b));
     const spot = spots.find(([a, b]) => low(a, b) && low(a + 1, b + 1)) ?? spots.find(([a, b]) => low(a, b));
     if (spot) return { tile: spot.slice(0, 2), side: spot[2] };
   }
