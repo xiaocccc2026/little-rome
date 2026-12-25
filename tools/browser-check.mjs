@@ -134,32 +134,15 @@ try {
     { name: 'desktop', width: 1280, height: 800, mobile: false },
     { name: 'mobile', width: 390, height: 844, mobile: true },
   ];
-  let previousViewport = null;
   for (const vp of viewports) {
     await send('Emulation.setDeviceMetricsOverride', {
       width: vp.width, height: vp.height, deviceScaleFactor: 1, mobile: vp.mobile,
     });
     if (shotsDir && vp.name === 'mobile') {
       // Same city as the desktop shot, just a narrower window: reloading
-      // would restart at day 1 and lose the settled month. The camera
-      // keeps its scroll on resize, so drag it back to centre the city,
-      // the way a player would.
-      await new Promise((r) => setTimeout(r, 800));
-      let dragX = -(previousViewport.width - vp.width) / 2;
-      let dragY = -(previousViewport.height - vp.height) / 2;
-      while (Math.abs(dragX) > 1 || Math.abs(dragY) > 1) {
-        const stepX = Math.max(-150, Math.min(150, dragX));
-        const stepY = Math.max(-150, Math.min(150, dragY));
-        const fromX = vp.width / 2 - stepX / 2;
-        const fromY = vp.height / 2 - stepY / 2;
-        await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: fromX, y: fromY, button: 'left', clickCount: 1 });
-        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: fromX + stepX, y: fromY + stepY, button: 'left' });
-        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: fromX + stepX, y: fromY + stepY, button: 'left', clickCount: 1 });
-        dragX -= stepX;
-        dragY -= stepY;
-        await new Promise((r) => setTimeout(r, 200));
-      }
-      await new Promise((r) => setTimeout(r, 500));
+      // is not needed, because the game keeps the same spot in the middle
+      // when the window changes size (#7).
+      await new Promise((r) => setTimeout(r, 1500));
     } else {
       await send('Page.navigate', { url });
       await waitFor(
@@ -201,7 +184,6 @@ try {
       const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 });
       writeFileSync(join(shotsDir, `${vp.name}.jpg`), Buffer.from(shot.result.data, 'base64'));
     }
-    previousViewport = vp;
   }
 } catch (err) {
   if (errors.length) console.error(`console errors seen:\n${[...new Set(errors)].join('\n')}`);
