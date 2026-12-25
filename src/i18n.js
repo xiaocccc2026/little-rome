@@ -1183,6 +1183,14 @@ export const translations = {
   }
 };
 
+// Playing by keyboard (#109)
+const KEYBOARD = {
+  'zh-TW': { pauseKey: '空白鍵', speedKeys: '數字鍵 1 到 6' },
+  en: { pauseKey: 'Space', speedKeys: 'Keys 1 to 6' },
+  ja: { pauseKey: 'スペースキー', speedKeys: '数字キー 1〜6' }
+};
+for (const [locale, words] of Object.entries(KEYBOARD)) Object.assign(translations[locale], words);
+
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {
   'zh-TW': [['城牆裡面', '村子裡'], ['城牆裡', '村子裡'], ['城牆外面', '村子外'], ['城牆外', '村子外']],

@@ -181,6 +181,26 @@ try {
       }, 120000, 'population to exceed 186 at 5x');
       console.log(`desktop: 5x population ${stats.population} -> ${grown.population}`);
 
+      // Every sheet takes the focus, and Escape closes it and gives the
+      // focus back (#109).
+      await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      for (const [button, sheet] of [
+        ['settings', 'settings-sheet'], ['trade', 'trade-sheet'], ['ratings', 'rating-sheet'],
+        ['album', 'album-sheet'], ['codex', 'codex-sheet'], ['places', 'places-sheet']
+      ]) {
+        await evaluate(`document.getElementById('${button}').click()`);
+        await waitFor(() => evaluate(`(() => {
+          const sheet = document.getElementById('${sheet}');
+          return !sheet.hidden && sheet.contains(document.activeElement);
+        })()`), 20000, `${sheet} to open and take the focus`);
+        for (const type of ['keyDown', 'keyUp']) {
+          await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+        }
+        await waitFor(() => evaluate(`document.getElementById('${sheet}').hidden && document.activeElement !== document.body`),
+          5000, `Escape to close ${sheet} and give the focus back`);
+      }
+      console.log('desktop: Escape closes every sheet');
+
       if (shotsDir) {
         // Settlement screenshot: run a full month at 5x (~6 real minutes)
         // so budget and population have both really moved.

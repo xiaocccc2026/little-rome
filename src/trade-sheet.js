@@ -99,7 +99,6 @@ export function createTradeSheet({ sheet, city, t, fill, onChange }) {
 
   const close = () => { sheet.hidden = true; };
   closeButton.addEventListener('click', close);
-  sheet.addEventListener('keydown', ({ key }) => { if (key === 'Escape') close(); });
   return {
     open() {
       sheet.hidden = false;

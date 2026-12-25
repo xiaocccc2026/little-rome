@@ -160,11 +160,6 @@ export function createPostcardSheet({ sheet, t, font, ink, game, name, rename, f
     parts = null;
     onClose();
   }
-  sheet.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation(); // the city view behind it stays
-    close();
-  });
   return {
     close,
     open() {
