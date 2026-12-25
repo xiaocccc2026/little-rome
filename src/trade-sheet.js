@@ -2,10 +2,11 @@
 // it, and what that comes to. Plain DOM; the rules are in src/harbour.js.
 import { RATIONS_PER_SACK, shipAt, tradePlan } from './harbour.js';
 import { ROUTES, ROUTE_IDS, routeCost, routePlan } from './neighbours.js';
+import { createRouteMap } from './route-map.js';
 import { GOODS } from './trade.js';
 import { SHELVES } from './warehouse-stock.js';
 
-export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute }) {
+export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute, onPave }) {
   const element = (tag, className, parent) => {
     const made = document.createElement(tag);
     if (className) made.className = className;
@@ -61,6 +62,7 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute }) {
 
   // The towns down the road (#106).
   const townsTitle = element('h3', 'trade-towns', sheet);
+  const map = createRouteMap({ parent: sheet, t });
   const towns = ROUTE_IDS.map((id) => {
     const row = element('div', 'trade-town', sheet);
     row.dataset.town = id;
@@ -70,7 +72,10 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute }) {
     const button = element('button', '', row);
     button.type = 'button';
     button.addEventListener('click', () => { onRoute(id); render(); });
-    return { id, name, result, facts, button };
+    const pave = element('button', 'trade-pave', row);
+    pave.type = 'button';
+    pave.addEventListener('click', () => { onPave(id); render(); });
+    return { id, name, result, facts, button, pave };
   });
 
   const signed = (value) => (value > 0 ? `+${value}` : String(value));
@@ -116,9 +121,10 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute }) {
   function renderTowns() {
     townsTitle.textContent = t('towns');
     const plan = routePlan(city);
-    for (const { id, name, result, facts, button } of towns) {
-      const { good, price, quota } = ROUTES[id];
-      const { way, open, on, amount, value } = plan.find((row) => row.id === id);
+    map.render(city.routes.towns);
+    for (const { id, name, result, facts, button, pave } of towns) {
+      const { good, price } = ROUTES[id];
+      const { way, open, on, quota, amount, value } = plan.find((row) => row.id === id);
       const { cost, left } = routeCost(city, id);
       name.textContent = t(`town_${id}`);
       facts.textContent = fill(`townFacts_${way}`, { good: t(`good_${good}`), price, quota });
@@ -126,6 +132,10 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute }) {
       button.textContent = open ? t(on ? 'townStop' : 'townStart') : fill('townOpen', { cost: cost.toLocaleString(document.documentElement.lang) });
       button.disabled = !open && left > 0;
       button.setAttribute('aria-label', `${t(`town_${id}`)}: ${button.textContent}`);
+      pave.hidden = !open || city.routes.towns[id].paved;
+      pave.textContent = fill('townPave', { cost: cost.toLocaleString(document.documentElement.lang) });
+      pave.disabled = left > 0;
+      pave.setAttribute('aria-label', `${t(`town_${id}`)}: ${pave.textContent}`);
     }
   }
 
