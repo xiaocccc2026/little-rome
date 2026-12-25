@@ -3,6 +3,7 @@
 // trees still standing and `people()` everyone in the street, as { x, y }.
 import { CHIMNEYS, MOST, hearthsOf, nextStep, pastureFor, streetsOf, yardsFor } from './critters.js';
 import { CITY_ART, houseArt } from './city-art.js';
+import { pictureUrl } from './picture-url.js';
 
 const SHEETS = {
   'cat-orange': [14, 11], 'cat-grey': [14, 11], 'cat-black': [14, 11], dog: [17, 12], pigeon: [12, 9], sheep: [16, 11], hearth: [12, 20]
@@ -13,7 +14,7 @@ const between = (low, high) => low + Math.random() * (high - low);
 
 export function loadCritters(load) {
   for (const [name, [frameWidth, frameHeight]] of Object.entries(SHEETS)) {
-    load.spritesheet(`critter-${name}`, `assets/critters/${name}.png`, { frameWidth, frameHeight });
+    load.spritesheet(`critter-${name}`, pictureUrl(`assets/critters/${name}.png`), { frameWidth, frameHeight });
   }
 }
 
