@@ -25,7 +25,8 @@ export function loadSky(load) {
 export function createSkyView({ scene, city, cityIso, world, depth, hiders, people }) {
   const { textures, add } = scene;
   const camera = scene.cameras.main;
-  const dark = add.rectangle(0, 0, world.width, world.height, NIGHT.colour).setOrigin(0, 0).setDepth(depth).setAlpha(0);
+  // Three times the map each way: from afar the meadow goes on past its edge (#85).
+  const dark = add.rectangle(-world.width, -world.height, world.width * 3, world.height * 3, NIGHT.colour).setOrigin(0, 0).setDepth(depth).setAlpha(0);
 
   // Solid pixels of a picture, read once.
   const reader = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
