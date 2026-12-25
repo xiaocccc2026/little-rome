@@ -104,6 +104,23 @@
       line-height: 1.3;
       background: #f3dfadb8;
     }
+    #order-bar {
+      left: 50%;
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      width: max-content;
+      max-width: calc(100vw - 20px);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-weight: bold;
+    }
+    #order-bar[hidden] { display: none; }
+    #order-confirm { background: #d6bd83; }
     #appreciation-exit {
       position: absolute;
       z-index: 5;
@@ -139,6 +156,7 @@
       #panel-toggle { top: 148px; }
       #app.panel-collapsed #panel-toggle { top: 148px; }
       #message-bar { font-size: 0.85rem; }
+      #order-text { width: 100%; text-align: center; }
     }
     @media (max-width: 380px) {
       #brand h1 { font-size: 0.95rem; }
@@ -156,7 +174,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.52</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.53</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -192,14 +210,15 @@
       </div>
       <section id="orders-section" class="panel-section" role="tabpanel">
         <h3 id="orders-heading"></h3>
-        <button type="button" data-message-key="orderRoadMessage" id="order-road"></button>
-        <button type="button" data-message-key="orderHousingMessage" id="order-housing"></button>
-        <button type="button" data-message-key="orderFarmMessage" id="order-farm"></button>
+        <button type="button" id="order-road"></button>
+        <button type="button" id="order-housing"></button>
+        <button type="button" id="order-farm"></button>
         <h3 id="data-heading"></h3>
         <div class="panel-actions">
           <button id="save" type="button">Save</button>
           <button id="load" type="button">Load</button>
         </div>
+        <button id="restart" type="button">Start over</button>
         <label class="field-label" for="language" id="language-label"></label>
         <select id="language" aria-label="Language">
           <option value="zh-TW">繁體中文</option>
@@ -212,6 +231,12 @@
         <p id="advisor-message"></p>
       </section>
     </aside>
+    <div id="order-bar" class="ui" role="group" aria-labelledby="order-text" hidden>
+      <span id="order-text"></span>
+      <button id="order-confirm" type="button"></button>
+      <button id="order-another" type="button"></button>
+      <button id="order-cancel" type="button"></button>
+    </div>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>
   </main>
@@ -221,17 +246,20 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/game-state.js": "./src/game-state.js?v=0.2.52",
-        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.52",
-        "./src/migration.js": "./src/migration.js?v=0.2.52",
-        "./src/economy.js": "./src/economy.js?v=0.2.52",
-        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.52",
-        "./src/city-art.js": "./src/city-art.js?v=0.2.52",
-        "./src/people-art.js": "./src/people-art.js?v=0.2.52",
-        "./src/street-life.js": "./src/street-life.js?v=0.2.52"
+        "./src/game-state.js": "./src/game-state.js?v=0.2.53",
+        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.53",
+        "./src/migration.js": "./src/migration.js?v=0.2.53",
+        "./src/economy.js": "./src/economy.js?v=0.2.53",
+        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.53",
+        "./src/city-art.js": "./src/city-art.js?v=0.2.53",
+        "./src/people-art.js": "./src/people-art.js?v=0.2.53",
+        "./src/street-life.js": "./src/street-life.js?v=0.2.53",
+        "./src/orders.js": "./src/orders.js?v=0.2.53",
+        "./src/city-save.js": "./src/city-save.js?v=0.2.53",
+        "./src/save.js": "./src/save.js?v=0.2.53"
       }
     }
   </script>
-  <script type="module" src="src/main.js?v=0.2.52"></script>
+  <script type="module" src="src/main.js?v=0.2.53"></script>
 </body>
 </html>

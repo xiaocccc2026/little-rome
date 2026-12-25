@@ -3,7 +3,8 @@ const DATABASE_VERSION = 1;
 const SAVE_STORE = 'saves';
 const EXPORT_FORMAT = 'little-rome-save';
 const EXPORT_VERSION = 1;
-const SAVE_SCHEMA_VERSION = 2;
+// 3 = the whole city (src/city-save.js); older saves held a few numbers.
+const SAVE_SCHEMA_VERSION = 3;
 const SUPPORTED_LOCALES = Object.freeze(['zh-TW', 'en', 'ja']);
 
 const MESSAGES = Object.freeze({
@@ -242,10 +243,10 @@ function transact(database, mode, operation) {
 
 function migrateEnvelope(saved) {
   const copied = copyJson(saved, 'Could not copy saved data');
-  if (copied.saveSchemaVersion === 1) {
+  if (copied.saveSchemaVersion < SAVE_SCHEMA_VERSION) {
+    copied.migratedFrom = copied.saveSchemaVersion;
     copied.saveSchemaVersion = SAVE_SCHEMA_VERSION;
     copied.summary = extractSummary(copied.state, copied);
-    copied.migratedFrom = 1;
   } else {
     if (!copied.summary || typeof copied.summary !== 'object' || Array.isArray(copied.summary)) {
       copied.summary = extractSummary(copied.state, copied);
@@ -479,7 +480,7 @@ function createSaveStore(options = {}) {
     assertSlot(targetSlot);
     if (typeof overwrite !== 'boolean') throw new TypeError('overwrite must be a boolean');
     const state = validateAndCopyState(source.state);
-    const migrated = source.saveSchemaVersion === 1;
+    const migrated = source.saveSchemaVersion < SAVE_SCHEMA_VERSION;
     const importedVersion = migrated ? SAVE_SCHEMA_VERSION : source.saveSchemaVersion;
     const imported = {
       id: idFor(targetSlot),
@@ -492,7 +493,7 @@ function createSaveStore(options = {}) {
       playTimeSeconds: source.playTimeSeconds,
       state,
       summary: extractSummary(state, source),
-      ...(migrated ? { migratedFrom: 1 } : {})
+      ...(migrated ? { migratedFrom: source.saveSchemaVersion } : {})
     };
 
     const database = await databasePromise;
