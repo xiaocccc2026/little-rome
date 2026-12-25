@@ -47,7 +47,7 @@ const S={
  order:()=>tap('#order-well'),orderLong:()=>tap('#order-bathhouse'),orderHouse:()=>tap('#order-housing'),
  demolish:()=>tap('#demolish'),
  event:async()=>{C().events.card={type:'firewood',until:C().events.day+20};D().getElementById('language').dispatchEvent(new Event('change'))},
- petition:async()=>{C().events.card={type:'petition',id:'market',person:0,until:C().events.day+20};C().events.petition={id:'market',person:0};D().getElementById('language').dispatchEvent(new Event('change'))},
+ petition:async()=>{const {cardOf}=await import(base+'src/events.js');for(const id of ['newcomers','path','festival','loan','tax'])for(let n=0;n<30;n++){const h=C().residences[n%C().residences.length];C().events.card={type:'petition',id,person:n,x:h.x,y:h.y,until:C().events.day+20};try{if(cardOf(C())){D().getElementById('language').dispatchEvent(new Event('change'));return}}catch{}}throw Error('no petition')},
  tutorial:async()=>{tap('#settings');await wait(100);tap('#tutorial-replay')},tutorialPanel:async()=>{tap('#settings');await wait(100);tap('#tutorial-replay');await wait(300);tap('#panel-toggle')},
  appreciation:()=>tap('#appreciation'),
  postcard:async()=>{tap('#appreciation');tap('#postcard');await wait(1500)},
