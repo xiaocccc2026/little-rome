@@ -50,4 +50,4 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 - 目標接在第一年六個之後，一次一個：學校→浴場→人口750→圖書館→井→蔬菜農場→人口1000→第二間學校→人口1250→第二間圖書館→人口1500。
 - 顧問不建議當下蓋不了的命令：回傳的命令都先用 `planOrder` 確認有地方、付得起；想蓋的建築沒地方時改推一段真的能開出地來的路（拿每段建議的路試蓋在城市副本上驗證），失業時先推工作建築（目標建築優先，其次沒蓋過的種類，再來圖書館/農場這種不占城內地的）。空房只算走得到的住宅；空房很多時不推住宅（那是第一年失業的來源）。失業訊息不再說「不會有人想搬來」。
 - 驗收：`tests/year-two.test.js` 照顧問每 15 天下令模擬三年（簡化處寫在測試註解），斷言失業率 ≤20%（月取樣+全程最高）、每年年底都有未完成目標、顧問命令都有地方蓋。改版前同一模擬：失業 54%、目標第一年全完、顧問推沒地方的農場。
-- 新建築的圖還沒到：占地先放在 `src/city-art.js` 的 `PENDING_ART`（school/bathhouse/library 2×2、well 1×1、farm-vegetable 4×4），不進 `CITY_ART`、不預載不存在的檔，畫面用既有的平色塊 fallback。圖到後補四處：`CITY_ART` 加 size/anchor/height、`assets/buildings/` 放 PNG、`docs/art/pixel-sample/buildings.json` 加同一組數字、`assets/CREDITS.md` 加一行，然後刪 `PENDING_ART` 對應項；`tests/city-art.test.js` 會檢查三處一致。
+- 新建築的圖在 `docs/art/pixel-sample/buildings.py` 產生。以後先有玩法、還沒有圖的建築放 `src/city-art.js` 的 `PENDING_ART`，畫面用平色塊；圖到後移進 `CITY_ART`，並補 `assets/buildings/`、`docs/art/pixel-sample/buildings.json`、`assets/CREDITS.md`。

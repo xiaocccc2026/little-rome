@@ -33,7 +33,12 @@ export const CITY_ART = {
   'wall-y': { tiles: [1, 1], size: [37, 47], anchor: [18, 49], height: 28 },
   'wall-tower': { tiles: [1, 1], size: [44, 63], anchor: [22, 64], height: 44 },
   'wall-gate-x': { tiles: [1, 1], size: [46, 60], anchor: [23, 60], height: 40 },
-  'wall-gate-y': { tiles: [1, 1], size: [46, 60], anchor: [23, 60], height: 40 }
+  'wall-gate-y': { tiles: [1, 1], size: [46, 60], anchor: [23, 60], height: 40 },
+  'school': { tiles: [2, 2], size: [96, 75], anchor: [46, 76], height: 24 },
+  'bathhouse': { tiles: [2, 2], size: [92, 76], anchor: [46, 77], height: 32 },
+  'library': { tiles: [2, 2], size: [92, 90], anchor: [46, 91], height: 44 },
+  'well': { tiles: [1, 1], size: [37, 51], anchor: [19, 55], height: 20 },
+  'farm-vegetable': { tiles: [4, 4], size: [188, 109], anchor: [94, 110], height: 0 }
 };
 
 // Every image main.js preloads from assets/buildings/.
@@ -48,13 +53,7 @@ export const CITY_ART_KEYS = [...Object.keys(CITY_ART), 'tree', 'cypress'];
 // docs/art/pixel-sample/buildings.json and a line to assets/CREDITS.md,
 // then delete it here. tests/city-art.test.js keeps CITY_ART, that
 // JSON and the PNG folder identical, so a half-added picture fails.
-export const PENDING_ART = {
-  'school': { tiles: [2, 2], height: 30 },
-  'bathhouse': { tiles: [2, 2], height: 30 },
-  'library': { tiles: [2, 2], height: 36 },
-  'well': { tiles: [1, 1], height: 12 },
-  'farm-vegetable': { tiles: [4, 4], height: 0 }
-};
+export const PENDING_ART = {};
 
 // Footprint and shadow height for any art key, drawn or pending.
 export const artTiles = (art) => (CITY_ART[art] ?? PENDING_ART[art]).tiles;
