@@ -1,7 +1,11 @@
 import { insightWords } from './i18n-insight.js';
+import { yearWords } from './i18n-year.js';
+import { controlWords } from './i18n-control.js';
+
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js). Words of the stories: src/story-words.js.
 import { STORY_WORDS } from './story-words.js';
+import { romeWords } from './i18n-rome.js';
 
 export const translations = {
   'zh-TW': {
@@ -249,6 +253,14 @@ export const translations = {
     adviceClear: '看看要拆哪裡',
     label_road: '道路',
     // Harbour trade (#42)
+    towns: '鄰城，每月來一次車隊', town_grain: '糧鎮', town_hills: '山城', town_quarry: '石城',
+    townFacts_buy: '跟他們買{good} · 單價 {price} · 每月最多 {quota}', townFacts_sell: '他們來買{good} · 單價 {price} · 每月最多 {quota}',
+    townOpen: '開通商路（{cost}）', townStop: '先停', townStart: '再開始', adviceRoute: '看看鄰城',
+    townPave: '鋪石板路，車隊多一半（{cost}）', routePaved: '通往{town}的石板路鋪好了，車隊多載一半。', mapCity: '我們的城',
+    routeOpened: '通往{town}的商路開了，車隊每月來一次。', routesTraded: '鄰城的車隊走了，{net} 第納里。',
+    advice_openRoute: '田和船養不活更多人了。開通往糧鎮的商路，每月多 {amount} 袋小麥，先花 {cost} 第納里。',
+    advice_saveForRoute: '田和船養不活更多人了，先別蓋房子。再存 {left} 第納里，就能開通往糧鎮的商路。',
+    advice_buyMoreWheat: '人快比糧食多了，讓船載滿：每船 {amount} 袋小麥。',
     trade: '碼頭交易',
     good_pottery: '陶器',
     good_wine: '葡萄酒',
@@ -364,6 +376,9 @@ export const translations = {
     goal_people400: '人口到 400', goal_people650: '人口到 650', goal_people850: '人口到 850', goal_people950: '人口到 950',
     goal_people1150: '人口到 1,150',
     goal_fineHomes: '有 5 間住宅到 6 級',
+    // While waiting (#110)
+    goal_firstClinic: '蓋一間診所', goal_grandHomes: '有 5 間住宅到 7 級', goal_wallBegun: '付錢讓城牆動工',
+    advice_homesRising: '有 {count} 間住宅夠好了，目標是 {target} 間。服務和住戶都到了，住宅會自己變好。',
     goal_money7500: '國庫存到 7,500', goal_money9500: '國庫存到 9,500', goal_money11000: '國庫存到 11,000', goal_money12500: '國庫存到 12,500', goal_money14500: '國庫存到 14,500', goal_money17000: '國庫存到 17,000',
     goal_fullPurse: '存夠蓋凱旋門的錢',
     goal_marble: '備齊凱旋門的大理石', goal_arch: '蓋好凱旋門',
@@ -390,7 +405,12 @@ export const translations = {
     endingTime: '花了', endingYears: '{years} 年 {months} 個月', endingPeople: '人口', endingBuilt: '蓋了幾棟', endingContinue: '繼續蓋',
     advice_cityFull: '有 {percent}% 的人沒工作，城牆裡也滿了。房子升級、辦節慶，日子還是能更好。',
     advice_cityFullMarble: '城牆裡滿了，還有 {percent}% 的人沒工作。先為凱旋門買大理石：還缺 {left} 塊，一船最多 {amount} 塊。',
-    advice_cityFullSave: '城牆裡滿了，還有 {percent}% 的人沒工作。現在先存錢蓋凱旋門，還差 {left} 第納里。'
+    advice_cityFullSave: '城牆裡滿了，還有 {percent}% 的人沒工作。現在先存錢蓋凱旋門，還差 {left} 第納里。',
+    // Decorations (#111)
+    group_decor: '美化', decor_flowers: '花圃', decor_cypress: '柏樹', decor_bench: '長椅', decor_paving: '石板',
+    decorHint: '點空地擺一個，點擺好的就收回，錢全退。', decorBar: '{name} · {count}/{limit} · 國庫 {money}', decorDone: '完成', decorTurn: '轉方向',
+    decorNo_inside: '只能擺在城牆裡。', decorNo_taken: '這裡已經有東西了。', decorNo_tree: '這裡有一棵樹。',
+    decorNo_limit: '最多擺 {limit} 個，先收回幾個。', decorNo_noMoney: '國庫不夠，一個要 {cost} 第納里。'
   },
   en: {
     // Settings and the first steps (#68)
@@ -654,6 +674,14 @@ export const translations = {
     adviceClear: 'Show me which',
     label_road: 'Road',
     // Harbour trade (#42)
+    towns: 'Neighbours, carts once a month', town_grain: 'Grain town', town_hills: 'Hill town', town_quarry: 'Quarry town',
+    townFacts_buy: 'You buy {good} · {price} each · {quota} a month', townFacts_sell: 'They buy {good} · {price} each · {quota} a month',
+    townOpen: 'Open the way ({cost})', townStop: 'Pause', townStart: 'Resume', adviceRoute: 'See the neighbours',
+    townPave: 'Pave the road, half as many carts again ({cost})', routePaved: 'The road to {town} is paved. Its carts carry half as much again.', mapCity: 'Our city',
+    routeOpened: 'The way to {town} is open. Carts come once a month.', routesTraded: 'The neighbours\' carts have left: {net} denarii.',
+    advice_openRoute: 'Fields and ships cannot feed more people. The way to the grain town brings {amount} more sacks a month. Opening it costs {cost} denarii.',
+    advice_saveForRoute: 'Fields and ships cannot feed more people, so hold off on houses. Save {left} more denarii to open the way to the grain town.',
+    advice_buyMoreWheat: 'Soon there will be more people than bread. Fill the ships: {amount} sacks of wheat each.',
     trade: 'Dock trade',
     good_pottery: 'Pottery',
     good_wine: 'Wine',
@@ -769,6 +797,9 @@ export const translations = {
     goal_people400: 'reach 400 people', goal_people650: 'reach 650 people', goal_people850: 'reach 850 people', goal_people950: 'reach 950 people',
     goal_people1150: 'reach 1,150 people',
     goal_fineHomes: 'have 5 homes at level 6',
+    // While waiting (#110)
+    goal_firstClinic: 'build a clinic', goal_grandHomes: 'have 5 homes at level 7', goal_wallBegun: 'pay for the city walls',
+    advice_homesRising: '{count} homes are good enough, of {target}. Homes improve by themselves once services and people reach them.',
     goal_money7500: 'save 7,500 denarii', goal_money9500: 'save 9,500 denarii', goal_money11000: 'save 11,000 denarii', goal_money12500: 'save 12,500 denarii', goal_money14500: 'save 14,500 denarii', goal_money17000: 'save 17,000 denarii',
     goal_fullPurse: 'save enough for the arch',
     goal_marble: 'stock marble for the arch', goal_arch: 'finish the triumphal arch',
@@ -795,7 +826,12 @@ export const translations = {
     endingTime: 'Time taken', endingYears: '{years} y {months} m', endingPeople: 'People', endingBuilt: 'Built', endingContinue: 'Keep building',
     advice_cityFull: '{percent}% have no work, and there is no room left inside the walls. Better homes and festivals still make life better.',
     advice_cityFullMarble: 'The city is full and {percent}% have no work. Buy marble for the arch now: {left} blocks to go, {amount} a ship at most.',
-    advice_cityFullSave: 'The city is full and {percent}% have no work. Save for the triumphal arch: {left} denarii to go.'
+    advice_cityFullSave: 'The city is full and {percent}% have no work. Save for the triumphal arch: {left} denarii to go.',
+    // Decorations (#111)
+    group_decor: 'Decor', decor_flowers: 'Flower bed', decor_cypress: 'Cypress', decor_bench: 'Bench', decor_paving: 'Paving',
+    decorHint: 'Tap free ground to place one. Tap it again to take it back for all its money.', decorBar: '{name} · {count}/{limit} · {money} denarii', decorDone: 'Done', decorTurn: 'Turn',
+    decorNo_inside: 'These go inside the walls only.', decorNo_taken: 'Something is here already.', decorNo_tree: 'A tree stands here.',
+    decorNo_limit: 'No more than {limit}. Take some back first.', decorNo_noMoney: 'Not enough money: one costs {cost} denarii.'
   },
   ja: {
     // Settings and the first steps (#68)
@@ -1046,6 +1082,14 @@ export const translations = {
     adviceClear: '場所を見る',
     label_road: '道路',
     // Harbour trade (#42)
+    towns: '近くの町（荷車は月に1回）', town_grain: '穀物の町', town_hills: '丘の町', town_quarry: '石切りの町',
+    townFacts_buy: '{good}を買う · 単価 {price} · 月 {quota} まで', townFacts_sell: '{good}を売る · 単価 {price} · 月 {quota} まで',
+    townOpen: '道を開く（{cost}）', townStop: '休む', townStart: '再開', adviceRoute: '近くの町を見る',
+    townPave: '石畳にする、荷車が1.5倍（{cost}）', routePaved: '{town}への道が石畳になりました。荷車が1.5倍運びます。', mapCity: 'わたしたちの都市',
+    routeOpened: '{town}への道が開きました。荷車は月に1回来ます。', routesTraded: '近くの町の荷車が帰りました。{net}デナリウス。',
+    advice_openRoute: '畑と船ではこれ以上の人を養えません。穀物の町への道を開くと、小麦が月に{amount}袋増えます。費用は{cost}デナリウスです。',
+    advice_saveForRoute: '畑と船ではこれ以上の人を養えません。家は後にして、あと{left}デナリウスためて穀物の町への道を開きましょう。',
+    advice_buyMoreWheat: 'もうすぐ食料より人が多くなります。船いっぱいに、1隻{amount}袋の小麦を買いましょう。',
     trade: '埠頭の取引',
     good_pottery: '陶器',
     good_wine: 'ワイン',
@@ -1162,6 +1206,9 @@ export const translations = {
     goal_people400: '人口400人', goal_people650: '人口650人', goal_people850: '人口850人', goal_people950: '人口950人',
     goal_people1150: '人口1,150人',
     goal_fineHomes: 'レベル6の住宅を5軒',
+    // While waiting (#110)
+    goal_firstClinic: '診療所を建てる', goal_grandHomes: 'レベル7の住宅を5軒', goal_wallBegun: '城壁の工事を始める',
+    advice_homesRising: '目標の住宅は{target}軒中{count}軒です。サービスと住民がそろうと、住宅は自然に良くなります。',
     goal_money7500: '国庫に7,500ためる', goal_money9500: '国庫に9,500ためる', goal_money11000: '国庫に11,000ためる', goal_money12500: '国庫に12,500ためる', goal_money14500: '国庫に14,500ためる', goal_money17000: '国庫に17,000ためる',
     goal_fullPurse: '凱旋門の費用をためる',
     goal_marble: '凱旋門の大理石をそろえる', goal_arch: '凱旋門を完成させる',
@@ -1188,11 +1235,24 @@ export const translations = {
     endingTime: 'かかった時間', endingYears: '{years}年{months}か月', endingPeople: '人口', endingBuilt: '建てた数', endingContinue: '続けて建てる',
     advice_cityFull: '{percent}%の人に仕事がなく、城内はもういっぱいです。良い家と祭りで暮らしはまだ良くなります。',
     advice_cityFullMarble: '城内はいっぱいで、{percent}%の人に仕事がありません。今は凱旋門の大理石を買いましょう。あと{left}個、1隻に{amount}個まで。',
-    advice_cityFullSave: '城内はいっぱいで、{percent}%の人に仕事がありません。凱旋門のためにお金をためましょう。あと{left} デナリウス。'
+    advice_cityFullSave: '城内はいっぱいで、{percent}%の人に仕事がありません。凱旋門のためにお金をためましょう。あと{left} デナリウス。',
+    // Decorations (#111)
+    group_decor: '飾り', decor_flowers: '花壇', decor_cypress: '糸杉', decor_bench: 'ベンチ', decor_paving: '石畳',
+    decorHint: '空き地をタップすると置けます。もう一度タップすると片付き、全額戻ります。', decorBar: '{name} · {count}/{limit} · 国庫 {money}', decorDone: '完了', decorTurn: '向きを変える',
+    decorNo_inside: '城壁の内側にだけ置けます。', decorNo_taken: 'ここにはもう何かあります。', decorNo_tree: 'ここには木があります。',
+    decorNo_limit: '{limit}個までです。先にいくつか片付けましょう。', decorNo_noMoney: 'お金が足りません。1つ{cost} デナリウスです。'
   }
 };
 
 for (const [locale, words] of Object.entries(STORY_WORDS)) Object.assign(translations[locale], words);
+for (const [locale, words] of Object.entries(romeWords)) Object.assign(translations[locale], words); // (#116)
+// Playing by keyboard (#109)
+const KEYBOARD = {
+  'zh-TW': { pauseKey: '空白鍵', speedKeys: '數字鍵 1 到 6' },
+  en: { pauseKey: 'Space', speedKeys: 'Keys 1 to 6' },
+  ja: { pauseKey: 'スペースキー', speedKeys: '数字キー 1〜6' }
+};
+for (const [locale, words] of Object.entries(KEYBOARD)) Object.assign(translations[locale], words);
 
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {
@@ -1214,6 +1274,10 @@ const SINGLE = new RegExp(`(?<![\\d,.])1 (more )?(${Object.keys(ONE).join('|')})
 export const counted = (locale, text) => (locale !== 'en' ? text
   : text.replace(SINGLE, (_, more = '', word, verb) => `1 ${more}${ONE[word]}${verb ? ` ${ALONE[verb]}` : ''}`));
 for (const locale of Object.keys(insightWords)) Object.assign(translations[locale], insightWords[locale]);
+
+// The year report (#129) keeps its words in a file of its own.
+for (const locale of Object.keys(yearWords)) Object.assign(translations[locale], yearWords[locale]);
+for (const locale of Object.keys(controlWords)) Object.assign(translations[locale], controlWords[locale]);
 
 // The numbers put into a sentence get their thousands commas; a year does not.
 export const withCommas = (name, value) => (typeof value === 'number' && value >= 1000 && name !== 'year' ? value.toLocaleString('en-US') : value);

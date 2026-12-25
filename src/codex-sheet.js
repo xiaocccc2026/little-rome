@@ -88,7 +88,6 @@ export function createCodexSheet({ sheet, buttons, city, t, fill, people, badges
     sheet.hidden = true;
     sheet.replaceChildren();
   }
-  sheet.addEventListener('keydown', ({ key }) => { if (key === 'Escape') close(); });
   return {
     render,
     close,

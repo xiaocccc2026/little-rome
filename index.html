@@ -151,7 +151,7 @@
     .order-grid[hidden] { display: none; }
     .order-grid[data-group="grow"] { grid-template-columns: 1fr; }
     .order-grid small { display: block; font-size: 0.78rem; opacity: 0.8; }
-    #order-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 0 8px; }
+    #order-groups { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; margin: 0 0 8px; }
     #order-groups button { margin: 0; padding-inline: 2px; text-align: center; font-size: 0.82rem; }
     #order-groups button[aria-pressed="true"] { background: #ecc049; }
     .panel-actions button { width: auto; flex: 1; text-align: center; }
@@ -270,6 +270,33 @@
     .rating-more li span + span { white-space: nowrap; }
     #rating-sheet p { margin: 6px 0; font-size: 0.82rem; line-height: 1.45; }
     .rating-more button { width: 100%; margin: 4px 0 0; text-align: center; }
+    #rating-sheet .rating-note { margin-bottom: 0; color: #84644f; }
+    /* The city hall (#116). */
+    #cityhall-sheet {
+      z-index: 5; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(420px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+      padding: 12px; overflow: auto;
+    }
+    #cityhall-sheet[hidden], .hall-answers button[hidden], #cityhall-sheet small:empty { display: none; }
+    #cityhall-sheet h2 { margin: 0; font-size: 1rem; }
+    #cityhall-sheet section { margin-top: 8px; padding: 9px 10px; background: #dfc495; }
+    #cityhall-sheet .hall-letter { background: #f6e8c6; border: 2px solid #a52a38; }
+    #cityhall-sheet p { margin: 5px 0 0; font-size: 0.85rem; line-height: 1.45; }
+    #cityhall-sheet small { display: block; margin-top: 4px; color: #84644f; font-size: 0.8rem; line-height: 1.4; }
+    .hall-answers { display: flex; gap: 6px; }
+    .hall-answers button { flex: 1; margin: 8px 0 0; text-align: center; }
+    .hall-answers button:first-child { background: #ecc049; }
+    .hall-answers button:disabled { opacity: 0.45; cursor: default; }
+    .hall-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .hall-choices button { margin: 0; padding: 0 4px; text-align: center; }
+    .hall-choices button[aria-pressed="true"] { background: #ecc049; }
+    #cityhall.new::after { content: "●"; margin-left: 6px; color: #a52a38; }
+    /* What Rome asks, on the left under the buttons. */
+    #rome-bar {
+      top: calc(max(10px, env(safe-area-inset-top)) + 94px); left: max(10px, env(safe-area-inset-left));
+      max-width: min(320px, calc(100vw - 90px)); padding: 6px 12px; color: #a52a38; font-size: 0.82rem; font-weight: bold; text-align: left;
+    }
+    #rome-bar[hidden], #app:not(.panel-collapsed) #rome-bar, #app.tutoring #rome-bar { display: none; }
     #rating-sheet .rating-note { margin-bottom: 0; color: #5e4334; }
     #trade-sheet[hidden] { display: none; }
     #trade-sheet h2 { margin: 0; font-size: 1rem; }
@@ -283,6 +310,13 @@
       border-top: 2px solid #dfc495;
     }
     .trade-row .trade-facts { grid-column: 2 / 4; color: #5e4334; font-size: 0.78rem; text-align: right; }
+    #trade-sheet h3 { margin: 12px 0 4px; padding-top: 8px; border-top: 2px solid #2a1c22; font-size: 0.95rem; }
+    .trade-town { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 7px 0; border-top: 2px solid #dfc495; }
+    .trade-pave { grid-column: 1 / 3; }
+    .trade-pave[hidden] { display: none; }
+    .route-map { display: block; width: 100%; height: auto; margin: 6px 0; border: 2px solid #2a1c22; }
+    .route-map text { fill: #2a1c22; stroke: #f6e8c6; stroke-width: 3px; paint-order: stroke; font-size: 11px; font-weight: bold; text-anchor: middle; }
+    .trade-town .trade-facts { color: #5e4334; font-size: 0.78rem; }
     .trade-stepper { display: flex; align-items: center; gap: 4px; }
     .trade-stepper button { width: max(38px, var(--tap)); padding: 0; }
     .trade-stepper button:disabled { opacity: 0.45; cursor: default; }
@@ -365,7 +399,7 @@
     .codex-list figcaption { display: grid; gap: 3px; min-width: 0; font-size: 0.85rem; line-height: 1.4; white-space: pre-line; }
     .codex-list b { display: block; font-size: 0.95rem; }
     .codex-list b::first-letter { text-transform: uppercase; }
-    .codex-list small { color: #5e4334; }
+    .codex-list small { color: #84644f; }
     /* The info map and the detail card (#128). */
     #info {
       position: absolute; z-index: 3; top: var(--under-buttons, calc(max(10px, env(safe-area-inset-top)) + 84px)); right: max(10px, env(safe-area-inset-right));
@@ -399,12 +433,52 @@
     .detail-facts { margin: 4px 0 0; padding: 0; list-style: none; line-height: 1.5; }
     .detail-need { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; padding-top: 5px; border-top: 2px solid #dfc495; }
     .detail-need button { flex: none; max-width: 45%; }
-    #detail-card .panel-actions:empty { display: none; }
+    .detail-move { margin-top: 8px; }
+    .detail-move[hidden] { display: none; }
     #order-bar:not([hidden]) ~ #detail-card { display: none; }
     @media (max-width: 700px) { #detail-card { left: 10px; right: 10px; width: auto; max-height: 45vh; max-height: 45dvh; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message, 32px) + 8px); } }
     #app:not(.panel-collapsed) #info-bar { z-index: 2; }
     #info-bar:not([hidden]) ~ #rome-bar { display: none; } /* they would share a place */
     @media (max-height: 500px) { #detail-card { max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); } }
+    /* The year report (#129). */
+    #year-report { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #year-report.unread::after { content: ""; width: 8px; height: 8px; border: 2px solid #2a1c22; background: #a52a38; }
+    #panel-toggle.year-unread::after {
+      content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px;
+      border: 2px solid #2a1c22; background: #a52a38;
+    }
+    #year-sheet {
+      z-index: 5; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(440px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+      padding: 12px; overflow: auto;
+    }
+    #year-sheet[hidden] { display: none; }
+    #year-sheet h2 { margin: 0; font-size: 1rem; }
+    #year-sheet h3 { margin: 12px 0 0; font-size: 0.9rem; }
+    #year-sheet p { margin: 4px 0 0; color: #84644f; font-size: 0.82rem; line-height: 1.4; text-align: center; }
+    #year-sheet .sheet-paging span { min-width: 8em; font-size: 0.9rem; text-align: center; }
+    .year-headline { display: block; margin: 10px 0 2px; font-size: 1.15rem; line-height: 1.35; text-align: center; }
+    /* Start value, curve, end value. The three curves share their months. */
+    .year-chart { display: grid; grid-template-columns: 3.6rem 1fr 3.6rem; margin: 8px 0 0; padding: 5px 0; background: #dfc495; }
+    .year-chart figcaption { display: flex; grid-column: 1 / 4; justify-content: space-between; padding: 0 8px 2px; font-size: 0.85rem; }
+    .year-chart figcaption span { font-weight: bold; }
+    .year-chart svg { display: block; width: 100%; background: #f6e8c6; }
+    .year-value { position: relative; font-size: 0.8rem; font-weight: bold; }
+    .year-value span { position: absolute; right: 5px; transform: translateY(-50%); line-height: 1; white-space: nowrap; }
+    svg ~ .year-value span { right: auto; left: 5px; }
+    .year-tick { stroke: #dfc495; stroke-width: 1; }
+    .year-line-edge, .year-line { fill: none; stroke: #2a1c22; stroke-width: 5; }
+    .year-line { stroke-width: 2; stroke: var(--year, #ecc049); }
+    .year-point, .year-end { fill: #2a1c22; }
+    .year-end { stroke: #2a1c22; stroke-width: 2; fill: var(--year, #ecc049); }
+    [data-measure="population"] { --year: #f1ab6b; }
+    [data-measure="happiness"] { --year: #b1c266; }
+    .year-months { display: grid; grid-template-columns: 3.6rem repeat(4, 1fr) 3.6rem; color: #84644f; font-size: 0.8rem; font-weight: bold; }
+    .year-months span { padding: 2px 0 0 2px; }
+    .year-months span:first-child { padding-right: 5px; text-align: right; }
+    #year-sheet ol { margin: 4px 0 0; padding: 0; list-style: none; }
+    #year-sheet li { display: grid; grid-template-columns: 4.6em 1fr; gap: 6px; padding: 6px 0; border-top: 2px solid #dfc495; font-size: 0.85rem; line-height: 1.4; }
+    .codex-list small { color: #5e4334; }
     /* Settings and the tutorial (#68). */
     #settings-sheet {
       z-index: 5;
@@ -461,6 +535,12 @@
     }
     #start-sheet[hidden] { display: none; }
     #start-sheet h2 { margin: 0; font-size: 1rem; }
+    .start-choice { margin: 8px 0; padding: 8px 10px; background: #dfc495; font-size: 0.88rem; }
+    .start-choice[hidden] { display: none; }
+    .start-choice > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+    .start-choice button { margin: 0; padding: 0 4px; text-align: center; }
+    .start-choice button[aria-pressed="true"] { background: #ecc049; }
+    .start-choice small { font-size: 0.8rem; line-height: 1.4; }
     .starts { display: grid; gap: 8px; }
     .starts button { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: center; margin: 0; padding: 8px; text-align: left; }
     .starts img { width: 160px; height: 96px; image-rendering: pixelated; }
@@ -495,11 +575,11 @@
     .title-picture, .title-lights {
       position: absolute;
       inset: 0;
-      background: url("assets/ui/title-city.png?v=0.2.91") center / 2560px 1600px no-repeat;
+      background: url("assets/ui/title-city.png?v=0.2.92") center / 2560px 1600px no-repeat;
       image-rendering: pixelated;
     }
     .title-lights {
-      background-image: url("assets/ui/title-lights.png?v=0.2.91");
+      background-image: url("assets/ui/title-lights.png?v=0.2.92");
       animation: title-lights 4s steps(40) 0.6s backwards;
     }
     .title-front { background: linear-gradient(#2a1c22cc, #2a1c2200 45%, #2a1c2200 60%, #2a1c22aa); }
@@ -629,9 +709,11 @@
     .ending-buttons { display: flex; gap: 8px; }
     .ending-buttons button { flex: 1; min-height: 44px; }
     #ending-continue { background: #ecc049; }
-    #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle, #app.appreciation #info { display: none !important; }
+    #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle { display: none !important; }
     /* Away, and not in the way of the keyboard or a screen reader either. */
     #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); visibility: hidden; }
+    #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle, #app.appreciation #info { display: none !important; }
+    #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); }
     button, select {
       min-height: var(--tap);
       border: 2px solid #2a1c22;
@@ -648,6 +730,13 @@
     button:hover, select:hover { background: #f6e8c6; }
     button:focus-visible, select:focus-visible { outline: 3px solid #3f6a75; outline-offset: 2px; }
     button[aria-pressed="true"], button[aria-selected="true"] { background: #ecc049; }
+    /* Undo (#129), under the info button. */
+    #undo {
+      position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right));
+      top: calc(var(--under-buttons, calc(max(10px, env(safe-area-inset-top)) + 84px)) + var(--tap, 36px) + 6px);
+      width: 44px; height: var(--tap, 36px); padding: 0; font-size: 1.3rem; line-height: 1;
+    }
+    #undo[hidden], #app.tutoring #undo, #app.appreciation #undo { display: none; }
     /* What is chosen has a thick line under it too, not only another colour. */
     .panel-tabs button[aria-selected="true"], #order-groups button[aria-pressed="true"], .codex-tabs button[aria-pressed="true"],
     .card-options button[aria-pressed="true"] { box-shadow: inset 0 -5px #2a1c22; }
@@ -725,6 +814,28 @@
       #order-bar:not([hidden]) ~ #event-card, #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
       #app.tutoring #side-panel { width: min(310px, calc(100vw - 350px)); }
     }
+    /* Decorations, one tap each (#111). Where the order bar would be. */
+    #decor-bar {
+      left: 50%;
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      transform: translateX(-50%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      width: max-content;
+      max-width: calc(100vw - 20px);
+      padding: 8px 12px;
+      font-weight: bold;
+    }
+    #decor-bar[hidden], #decor-bar button[hidden] { display: none; }
+    #decor-bar button { flex: none; min-height: 36px; }
+    #decor-done, .order-grid[data-group="decor"] button[aria-pressed="true"] { background: #ecc049; }
+    #decor-bar:not([hidden]) ~ #event-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 116px); }
+    @media (max-width: 700px) {
+      #decor-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+      #decor-bar:not([hidden]) ~ #goal-bar, #decor-bar:not([hidden]) ~ #event-card { display: none; }
+    }
     @media (max-width: 380px) {
       .stat-value { font-size: 0.78rem; }
       #topbar { padding: 5px 6px; }
@@ -741,14 +852,14 @@
       <div class="title-picture"></div>
       <div class="title-lights"></div>
       <div class="title-front">
-        <h1><img src="assets/ui/title-logo.png?v=0.2.91" width="104" height="58" alt="Little Rome"></h1>
+        <h1><img src="assets/ui/title-logo.png?v=0.2.92" width="104" height="58" alt="Little Rome"></h1>
         <p></p>
         <p class="title-note" role="status">Loading...</p>
       </div>
     </section>
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.91</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.92</span></div>
       <div id="stats">
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="#ecc049" d="M3 1h5v2h2v5h-2v2h-5v-2h-2v-5h2z"/><path fill="#c08a26" d="M5 3h2v5h-2z"/></svg><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v5h2v6h-9v-6h2z"/><path fill="#f1ab6b" d="M4 1h3v3h-3z"/><path fill="#a52a38" d="M2 6h7v4h-7z"/></svg><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -758,9 +869,9 @@
       </div>
     </header>
     <div id="top-controls">
-      <button id="pause" type="button">Pause</button>
+      <button id="pause" type="button" aria-keyshortcuts="Space">Pause</button>
       <label><span id="speed-label"></span>
-        <select id="speed" aria-label="Game speed">
+        <select id="speed" aria-label="Game speed" aria-keyshortcuts="1 2 3 4 5 6">
           <option value="0.25">0.25×</option>
           <option value="0.5">0.5×</option>
           <option value="1" selected>1×</option>
@@ -769,11 +880,12 @@
           <option value="5">5×</option>
         </select>
       </label>
-      <button id="settings" type="button" aria-controls="settings-sheet" aria-expanded="false"><img src="assets/ui/icon-settings.png?v=0.2.91" width="22" height="22" alt=""></button>
-      <button id="news" type="button" hidden><img src="assets/ui/icon-news.png?v=0.2.91" width="22" height="22" alt=""></button>
+      <button id="settings" type="button" aria-controls="settings-sheet" aria-expanded="false"><img src="assets/ui/icon-settings.png?v=0.2.92" width="22" height="22" alt=""></button>
+      <button id="news" type="button" hidden><img src="assets/ui/icon-news.png?v=0.2.92" width="22" height="22" alt=""></button>
     </div>
     <button id="panel-toggle" type="button" aria-controls="side-panel" aria-expanded="false"></button>
     <button id="info" type="button" aria-controls="info-bar"><svg width="22" height="22" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M0 1h3v1h2v-1h3v1h3v8h-3v-1h-3v1h-2v-1h-3z"/><path fill="#8fbc4c" d="M1 2h2v6h-2z"/><path fill="#ecc049" d="M4 3h2v6h-2z"/><path fill="#a52a38" d="M7 3h3v6h-2v-1h-1z"/></svg></button>
+    <button id="undo" type="button" hidden>↶</button>
     <section id="info-bar" class="ui" hidden></section>
     <aside id="side-panel" class="ui" aria-labelledby="panel-title">
       <div class="panel-heading">
@@ -791,6 +903,7 @@
           <button type="button" data-group="public"></button>
           <button type="button" data-group="works"></button>
           <button type="button" data-group="grow"></button>
+          <button type="button" data-group="decor"></button>
         </div>
         <div class="order-grid" data-group="homes">
           <button type="button" id="order-road"></button>
@@ -826,10 +939,14 @@
           <button type="button" id="order-district-north"></button>
           <button type="button" id="order-district-south"></button>
         </div>
+        <div class="order-grid" data-group="decor" hidden></div>
         <button id="demolish" type="button"></button>
+        <button id="cityhall" type="button"></button>
+        <button id="move" type="button"></button>
         <button id="ratings" type="button"></button>
         <button id="trade" type="button"></button>
-        <button id="album" type="button"><img src="assets/ui/icon-album.png?v=0.2.91" width="22" height="22" alt=""><span id="album-label"></span></button>
+        <button id="album" type="button"><img src="assets/ui/icon-album.png?v=0.2.92" width="22" height="22" alt=""><span id="album-label"></span></button>
+        <button id="year-report" type="button"></button>
         <button id="codex" type="button"></button>
         <button id="appreciation" type="button"></button>
         <h3 id="data-heading"></h3>
@@ -852,12 +969,15 @@
       <button id="order-cancel" type="button"></button>
     </div>
     <section id="detail-card" class="ui" role="region" aria-labelledby="detail-title" hidden></section>
+    <div id="decor-bar" class="ui" role="group" aria-labelledby="decor-text" hidden></div>
     <section id="event-card" class="ui" role="group" aria-labelledby="event-title" hidden></section>
     <section id="news-sheet" class="ui" role="dialog" aria-labelledby="news-title" hidden></section>
     <section id="album-sheet" class="ui" role="dialog" aria-labelledby="album-title" hidden></section>
+    <section id="year-sheet" class="ui" role="dialog" aria-labelledby="year-title" hidden></section>
     <section id="codex-sheet" class="ui" role="dialog" aria-labelledby="codex-title" hidden></section>
     <section id="places-sheet" class="ui" role="dialog" aria-labelledby="places-title" hidden></section>
     <section id="rating-sheet" class="ui" role="dialog" aria-labelledby="rating-title" hidden></section>
+    <section id="cityhall-sheet" class="ui" role="dialog" aria-labelledby="cityhall-title" hidden></section>
     <section id="trade-sheet" class="ui" role="dialog" aria-labelledby="trade-title" hidden></section>
     <section id="start-sheet" class="ui" role="dialog" aria-modal="true" aria-labelledby="start-title" hidden></section>
     <section id="elsewhere" role="dialog" aria-modal="true" aria-labelledby="elsewhere-text" hidden>
@@ -908,6 +1028,7 @@
     <div id="tutorial-frame" aria-hidden="true" hidden></div>
     <button id="goal-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"><span id="message-text"></span><button id="update" type="button" hidden></button></div>
+    <button id="rome-bar" class="ui" type="button" hidden></button>
     <button id="appreciation-exit" type="button"></button>
     <button id="postcard" type="button"></button>
     <section id="postcard-sheet" class="ui" role="dialog" aria-labelledby="postcard-title" hidden></section>
@@ -920,104 +1041,126 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/game-state.js": "./src/game-state.js?v=0.2.91",
-        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.91",
-        "./src/migration.js": "./src/migration.js?v=0.2.91",
-        "./src/economy.js": "./src/economy.js?v=0.2.91",
-        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.91",
-        "./src/city-art.js": "./src/city-art.js?v=0.2.91",
-        "./src/people-art.js": "./src/people-art.js?v=0.2.91",
-        "./src/street-life.js": "./src/street-life.js?v=0.2.91",
-        "./src/orders.js": "./src/orders.js?v=0.2.91",
-        "./src/city-save.js": "./src/city-save.js?v=0.2.91",
-        "./src/housing.js": "./src/housing.js?v=0.2.91",
-        "./src/guidance.js": "./src/guidance.js?v=0.2.91",
-        "./src/advisor.js": "./src/advisor.js?v=0.2.91",
-        "./src/sky.js": "./src/sky.js?v=0.2.91",
-        "./src/sky-view.js": "./src/sky-view.js?v=0.2.91",
-        "./src/petitions.js": "./src/petitions.js?v=0.2.91",
-        "./src/save.js": "./src/save.js?v=0.2.91",
-        "./src/public.js": "./src/public.js?v=0.2.91",
-        "./src/demolish.js": "./src/demolish.js?v=0.2.91",
-        "./src/i18n.js": "./src/i18n.js?v=0.2.91",
-        "./src/sound.js": "./src/sound.js?v=0.2.91",
-        "./src/event-tunes.js": "./src/event-tunes.js?v=0.2.91",
-        "./src/perf.js": "./src/perf.js?v=0.2.91",
-        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.91",
-        "./src/trade.js": "./src/trade.js?v=0.2.91",
-        "./src/harbour.js": "./src/harbour.js?v=0.2.91",
-        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.91",
-        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.91",
-        "./src/education.js": "./src/education.js?v=0.2.91",
-        "./src/health.js": "./src/health.js?v=0.2.91",
-        "./src/water.js": "./src/water.js?v=0.2.91",
-        "./src/services.js": "./src/services.js?v=0.2.91",
-        "./src/season.js": "./src/season.js?v=0.2.91",
-        "./src/events.js": "./src/events.js?v=0.2.91",
-        "./src/event-card.js": "./src/event-card.js?v=0.2.91",
-        "./src/events-view.js": "./src/events-view.js?v=0.2.91",
-        "./src/people-names.js": "./src/people-names.js?v=0.2.91",
-        "./src/townspeople.js": "./src/townspeople.js?v=0.2.91",
-        "./src/people-talk.js": "./src/people-talk.js?v=0.2.91",
-        "./src/chronicle.js": "./src/chronicle.js?v=0.2.91",
-        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.91",
-        "./src/record.js": "./src/record.js?v=0.2.91",
-        "./src/postcard.js": "./src/postcard.js?v=0.2.91",
-        "./src/postcard-sheet.js": "./src/postcard-sheet.js?v=0.2.91",
-        "./src/codex.js": "./src/codex.js?v=0.2.91",
-        "./src/codex-sheet.js": "./src/codex-sheet.js?v=0.2.91",
-        "./src/mood.js": "./src/mood.js?v=0.2.91",
-        "./src/info-map.js": "./src/info-map.js?v=0.2.91",
-        "./src/info-view.js": "./src/info-view.js?v=0.2.91",
-        "./src/details.js": "./src/details.js?v=0.2.91",
-        "./src/details-view.js": "./src/details-view.js?v=0.2.91",
-        "./src/i18n-insight.js": "./src/i18n-insight.js?v=0.2.91",
-        "./src/album.js": "./src/album.js?v=0.2.91",
-        "./src/places.js": "./src/places.js?v=0.2.91",
-        "./src/places-sheet.js": "./src/places-sheet.js?v=0.2.91",
-        "./src/chains.js": "./src/chains.js?v=0.2.91",
-        "./src/districts.js": "./src/districts.js?v=0.2.91",
-        "./src/balance.js": "./src/balance.js?v=0.2.91",
-        "./src/visitors.js": "./src/visitors.js?v=0.2.91",
-        "./src/workshops.js": "./src/workshops.js?v=0.2.91",
-        "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.91",
-        "./src/titles.js": "./src/titles.js?v=0.2.91",
-        "./src/ending-view.js": "./src/ending-view.js?v=0.2.91",
-        "./src/settings.js": "./src/settings.js?v=0.2.91",
-        "./src/settings-view.js": "./src/settings-view.js?v=0.2.91",
-        "./src/tutorial.js": "./src/tutorial.js?v=0.2.91",
-        "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.2.91",
-        "./src/scenarios.js": "./src/scenarios.js?v=0.2.91",
-        "./src/start-sheet.js": "./src/start-sheet.js?v=0.2.91",
-        "./src/sound-kit.js": "./src/sound-kit.js?v=0.2.91",
-        "./src/volume-view.js": "./src/volume-view.js?v=0.2.91",
-        "./src/ratings.js": "./src/ratings.js?v=0.2.91",
-        "./src/city-rating.js": "./src/city-rating.js?v=0.2.91",
-        "./src/rating-sheet.js": "./src/rating-sheet.js?v=0.2.91",
-        "./src/aqueduct.js": "./src/aqueduct.js?v=0.2.91",
-        "./src/title-view.js": "./src/title-view.js?v=0.2.91",
-        "./src/critters.js": "./src/critters.js?v=0.2.91",
-        "./src/critters-view.js": "./src/critters-view.js?v=0.2.91",
-        "./src/picture-url.js": "./src/picture-url.js?v=0.2.91",
-        "./src/offline.js": "./src/offline.js?v=0.2.91",
-        "./src/story-words.js": "./src/story-words.js?v=0.2.91",
-        "./src/stories.js": "./src/stories.js?v=0.2.91",
-        "./src/stories-view.js": "./src/stories-view.js?v=0.2.91",
-        "./src/guests.js": "./src/guests.js?v=0.2.91",
-        "./src/families.js": "./src/families.js?v=0.2.91",
-        "./src/music.js": "./src/music.js?v=0.2.91",
-        "./src/instruments.js": "./src/instruments.js?v=0.2.91",
-        "./src/music-player.js": "./src/music-player.js?v=0.2.91",
-        "./src/festive.js": "./src/festive.js?v=0.2.91",
-        "./src/festive-view.js": "./src/festive-view.js?v=0.2.91",
-        "./src/river-life.js": "./src/river-life.js?v=0.2.91",
-        "./src/river-life-view.js": "./src/river-life-view.js?v=0.2.91",
-        "./src/street-sounds.js": "./src/street-sounds.js?v=0.2.91",
-        "./src/tap-sounds.js": "./src/tap-sounds.js?v=0.2.91",
-        "./src/pace.js": "./src/pace.js?v=0.2.91"
+        "./src/game-state.js": "./src/game-state.js?v=0.2.92",
+        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.92",
+        "./src/migration.js": "./src/migration.js?v=0.2.92",
+        "./src/economy.js": "./src/economy.js?v=0.2.92",
+        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.92",
+        "./src/city-art.js": "./src/city-art.js?v=0.2.92",
+        "./src/people-art.js": "./src/people-art.js?v=0.2.92",
+        "./src/street-life.js": "./src/street-life.js?v=0.2.92",
+        "./src/orders.js": "./src/orders.js?v=0.2.92",
+        "./src/city-save.js": "./src/city-save.js?v=0.2.92",
+        "./src/housing.js": "./src/housing.js?v=0.2.92",
+        "./src/guidance.js": "./src/guidance.js?v=0.2.92",
+        "./src/advisor.js": "./src/advisor.js?v=0.2.92",
+        "./src/sky.js": "./src/sky.js?v=0.2.92",
+        "./src/sky-view.js": "./src/sky-view.js?v=0.2.92",
+        "./src/petitions.js": "./src/petitions.js?v=0.2.92",
+        "./src/street-talk.js": "./src/street-talk.js?v=0.2.92",
+        "./src/river-raids.js": "./src/river-raids.js?v=0.2.92",
+        "./src/harvests.js": "./src/harvests.js?v=0.2.92",
+        "./src/combat.js": "./src/combat.js?v=0.2.92",
+        "./src/story-words.js": "./src/story-words.js?v=0.2.92",
+        "./src/stories.js": "./src/stories.js?v=0.2.92",
+        "./src/stories-view.js": "./src/stories-view.js?v=0.2.92",
+        "./src/guests.js": "./src/guests.js?v=0.2.92",
+        "./src/families.js": "./src/families.js?v=0.2.92",
+        "./src/save.js": "./src/save.js?v=0.2.92",
+        "./src/public.js": "./src/public.js?v=0.2.92",
+        "./src/demolish.js": "./src/demolish.js?v=0.2.92",
+        "./src/decor.js": "./src/decor.js?v=0.2.92",
+        "./src/decor-view.js": "./src/decor-view.js?v=0.2.92",
+        "./src/decor-bar.js": "./src/decor-bar.js?v=0.2.92",
+        "./src/i18n.js": "./src/i18n.js?v=0.2.92",
+        "./src/sound.js": "./src/sound.js?v=0.2.92",
+        "./src/event-tunes.js": "./src/event-tunes.js?v=0.2.92",
+        "./src/street-sounds.js": "./src/street-sounds.js?v=0.2.92",
+        "./src/tap-sounds.js": "./src/tap-sounds.js?v=0.2.92",
+        "./src/music.js": "./src/music.js?v=0.2.92",
+        "./src/instruments.js": "./src/instruments.js?v=0.2.92",
+        "./src/music-player.js": "./src/music-player.js?v=0.2.92",
+        "./src/perf.js": "./src/perf.js?v=0.2.92",
+        "./src/pace.js": "./src/pace.js?v=0.2.92",
+        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.92",
+        "./src/trade.js": "./src/trade.js?v=0.2.92",
+        "./src/harbour.js": "./src/harbour.js?v=0.2.92",
+        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.92",
+        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.92",
+        "./src/neighbours.js": "./src/neighbours.js?v=0.2.92",
+        "./src/route-map.js": "./src/route-map.js?v=0.2.92",
+        "./src/education.js": "./src/education.js?v=0.2.92",
+        "./src/health.js": "./src/health.js?v=0.2.92",
+        "./src/water.js": "./src/water.js?v=0.2.92",
+        "./src/services.js": "./src/services.js?v=0.2.92",
+        "./src/season.js": "./src/season.js?v=0.2.92",
+        "./src/events.js": "./src/events.js?v=0.2.92",
+        "./src/event-card.js": "./src/event-card.js?v=0.2.92",
+        "./src/events-view.js": "./src/events-view.js?v=0.2.92",
+        "./src/people-names.js": "./src/people-names.js?v=0.2.92",
+        "./src/townspeople.js": "./src/townspeople.js?v=0.2.92",
+        "./src/people-talk.js": "./src/people-talk.js?v=0.2.92",
+        "./src/chronicle.js": "./src/chronicle.js?v=0.2.92",
+        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.92",
+        "./src/record.js": "./src/record.js?v=0.2.92",
+        "./src/postcard.js": "./src/postcard.js?v=0.2.92",
+        "./src/postcard-sheet.js": "./src/postcard-sheet.js?v=0.2.92",
+        "./src/codex.js": "./src/codex.js?v=0.2.92",
+        "./src/codex-sheet.js": "./src/codex-sheet.js?v=0.2.92",
+        "./src/mood.js": "./src/mood.js?v=0.2.92",
+        "./src/info-map.js": "./src/info-map.js?v=0.2.92",
+        "./src/info-view.js": "./src/info-view.js?v=0.2.92",
+        "./src/details.js": "./src/details.js?v=0.2.92",
+        "./src/details-view.js": "./src/details-view.js?v=0.2.92",
+        "./src/i18n-insight.js": "./src/i18n-insight.js?v=0.2.92",
+        "./src/album.js": "./src/album.js?v=0.2.92",
+        "./src/places.js": "./src/places.js?v=0.2.92",
+        "./src/places-sheet.js": "./src/places-sheet.js?v=0.2.92",
+        "./src/chains.js": "./src/chains.js?v=0.2.92",
+        "./src/districts.js": "./src/districts.js?v=0.2.92",
+        "./src/balance.js": "./src/balance.js?v=0.2.92",
+        "./src/visitors.js": "./src/visitors.js?v=0.2.92",
+        "./src/workshops.js": "./src/workshops.js?v=0.2.92",
+        "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.92",
+        "./src/titles.js": "./src/titles.js?v=0.2.92",
+        "./src/ending-view.js": "./src/ending-view.js?v=0.2.92",
+        "./src/settings.js": "./src/settings.js?v=0.2.92",
+        "./src/settings-view.js": "./src/settings-view.js?v=0.2.92",
+        "./src/tutorial.js": "./src/tutorial.js?v=0.2.92",
+        "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.2.92",
+        "./src/scenarios.js": "./src/scenarios.js?v=0.2.92",
+        "./src/start-sheet.js": "./src/start-sheet.js?v=0.2.92",
+        "./src/sound-kit.js": "./src/sound-kit.js?v=0.2.92",
+        "./src/volume-view.js": "./src/volume-view.js?v=0.2.92",
+        "./src/ratings.js": "./src/ratings.js?v=0.2.92",
+        "./src/city-rating.js": "./src/city-rating.js?v=0.2.92",
+        "./src/rating-sheet.js": "./src/rating-sheet.js?v=0.2.92",
+        "./src/aqueduct.js": "./src/aqueduct.js?v=0.2.92",
+        "./src/title-view.js": "./src/title-view.js?v=0.2.92",
+        "./src/critters.js": "./src/critters.js?v=0.2.92",
+        "./src/critters-view.js": "./src/critters-view.js?v=0.2.92",
+        "./src/picture-url.js": "./src/picture-url.js?v=0.2.92",
+        "./src/offline.js": "./src/offline.js?v=0.2.92",
+        "./src/festive.js": "./src/festive.js?v=0.2.92",
+        "./src/festive-view.js": "./src/festive-view.js?v=0.2.92",
+        "./src/river-life.js": "./src/river-life.js?v=0.2.92",
+        "./src/river-life-view.js": "./src/river-life-view.js?v=0.2.92",
+        "./src/difficulty.js": "./src/difficulty.js?v=0.2.92",
+        "./src/policies.js": "./src/policies.js?v=0.2.92",
+        "./src/senate.js": "./src/senate.js?v=0.2.92",
+        "./src/cityhall-sheet.js": "./src/cityhall-sheet.js?v=0.2.92",
+        "./src/i18n-rome.js": "./src/i18n-rome.js?v=0.2.92",
+        "./src/yearbook.js": "./src/yearbook.js?v=0.2.92",
+        "./src/year-view.js": "./src/year-view.js?v=0.2.92",
+        "./src/i18n-year.js": "./src/i18n-year.js?v=0.2.92",
+        "./src/undo.js": "./src/undo.js?v=0.2.92",
+        "./src/undo-view.js": "./src/undo-view.js?v=0.2.92",
+        "./src/move.js": "./src/move.js?v=0.2.92",
+        "./src/i18n-control.js": "./src/i18n-control.js?v=0.2.92",
+        "./src/sheet-focus.js": "./src/sheet-focus.js?v=0.2.92"
       }
     }
   </script>
-  <script type="module" src="src/main.js?v=0.2.91"></script>
+  <script type="module" src="src/main.js?v=0.2.92"></script>
 </body>
 </html>

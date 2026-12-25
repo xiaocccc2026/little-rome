@@ -9,7 +9,6 @@ const element = (tag, parent, className = '') => {
   parent.append(made);
   return made;
 };
-const onEscape = (sheet, close) => sheet.addEventListener('keydown', ({ key }) => { if (key === 'Escape') close(); });
 
 export function createNewsSheet({ sheet, button, city, t, fill, dateText, wordsFor, read, onRead, onOpen }) {
   const heading = element('div', sheet, 'panel-heading');
@@ -60,7 +59,6 @@ export function createNewsSheet({ sheet, button, city, t, fill, dateText, wordsF
   older.addEventListener('click', () => turn(1));
   newer.addEventListener('click', () => turn(-1));
   closeButton.addEventListener('click', close);
-  onEscape(sheet, close);
   button.addEventListener('click', () => {
     if (!sheet.hidden) {
       close();
@@ -182,7 +180,6 @@ export function createAlbumSheet({ sheet, album, t, fill, caption, onOpen }) {
     render();
   });
   closeButton.addEventListener('click', close);
-  onEscape(sheet, close);
   for (const [button, value] of [[keep, 'keep'], [discard, 'discard'], [cancel, null]]) {
     button.addEventListener('click', () => {
       finish(value);

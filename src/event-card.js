@@ -42,7 +42,7 @@ export function createEventCard({ card: box, city, t, fill, onAnswer, onLook, pe
     if (!card) return;
     // The buttons stay the same ones while a card is open: the city redraws
     // its numbers every day, and a tap must not fall between two buttons.
-    const key = `${card.type} ${card.until}`;
+    const key = `${card.type} ${card.until} ${card.options.map(({ id }) => id)}`; // guards may no longer be needed (#115)
     if (key !== shown) {
       shown = key;
       answers.replaceChildren();
@@ -71,7 +71,7 @@ export function createEventCard({ card: box, city, t, fill, onAnswer, onLook, pe
     }
     title.textContent = fill(`card_${card.type}`, { what, name: person?.name });
     words.data = wish ? fill('cardText_petition', { home: person.home, words: fill(`petition_${wish}`, { cost: card.options[0].cost }) })
-      : fill(`cardText_${card.type}`, { days: card.days });
+      : fill(`cardText_${card.words ?? card.type}`, card);
     slow.hidden = city.speedScale <= 1 || clockSpeed(city) === city.speedScale;
     slow.textContent = t('cardSlow');
     look.hidden = card.x === undefined;

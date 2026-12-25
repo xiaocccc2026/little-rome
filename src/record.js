@@ -16,6 +16,14 @@ export function takeOffBuilt(city, kind) {
   city.built[kind] -= 1;
   city.record.gone = { ...city.record.gone, [kind]: (city.record.gone?.[kind] ?? 0) + 1 };
 }
+// An undone demolition never happened (#129).
+export function putBackBuilt(city, kind, count) {
+  city.built[kind] += count;
+  const { [kind]: gone = 0, ...others } = city.record.gone ?? {};
+  const left = gone > count ? { ...others, [kind]: gone - count } : others;
+  if (Object.keys(left).length) city.record.gone = left;
+  else delete city.record.gone;
+}
 export const everBuilt = (city, kind) => (city.built[kind] ?? 0) + (city.record.gone?.[kind] ?? 0);
 
 // Call once a day.

@@ -4,6 +4,7 @@
 import { FESTIVAL_NAMES } from './event-card.js';
 import { CARTS } from './street-life.js';
 import { familyLines } from './families.js';
+import { sayingOf } from './street-talk.js';
 import { citizenOf, nameOf, placeNear } from './townspeople.js';
 
 const CART_GOES_TO = { wheat: 'granary' };
@@ -38,7 +39,8 @@ export function personText(city, who, { t, fill, locale }) {
         fill(moved ? 'personMoved' : 'personLives', { home: homeWords(home) }),
         job.learns ? fill('jobLearning', { work }) : work,
         ...familyLines(city, who.index, { t, fill, locale }),
-        ...(who.to ? [fill('personGoing', { place: place(placeNear(city, ...who.to)) })] : [])
+        ...(who.to ? [fill('personGoing', { place: place(placeNear(city, ...who.to)) })] : []),
+        t(sayingOf(city, who.index, person)) // (#115)
       ].join('\n');
     },
     immigrant: () => `${t('person_immigrant')}\n${fill('personMovingIn', { home: homeWords(who.home) })}`,

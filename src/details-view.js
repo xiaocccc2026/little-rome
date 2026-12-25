@@ -5,7 +5,7 @@ import { levelOfMood } from './info-map.js';
 
 const MOST = 4; // things to mend at once; the rest follows when these are done
 
-export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose }) {
+export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, canMove, onMove }) {
   const element = (tag, parent, className) => {
     const made = document.createElement(tag);
     if (tag === 'button') made.type = 'button';
@@ -21,7 +21,7 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose }
   const about = element('p', card, 'detail-about');
   const facts = element('ul', card, 'detail-facts');
   const needs = element('div', card, 'detail-needs');
-  const actions = element('div', card, 'panel-actions');
+  const moveButton = element('button', card, 'detail-move'); // (#129)
   let thing = null;
   let drawn = '';
 
@@ -41,7 +41,8 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose }
     if (card.hidden) return;
     const { about: kind, lines, lacks } = detailsOf(city, thing);
     // Redrawn only when it says something else, so a press is never lost.
-    const now = JSON.stringify([document.documentElement.lang, kind, lines, lacks, thing.level]);
+    const movable = canMove(thing);
+    const now = JSON.stringify([movable, document.documentElement.lang, kind, lines, lacks, thing.level]);
     if (now === drawn) return;
     drawn = now;
     const held = document.activeElement?.closest?.('.detail-needs') ? [...needs.querySelectorAll('button')].indexOf(document.activeElement) : -1;
@@ -56,6 +57,8 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose }
       row.textContent = words('detail', item);
       return row;
     }));
+    moveButton.hidden = !movable;
+    moveButton.textContent = t('move');
     needs.replaceChildren();
     if (lacks.length) element('h3', needs).textContent = t('detailNeeds');
     for (const item of lacks.slice(0, MOST)) {
@@ -75,9 +78,9 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose }
     card.hidden = true;
   }
   closeButton.addEventListener('click', () => onClose());
-  card.addEventListener('keydown', (event) => { if (event.key === 'Escape') onClose(); });
+  moveButton.addEventListener('click', () => onMove(thing));
   return {
-    render, close, actions,
+    render, close,
     get thing() { return thing; },
     show(next) {
       thing = next;

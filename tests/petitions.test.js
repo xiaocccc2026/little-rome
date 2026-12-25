@@ -67,7 +67,9 @@ test('five years with fixed dice: one a season at most, none in the first half y
         return null;
       }
     });
-    cards.slice(1).forEach(({ day }, index) => assert.ok(day - cards[index].day >= APART, `seed ${seed}: ${JSON.stringify([cards[index], cards[index + 1]])}`));
+    // The bandits (#115) come between the feast of Vesta and the fires: one card after the other.
+    const apart = (a, b) => ([a.type, b.type].includes('raid') ? PETITION_DAYS : APART);
+    cards.slice(1).forEach(({ day, type }, index) => assert.ok(day - cards[index].day >= apart(cards[index], { type }), `seed ${seed}: ${JSON.stringify([cards[index], cards[index + 1]])}`));
     const asks = cards.filter(({ type }) => type === 'petition').map(({ day }) => day);
     assert.ok(asks.every((day) => day > 180));
     assert.equal(new Set(asks.map((day) => Math.floor((day - 1) / 90))).size, asks.length);
@@ -191,10 +193,12 @@ test('when the home is taken down, the card and the promise go quietly', () => {
   const open = asked('path');
   gone(open, open.events.card);
   assert.equal(cardOf(open), null);
+  open.senate.next = 999; // no letter from Rome meanwhile (#116)
   assert.deepEqual(goTo(open, 501), []);
   const promised = asked('path');
   answerCard(promised, 'yes');
   gone(promised, promised.petitions.promise);
+  promised.senate.next = 999;
   assert.deepEqual(goTo(promised, 501), []);
   assert.equal(promiseOf(promised), null);
   assert.equal(promised.petitions.report, null);

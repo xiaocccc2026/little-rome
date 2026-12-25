@@ -28,3 +28,8 @@ def shadow(a): # as in expansion.py
     put(s,13,9,[".SSSS.","SS..SS","....SS","...SS.","..SS..","..SS..","......","..SS..","..SS.."],dict(S='S2')); return s
 for name,art in (('architect',a),('engineer',b)):
     Image.fromarray(art).save(f'{UI}portrait-{name}.png',optimize=True); Image.fromarray(shadow(art)).save(f'{UI}portrait-{name}-unknown.png',optimize=True)
+# The bandits' boat (#115): the old ship nobody uses any more, under a dark sail.
+c=np.array(Image.open('../../../assets/buildings/ship.png').convert('RGBA')); sail=np.mgrid[:58,:54][0]<34
+swap(c,[('S4','S0'),('S3','S0'),('S2','K'),('R','T1')],sail)
+Image.fromarray(c).save('../../../assets/buildings/bandit-boat.png',optimize=True)
+json.dump({'bandit-boat':dict(tiles=[1,1],size=[54,58],anchor=[26,51])},open('guests/guests.json','w'),indent=1)

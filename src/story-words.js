@@ -1,4 +1,4 @@
-// Words of the stories (#114), in three languages; src/i18n.js adds them to
+// Words of the stories (#114, #115), in three languages; src/i18n.js adds them to
 // all the others. The paper has three ways to say each thing.
 export const STORY_WORDS = {
   'zh-TW': {
@@ -18,7 +18,37 @@ export const STORY_WORDS = {
     news_family_school_0: '{child}上學了，{name}在門口多站了一會兒。', news_family_school_1: '{child}第一天上學，把蠟板掉進水裡。', news_family_school_2: '{child}學會寫自己的名字，{other}把它貼在牆上。',
     news_family_work_0: '{name}念完書，到{place}當學徒。', news_family_work_1: '{name}不再整天在街上玩了，{place}多了一個學徒。', news_family_work_2: '{place}來了新學徒，是{name}。',
     news_family_workChild_0: '{name}家的{child}到{place}上工了。', news_family_workChild_1: '{child}領到第一份工錢，請{name}和{other}吃飯。', news_family_workChild_2: '時間過得真快，{child}已經在{place}做事了。',
-    news_family_job_0: '{name}換工作了，現在到{place}去。', news_family_job_1: '{name}說想試試別的，明天起在{place}。', news_family_job_2: '{place}多了一張熟面孔：{name}。'
+    news_family_job_0: '{name}換工作了，現在到{place}去。', news_family_job_1: '{name}說想試試別的，明天起在{place}。', news_family_job_2: '{place}多了一張熟面孔：{name}。',
+    // Harvests and the river (#115)
+    harvest_drySoon: '雨下得很少，{days} 天後的收成會很差。先把糧倉存滿吧。', harvest_goodSoon: '麥子長得比人還高，{days} 天後會大豐收。',
+    harvest_dry: '旱災來了，這兩個月收成只有三成。', harvest_good: '大豐收！這兩個月的收成多六成。',
+    harvest_dryOver: '下雨了，旱災過去了。', harvest_goodOver: '最後一車麥子進了糧倉，豐收結束了。',
+    ahead_dry: '{days} 天後旱災，先存糧', now_dry: '旱災中，收成只有三成', ahead_good: '{days} 天後大豐收', now_good: '大豐收中，收成多六成', ahead_raid: '{days} 天後河盜會到',
+    news_harvest_drySoon_0: '井水變淺了，老農說今年秋天收成會很差。', news_harvest_drySoon_1: '兩個月沒下雨，大家開始往糧倉多搬一點。', news_harvest_drySoon_2: '雲來了又走。秋天的麥子不會多。',
+    news_harvest_goodSoon_0: '麥子長得太高，小孩走進去就找不到。', news_harvest_goodSoon_1: '老農笑了，今年秋天會豐收。', news_harvest_goodSoon_2: '雨下得剛剛好，糧倉要先騰出位子。',
+    news_harvest_dryOver_0: '下雨了！有人站在街上淋了一下午。', news_harvest_dryOver_1: '旱災過去了，存糧幫了大忙。', news_harvest_dryOver_2: '田裡又有水了，明年再來。',
+    news_harvest_goodOver_0: '糧倉的門差點關不上。', news_harvest_goodOver_1: '豐收過後，家家戶戶都在烤麵包。', news_harvest_goodOver_2: '今年的麥子多到推車要排隊。',
+    raid_soon: '漁夫看到河盜的船，大約 {days} 天後會到。', raid_held: '河盜看到城裡的守備，掉頭走了。什麼都沒少。', raid_took: '河盜拿走 {money} 第納里和 {goods} 份貨。沒有人受傷。', raid_tookMoney: '河盜拿走 {money} 第納里。沒有人受傷。',
+    card_raid: '河盜來了', cardText_raid: '再 {days} 天就到。現在的守備擋得住 {percent}%，請人來守可以到 {better}%。', cardText_raidSafe: '再 {days} 天就到。現在的守備擋得住他們，不用請人。',
+    answer_raid_hire: '請人來守', effect_raid_hire: '多十二個人守河岸，少被拿走一點', answer_raid_none: '靠現在的守備', effect_raid_none: '現在的守備會擋，最多拿走一小部分錢和貨',
+    answered_raid_hire: '已付 {cost} 第納里，十二個人到河邊站崗了。', answered_raid_none: '大家把門關好，等著看。',
+    news_raid_soon_0: '漁夫在下游看到幾艘沒見過的船。', news_raid_soon_1: '聽說河盜在打聽我們的倉庫。', news_raid_soon_2: '碼頭的人把貨往裡面搬，說河上不平靜。',
+    news_raid_held_0: '河盜繞了一圈，又划回去了。', news_raid_held_1: '小孩在岸邊對河盜的船揮手。', news_raid_held_2: '衛兵說，河盜連船都沒綁好就走了。',
+    news_raid_took_0: '河盜拿走一些東西，大家說人沒事就好。', news_raid_took_1: '倉庫少了幾箱貨，倉庫的人整晚沒睡。', news_raid_took_2: '河盜走了，鐵匠說他早就想多做幾支長矛。',
+    // What people say
+    say_wedding_0: '「剛結婚，家裡還有一堆蛋糕。」', say_wedding_1: '「兩個人走路，比較不會迷路。」', say_baby_0: '「孩子昨晚又哭了，不過笑起來真可愛。」', say_baby_1: '「小聲一點，孩子剛睡著。」',
+    say_job_0: '「有沒有哪裡在找人？我什麼都能做。」', say_job_1: '「再逛一圈，說不定有新的店在找人。」', say_fire_0: '「你聞到煙味了嗎？」', say_fire_1: '「水桶放在門口，大家都比較安心。」',
+    say_hungry_0: '「糧倉空了，今天只喝湯。」', say_hungry_1: '「肚子好餓，田什麼時候能多一塊？」', say_raidSoon_0: '「河盜要來了，我把錢藏在陶罐裡。」', say_raidSoon_1: '「晚上門要關好喔。」',
+    say_raidHeld_0: '「河盜嚇跑了！你看到了嗎？」', say_raidHeld_1: '「有人守著，就是安心。」', say_raidTook_0: '「東西再賺就有，人平安就好。」', say_raidTook_1: '「下次多請幾個人守吧。」',
+    say_drySoon_0: '「好久沒下雨了，先存一點糧吧。」', say_drySoon_1: '「井水比上個月淺。」', say_dry_0: '「田都裂開了，幸好有糧倉。」', say_dry_1: '「今天麵包切薄一點。」',
+    say_goodSoon_0: '「今年的麥子長得真好。」', say_goodSoon_1: '「糧倉還有位子嗎？快豐收了。」', say_good_0: '「麵包隨便吃！」', say_good_1: '「搬麥子搬到手痠，不過很開心。」',
+    say_food_0: '「糧倉好像快見底了。」', say_food_1: '「市場的麵包越來越小了。」', say_festival_0: '「節慶耶！今天誰還要工作？」', say_festival_1: '「等一下去廣場，一起來吧。」',
+    say_festivalSoon_0: '「節慶快到了，今年會大辦嗎？」', say_festivalSoon_1: '「我的新衣服都準備好了。」', say_jobless_0: '「我鄰居還在找工作。」', say_jobless_1: '「多蓋幾間工坊就好了。」',
+    say_cold_0: '「好冷，家裡沒有柴火。」', say_cold_1: '「多走幾步比較暖。」', say_warm_0: '「有柴火的冬天，一點都不可怕。」', say_warm_1: '「晚上全家圍著火說故事。」',
+    say_guest_0: '「街上有位客人，一直在看我們的房子和水。」', say_guest_1: '「那個拿圖紙的人是誰啊？」', say_arch_0: '「每次走過凱旋門，我都會抬頭看。」', say_arch_1: '「我孫子說要爬上凱旋門。」',
+    say_building_0: '「又在蓋東西了，敲敲打打的。」', say_building_1: '「那邊在蓋什麼？我每天都去看。」',
+    say_spring_0: '「春天到了，花開得滿街都是。」', say_spring_1: '「窗戶打開，風好舒服。」', say_summer_0: '「好熱，躲到樹蔭下走吧。」', say_summer_1: '「傍晚去河邊吹風最好了。」',
+    say_autumn_0: '「葉子黃了，走起來沙沙響。」', say_autumn_1: '「秋天最適合散步。」', say_winter_0: '「下雪的時候，城裡好安靜。」', say_winter_1: '「小心，路有點滑。」'
   },
   en: {
     visitor_architect: 'An architect', visitorSays_architect: '"A good house stands up straight by itself.\nYour roofs make me want to stay a season."',
@@ -37,7 +67,37 @@ export const STORY_WORDS = {
     news_family_school_0: '{child} started school. {name} stood at the door a little longer.', news_family_school_1: '{child} dropped a wax tablet in the water on the first day of school.', news_family_school_2: '{child} can write a whole name now. {other} hung it on the wall.',
     news_family_work_0: '{name} has finished school. New apprentice, {place}.', news_family_work_1: 'No more playing in the street all day: {name} is learning a trade. Place: {place}.', news_family_work_2: 'A new apprentice, {name}. Place: {place}.',
     news_family_workChild_0: '{child}, child of {name}, started work. Place: {place}.', news_family_workChild_1: '{child} earned a first wage and took {name} and {other} out to dinner.', news_family_workChild_2: 'How time flies: {child} is working already. Place: {place}.',
-    news_family_job_0: '{name} changed jobs. Now at: {place}.', news_family_job_1: '{name} wants to try something new. From tomorrow: {place}.', news_family_job_2: 'A familiar face in a new place: {name}. Look for: {place}.'
+    news_family_job_0: '{name} changed jobs. Now at: {place}.', news_family_job_1: '{name} wants to try something new. From tomorrow: {place}.', news_family_job_2: 'A familiar face in a new place: {name}. Look for: {place}.',
+    // Harvests and the river (#115)
+    harvest_drySoon: 'Hardly any rain. In {days} days the harvest will be poor. Fill the granary.', harvest_goodSoon: 'The wheat stands taller than a man. A great harvest in {days} days.',
+    harvest_dry: 'Drought. For two months the farms bring in 30%.', harvest_good: 'A great harvest! For two months the farms bring in 60% more.',
+    harvest_dryOver: 'Rain at last. The drought is over.', harvest_goodOver: 'The last cart of wheat is in. The great harvest is over.',
+    ahead_dry: 'Drought in {days} days: store food', now_dry: 'Drought: farms bring in 30%', ahead_good: 'Great harvest in {days} days', now_good: 'Great harvest: farms bring in 60% more', ahead_raid: 'Bandits on the river in {days} days',
+    news_harvest_drySoon_0: 'The wells are low. Old farmers expect a poor autumn.', news_harvest_drySoon_1: 'No rain for two months. People carry a little more to the granary.', news_harvest_drySoon_2: 'Clouds came and went. There will be little wheat this autumn.',
+    news_harvest_goodSoon_0: 'The wheat is so tall that children get lost in it.', news_harvest_goodSoon_1: 'The old farmers are smiling: a great autumn ahead.', news_harvest_goodSoon_2: 'Just enough rain. Make room in the granary.',
+    news_harvest_dryOver_0: 'Rain! Someone stood in the street all afternoon to feel it.', news_harvest_dryOver_1: 'The drought is over. The stores were a great help.', news_harvest_dryOver_2: 'There is water in the fields again. Better luck next year.',
+    news_harvest_goodOver_0: 'The granary door would hardly shut.', news_harvest_goodOver_1: 'After the great harvest, every house smells of bread.', news_harvest_goodOver_2: 'So much wheat this year that the carts had to queue.',
+    raid_soon: 'Fishermen saw bandit boats. They will be here in about {days} days.', raid_held: 'The bandits saw our defences and turned back. Nothing is missing.', raid_took: 'The bandits took {money} denarii and {goods} loads of goods. Nobody was hurt.', raid_tookMoney: 'The bandits took {money} denarii. Nobody was hurt.',
+    card_raid: 'Bandits on the river', cardText_raid: 'They arrive in {days} days. The city can stop {percent}% of them, or {better}% with hired guards.', cardText_raidSafe: 'They arrive in {days} days. The city can stop them all, no need to hire anyone.',
+    answer_raid_hire: 'Hire guards', effect_raid_hire: 'Twelve more on the bank, so less is taken', answer_raid_none: 'Trust what we have', effect_raid_none: 'What we have holds them off. They take a small part of the money and goods at most',
+    answered_raid_hire: '{cost} denarii paid. Twelve guards stand by the river.', answered_raid_none: 'Doors are shut. Everyone waits and watches.',
+    news_raid_soon_0: 'Fishermen saw strange boats down the river.', news_raid_soon_1: 'Bandits are said to be asking about our warehouse.', news_raid_soon_2: 'The dock hands move the goods inside. The river is not quiet.',
+    news_raid_held_0: 'The bandits rowed one round and went home.', news_raid_held_1: 'Children waved to the bandit boats from the bank.', news_raid_held_2: 'The guards say the bandits did not even tie up their boats.',
+    news_raid_took_0: 'The bandits took a few things. Nobody is hurt, and that is what counts.', news_raid_took_1: 'Some crates are gone. The warehouse did not sleep all night.', news_raid_took_2: 'The bandits are gone. The smith always wanted to make more spears.',
+    // What people say
+    say_wedding_0: '"Just married, and there is still so much cake."', say_wedding_1: '"Two people get lost less often than one."', say_baby_0: '"The baby cried all night. But that smile!"', say_baby_1: '"Quietly, please. The baby just fell asleep."',
+    say_job_0: '"Is anyone hiring? I can do anything."', say_job_1: '"One more round. Maybe a new shop needs hands."', say_fire_0: '"Do you smell smoke?"', say_fire_1: '"A bucket by the door, and everyone sleeps better."',
+    say_hungry_0: '"The granary is empty. Only soup today."', say_hungry_1: '"I am so hungry. Can we have one more field?"', say_raidSoon_0: '"Bandits are coming. My coins are in a jar."', say_raidSoon_1: '"Shut your door well tonight."',
+    say_raidHeld_0: '"The bandits ran! Did you see?"', say_raidHeld_1: '"It is good to be well guarded."', say_raidTook_0: '"Things can be replaced. Nobody was hurt."', say_raidTook_1: '"Next time, a few more guards."',
+    say_drySoon_0: '"No rain for so long. Let us store some food."', say_drySoon_1: '"The well is lower than last month."', say_dry_0: '"The fields are cracked. Good thing we have a granary."', say_dry_1: '"Thinner slices of bread today."',
+    say_goodSoon_0: '"The wheat looks wonderful this year."', say_goodSoon_1: '"Is there room in the granary? We will need it."', say_good_0: '"Bread for everyone!"', say_good_1: '"My arms ache from carrying wheat. What a year!"',
+    say_food_0: '"I think I can see the granary floor."', say_food_1: '"The loaves at the market keep getting smaller."', say_festival_0: '"A festival! Who is working today?"', say_festival_1: '"I am off to the square. Come along!"',
+    say_festivalSoon_0: '"The festival is near. Will it be a big one?"', say_festivalSoon_1: '"My new clothes are ready."', say_jobless_0: '"My neighbour is still looking for work."', say_jobless_1: '"A few more workshops would help."',
+    say_cold_0: '"So cold, and no firewood at home."', say_cold_1: '"Walking keeps me warm."', say_warm_0: '"With firewood, winter is not so bad."', say_warm_1: '"Every night we tell stories by the fire."',
+    say_guest_0: '"A guest in town keeps looking at our houses and water."', say_guest_1: '"Who is that with the drawings?"', say_arch_0: '"I look up every time I pass the arch."', say_arch_1: '"My grandson wants to climb the arch."',
+    say_building_0: '"Hammering again. They are always building."', say_building_1: '"What are they building? I look every day."',
+    say_spring_0: '"Spring! Flowers in every street."', say_spring_1: '"Open the windows. What a lovely breeze."', say_summer_0: '"So hot. Let us walk in the shade."', say_summer_1: '"The river is best in the evening."',
+    say_autumn_0: '"The leaves are yellow and rustle as I walk."', say_autumn_1: '"Autumn is the best time for a walk."', say_winter_0: '"The city is so quiet in the snow."', say_winter_1: '"Careful, the road is slippery."'
   },
   ja: {
     visitor_architect: '建築家', visitorSays_architect: '「良い家は、自分でまっすぐ立つ。\nこの町の屋根を見て、ひと季節いたくなった。」',
@@ -56,6 +116,36 @@ export const STORY_WORDS = {
     news_family_school_0: '{child}が学校へ。{name}はしばらく門の前に立っていた。', news_family_school_1: '{child}は学校の初日に、ろう板を水に落とした。', news_family_school_2: '{child}が自分の名前を書けた。{other}は壁に飾った。',
     news_family_work_0: '{name}が学校を終えて見習いに。場所：{place}。', news_family_work_1: '一日じゅう通りで遊ぶのは終わり。{name}は見習いになった。場所：{place}。', news_family_work_2: '新しい見習いは{name}。場所：{place}。',
     news_family_workChild_0: '{name}の家の{child}が働き始めた。場所：{place}。', news_family_workChild_1: '{child}が初めての給金で、{name}と{other}に食事をごちそうした。', news_family_workChild_2: '時のたつのは早い。{child}はもう働いている。場所：{place}。',
-    news_family_job_0: '{name}が仕事を変えた。今は：{place}。', news_family_job_1: '{name}は別のことを試したいそうだ。明日から：{place}。', news_family_job_2: '新しい場所に、おなじみの顔。{name}だ。場所：{place}。'
+    news_family_job_0: '{name}が仕事を変えた。今は：{place}。', news_family_job_1: '{name}は別のことを試したいそうだ。明日から：{place}。', news_family_job_2: '新しい場所に、おなじみの顔。{name}だ。場所：{place}。',
+    // Harvests and the river (#115)
+    harvest_drySoon: '雨がほとんど降りません。{days}日後の収穫は少なそうです。穀物庫にためておきましょう。', harvest_goodSoon: '麦が人の背より高く育っています。{days}日後は大豊作です。',
+    harvest_dry: '日照りです。二か月の間、収穫は三割になります。', harvest_good: '大豊作です！二か月の間、収穫が六割増えます。',
+    harvest_dryOver: '雨が降りました。日照りは終わりです。', harvest_goodOver: '最後の麦が穀物庫に入りました。豊作の季節は終わりです。',
+    ahead_dry: '{days}日後に日照り。食料をためよう', now_dry: '日照り中。収穫は三割', ahead_good: '{days}日後に大豊作', now_good: '大豊作。収穫が六割増', ahead_raid: '{days}日後に川賊が来る',
+    news_harvest_drySoon_0: '井戸の水が減った。年寄りの農夫は、秋の収穫は少ないと言う。', news_harvest_drySoon_1: '二か月雨がない。みんな少しずつ穀物庫へ運び始めた。', news_harvest_drySoon_2: '雲は来ても、すぐ去る。秋の麦は多くない。',
+    news_harvest_goodSoon_0: '麦が高く育ち、子どもが入ると見えなくなる。', news_harvest_goodSoon_1: '年寄りの農夫が笑っている。秋は豊作だ。', news_harvest_goodSoon_2: '雨はちょうど良い。穀物庫を空けておこう。',
+    news_harvest_dryOver_0: '雨だ！午後じゅう通りでぬれている人がいた。', news_harvest_dryOver_1: '日照りが終わった。ためた食料が役に立った。', news_harvest_dryOver_2: '畑に水が戻った。来年に期待しよう。',
+    news_harvest_goodOver_0: '穀物庫の戸が、もう少しで閉まらないところだった。', news_harvest_goodOver_1: '豊作のあと、どの家からもパンの香りがする。', news_harvest_goodOver_2: '今年は麦が多すぎて、荷車が列を作った。',
+    raid_soon: '漁師が川賊の船を見ました。あと{days}日ほどで来ます。', raid_held: '川賊は町の守りを見て引き返しました。何も取られていません。', raid_took: '川賊が{money}デナリウスと荷{goods}個を持って行きました。けが人はいません。', raid_tookMoney: '川賊が{money}デナリウスを持って行きました。けが人はいません。',
+    card_raid: '川賊が来る', cardText_raid: 'あと{days}日で着きます。今の守りで{percent}%、人を雇えば{better}%防げます。', cardText_raidSafe: 'あと{days}日で着きます。今の守りで全部防げます。人を雇う必要はありません。',
+    answer_raid_hire: '人を雇う', effect_raid_hire: '川岸の守りが十二人増え、取られる物が減る', answer_raid_none: '今の守りに任せる', effect_raid_none: '今の守りが防ぐ。取られてもお金と荷の一部だけ',
+    answered_raid_hire: '{cost}デナリウス払い、十二人が川岸に立ちました。', answered_raid_none: '戸を閉め、みんなで様子を見ています。',
+    news_raid_soon_0: '漁師が下流で見慣れない船を見た。', news_raid_soon_1: '川賊が、うちの倉庫のことを聞き回っているらしい。', news_raid_soon_2: '埠頭の人が荷を中へ運んでいる。川が騒がしい。',
+    news_raid_held_0: '川賊は一回りして、こいで帰った。', news_raid_held_1: '子どもたちが岸から川賊の船に手を振った。', news_raid_held_2: '衛兵の話では、川賊は船もつながずに帰った。',
+    news_raid_took_0: '川賊が少し持って行った。だれも無事で何よりだ。', news_raid_took_1: '荷がいくつか消えた。倉庫の人は一晩寝ていない。', news_raid_took_2: '川賊は去った。鍛冶屋は前から槍を増やしたかったそうだ。',
+    // What people say
+    say_wedding_0: '「結婚したばかり。ケーキがまだ山ほどある。」', say_wedding_1: '「二人で歩くと、道に迷わない。」', say_baby_0: '「ゆうべも泣いていた。でも笑うとかわいい。」', say_baby_1: '「しーっ。今、寝たところ。」',
+    say_job_0: '「どこか人を探していない？何でもできるよ。」', say_job_1: '「もう一回りしよう。新しい店があるかも。」', say_fire_0: '「煙のにおいがしない？」', say_fire_1: '「戸口に桶があると安心だね。」',
+    say_hungry_0: '「穀物庫が空っぽ。今日はスープだけ。」', say_hungry_1: '「おなかがすいた。畑がもう一つ欲しいな。」', say_raidSoon_0: '「川賊が来る。お金は壺に隠した。」', say_raidSoon_1: '「夜は戸をしっかり閉めてね。」',
+    say_raidHeld_0: '「川賊が逃げた！見た？」', say_raidHeld_1: '「守りがあると安心だ。」', say_raidTook_0: '「物はまた買える。無事が一番。」', say_raidTook_1: '「次はもう少し人を雇おう。」',
+    say_drySoon_0: '「ずっと雨がない。食料をためておこう。」', say_drySoon_1: '「井戸の水が先月より少ない。」', say_dry_0: '「畑がひび割れた。穀物庫があって良かった。」', say_dry_1: '「今日はパンを薄く切ろう。」',
+    say_goodSoon_0: '「今年の麦はよく育っている。」', say_goodSoon_1: '「穀物庫は空いてる？もうすぐ豊作だ。」', say_good_0: '「パンは食べ放題！」', say_good_1: '「麦を運んで腕が痛い。でもうれしい。」',
+    say_food_0: '「穀物庫の底が見えそうだ。」', say_food_1: '「市場のパンが小さくなってきた。」', say_festival_0: '「お祭りだ！今日はだれが働くの？」', say_festival_1: '「これから広場へ行くよ。一緒にどう？」',
+    say_festivalSoon_0: '「もうすぐお祭り。今年は盛大かな？」', say_festivalSoon_1: '「新しい服はもう用意したよ。」', say_jobless_0: '「隣の人は、まだ仕事を探している。」', say_jobless_1: '「工房がもう少しあればね。」',
+    say_cold_0: '「寒い。家に薪がないんだ。」', say_cold_1: '「歩くと少し暖かいよ。」', say_warm_0: '「薪があれば、冬も怖くない。」', say_warm_1: '「夜は火を囲んで昔話をする。」',
+    say_guest_0: '「家や水をずっと見ているお客がいるよ。」', say_guest_1: '「図面を持ったあの人はだれ？」', say_arch_0: '「凱旋門を通るたびに見上げてしまう。」', say_arch_1: '「孫が凱旋門に登りたいって。」',
+    say_building_0: '「また何か建てている。トントンと音がする。」', say_building_1: '「あれは何ができるの？毎日見に行くよ。」',
+    say_spring_0: '「春だ。通りじゅう花だらけ。」', say_spring_1: '「窓を開けると、風が気持ちいい。」', say_summer_0: '「暑い。木かげを歩こう。」', say_summer_1: '「夕方の川風が一番だね。」',
+    say_autumn_0: '「葉が黄色くなって、歩くとかさかさ鳴る。」', say_autumn_1: '「散歩には秋が一番。」', say_winter_0: '「雪の日は、町がとても静かだ。」', say_winter_1: '「気をつけて。道が少し滑るよ。」'
   }
 };
