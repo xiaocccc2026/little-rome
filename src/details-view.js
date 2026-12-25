@@ -2,11 +2,12 @@
 // what it says comes from src/details.js.
 import { detailsOf, isHome } from './details.js';
 import { levelOfMood } from './info-map.js';
+import { GOD_IDS, TEMPLES, askBlessing, blessedBy, blessingDays, offeringFor, whyNoBlessing } from './blessings.js';
 
 const FULL = ['shelfFull', 'shelfSelling'];
 const MOST = 4; // things to mend at once; the rest follows when these are done
 
-export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, canMove, onMove }) {
+export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, canMove, onMove, onBless }) {
   const element = (tag, parent, className) => {
     const made = document.createElement(tag);
     if (tag === 'button') made.type = 'button';
@@ -23,6 +24,47 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, 
   const facts = element('ul', card, 'detail-facts');
   const needs = element('div', card, 'detail-needs');
   const moveButton = element('button', card, 'detail-move'); // (#129)
+  // Asking a god for a blessing (#151): one button, then the four gods.
+  const blessing = element('div', card, 'detail-blessing');
+  const blessingText = element('p', blessing);
+  const askButton = element('button', blessing);
+  const gods = element('div', blessing, 'detail-gods');
+  const godButtons = GOD_IDS.map((god) => {
+    const button = element('button', gods);
+    const [name, gain] = [element('b', button), element('small', button)];
+    button.addEventListener('click', () => {
+      const asked = askBlessing(city, god);
+      choosing = false;
+      renderBlessing();
+      if (asked) onBless(asked);
+    });
+    return { god, button, name, gain };
+  });
+  let choosing = false;
+  askButton.addEventListener('click', () => {
+    choosing = !choosing;
+    renderBlessing();
+    if (choosing) godButtons[0].button.focus();
+  });
+  function renderBlessing() {
+    blessing.hidden = !TEMPLES.includes(thing.kind) || thing.complete === false || Boolean(thing.fire);
+    if (blessing.hidden) return;
+    const [god, why] = [blessedBy(city), whyNoBlessing(city)];
+    if (why) choosing = false;
+    const say = (element, text) => { if (element.textContent !== text) element.textContent = text; };
+    const cost = offeringFor(city);
+    say(blessingText, god ? fill('blessingNow', { god: t(`god_${god}`), days: city.blessing.until - city.gameDay })
+      : why ? fill(`blessingNot_${why}`, { cost }) : fill('blessingAbout', { cost, days: blessingDays(city) }));
+    askButton.hidden = why === 'year';
+    askButton.disabled = Boolean(why);
+    say(askButton, t('blessingAsk'));
+    askButton.setAttribute('aria-expanded', String(choosing));
+    gods.hidden = !choosing;
+    for (const row of godButtons) {
+      say(row.name, t(`god_${row.god}`));
+      say(row.gain, t(`godGain_${row.god}`));
+    }
+  }
   let thing = null;
   let drawn = '';
 
@@ -40,6 +82,7 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, 
 
   function render() {
     if (card.hidden) return;
+    renderBlessing();
     const { about: kind, lines, lacks } = detailsOf(city, thing);
     // Redrawn only when it says something else, so a press is never lost.
     const movable = canMove(thing);
@@ -86,6 +129,7 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, 
     get thing() { return thing; },
     show(next) {
       thing = next;
+      choosing = false;
       drawn = '';
       card.hidden = false;
       card.scrollTop = 0;

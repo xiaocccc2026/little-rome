@@ -2,6 +2,12 @@
 // src/i18n.js, which takes them in.
 export const romeWords = {
   'zh-TW': {
+    // A blessing at the temple (#151)
+    blessingAsk: '求祝福', blessingAbout: '每年可以求一位神，供奉 {cost} 第納里，保佑 {days} 天。', blessingNow: '{god}正在保佑這座城，還有 {days} 天。',
+    blessingNot_year: '今年求過了，新年再來。', blessingNot_money: '供奉要 {cost} 第納里，錢還不夠。', blessingNot_temple: '神殿修好了才能求。',
+    blessingGiven: '供奉了 {cost} 第納里，{god}會保佑這座城 {days} 天。',
+    god_ceres: '穀神', god_neptune: '海神', god_vesta: '灶神', god_flora: '花神',
+    godGain_ceres: '田多收一成五', godGain_neptune: '商船多付一成五', godGain_vesta: '火災少一半', godGain_flora: '每次多一間房子升級',
     cityHall: '市政廳',
     senateWaits: '元老院來信了，按這裡看', senateLetter: '元老院寄來一封信，在市政廳。', senateGoal: '羅馬的委託：{what}（{now}/{amount}，還有 {days} 天）',
     senateLetterTitle: '元老院來信', senateTaskTitle: '答應羅馬的事', senateQuietTitle: '元老院', senateQuiet: '現在沒有信。羅馬有事的時候會再寫來。',
@@ -31,6 +37,11 @@ export const romeWords = {
     badge_drought: '等到雨來', badgeHow_drought: '「乾旱的一年」450 天內到 650 人', badge_poor: '白手起家', badgeHow_poor: '「空空的國庫」780 天內存到 6000'
   },
   en: {
+    blessingAsk: 'Ask for a blessing', blessingAbout: 'Once a year you may ask one god. An offering of {cost} denarii, a blessing of {days} days.', blessingNow: '{god} is looking after the city, for {days} more days.',
+    blessingNot_year: 'You have asked this year. Come back in the new year.', blessingNot_money: 'The offering is {cost} denarii, more than there is now.', blessingNot_temple: 'The temple has to be repaired first.',
+    blessingGiven: 'An offering of {cost} denarii. {god} will look after the city for {days} days.',
+    god_ceres: 'Ceres', god_neptune: 'Neptune', god_vesta: 'Vesta', god_flora: 'Flora',
+    godGain_ceres: 'Farms bring in 15% more', godGain_neptune: 'Ships pay 15% more', godGain_vesta: 'Half the fires', godGain_flora: 'One more house improves each time',
     cityHall: 'City hall',
     senateWaits: 'A letter from the Senate: tap to read', senateLetter: 'The Senate has written. The letter is in the city hall.', senateGoal: 'For Rome: {what} ({now}/{amount}, {days} days left)',
     senateLetterTitle: 'A letter from the Senate', senateTaskTitle: 'Promised to Rome', senateQuietTitle: 'The Senate', senateQuiet: 'No letter right now. Rome will write when it needs something.',
@@ -59,6 +70,11 @@ export const romeWords = {
     badge_drought: 'Rain at last', badgeHow_drought: 'Reach 650 people within 450 days in “The dry year”', badge_poor: 'From nothing', badgeHow_poor: 'Save 6000 within 780 days in “The empty treasury”'
   },
   ja: {
+    blessingAsk: '祝福を願う', blessingAbout: '年に一度、一柱の神に願えます。お供えは{cost}デナリウス、祝福は{days}日続きます。', blessingNow: '{god}が都市を見守っています。あと{days}日。',
+    blessingNot_year: '今年はもう願いました。新年にまた来ましょう。', blessingNot_money: 'お供えは{cost}デナリウスです。まだ足りません。', blessingNot_temple: '神殿が直ってから願えます。',
+    blessingGiven: '{cost}デナリウスを供えました。{god}が{days}日間、都市を見守ります。',
+    god_ceres: '穀物の神', god_neptune: '海の神', god_vesta: 'かまどの神', god_flora: '花の神',
+    godGain_ceres: '畑の収穫が15%増える', godGain_neptune: '商船の支払いが15%増える', godGain_vesta: '火事が半分になる', godGain_flora: '一度に良くなる家が1軒増える',
     cityHall: '市庁舎',
     senateWaits: '元老院から手紙が届きました。押して読む', senateLetter: '元老院から手紙が届きました。市庁舎にあります。', senateGoal: 'ローマの依頼：{what}（{now}/{amount}、あと{days}日）',
     senateLetterTitle: '元老院からの手紙', senateTaskTitle: 'ローマとの約束', senateQuietTitle: '元老院', senateQuiet: '今は手紙がありません。用があればまた届きます。',
