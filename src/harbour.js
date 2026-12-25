@@ -2,6 +2,7 @@
 // one moment it pays. Money and goods move together when the ship casts
 // off, never at the end of the month as well. Pure rules; the picture is
 // src/harbour-view.js, the sheet src/trade-sheet.js.
+import { blessingOf } from './blessings.js';
 import { RATIONS_PER_SACK } from './balance.js';
 import { scenarioOf } from './scenarios.js';
 import { GRANARY_CAPACITY, SECONDS_PER_DAY } from './game-state.js';
@@ -64,6 +65,13 @@ export function tradePlan(city) {
     if (good !== 'wheat') stock[good] += way === 'sell' ? -amount : amount;
     rows.push({ good, way, price, quota, on: order.on, wanted, amount, value, limit: amount < wanted ? limit : null });
   }
+  // The god of the sea (#151): a little more for everything sold.
+  let blessed = 0;
+  for (const row of rows) {
+    const more = row.way === 'sell' ? Math.round(row.value * blessingOf(city, 'sales')) : 0;
+    row.value += more;
+    blessed += more;
+  }
   // The far merchant's word (#56): a fifth more for the good that brings most.
   const dearest = city.visitors.bonus ? rows.filter(({ way, value }) => way === 'sell' && value > 0)
     .sort((a, b) => b.value - a.value)[0] : null;
@@ -74,7 +82,7 @@ export function tradePlan(city) {
     requestedAmount: row.wanted, quota: row.amount, unitPrice: row.price
   })));
   const sum = (values) => values.reduce((total, value) => total + value, 0);
-  return { rows, income: sum(exports) + bonus, spending: sum(imports), net: tradeBalance + bonus, bonus };
+  return { rows, income: sum(exports) + bonus + blessed, spending: sum(imports), net: tradeBalance + bonus + blessed, bonus };
 }
 
 // The number of the newest ship that has already left, from 0. With one

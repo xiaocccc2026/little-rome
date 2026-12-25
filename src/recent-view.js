@@ -14,9 +14,13 @@ export function createRecentView({ row, heading, t, fill, kinds, costOf, onPick 
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.recent = kind;
-        const price = document.createElement('small');
-        price.textContent = fill('cost', { cost: costOf(kind) });
-        button.append(t(`label_${kind}`), price);
+        button.append(t(`label_${kind}`));
+        // A road or an aqueduct costs by the tile: the preview says how much.
+        if (costOf(kind)) {
+          const price = document.createElement('small');
+          price.textContent = fill('cost', { cost: costOf(kind) });
+          button.append(price);
+        }
         button.addEventListener('click', () => onPick(kind));
         return button;
       }));
