@@ -34,6 +34,7 @@ import {
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
+import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
 import { VISITORS, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
 import { cartHasLoad, settleShip } from './harbour.js';
 import { createHarbourView } from './harbour-view.js';
@@ -47,7 +48,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.72';
+const APP_VERSION = '0.2.74';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
@@ -85,6 +86,10 @@ const appreciationButton = document.getElementById('appreciation');
 const appreciationExit = document.getElementById('appreciation-exit');
 const ambientSoundButton = document.getElementById('ambient-sound');
 const messageBar = document.getElementById('message-bar');
+const updateButton = document.getElementById('update');
+const installButton = document.getElementById('install');
+const installSteps = document.getElementById('install-steps');
+const messageText = document.getElementById('message-text');
 const ordersTab = document.getElementById('orders-tab');
 const advisorsTab = document.getElementById('advisors-tab');
 const ordersSection = document.getElementById('orders-section');
@@ -129,15 +134,15 @@ const photoCaption = ({ day, population }) => fill('photoCaption', {
 const peopleMet = () => VISITORS.map((id) => {
   const day = city.visitors.met[id];
   return day === undefined
-    ? { picture: `assets/ui/portrait-${id}-unknown.png`, name: t('visitorUnknown'), words: '' }
-    : { picture: `assets/ui/portrait-${id}.png`, name: `${t(`visitor_${id}`)} · ${monthText(Math.floor((day - 1) / 30))}`, words: t(`visitorSays_${id}`) };
+    ? { picture: `assets/ui/portrait-${id}-unknown.png?v=${APP_VERSION}`, name: t('visitorUnknown'), words: '' }
+    : { picture: `assets/ui/portrait-${id}.png?v=${APP_VERSION}`, name: `${t(`visitor_${id}`)} · ${monthText(Math.floor((day - 1) / 30))}`, words: t(`visitorSays_${id}`) };
 });
 
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
 let messageAt = 0;
 function showMessage(key, params = {}) {
   messageAt = performance.now();
-  messageBar.textContent = fill(key, params);
+  messageText.textContent = fill(key, params);
 }
 
 // Small news must not push out something the player just did, but newer
@@ -322,6 +327,9 @@ function updateLanguage() {
   document.getElementById('album-label').textContent = t('album');
   newsSheet.render();
   albumSheet.render();
+  updateButton.textContent = t('updateReady');
+  installButton.textContent = t('install');
+  installSteps.textContent = t('installSteps');
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -690,6 +698,22 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') autosave();
 });
 
+// Installing and new versions (#77). The new one comes when the player
+// says so, after saving, or the next time the game is opened.
+offerInstall({ button: installButton, steps: installSteps, onInstalled: () => showMessage('installed') });
+const lookForUpdate = watchForUpdate({ version: APP_VERSION, onNew: () => { updateButton.hidden = false; } });
+updateButton.addEventListener('click', async () => {
+  updateButton.disabled = true;
+  try {
+    if (autosaveOn) await saveCity(AUTO_SLOT);
+    location.reload();
+  } catch (error) {
+    console.error('Could not save before the update:', error);
+    showMessage('saveFailed');
+    updateButton.disabled = false;
+  }
+});
+
 // Carry on with the last city. A browser that never answers must not
 // keep the game from opening.
 async function resumeCity() {
@@ -735,17 +759,17 @@ const game = new Phaser.Game({
     preload() {
       if (this.textures.exists(PIXEL_TILES[0].key)) return; // restarted after loading a save
       for (const key of CITY_ART_KEYS) {
-        this.load.image(key, `assets/buildings/${key}.png`);
+        this.load.image(key, `assets/buildings/${key}.png?v=${APP_VERSION}`);
       }
       for (const [key, { frame: [frameWidth, frameHeight] }] of Object.entries(EFFECT_ART)) {
-        this.load.spritesheet(key, `assets/effects/${key}.png`, { frameWidth, frameHeight });
+        this.load.spritesheet(key, `assets/effects/${key}.png?v=${APP_VERSION}`, { frameWidth, frameHeight });
       }
       for (const look of Object.keys(PEOPLE)) {
         const { width, height } = frameOf(look);
-        this.load.spritesheet(`people-${look}`, `assets/people/${look}.png`, { frameWidth: width, frameHeight: height });
+        this.load.spritesheet(`people-${look}`, `assets/people/${look}.png?v=${APP_VERSION}`, { frameWidth: width, frameHeight: height });
       }
       for (const tile of PIXEL_TILES) {
-        this.load.image(tile.key, `assets/pixel/${tile.key}.png`);
+        this.load.image(tile.key, `assets/pixel/${tile.key}.png?v=${APP_VERSION}`);
       }
     },
     create() {
@@ -2310,6 +2334,8 @@ const game = new Phaser.Game({
       };
       this.events.on('update', onUpdate);
       loaded();
+      // Only once the game runs: the first visit loads as fast as before.
+      setTimeout(() => { keepForOffline({ version: APP_VERSION }); lookForUpdate(); }, 3000);
       // Loading a save restarts the scene; Phaser keeps these otherwise.
       this.events.once('shutdown', () => {
         sceneView = null;
