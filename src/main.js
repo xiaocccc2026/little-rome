@@ -2541,7 +2541,9 @@ const game = new Phaser.Game({
             ((at.x - x) * backX + (at.y - y + 9) * backY) / (backX ** 2 + backY ** 2 || 1), 0, 1);
           return Math.hypot(x + backX * along - at.x, y + backY * along - 9 - at.y) * camera.zoom;
         };
-        return peopleOut().filter((person) => !sky.isAway(person) && far(person) <= 20).sort((a, b) => far(a) - far(b))[0] ?? null;
+        // A guest among others on the same spot comes first: they are seldom here (#114).
+        const rank = (person) => far(person) - (EVERYONE.includes(person.who?.is) ? 6 : 0);
+        return peopleOut().filter((person) => !sky.isAway(person) && far(person) <= 20).sort((a, b) => rank(a) - rank(b))[0] ?? null;
       };
       const rememberSteps = () => {
         if (this.time.now - trailAt < 200) return;
@@ -3077,7 +3079,7 @@ const game = new Phaser.Game({
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], people: () => walkers });
       const festive = createFestiveView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], calm, glow: SKY_DEPTH + 1 }); // (#102)
       const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
-      const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers });
+      const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers, calm, top: LABEL_DEPTH - 1 });
       storiesView.update();
       if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {
