@@ -125,7 +125,7 @@ test('a finished road can be walked on; a new farm feeds and employs', () => {
   build(farmCity, 'farm');
   settleCityMonth(farmCity);
   settleCityMonth(plain);
-  assert.equal(farmCity.foodStock - plain.foodStock, 500);
+  assert.equal(farmCity.foodStock - plain.foodStock, 160);
   farmCity.population = plain.population = 700;
   assert.ok(immigrationOutlook(farmCity, {}).migration >= immigrationOutlook(plain, {}).migration);
 });

@@ -1,7 +1,8 @@
 // Turning the whole city into a save and back (#6). Storage itself is
 // src/save.js; this file only knows what a valid city looks like.
 import { CITY_ART, artFor } from './city-art.js';
-import { createGameState, populationOf } from './game-state.js';
+import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
+import { MAX_HOUSE_LEVEL, startingHouseLevel } from './housing.js';
 import { ORDER_COSTS } from './orders.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
@@ -26,7 +27,6 @@ function upgradeOldState(old) {
   if (old.speed !== undefined) city.speedScale = old.speed;
   if (old.paused !== undefined) city.paused = old.paused;
   city.gameDay = old.gameDay ?? 1;
-  city.elapsedGameSeconds = (city.gameDay - 1) * 60;
   if (isAmount(old.warehouseStock)) city.warehouseStock = old.warehouseStock;
   if (isAmount(old.foodStock)) city.foodStock = old.foodStock;
   let difference = Math.round(old.population) - city.population;
@@ -43,6 +43,16 @@ export function restoreCity(saved) {
   const state = Array.isArray(saved.residences)
     ? { ...createGameState(), ...JSON.parse(JSON.stringify(saved)) }
     : upgradeOldState(saved);
+  if (!saved.built && Array.isArray(saved.residences)) {
+    // Up to v0.2.54 every house said level 1 and nobody kept count of orders.
+    const start = createGameState();
+    for (const home of state.residences) home.level = startingHouseLevel(home);
+    state.built = {
+      road: 0,
+      housing: Math.max(0, state.residences.length - start.residences.length),
+      farm: Math.max(0, state.buildings.length - start.buildings.length)
+    };
+  }
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
@@ -50,7 +60,9 @@ export function restoreCity(saved) {
   for (const list of ['roads', 'residences', 'buildings', 'walls', 'projects']) {
     if (!Array.isArray(state[list]) || !state[list].every(isPlaced)) fail(list);
   }
-  if (!state.residences.every((home) => isAmount(home.residents) && isAmount(home.capacity))) fail('residents');
+  if (!state.residences.every((home) => isAmount(home.residents) && isAmount(home.capacity)
+    && Number.isInteger(home.level) && home.level >= 0 && home.level <= MAX_HOUSE_LEVEL)) fail('residents');
+  if (!['road', 'housing', 'farm'].every((kind) => isAmount(state.built[kind])) || !isAmount(state.goalsDone)) fail('goals');
   if (![...state.buildings.map((building) => artFor(building)), ...state.walls.map(({ kind }) => kind)]
     .every((art) => Object.hasOwn(CITY_ART, art))) fail('unknown building');
   if (!state.buildings.some(({ kind }) => kind === 'market')
@@ -59,5 +71,9 @@ export function restoreCity(saved) {
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
     && isAmount(project.progress))) fail('projects');
   state.population = populationOf(state);
+  // The date is what counts: days were longer up to v0.2.54.
+  if (Math.floor(state.elapsedGameSeconds / SECONDS_PER_DAY) + 1 !== state.gameDay) {
+    state.elapsedGameSeconds = (state.gameDay - 1) * SECONDS_PER_DAY;
+  }
   return state;
 }

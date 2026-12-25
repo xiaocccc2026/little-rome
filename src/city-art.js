@@ -69,13 +69,7 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
   return ART_BY_KIND[building.kind] ?? building.kind;
 }
 
-// Housing level falls with distance from the centre, so the city reads
-// centre-out: palace in the middle, tents at the edge.
-export function houseArt({ x, y }) {
-  const distance = Math.hypot(x - 5.5, y - 6);
-  const level = distance < 1.2 ? 7 : Math.max(0, Math.min(6, Math.round(7 - distance * 1.15)));
-  return `house-${level}`;
-}
+export const houseArt = ({ level }) => `house-${level}`;
 
 export function footprint(art, x, y) {
   const [w, d] = CITY_ART[art].tiles;

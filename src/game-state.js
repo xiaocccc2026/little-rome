@@ -9,15 +9,22 @@
 
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
+import { startingHouseLevel } from './housing.js';
+
+// The calendar (#8): one day lasts this long at 1x, so a month is a
+// minute and a season three. Walking speed is set apart, in main.js.
+const SECONDS_PER_DAY = 2;
 
 // The starting city's fixed workplaces (farms, market, workshop, warehouse,
 // dock, construction) on top of the staffed public facilities. Buildings
 // the player adds (#5) carry their own `jobs`.
 const FIXED_JOBS = 236;
-// Monthly food from each farm; each resident eats 1 unit a month.
-const FARM_KINDS = ['wheat-farm', 'vineyard'];
-const MONTHLY_FOOD_PER_FARM = 500;
-const FOOD_PER_RESIDENT_MONTH = 1;
+// Food, from docs/data-standards.md: a wheat farm brings in 19.2 loads of
+// 100 a year, a person eats half a unit a month, a granary holds 2400.
+// Vineyards make wine, which is not food.
+const MONTHLY_FOOD_PER_FARM = 160;
+const FOOD_PER_RESIDENT_MONTH = 0.5;
+const GRANARY_CAPACITY = 2400;
 
 // Starting road network, as segments. The x=19 column bridges the
 // river to the road to Rome; the rest is the town grid.
@@ -50,7 +57,7 @@ function startingResidences() {
     [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
     [7,11,0],[10,3,0],[11,3,0],[12,4,0],[14,8,0],[8,10,0]
   ].map(([x, y, residents]) => ({
-    x, y, residents, capacity: 28, level: 1,
+    x, y, residents, capacity: 28, level: startingHouseLevel({ x, y }),
     workersRecruited: 0, buildersAssigned: 0
   }));
 }
@@ -108,7 +115,9 @@ function createGameState() {
     buildings: startingBuildings(),
     walls: startingWalls(),
     projects: [], // building sites the player ordered (src/orders.js)
-    immigrantsArrived: 0
+    immigrantsArrived: 0, // households, not people
+    built: { road: 0, housing: 0, farm: 0 }, // orders finished
+    goalsDone: 0 // src/guidance.js
   };
 }
 
@@ -121,12 +130,25 @@ function buildingOf(city, kind) {
   return city.buildings.find((building) => building.kind === kind);
 }
 
+function foodPerMonth(city) {
+  const farms = city.buildings.filter(({ kind }) => kind === 'wheat-farm').length;
+  return { produced: farms * MONTHLY_FOOD_PER_FARM, eaten: city.population * FOOD_PER_RESIDENT_MONTH };
+}
+
+// Half the people work.
+function unemploymentRate(city, facilityJobs = city.buildings
+  .reduce((sum, building) => sum + (building.workersRequired ?? 0), 0)) {
+  const workingPopulation = Math.max(1, Math.floor(city.population / 2));
+  const addedJobs = city.buildings.reduce((sum, building) => sum + (building.jobs ?? 0), 0);
+  return Math.min(1, Math.max(0, 1 - (FIXED_JOBS + facilityJobs + addedJobs) / workingPopulation));
+}
+
 // Monthly settlement: residential tax in, road/public maintenance out,
 // farms feed the city. Mutates and returns the settlement breakdown.
 function settleCityMonth(city, overrides = {}) {
   // Defaults come from the city itself; overrides exist for tests.
   const residences = overrides.residences
-    ?? city.residences.map((home) => ({ level: home.level, population: home.residents }));
+    ?? city.residences.map((home) => ({ level: home.level + 1, population: home.residents }));
   const roadCount = overrides.roadCount ?? city.roads.length;
   const publicBuildings = overrides.publicBuildings
     ?? city.buildings.filter((building) => building.public);
@@ -139,11 +161,8 @@ function settleCityMonth(city, overrides = {}) {
   });
   city.denarii = Math.round(result.balance);
   city.deficitMonths = result.deficitMonths;
-  const farms = city.buildings.filter(({ kind }) => FARM_KINDS.includes(kind)).length;
-  city.foodStock = Math.max(
-    0,
-    city.foodStock + farms * MONTHLY_FOOD_PER_FARM - city.population * FOOD_PER_RESIDENT_MONTH
-  );
+  const { produced, eaten } = foodPerMonth(city);
+  city.foodStock = Math.min(GRANARY_CAPACITY, Math.max(0, city.foodStock + produced - eaten));
   city.lastSettlement = result;
   return result;
 }
@@ -151,17 +170,16 @@ function settleCityMonth(city, overrides = {}) {
 // Should immigrants keep coming? Vacant reachable housing attracts them;
 // unemployment, tax and food shortage push back (src/migration.js).
 function immigrationOutlook(city, { vacantHousing = 0, facilityJobs = 0 } = {}) {
-  const workingPopulation = Math.max(1, Math.floor(city.population / 2));
-  const addedJobs = city.buildings.reduce((sum, building) => sum + (building.jobs ?? 0), 0);
-  const totalJobs = FIXED_JOBS + facilityJobs + addedJobs;
-  const unemploymentRate = Math.min(1, Math.max(0, 1 - totalJobs / workingPopulation));
   return calculateMigration({
     vacantHousing,
-    unemploymentRate,
+    unemploymentRate: unemploymentRate(city, facilityJobs),
     taxRate: city.taxRatePercent / 100,
     foodStock: city.foodStock,
     rating: { prosperity: 0.5, culture: 0.5, peace: 0.5, favor: 0.5 }
   });
 }
 
-export { createGameState, settleCityMonth, immigrationOutlook, buildingOf, MONTHLY_FOOD_PER_FARM, populationOf, FIXED_JOBS };
+export {
+  createGameState, settleCityMonth, immigrationOutlook, buildingOf, populationOf,
+  foodPerMonth, unemploymentRate, FIXED_JOBS, GRANARY_CAPACITY, MONTHLY_FOOD_PER_FARM, SECONDS_PER_DAY
+};

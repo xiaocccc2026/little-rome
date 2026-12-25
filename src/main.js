@@ -1,8 +1,10 @@
-import { MONTHLY_FOOD_PER_FARM, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
+import { GROW_DAYS, growHouses, homeNeeds } from './housing.js';
+import { MONTHLY_FOOD_PER_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { WAREHOUSE_CAPACITY, advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
-  PALETTE, PIXEL_TILES, TILE_W, TILE_H,
+  PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
   anchoredScroll, clampZoom, groundTile, inBoxShadow, inRoundShadow,
   riverKind, shadePixels, snapScroll, snapZoom, stepZoom,
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
@@ -13,14 +15,14 @@ import {
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
+  ORDER_COSTS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
 } from './orders.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.54';
+const APP_VERSION = '0.2.55';
 const LABEL_DEPTH = 100000;
 const translations = {
   'zh-TW': {
@@ -31,7 +33,22 @@ const translations = {
     date: '日期', panel: '城市管理', orders: '下令', advisors: '顧問',
     versionNote: '含 v0.2.7 存檔遷移', migrated: '已遷移 v0.2.7 存檔。',
     ordersHeading: '城市建設', data: '存檔與語言', advisorHeading: '顧問報告',
-    advisorMessage: '城市安居樂業。請留意預算與人口，並下達新的建設命令。',
+    advice_foodOut: '糧倉空了，房子開始變差。快蓋農場。',
+    advice_foodLow: '存糧大約只夠 {months} 個月，該蓋農場了。',
+    advice_foodShrinking: '吃的比種的多，存糧還夠 {months} 個月。早點蓋農場比較安心。',
+    advice_treasuryLow: '國庫只剩 {denarii} 第納里，先別急著花錢。',
+    advice_losingMoney: '上個月虧了 {amount} 第納里。住的人多、房子好，稅才收得多。',
+    advice_unemployed: '有 {percent}% 的人沒工作，不會有人想搬來。農場能給十個人工作。',
+    advice_housingFull: '空房只剩 {vacant} 個位子，蓋新住宅才有人搬進來。',
+    advice_marketSoon: '市場蓋到 {progress}%。蓋好後有 {waiting} 間房子可以升級。',
+    advice_allWell: '吃得飽，每個月還多 {surplus} 份糧。可以多蓋些住宅。',
+    adviceOrder: '{order}（{cost} 第納里）',
+    goal: '目標：{goal}（{now}/{target}）', goalReached: '達成目標：{goal}！',
+    goal_firstHouse: '蓋一間新住宅', goal_people250: '人口到 250', goal_firstFarm: '蓋一座農場',
+    goal_theaterStaff: '劇場補滿人手', goal_firstWinter: '不欠債過完第一年', goal_people500: '人口到 500',
+    houseGrew: '有一間住宅變漂亮了。', houseFell: '沒東西吃，有一間住宅變差了。', seasonStarts: '{season}到了。',
+    house: '住宅', level: '等級', home_best: '已經最好', home_ready: '快升級了', home_people: '等更多人住',
+    home_food: '缺糧', home_market: '等市場蓋好',
     load: '讀取', appreciation: '欣賞城市', restore: '返回管理',
     collapse: '收合面板', expand: '展開面板', close: '關閉面板',
     road: '鋪設道路', housing: '建造住宅', farm: '建造農場',
@@ -67,7 +84,22 @@ const translations = {
     date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
     versionNote: 'Includes v0.2.7 save migration', migrated: 'Migrated the v0.2.7 save.',
     ordersHeading: 'Build the city', data: 'Save & language', advisorHeading: 'Advisor report',
-    advisorMessage: 'The city is thriving. Watch the budget and population, then issue new orders.',
+    advice_foodOut: 'The granary is empty and homes are getting worse. Build a farm now.',
+    advice_foodLow: 'Food will last about {months} more months. Time to build a farm.',
+    advice_foodShrinking: 'We eat more than we grow. Food lasts {months} months, so plan a farm soon.',
+    advice_treasuryLow: 'Only {denarii} denarii left. Hold off on spending.',
+    advice_losingMoney: 'We lost {amount} denarii last month. More people in better homes pay more tax.',
+    advice_unemployed: '{percent}% of people have no work, so nobody wants to move here. A farm employs ten.',
+    advice_housingFull: 'Only {vacant} places left in our homes. Build housing so people can move in.',
+    advice_marketSoon: 'The market is {progress}% built. When it opens, {waiting} homes can improve.',
+    advice_allWell: 'Everyone eats, with {surplus} food to spare each month. Room for more housing.',
+    adviceOrder: '{order} ({cost} denarii)',
+    goal: 'Goal: {goal} ({now}/{target})', goalReached: 'Goal reached: {goal}!',
+    goal_firstHouse: 'build a new home', goal_people250: 'reach 250 people', goal_firstFarm: 'build a farm',
+    goal_theaterStaff: 'staff the theater', goal_firstWinter: 'end year one without debt', goal_people500: 'reach 500 people',
+    houseGrew: 'A home has improved.', houseFell: 'With no food, a home got worse.', seasonStarts: '{season} has come.',
+    house: 'Home', level: 'level', home_best: 'as good as it gets', home_ready: 'about to improve', home_people: 'needs more people',
+    home_food: 'needs food', home_market: 'waiting for the market',
     load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
     collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
     road: 'Build road', housing: 'Build housing', farm: 'Build farm',
@@ -103,7 +135,22 @@ const translations = {
     date: '日付', panel: '都市管理', orders: '命令', advisors: '顧問',
     versionNote: 'v0.2.7 セーブデータの移行を含む', migrated: 'v0.2.7 のセーブデータを移行しました。',
     ordersHeading: '都市の建設', data: 'セーブと言語', advisorHeading: '顧問の報告',
-    advisorMessage: '都市は繁栄しています。予算と人口に注意し、新しい建設命令を出しましょう。',
+    advice_foodOut: '穀物庫が空で、家が悪くなっています。すぐ農場を建てましょう。',
+    advice_foodLow: '食料はあと約{months}か月分です。農場を建てましょう。',
+    advice_foodShrinking: '食べる量が収穫より多く、残りは{months}か月分です。早めに農場を。',
+    advice_treasuryLow: '国庫は残り{denarii}デナリです。出費は控えましょう。',
+    advice_losingMoney: '先月は{amount}デナリの赤字でした。人が増え家が良くなれば税収も増えます。',
+    advice_unemployed: '{percent}%の人に仕事がなく、移住者が来ません。農場は10人を雇えます。',
+    advice_housingFull: '空きは残り{vacant}人分です。住宅を建てれば人が来ます。',
+    advice_marketSoon: '市場は{progress}%完成。開けば{waiting}軒が良くなります。',
+    advice_allWell: '食料は毎月{surplus}余っています。住宅を増やせます。',
+    adviceOrder: '{order}（{cost}デナリ）',
+    goal: '目標：{goal}（{now}/{target}）', goalReached: '目標達成：{goal}！',
+    goal_firstHouse: '新しい住宅を建てる', goal_people250: '人口250人', goal_firstFarm: '農場を建てる',
+    goal_theaterStaff: '劇場の人手をそろえる', goal_firstWinter: '借金なしで1年を終える', goal_people500: '人口500人',
+    houseGrew: '家が1軒、立派になりました。', houseFell: '食料がなく、家が1軒悪くなりました。', seasonStarts: '{season}になりました。',
+    house: '住宅', level: 'レベル', home_best: 'これ以上なし', home_ready: 'もうすぐ良くなる', home_people: '住民を待っている',
+    home_food: '食料不足', home_market: '市場の完成待ち',
     load: 'ロード', appreciation: '都市を鑑賞', restore: '管理に戻る',
     collapse: 'パネルを閉じる', expand: 'パネルを開く', close: 'パネルを閉じる',
     road: '道路を建設', housing: '住宅を建設', farm: '農場を建設',
@@ -238,11 +285,41 @@ function formatDate() {
 }
 
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
+let messageAt = 0;
 function showMessage(key, params = {}) {
+  messageAt = performance.now();
   messageBar.textContent = fill(key, params);
 }
 
+// Small news must not push out something the player just did.
+function showNews(key, params) {
+  if (performance.now() - messageAt > 6000) showMessage(key, params);
+}
+
+// The goal strip and the advisor (#8, src/guidance.js).
+const goalBar = document.getElementById('goal-bar');
+const advisorOrder = document.getElementById('advisor-order');
+function renderGuidance() {
+  const goal = currentGoal(city);
+  goalBar.hidden = !goal;
+  if (goal) {
+    const [now, target] = goal.progress(city);
+    goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
+  }
+  const { key, params, order: kind } = adviceFor(city);
+  document.getElementById('advisor-message').textContent = fill(`advice_${key}`, params);
+  advisorOrder.hidden = !kind;
+  advisorOrder.dataset.kind = kind ?? '';
+  if (kind) advisorOrder.textContent = fill('adviceOrder', { order: t(kind), cost: ORDER_COSTS[kind] });
+}
+
+function checkGoals() {
+  const reached = advanceGoals(city);
+  if (reached.length) showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
+}
+
 function renderStats() {
+  renderGuidance();
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
   document.getElementById('date-value').textContent = formatDate();
@@ -291,7 +368,6 @@ function updateLanguage() {
   document.getElementById('advisors-tab').textContent = t('advisors');
   document.getElementById('orders-heading').textContent = t('ordersHeading');
   document.getElementById('advisors-heading').textContent = t('advisorHeading');
-  document.getElementById('advisor-message').textContent = t('advisorMessage');
   document.getElementById('data-heading').textContent = t('data');
   document.getElementById('order-road').textContent = t('road');
   document.getElementById('order-housing').textContent = t('housing');
@@ -377,13 +453,25 @@ function suggestSpot(kind, turn) {
   renderOrderBar();
 }
 
-for (const kind of ['road', 'housing', 'farm']) {
-  document.getElementById(`order-${kind}`).addEventListener('click', () => {
-    // On a phone the panel covers the map, so step aside for the preview.
-    if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
-    suggestSpot(kind, 0);
-  });
+function startOrder(kind) {
+  // On a phone the panel covers the map, so step aside for the preview.
+  if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
+  suggestSpot(kind, 0);
 }
+for (const kind of ['road', 'housing', 'farm']) {
+  document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
+}
+advisorOrder.addEventListener('click', () => startOrder(advisorOrder.dataset.kind));
+// The goal leads to the order that gets you there, else to the advisor.
+goalBar.addEventListener('click', () => {
+  const goal = currentGoal(city);
+  if (goal?.order) {
+    startOrder(goal.order);
+    return;
+  }
+  setPanelTab('advisors');
+  if (app.classList.contains('panel-collapsed')) panelToggle.click();
+});
 orderAnother.addEventListener('click', () => { if (order) suggestSpot(order.kind, order.turn + 1); });
 orderCancel.addEventListener('click', endOrder);
 orderConfirm.addEventListener('click', () => {
@@ -1100,6 +1188,7 @@ const game = new Phaser.Game({
         // One read and one write: reading a canvas back is the slow part.
         const ground = groundCtx.getImageData(left, top, width, height);
         shadePixels(ground, (px, py) => shaded[py * width + px] === 1);
+        recolourPixels(ground, SEASON_GROUND[currentSeason]);
         groundCtx.putImageData(ground, left, top);
         groundTexture.refresh();
       };
@@ -1116,13 +1205,39 @@ const game = new Phaser.Game({
         });
       };
 
+      // Leaves turn with the season; cypresses stay green all year.
+      const treeArt = (art) => {
+        const key = `${art}-${currentSeason}`;
+        const swaps = SEASON_LEAVES[currentSeason];
+        if (art !== 'tree' || !Object.keys(swaps).length || !this.textures.exists(art)) return art;
+        if (!this.textures.exists(key)) {
+          const source = this.textures.get(art).getSourceImage();
+          const texture = this.textures.createCanvas(key, source.width, source.height);
+          const context = texture.getContext();
+          context.drawImage(source, 0, 0);
+          const pixels = context.getImageData(0, 0, source.width, source.height);
+          recolourPixels(pixels, swaps);
+          context.putImageData(pixels, 0, 0);
+          texture.refresh();
+        }
+        return key;
+      };
+      let paintedSeason = currentSeason;
+      const showSeason = () => {
+        if (paintedSeason === currentSeason) return;
+        paintedSeason = currentSeason;
+        paintGround({ left: 0, top: 0, right: worldWidth, bottom: worldHeight });
+        treeSprites.forEach((sprite, { art }) => sprite.setTexture(treeArt(art)));
+        grassShadow();
+        showMessage('seasonStarts', { season: t(currentSeason) });
+      };
       const treeSprites = new Map();
       for (const tree of standingTrees()) {
         const { art, x, y } = tree;
         const p = cityIso(x, y);
         if (!this.textures.exists(art)) continue;
         const source = this.textures.get(art).getSourceImage();
-        treeSprites.set(tree, this.add.image(Math.round(p.x - source.width / 2), p.y - source.height + 2, art)
+        treeSprites.set(tree, this.add.image(Math.round(p.x - source.width / 2), p.y - source.height + 2, treeArt(art))
           .setOrigin(0, 0).setDepth(p.y));
       }
       const clearTrees = () => {
@@ -1189,7 +1304,21 @@ const game = new Phaser.Game({
       // Buildings, houses and walls come from the city state; the views
       // map keeps their sprites off the state objects.
       const houseSprites = new Map();
-      const showHouse = (home) => houseSprites.set(home, placeArt(houseArt(home), home.x, home.y));
+      const showHouse = (home) => {
+        houseSprites.get(home)?.destroy();
+        houseSprites.set(home, placeArt(houseArt(home), home.x, home.y));
+      };
+      // A little arrow over a house that just got better or worse.
+      const markChange = (home, change) => {
+        const { x, y } = labelPoint(houseArt(home), home.x, home.y);
+        const mark = this.add.graphics().setDepth(LABEL_DEPTH - 1).setPosition(Math.round(x), Math.round(y));
+        mark.fillStyle(paletteColor(change > 0 ? 'Y1' : 'R'));
+        for (let row = 0; row < 5; row += 1) {
+          mark.fillRect(-row - 1, change > 0 ? row - 9 : -row, row * 2 + 3, 1);
+        }
+        mark.fillRect(-1, change > 0 ? -4 : -9, 3, 5);
+        this.time.delayedCall(2500, () => mark.destroy());
+      };
       city.residences.forEach(showHouse);
       for (const { kind, x, y } of city.walls) placeArt(kind, x, y);
       let warehouseLevel = warehouseFillLevel(city.warehouseStock);
@@ -1211,7 +1340,7 @@ const game = new Phaser.Game({
       // produces in, market consumes out, export caravan drains a
       // near-full warehouse. The picture follows fill thirds.
       const advanceWarehouse = (gameDeltaSeconds) => {
-        const advanced = advanceWarehouseStock(city.warehouseStock, gameDeltaSeconds / 60);
+        const advanced = advanceWarehouseStock(city.warehouseStock, gameDeltaSeconds / SECONDS_PER_DAY);
         city.warehouseStock = advanced.stock;
         warehouseLevel = advanced.fillLevel;
         showBuilding(buildingOf(city, 'warehouse'));
@@ -1221,8 +1350,7 @@ const game = new Phaser.Game({
       // whole map pixels so it shares the ground's pixel grid. Shadows
       // are one palette step darker than the paving or grass below.
       const shadowTexture = (key, colour, rx, ry) => {
-        if (this.textures.exists(key)) return;
-        const texture = this.textures.createCanvas(key, rx * 2, ry * 2);
+        const texture = this.textures.exists(key) ? this.textures.get(key) : this.textures.createCanvas(key, rx * 2, ry * 2);
         const context = texture.getContext();
         context.fillStyle = PALETTE[colour];
         for (let py = 0; py < ry * 2; py += 1) {
@@ -1233,7 +1361,8 @@ const game = new Phaser.Game({
         texture.refresh();
       };
       shadowTexture('shadow-road', 'S1', 5, 2);
-      shadowTexture('shadow-grass', 'G1', 5, 2);
+      const grassShadow = () => shadowTexture('shadow-grass', SEASON_GROUND[currentSeason].G1 ?? 'G1', 5, 2);
+      grassShadow();
       shadowTexture('shadow-cart', 'S1', 13, 6);
       const showPerson = (person) => {
         const { width, anchorX, anchorY } = frameOf(person.look);
@@ -1390,6 +1519,7 @@ const game = new Phaser.Game({
         }).setOrigin(0.5);
         return sprite;
       });
+      const HOUSEHOLD = 4; // people who arrive together
       let immigrationTimer = 4;
       const refreshSimulation = () => {
         facilities.forEach((facility) => {
@@ -1406,8 +1536,9 @@ const game = new Phaser.Game({
       // Tap a building to read about it: one label at a time, on top (#7).
       function describe(thing) {
         if (thing.residents !== undefined) {
-          const roadNote = accessRoadFor(thing) ? '' : ` · ${t('needsRoad')}`;
-          return `${t('residents')} ${thing.residents}/${thing.capacity}${roadNote}`;
+          const needs = homeNeeds(city, thing, reachableRoadKeys) ?? 'ready';
+          return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${
+            needs === 'road' ? t('needsRoad') : t(`home_${needs}`)}`;
         }
         if (thing.public) {
           const short = thing.workersAssigned < thing.workersRequired ? ` · ${t('idle')}` : '';
@@ -1417,14 +1548,13 @@ const game = new Phaser.Game({
         const detail = {
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
           warehouse: () => `${t('goods')} ${Math.round(city.warehouseStock)}/${WAREHOUSE_CAPACITY}`,
-          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
-          vineyard: () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`
+          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`
         }[thing.kind];
         return detail ? `${t(thing.kind)} · ${detail()}` : t(thing.kind);
       }
       let selected = null;
       const selectionLabel = this.add.text(0, 0, '', {
-        fontSize: '12px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 5, y: 3 }
+        fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
       function refreshSelection() {
         if (selected) selectionLabel.setText(describe(selected));
@@ -1437,7 +1567,8 @@ const game = new Phaser.Game({
         const at = labelPoint(art, thing.x, thing.y);
         refreshSelection();
         // Keep the whole label on screen when the building is at the edge.
-        const half = selectionLabel.width / 2 + 4;
+        selectionLabel.setScale(1 / camera.zoom);
+        const half = selectionLabel.displayWidth / 2 + 4;
         const middle = camera.scrollX + camera.width / 2;
         const reach = Math.max(0, camera.width / camera.zoom / 2 - half);
         selectionLabel.setPosition(
@@ -1563,7 +1694,7 @@ const game = new Phaser.Game({
         }
         return patch;
       };
-      const projectArt = ({ kind, x, y }) => (kind === 'housing' ? houseArt({ x, y })
+      const projectArt = ({ kind }) => (kind === 'housing' ? houseArt({ level: 0 })
         : artFor({ kind: FARM_KIND }));
       const projectImages = (plan) => {
         if (plan.kind !== 'road') return [placeArt(projectArt(plan), plan.x, plan.y)];
@@ -1802,24 +1933,35 @@ const game = new Phaser.Game({
           camera.scrollX = snapScroll(camera.scrollX, camera.zoom);
           camera.scrollY = snapScroll(camera.scrollY, camera.zoom);
         }
+        // Same size on screen at every zoom, so the words stay sharp.
+        if (selectionLabel.visible) selectionLabel.setScale(1 / camera.zoom);
         const arrow = preview.at(-1);
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused) return;
         const previousDay = city.gameDay;
         const gameDelta = delta * city.speedScale / 1000;
         city.elapsedGameSeconds += gameDelta;
-        city.gameDay = Math.floor(city.elapsedGameSeconds / 60) + 1;
+        city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
         updateSeasonState(delta);
-        if (Math.floor((city.gameDay - 1) / 30) !== Math.floor((previousDay - 1) / 30)) {
-          settleCityMonth(city);
+        showSeason();
+        const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
+        if (passed(30)) settleCityMonth(city);
+        if (passed(GROW_DAYS)) {
+          const grown = growHouses(city);
+          if (grown) {
+            showHouse(grown.home);
+            repaintAround([[grown.home.x, grown.home.y]]);
+            markChange(grown.home, grown.change);
+            showNews(grown.change > 0 ? 'houseGrew' : 'houseFell');
+          }
         }
-        if (city.gameDay !== previousDay) {
+        if (passed(1)) {
+          checkGoals();
           renderStats();
           refreshSelection();
-          // Daily, not monthly: a month is half an hour at normal speed, and
-          // a write started while the page closes may not finish.
-          autosave();
         }
+        // Not only when the page closes: a write started then may not finish.
+        if (passed(10)) autosave();
         advanceWarehouse(gameDelta);
         refreshFestivalVisuals();
         const step = 38 * city.speedScale * delta / 1000;
@@ -1830,7 +1972,8 @@ const game = new Phaser.Game({
         }
         immigrants.forEach((immigrant, index) => {
           if (!movePerson(immigrant.sprite, step)) return;
-          immigrant.home.residents += 1;
+          const { home } = immigrant;
+          home.residents = Math.min(home.capacity, home.residents + HOUSEHOLD);
           city.population = populationOf(city);
           city.immigrantsArrived += 1;
           if (city.immigrantsArrived <= 3) immigrant.home.buildersAssigned += 1;
