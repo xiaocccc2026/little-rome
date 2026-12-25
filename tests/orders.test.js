@@ -8,8 +8,9 @@ import {
 } from '../src/orders.js';
 
 // The districts have one place each: tests/districts.test.js. The arena
-// and the aqueduct have rules of their own: tests/landmarks.test.js.
-const KINDS = Object.keys(ORDER_COSTS).filter((kind) => !isDistrict(kind) && kind !== 'arena' && kind !== 'aqueduct');
+// and the aqueduct have rules of their own: tests/landmarks.test.js, and this
+// city has its theater already: tests/theater.test.js.
+const KINDS = Object.keys(ORDER_COSTS).filter((kind) => !isDistrict(kind) && !['arena', 'aqueduct', 'theater'].includes(kind));
 // Enough for anything, the arch included.
 const rich = () => {
   const city = createGameState();
@@ -29,7 +30,7 @@ test('prices are the ones the design sets', () => {
   // docs/data-standards.md, via src/public.js for the public buildings.
   assert.deepEqual(ORDER_COSTS, {
     road: 4, housing: 10, farm: 40, 'vegetable-farm': 40,
-    school: 50, bathhouse: 50, library: 75, well: 5, prefecture: 30, 'small-temple': 50, clinic: 30,
+    school: 50, bathhouse: 50, library: 75, well: 5, prefecture: 30, 'small-temple': 50, clinic: 30, theater: 50,
     'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45, arch: 20500, statue: 0,
     'district-north': 4000, 'district-south': 7000, 'city-wall': 3500,
     arena: 500, fountain: 15, aqueduct: 8

@@ -4,7 +4,7 @@
 //
 // A badge is one entry here: its picture and a question about the city.
 // Its words are in src/i18n.js, `badge_<id>` and `badgeHow_<id>`.
-import { ORDER_KINDS } from './orders.js';
+import { ORDER_KINDS, ORDER_SPECS } from './orders.js';
 import { artFor, houseArt } from './city-art.js';
 import { daysWithout } from './record.js';
 import { VISITORS } from './visitors.js';
@@ -43,7 +43,9 @@ const PICTURES = {
   'district-north': 'assets/buildings/wall-tower.png', 'district-south': 'assets/buildings/wall-gate-y.png', 'city-wall': 'assets/buildings/wall-x.png',
   aqueduct: 'assets/buildings/aqueduct-x.png', fountain: 'assets/buildings/fountain-dry.png'
 };
+// `stands`: the city began with the only one it may have (#107).
 export const codexBuildings = (city) => ORDER_KINDS.map((kind) => ({
   kind, count: city.built[kind],
+  stands: Boolean(ORDER_SPECS[kind].single) && city.buildings.some((building) => building.kind === kind),
   picture: PICTURES[kind] ?? `assets/buildings/${artFor({ kind: kind === 'farm' ? 'wheat-farm' : kind })}.png`
 }));
