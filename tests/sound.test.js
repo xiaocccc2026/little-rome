@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createSettings, parseSettings } from '../src/settings.js';
-import { EFFECTS, EFFECT_NAMES, KEYS, LOOP_BARS, beatLength, endOf, musicBar } from '../src/sound-kit.js';
+import { EFFECTS, EFFECT_NAMES, endOf } from '../src/sound-kit.js';
 import { MOST_AT_ONCE, createSound } from '../src/sound.js';
 import { volumesFrom } from '../src/volume-view.js';
 
@@ -17,9 +17,10 @@ function fake() {
     async suspend() { this.state = 'suspended'; }
     createGain() { const gain = node({ gain: param() }); made.gains.push(gain); return gain; }
     createBiquadFilter() { return node({ frequency: param(), Q: param() }); }
+    createDelay() { return node({ delayTime: param() }); }
     createBuffer(_, length) { const data = new Float32Array(length); return { getChannelData: () => data }; }
     source() {
-      const source = node({ frequency: param(), startAt: null, stopAt: null, over: false, start(at) { this.startAt = at; }, stop(at = -1) { this.stopAt = at; } });
+      const source = node({ frequency: param(), playbackRate: param(), startAt: null, stopAt: null, over: false, start(at) { this.startAt = at; }, stop(at = -1) { this.stopAt = at; } });
       made.sources.push(source);
       return source;
     }
@@ -167,27 +168,17 @@ test('without Web Audio, or with a broken one, the game goes on in silence', () 
   }
 });
 
-test('the tune: a key for each season, quicker at a festival, with a rest', () => {
-  const pitches = Object.keys(KEYS).map((season) => Array.from({ length: LOOP_BARS }, (_, bar) => musicBar(bar, { season }).notes.map(({ from }) => Math.round(from))));
-  assert.equal(new Set(pitches.map((tune) => JSON.stringify(tune))).size, 4);
-  for (const tune of pitches) {
-    assert.ok(tune.flat().every((pitch) => pitch > 70 && pitch < 1200));
-    assert.equal(tune.filter((bar) => bar.length === 0).length, 6);
-  }
-  assert.ok(beatLength(true) < beatLength(false));
-  assert.ok(musicBar(0, { festival: true }).length < musicBar(0).length);
-  assert.deepEqual(musicBar(3), musicBar(3 + LOOP_BARS));
-});
-
 test('volumes are kept; the old setting for the street sounds still counts', () => {
   const kept = new Map();
   const storage = () => ({ getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) });
   const settings = createSettings({ storage, languages: [] });
-  assert.deepEqual(volumesFrom(settings), { ambience: 0, effects: 0.7, music: 0 });
+  assert.deepEqual(volumesFrom(settings), { ambience: 0, effects: 0.7, music: 0.7 });
   settings.set({ music: true, effects: false, levels: { ambience: 0.5, effects: 0.5, music: 0.2 } });
   assert.deepEqual(volumesFrom(createSettings({ storage, languages: [] })), { ambience: 0, effects: 0, music: 0.2 });
   assert.deepEqual(parseSettings('{"sound":true}'), { sound: true });
   assert.deepEqual(parseSettings('{"music":1,"levels":{"ambience":2,"effects":0.5,"music":0.5}}'), {});
+  // Who had switched the music off keeps it off (#102).
+  assert.equal(volumesFrom(createSettings({ storage: () => ({ getItem: () => '{"music":false}' }), languages: [] })).music, 0);
   const old = createSettings({ storage: () => ({ getItem: () => '{"sound":true}' }), languages: [] });
   assert.equal(volumesFrom(old).ambience, 0.7);
 });

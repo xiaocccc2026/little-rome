@@ -52,7 +52,7 @@ export function parseSettings(text) {
 // is the system's wish for less movement: no rain or snow unless asked.
 export function createSettings({ storage, languages, calm = false }) {
   const defaults = {
-    locale: localeFor(languages), sound: false, effects: true, music: false, levels: { ambience: 0.7, effects: 0.7, music: 0.7 },
+    locale: localeFor(languages), sound: false, effects: true, music: true, levels: { ambience: 0.7, effects: 0.7, music: 0.7 },
     labels: false, night: true, weather: !calm, starts: false, badges: {}, badgesNew: false, tutorial: null
   };
   let kept = {};
