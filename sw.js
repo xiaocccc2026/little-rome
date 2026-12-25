@@ -56,6 +56,7 @@ const PICTURES = [
   'assets/buildings/arena-site-2.png',
   'assets/buildings/arena-site-3.png',
   'assets/buildings/arena.png',
+  'assets/buildings/bandit-boat.png',
   'assets/buildings/bathhouse-damaged.png',
   'assets/buildings/bathhouse.png',
   'assets/buildings/clay-pit.png',

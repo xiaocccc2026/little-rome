@@ -27,6 +27,7 @@ export const CITY_ART = {
   'workshop-pottery': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
   'dock': { tiles: [2, 3], size: [116, 94], anchor: [46, 92], height: 0 },
   'ship': { tiles: [1, 1], size: [54, 58], anchor: [26, 51], height: 0 },
+  'bandit-boat': { tiles: [1, 1], size: [54, 58], anchor: [26, 51], height: 0 }, // (#115)
   'farm-wheat': { tiles: [4, 4], size: [188, 111], anchor: [94, 112], height: 0 },
   'farm-vineyard': { tiles: [4, 4], size: [186, 111], anchor: [93, 112], height: 0 },
   'wall-x': { tiles: [1, 1], size: [37, 47], anchor: [19, 49], height: 28 },

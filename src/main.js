@@ -29,6 +29,7 @@ import { promiseOf } from './petitions.js';
 import { createEventsView } from './events-view.js';
 import { storyParams } from './families.js';
 import { helpLeft } from './guests.js';
+import { isDry, warningsOf } from './stories.js';
 import { createStoriesView, startOf, wayOf } from './stories-view.js';
 import { dateOf } from './season.js';
 import { COVER_WIDTH, createAlbum, drawPhoto, photoArea, takePhoto } from './album.js';
@@ -210,7 +211,8 @@ function renderGuidance() {
   const goal = currentGoal(city);
   const record = goal ? null : nextRecord(city);
   const promise = promiseOf(city);
-  goalBar.hidden = !goal && !record && !promise;
+  const ahead = warningsOf(city); // (#115)
+  goalBar.hidden = !goal && !record && !promise && !ahead.length;
   goalBar.textContent = record ? fill('record', record) : '';
   if (goal) {
     const [now, target] = goal.progress(city);
@@ -222,6 +224,7 @@ function renderGuidance() {
     line.textContent = fill('promise', { name: citizenName(promise.person), what: t(`promise_${promise.id}`), days: promise.days });
     goalBar.append(line);
   }
+  for (const { key, days } of ahead) goalBar.append(Object.assign(document.createElement('small'), { textContent: fill(key, { days }) }));
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
     ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
@@ -2763,12 +2766,15 @@ const game = new Phaser.Game({
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
       const festive = createFestiveView({ scene: this, city, cityIso, trees: standingTrees, calm, glow: SKY_DEPTH + 1 }); // (#102)
       const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
-      const storiesView = createStoriesView({ scene: this, city, cityIso, walkers: () => walkers });
+      const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers });
+      storiesView.update();
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
           if (type === 'story') {
-            showNews(rest.what, storyParams({ person, ...rest }, { t, locale: activeLocale }));
+            // What the city has to get ready for must not be missed (#115).
+            (person === undefined ? showMessage : showNews)(rest.what, { ...rest, ...storyParams({ person, ...rest }, { t, locale: activeLocale }) });
             storiesView.show({ person, ...rest });
+            renderStats();
           }
           if (type === 'card') eventCard.render();
           if (type.startsWith('petition')) {
@@ -2921,7 +2927,7 @@ const game = new Phaser.Game({
         if (ground.spreading) perf.time('season', () => ground.step());
         perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
           paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity),
-          night: settings.get('night'), weather: settings.get('weather')
+          night: settings.get('night'), weather: settings.get('weather') && !isDry(city)
         }));
         sound.setNight(sky.darkness > 0.5);
         sound.setTitle(titleView.isOpen);
@@ -2996,9 +3002,10 @@ const game = new Phaser.Game({
         if (passed(10)) autosave();
         advanceWarehouse(gameDelta);
         eventsView.update(this.time.now);
+        storiesView.update();
         // In real time, like the sky: nobody runs because the days go faster.
         const seconds = Math.min(delta, 250) / 1000;
-        const outside = { night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear' };
+        const outside = { night: sky.darkness > 0.6, wet: settings.get('weather') && !isDry(city) && weatherOn(city.gameDay) !== 'clear' };
         if (critters) {
           perf.time('critters', () => {
             critters.update(seconds, outside);

@@ -217,6 +217,7 @@
 | `people/trader.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-trader.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-trader-unknown.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/bandit-boat.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/architect.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/engineer.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-architect.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
