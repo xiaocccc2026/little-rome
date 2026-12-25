@@ -57,6 +57,19 @@ const setLevel = (home, change) => {
 
 // One step: the lowest home that has all it needs moves up; with an empty
 // granary the best home falls back instead. Returns { home, change }.
+// One step of the city: up to `most` houses grow, or one gets worse. A
+// festival makes things better faster, never worse (#44). Returns the changes.
+export function growthStep(city, most = 1) {
+  const changes = [];
+  while (changes.length < most) {
+    const change = growHouses(city);
+    if (!change) break;
+    changes.push(change);
+    if (change.change < 0) break;
+  }
+  return changes;
+}
+
 export function growHouses(city) {
   const lived = city.residences.filter((home) => home.residents > 0);
   if (city.foodStock <= 0) {
