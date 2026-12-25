@@ -1,0 +1,61 @@
+// What the player chose, kept in the browser under one key (#68): the
+// language, the sound, the map labels and how far the tutorial got. A
+// browser that keeps nothing, or keeps nonsense, gives the defaults.
+export const SETTINGS_KEY = 'little-rome-settings';
+export const LOCALES = ['zh-TW', 'en', 'ja'];
+
+// The first language of the browser that the game speaks. English for
+// everyone else, the original when the browser does not say.
+export function localeFor(languages = []) {
+  const wanted = [...languages].filter((language) => typeof language === 'string' && language);
+  for (const language of wanted) {
+    const [name] = language.toLowerCase().split('-');
+    if (name === 'zh') return 'zh-TW';
+    if (LOCALES.includes(name)) return name;
+  }
+  return wanted.length ? 'en' : 'zh-TW';
+}
+
+const isPlain = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const GOOD = {
+  locale: (value) => LOCALES.includes(value),
+  sound: (value) => typeof value === 'boolean',
+  labels: (value) => typeof value === 'boolean',
+  starts: (value) => typeof value === 'boolean', // are the other starts open (#58)?
+  tutorial: (value) => isPlain(value) && ['on', 'done', 'skipped'].includes(value.status)
+    && Array.isArray(value.done) && Number.isFinite(value.speed)
+};
+
+// Only the values that make sense; one bad value does not spoil the rest.
+export function parseSettings(text) {
+  let kept;
+  try {
+    kept = JSON.parse(text);
+  } catch (error) {
+    return {};
+  }
+  if (!isPlain(kept)) return {};
+  return Object.fromEntries(Object.entries(GOOD)
+    .filter(([name, good]) => Object.hasOwn(kept, name) && good(kept[name]))
+    .map(([name]) => [name, kept[name]]));
+}
+
+// `storage` is a function: just asking for localStorage can throw.
+export function createSettings({ storage, languages }) {
+  const defaults = { locale: localeFor(languages), sound: false, labels: false, starts: false, tutorial: null };
+  let kept = {};
+  try {
+    kept = parseSettings(storage().getItem(SETTINGS_KEY));
+  } catch (error) {
+    console.info('Settings are not kept in this browser.');
+  }
+  return {
+    get: (name) => kept[name] ?? defaults[name],
+    set(changes) {
+      kept = { ...kept, ...changes };
+      try {
+        storage().setItem(SETTINGS_KEY, JSON.stringify(kept));
+      } catch (error) { /* full or blocked: they last until the page closes */ }
+    }
+  };
+}

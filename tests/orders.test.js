@@ -30,7 +30,7 @@ test('prices are the ones the design sets', () => {
     road: 4, housing: 10, farm: 40, 'vegetable-farm': 40,
     school: 50, bathhouse: 50, library: 75, well: 5, prefecture: 30,
     'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45, arch: 20500, statue: 0,
-    'district-north': 4000, 'district-south': 7000
+    'district-north': 4000, 'district-south': 7000, 'city-wall': 3500
   });
 });
 

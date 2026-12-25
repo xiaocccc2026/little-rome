@@ -83,7 +83,7 @@ export function restoreCity(saved) {
       }
     }
   }
-  if (!SCENARIO_IDS.includes(state.scenario)) fail('scenario'); // none before v0.2.75: the first start
+  if (!SCENARIO_IDS.includes(state.scenario)) fail('scenario'); // none before v0.2.76: the first start
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');

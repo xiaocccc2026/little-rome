@@ -520,7 +520,7 @@ function mostUrgent(city, search) {
         return { key: 'buyWheat', params: { amount: quota }, order: null, trade: { good: 'wheat', amount: quota } };
       }
     }
-    if (noField) return { key, params, order: null };
+    if (noField) return { key: 'shipFood', params, order: null };
     const { order, turn } = orRoad(city, search, kinds, true);
     return order === 'road'
       ? { key: 'needRoad', params: {}, order, turn } : { key, params, order };

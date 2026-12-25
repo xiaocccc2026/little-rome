@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreCity, serializeCity } from '../src/city-save.js';
-import { DISTRICT_KINDS } from '../src/districts.js';
+import { GROWTH } from '../src/districts.js';
 import { siteArt } from '../src/city-art.js';
 import { clearingFor, demolish, planDemolish, thingOn } from '../src/demolish.js';
 import { createGameState, populationOf, settleCityMonth, unemploymentRate } from '../src/game-state.js';
@@ -76,8 +76,9 @@ for (const [name, start, movingIn] of [
     assert.deepEqual(seen.unbuildableAdvice, []);
     // The marble came by ship because the advisor said so, in good time.
     // Wheat comes the same way once no field is left (#57).
-    assert.deepEqual(seen.trades.filter(({ good }) => good !== 'wheat').map(({ good, amount }) => [good, amount]), [['marble', 10]]);
-    assert.ok(seen.trades.length <= 2);
+    assert.deepEqual(seen.trades.filter(({ good }) => good === 'marble').map(({ good, amount }) => [good, amount]), [['marble', 10]]);
+    // Oil and wine once each, when the first jars are there (#58).
+    assert.ok(seen.trades.length <= 4 && new Set(seen.trades.map(({ good }) => good)).size === seen.trades.length);
     advanceTitle(city);
     assert.equal(titleOf(city), 'roman');
     assert.ok(city.population > 1200, 'the city goes on after the ending');
@@ -88,7 +89,7 @@ test('a full city with people out of work: the advisor offers marble, then savin
   const city = createGameState();
   city.denarii = 90000;
   city.foodStock = 90000;
-  for (const kind of DISTRICT_KINDS) {
+  for (const kind of GROWTH) {
     placeOrder(city, planOrder(city, kind).plan);
     completeProject(city, city.projects[0]);
   }

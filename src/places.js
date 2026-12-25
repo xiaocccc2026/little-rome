@@ -18,10 +18,18 @@ const older = (version, than) => {
   return at >= 0 && a[at] < b[at];
 };
 
-// `restore` is restoreCity: it throws when a city is not valid.
-export function createPlaces({ store, album, restore, appVersion, locks = globalThis.navigator?.locks }) {
+const PATIENCE = 3000; // ms another page has to save and let go
+
+// `restore` is restoreCity: it throws when a city is not valid. Another page
+// may take the city over: `onAsked` saves it one last time and stops, and
+// `onLost` only stops, because the other page would not wait.
+export function createPlaces({
+  store, album, restore, appVersion, onAsked = async () => {}, onLost = () => {},
+  locks = globalThis.navigator?.locks,
+  channel = globalThis.BroadcastChannel && locks ? new BroadcastChannel('little-rome-places') : null
+}) {
   const lockName = (place) => `little-rome-place-${place}`;
-  let letGo = null;
+  let mine = null; // { place, client, letGo } while this page has a city
 
   // The latest save of every place, or null.
   async function list() {
@@ -29,32 +37,62 @@ export function createPlaces({ store, album, restore, appVersion, locks = global
     return PLACES.map((place) => inPlace(records, place));
   }
 
-  // Only one page may play a city. True when this page is the one; the
-  // browser takes the lock back by itself when the page closes. A page that
-  // is just reloading gives it up a moment later, hence the short wait.
-  function claim(place, wait = 800) {
-    letGo?.();
-    letGo = null;
-    if (!locks) return Promise.resolve(true);
+  // Only one page may play a city; the browser takes the lock back by itself
+  // when the page closes. Resolves to whether this page has it now.
+  function request(place, options) {
+    mine?.letGo();
+    mine = null;
     return new Promise((resolve) => {
-      const patience = new AbortController();
-      const timer = setTimeout(() => patience.abort(), wait);
-      locks.request(lockName(place), { signal: patience.signal }, () => {
-        clearTimeout(timer);
-        return new Promise((release) => {
-          letGo = release;
+      let had = null;
+      locks.request(lockName(place), options, async () => {
+        const { held } = await locks.query();
+        const client = held.find(({ name }) => name === lockName(place))?.clientId;
+        return new Promise((letGo) => {
+          had = mine = { place, client, letGo };
           resolve(true);
         });
       }).catch(() => {
-        clearTimeout(timer);
         resolve(false);
+        // Taken away while this page still had it.
+        if (had && mine === had) {
+          mine = null;
+          onLost(place);
+        }
       });
     });
   }
-  async function isElsewhere(place) {
-    if (!locks) return false;
-    const { held } = await locks.query();
-    return held.some(({ name }) => name === lockName(place));
+  // A page that is just reloading gives the city up a moment later, hence
+  // the short wait.
+  async function claim(place, wait = 800) {
+    if (!locks) return true;
+    const patience = new AbortController();
+    const timer = setTimeout(() => patience.abort(), wait);
+    const got = await request(place, { signal: patience.signal });
+    clearTimeout(timer);
+    return got;
+  }
+  // Play it here instead: ask the other page to save and let go. One that
+  // does not answer, asleep on a phone, loses it all the same.
+  async function takeOver(place, wait = PATIENCE) {
+    if (!locks) return;
+    channel?.postMessage({ give: place });
+    if (await claim(place, channel ? wait : 0)) return;
+    await request(place, { steal: true });
+  }
+  channel?.addEventListener('message', async ({ data }) => {
+    const asked = mine;
+    if (!asked || data?.give !== asked.place) return;
+    await onAsked(asked.place).catch((error) => console.warn('Could not save before letting go:', error));
+    if (mine === asked) mine = null;
+    asked.letGo();
+  });
+  const holder = async (place) => (await locks.query()).held.find(({ name }) => name === lockName(place));
+  const isElsewhere = async (place) => Boolean(locks) && Boolean(await holder(place)) && mine?.place !== place;
+  // Asked before every save: a page that slept through the news of losing
+  // its city must not write over it when it wakes up.
+  async function isMine(place) {
+    if (!locks) return true;
+    return mine?.place === place && (await holder(place))?.clientId === mine?.client;
   }
 
   async function remove(place) {
@@ -102,5 +140,5 @@ export function createPlaces({ store, album, restore, appVersion, locks = global
     }
   }
 
-  return { list, claim, isElsewhere, remove, exportFile, importFile };
+  return { list, claim, takeOver, isMine, isElsewhere, remove, exportFile, importFile };
 }
