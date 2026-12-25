@@ -3,6 +3,7 @@
 export const controlWords = {
   'zh-TW': {
     undo: '復原',
+    recentBuilt: '最近蓋過的',
     undoneOrder: '已復原：{thing}不蓋了，退回 {refund} 第納里。',
     undoneOrderMarble: '已復原：{thing}不蓋了，退回 {refund} 第納里和 {marble} 塊大理石。',
     undoneDemolish: '已復原：{thing}回來了，付回 {refund} 第納里。',
@@ -23,6 +24,7 @@ export const controlWords = {
   },
   en: {
     undo: 'Undo',
+    recentBuilt: 'Built lately',
     undoneOrder: 'Undone: no {thing} here. {refund} denarii came back.',
     undoneOrderMarble: 'Undone: no {thing} here. {refund} denarii and {marble} marble came back.',
     undoneDemolish: 'Undone: {thing} is back. You returned {refund} denarii.',
@@ -43,6 +45,7 @@ export const controlWords = {
   },
   ja: {
     undo: '元に戻す',
+    recentBuilt: '最近建てたもの',
     undoneOrder: '元に戻しました：{thing}の工事をやめ、{refund} デナリウスが戻りました。',
     undoneOrderMarble: '元に戻しました：{thing}の工事をやめ、{refund} デナリウスと大理石{marble}個が戻りました。',
     undoneDemolish: '元に戻しました：{thing}が戻り、{refund} デナリウスを返しました。',
