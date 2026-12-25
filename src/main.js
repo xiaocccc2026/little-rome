@@ -67,6 +67,8 @@ import { createUndo } from './undo.js';
 import { createUndoView } from './undo-view.js';
 import { loadDecor, createDecorView, PAVING } from './decor-view.js';
 import { createDecorBar } from './decor-bar.js';
+import { noteBuilt, recentRow } from './recent.js';
+import { createRecentView } from './recent-view.js';
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
@@ -343,6 +345,7 @@ function renderStats() {
   cityHallButton.classList.toggle('new', Boolean(city.senate.letter));
   eventCard.render();
   undoView.render();
+  recentView.render();
   document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
@@ -451,6 +454,11 @@ const yearView = createYearView({
 
 // Taking the last order back (#129).
 const undo = createUndo(city);
+const recentView = createRecentView({
+  row: document.getElementById('recent-orders'), heading: document.getElementById('recent-heading'), t, fill,
+  kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS),
+  costOf: (kind) => ORDER_COSTS[kind], onPick: (kind) => startOrder(kind)
+});
 const undoView = createUndoView({
   button: document.getElementById('undo'), undo, t, fill, nameOf, say: showMessage,
   onUndone: ({ kind, params: { things }, tiles, oldTiles }) => {
@@ -573,6 +581,7 @@ function updateLanguage() {
   disarmRestart();
   renderOrderBar();
   decorBar.render();
+  recentView.render(true);
   document.getElementById('budget-label').textContent = t('denarii');
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
@@ -976,6 +985,7 @@ orderConfirm.addEventListener('click', () => {
   }
   endOrder();
   undo.noteOrder(placed.project);
+  settings.set({ recent: noteBuilt(settings.get('recent'), kind, ORDER_SPECS) });
   renderStats();
   sceneView.startProject(placed.project);
   sound.play('confirm');
