@@ -1,5 +1,5 @@
 # AGENTS
-先讀 docs/design.md docs/walk-spec.md docs/i18n-plan.md docs/free-resources.md docs/ticket-template.md
+先讀 docs/developer-guide.md，再看 docs/design.md、docs/ticket-template.md。哪些舊文件過時，指南第 1 節有列
 PM小C派工監督審查；平行派工；PR流程；每階段更新README與issue
 ## 回報格式(必填)
 完成:檔案清單
