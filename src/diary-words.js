@@ -2,6 +2,14 @@
 // src/diary.js. Children see the same day in their own way (`_kid`).
 export const DIARY_WORDS = {
   'zh-TW': {
+    diary: '日記', diaryOf: '{name}的日記', diaryEmpty: '還沒寫什麼。過一陣子再來看。',
+    diary_dry_elder_0: '又是乾的一年。年輕時也見過，會過去的。', diary_dry_elder_1: '井水低了。我叫孩子們省著用。',
+    diary_good_elder_0: '麥子堆到門口。好多年沒看過這麼多。', diary_good_elder_1: '今年收得好，麵包也烤得比較大。',
+    diary_held_elder_0: '河盜被趕走了。我站在窗邊，手裡拿著拐杖。', diary_held_elder_1: '河盜走了。我說早就知道守得住，其實我很怕。',
+    diary_took_elder_0: '河盜搬走了東西。人都在，就好。', diary_took_elder_1: '他們拿了東西就走。東西可以再做。',
+    diary_fire_elder_0: '城裡失火。我跑不快，就幫忙喊。', diary_fire_elder_1: '聞到煙味，整晚沒睡好。',
+    diary_festival_elder_0: '節慶。只跳了一支舞，坐著看也很好。', diary_festival_elder_1: '節慶的歌我都會唱，他們都不會第二段。',
+    diary_arch_elder_0: '凱旋門蓋好了。我記得這裡以前只有草。', diary_arch_elder_1: '走到凱旋門下面坐了一下午，值得。',
     diary_family_wedding_0: '和{other}結婚。鞋子忘在門口。', diary_family_wedding_1: '今天起和{other}住在一起，家裡多了一張椅子。',
     diary_family_birth_0: '孩子出生，取名{child}。好小的手。', diary_family_birth_1: '{child}來了。整晚沒睡，但是很高興。',
     diary_family_school_0: '{child}第一天上學，一路上都沒回頭。', diary_family_school_1: '送{child}去學校，回來的路好安靜。',
@@ -17,6 +25,14 @@ export const DIARY_WORDS = {
     diary_arch_0: '凱旋門蓋好了。站在下面，說不出話。', diary_arch_1: '走過凱旋門三次，每次都抬頭。', diary_arch_kid_0: '凱旋門好高，我的帽子掉了。', diary_arch_kid_1: '在凱旋門下面大叫，會有回音。'
   },
   en: {
+    diary: 'Diary', diaryOf: "{name}'s diary", diaryEmpty: 'Nothing written yet. Come back in a while.',
+    diary_dry_elder_0: 'Another dry year. I have seen them before. They pass.', diary_dry_elder_1: 'The well is low. I told the children to go easy on it.',
+    diary_good_elder_0: 'Wheat up to the door. I have not seen this much in years.', diary_good_elder_1: 'A good harvest. Even the loaves are bigger.',
+    diary_held_elder_0: 'The bandits were driven off. I stood at the window with my stick.', diary_held_elder_1: 'The bandits left. I said I knew we would hold. I was afraid.',
+    diary_took_elder_0: 'The bandits carried things off. Everyone is here, and that will do.', diary_took_elder_1: 'They took what they could and left. Things can be made again.',
+    diary_fire_elder_0: 'Fire in the city. I cannot run, so I shouted.', diary_fire_elder_1: 'I smelled smoke and hardly slept.',
+    diary_festival_elder_0: 'The festival. One dance, and then a good seat.', diary_festival_elder_1: 'I know every festival song. Nobody else knows the second verse.',
+    diary_arch_elder_0: 'The arch is finished. I remember when this was all grass.', diary_arch_elder_1: 'Sat under the arch all afternoon. Worth the walk.',
     diary_family_wedding_0: 'Married {other}. Left my shoes at the door.', diary_family_wedding_1: 'From today {other} and I share a home. One more chair.',
     diary_family_birth_0: 'Our child is born. The name is {child}. Such small hands.', diary_family_birth_1: '{child} is here. No sleep all night, and very happy.',
     diary_family_school_0: 'First day of school for {child}, who never looked back.', diary_family_school_1: 'Took {child} to school. The way home was so quiet.',
@@ -32,6 +48,14 @@ export const DIARY_WORDS = {
     diary_arch_0: 'The arch is finished. I stood under it and had no words.', diary_arch_1: 'Walked through the arch three times and looked up each time.', diary_arch_kid_0: 'The arch is so tall that my hat fell off.', diary_arch_kid_1: 'If you shout under the arch, it answers.'
   },
   ja: {
+    diary: '日記', diaryOf: '{name}の日記', diaryEmpty: 'まだ何も書いていません。しばらくしたら見に来てください。',
+    diary_dry_elder_0: 'また日照りの年。若いころにもあった。いつか終わる。', diary_dry_elder_1: '井戸の水が低い。子どもたちに大事に使えと言った。',
+    diary_good_elder_0: '麦が戸口まで積まれた。こんなに見るのは何年ぶりか。', diary_good_elder_1: '今年は豊作。パンまで大きくなった。',
+    diary_held_elder_0: '川賊は追い払われた。わたしは杖を持って窓辺にいた。', diary_held_elder_1: '川賊が去った。守れると思っていたと言ったが、本当はこわかった。',
+    diary_took_elder_0: '川賊が物を持っていった。みんな無事なら、それでいい。', diary_took_elder_1: '取るだけ取って帰った。物はまた作れる。',
+    diary_fire_elder_0: '町で火事。走れないので、大声で知らせた。', diary_fire_elder_1: '煙のにおいがして、あまり眠れなかった。',
+    diary_festival_elder_0: 'お祭り。一曲だけ踊って、あとは座って見た。', diary_festival_elder_1: 'お祭りの歌は全部歌える。二番を知っているのはわたしだけ。',
+    diary_arch_elder_0: '凱旋門ができた。昔はここも草だけだった。', diary_arch_elder_1: '凱旋門の下で午後ずっと座っていた。来てよかった。',
     diary_family_wedding_0: '{other}と結婚した。靴を玄関に忘れた。', diary_family_wedding_1: '今日から{other}と一緒に住む。いすが一つ増えた。',
     diary_family_birth_0: '子どもが生まれた。名前は{child}。手がとても小さい。', diary_family_birth_1: '{child}が来た。一晩眠れなかったけれど、うれしい。',
     diary_family_school_0: '{child}の初登校。一度も振り返らなかった。', diary_family_school_1: '{child}を学校へ送った。帰り道が静かだった。',

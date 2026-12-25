@@ -48,6 +48,8 @@ import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
 import { createPostcardSheet } from './postcard-sheet.js';
 import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
+import { writeDiary } from './diary.js';
+import { createDiarySheet } from './diary-sheet.js';
 import { SIGNS, createInfoView } from './info-view.js';
 import { createDetailCard } from './details-view.js';
 import { wayToMend } from './details.js';
@@ -454,6 +456,11 @@ const codexSheet = createCodexSheet({
   dateText: (at) => new Date(at).toLocaleDateString(activeLocale)
 });
 document.getElementById('codex').addEventListener('click', () => codexSheet.open());
+// What happened to the one the camera follows (#160).
+const diarySheet = createDiarySheet({
+  sheet: document.getElementById('diary-sheet'), button: document.getElementById('diary-open'), city, t, fill,
+  locale: () => activeLocale, dateText: monthText, onOpen: () => clearTheView()
+});
 function checkBadges() {
   const { fresh, badges } = takeBadges(settings.get('badges'), city);
   if (!fresh.length) return;
@@ -592,6 +599,7 @@ function updateLanguage() {
   updateButton.textContent = t('updateReady');
   installButton.textContent = t('install');
   installSteps.textContent = t('installSteps');
+  diarySheet.render();
   yearView.render();
   document.getElementById('codex').textContent = t('codex');
   codexSheet.render();
@@ -790,6 +798,7 @@ function closeSheets() {
   newsSheet.close();
   albumSheet.close();
   codexSheet.close();
+  diarySheet.close();
   yearView.close();
   startSheet.close();
   placesSheet.close();
@@ -2451,6 +2460,7 @@ const game = new Phaser.Game({
         if (thing?.residents !== undefined) tutorial.note('look');
         selected = thing;
         followed = null;
+        diarySheet.offer(null);
         showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : [], thing ? rangeOf(thing) : undefined);
         selectionLabel.setVisible(Boolean(thing));
         if (!thing) {
@@ -2583,6 +2593,7 @@ const game = new Phaser.Game({
         if (this.time.now - followedSaid > 400) sayWho();
         selectionLabel.setScale(1 / camera.zoom)
           .setPosition(Math.round(followed.x), Math.round(followed.y) - 26);
+        diarySheet.place((followed.x - camera.worldView.x) * camera.zoom, (followed.y - camera.worldView.y + 14) * camera.zoom);
         if (!dragState && !pinchActive) panTarget = { x: followed.x, y: followed.y - 24 };
       };
       // The first time someone special is noticed they give their gift (#56).
@@ -2599,6 +2610,7 @@ const game = new Phaser.Game({
         greet(person.who?.is);
         followed = person;
         sayWho();
+        diarySheet.offer(person.who?.is === 'citizen' ? person.who.index : null);
         selectionLabel.setVisible(true);
         showFollowed();
         // Their home lights up for a moment.
@@ -3282,7 +3294,9 @@ const game = new Phaser.Game({
         city.elapsedGameSeconds += gameDelta;
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
         const hadFestival = Boolean(festivalOn(city));
-        tellEvents(advanceEvents(city));
+        const news = advanceEvents(city);
+        writeDiary(city, news);
+        tellEvents(news);
         updateSeasonState();
         if (paintedSeason !== currentSeason) perf.time('season', showSeason);
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
@@ -3472,7 +3486,7 @@ watchSheets({
     ['info-bar', infoView.close, { soft: true }], ['detail-card', () => sceneView?.select(null), { soft: true }],
     ['year-sheet', yearView.close], ['cityhall-sheet', cityHallSheet.close],
     ['settings-sheet', settingsSheet.close], ['trade-sheet', tradeSheet.close], ['rating-sheet', ratingSheet.close],
-    ['news-sheet', newsSheet.close], ['album-sheet', albumSheet.close], ['codex-sheet', codexSheet.close],
+    ['news-sheet', newsSheet.close], ['album-sheet', albumSheet.close], ['codex-sheet', codexSheet.close], ['diary-sheet', diarySheet.close],
     ['places-sheet', placesSheet.close], ['start-sheet', startSheet.close, { modal: true }],
     ['postcard-sheet', postcardSheet.close], ['ending', endingView.close, { modal: true }], ['elsewhere', null, { modal: true }]
   ].map(([id, close, kind]) => ({ element: document.getElementById(id), close, ...kind })),

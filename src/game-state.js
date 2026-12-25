@@ -19,6 +19,7 @@ import { capacityOf, startingHouseLevel } from './housing.js';
 import { helpOf } from './guests.js';
 import { harvestFactor } from './harvests.js';
 import { startingStories } from './stories.js';
+import { startingDiary } from './diary.js';
 import { startingRoutes } from './neighbours.js';
 import { startingHarbour } from './trade.js';
 import { policyOf, startingPolicies, turnPolicies } from './policies.js';
@@ -148,6 +149,7 @@ function createGameState(scenario = 'road') {
     events: startingEvents(), // festivals, winter, fire (src/events.js)
     petitions: startingPetitions(), // what the people ask for (src/petitions.js)
     stories: startingStories(), // what happens to people by itself (src/stories.js)
+    diary: startingDiary(), // and what they wrote down of it (src/diary.js)
     policies: startingPolicies(), // tax, rations, festivals (src/policies.js)
     senate: startingSenate(), // what Rome asks for (src/senate.js)
     goalsMet: [], // ids, src/guidance.js

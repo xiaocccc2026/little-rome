@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PAGES, SEEN, WAYS, WHATS, WRITERS, diaryOf, isDiary, startingDiary, writeDiary } from '../src/diary.js';
+import { PAGES, PEOPLE, SEEN, WAYS, WHATS, WRITERS, diaryOf, isDiary, startingDiary, writeDiary } from '../src/diary.js';
 import { DIARY_WORDS } from '../src/diary-words.js';
 import { advanceEvents, festivalOn } from '../src/events.js';
 import { createGameState } from '../src/game-state.js';
+import { restoreCity, serializeCity } from '../src/city-save.js';
 import { translations } from '../src/i18n.js';
 import { citizens, isChild } from '../src/townspeople.js';
 
@@ -32,6 +33,14 @@ const live = (city, from, to, told = []) => {
   return told;
 };
 const FOUR = 360 * 4;
+
+test('a book for each of them, and an old city starts with empty ones', () => {
+  assert.equal(PEOPLE, citizens().length);
+  const old = serializeCity(start());
+  delete old.diary;
+  assert.ok(isDiary(restoreCity(old).diary));
+  assert.throws(() => restoreCity({ ...serializeCity(start()), diary: { pages: [] } }), /diary/);
+});
 
 test('four years: everyone has something to tell, never more than fits, one line a day', () => {
   for (let seed = 1; seed <= 12; seed += 1) {

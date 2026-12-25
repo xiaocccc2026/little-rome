@@ -1,16 +1,15 @@
 // Diaries (#160): the last few things that really happened to each of the
-// people in the streets. NOT CONNECTED YET: nothing in the game calls this.
-// Whoever connects it calls `writeDiary(city, advanceEvents(city))`, adds
-// `diary: startingDiary()` to src/game-state.js, checks `isDiary` in
-// src/city-save.js and adds src/diary-words.js to src/i18n.js.
+// people in the streets. src/main.js hands `writeDiary` all the news; the page
+// is src/diary-sheet.js and the words are in src/diary-words.js.
 //
 // Their own news comes from src/families.js; what the whole city saw is
 // written down by three people only, or twelve diaries would read the same.
 // Pure rules; a line is kept as facts and put into words when it is read.
 import { festivalOn, roll } from './events.js';
 import { storyParams } from './families.js';
-import { citizenOf, citizens, isChild } from './townspeople.js';
+import { citizenOf, citizens, isChild, isElder } from './townspeople.js';
 
+export const PEOPLE = 12; // citizens() asks for a new city, and a new city for this
 export const PAGES = 8; // lines a person keeps
 export const WRITERS = 3; // of what everybody saw
 export const WAYS = 2;
@@ -28,7 +27,7 @@ export const startingDiary = () => ({
   seed: null, // dice of its own
   festival: null, // the first day of the last feast that was written down
   arch: false, // whether the arch was
-  pages: citizens().map(() => []) // for each of them: { day, what, way, ...who }, the oldest first
+  pages: Array.from({ length: PEOPLE }, () => []) // for each of them: { day, what, way, ...who }, the oldest first
 });
 
 // Adds a line. When the book is full what everybody saw goes first.
@@ -73,9 +72,14 @@ export function writeDiary(city, news = []) {
   }
 }
 
+const ageOf = (index) => {
+  const { look } = citizens()[index];
+  return isChild(look) ? '_kid' : isElder(look) ? '_elder' : '';
+};
+
 // What the page shows, the newest first: [{ day, text }].
 export const diaryOf = ({ diary }, index, { t, fill, locale }) => [...diary.pages[index]].reverse().map(({ day, what, way, ...who }) => ({
-  day, text: fill(`diary_${what}${!isOwn(what) && isChild(citizens()[index].look) ? '_kid' : ''}_${way}`, storyParams(who, { t, locale }))
+  day, text: fill(`diary_${what}${isOwn(what) ? '' : ageOf(index)}_${way}`, storyParams(who, { t, locale }))
 }));
 
 const isDay = Number.isInteger;
