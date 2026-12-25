@@ -2,7 +2,7 @@
 // lacks and how to mend that. Pure rules; the words are in
 // src/i18n-insight.js, the card is src/details-view.js.
 import { chainOf, isSite } from './chains.js';
-import { GRANARY_CAPACITY, MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, foodPerMonth, unemploymentRate } from './game-state.js';
+import { GRANARY_CAPACITY, MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, foodPerMonth } from './game-state.js';
 import { MAX_HOUSE_LEVEL, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { spotFor } from './info-map.js';
 import { moodOf } from './mood.js';
@@ -65,6 +65,9 @@ function ofHome(city, home) {
   return { lines, lacks };
 }
 
+// A full shelf empties by itself once the ship takes that good.
+const shelfFull = (city, good) => (city.harbour.orders[good]?.on ? lack('shelfSelling', { good }) : lack('shelfFull', { good }, { trade: good }));
+
 function ofWorks(city, works) {
   const { good, raw, site, workshop } = chainOf(works.kind);
   const hands = handsIn(city).get(works);
@@ -81,27 +84,31 @@ function ofWorks(city, works) {
     noWorkshop: () => (any(workshop) ? lack('building', { building: workshop }) : lack('noWorkshop', { building: workshop }, { order: workshop })),
     raw: () => (any(site) ? lack('rawComing', { raw, building: site }) : lack('raw', { raw, building: site }, { order: site })),
     // A full site is only waiting: its workshop has enough.
-    full: () => (isSite(works.kind) ? null : lack('shelfFull', { good }, { trade: good }))
-  }[state]?.();
-  return { lines, lacks: lacks ? [lacks] : [] };
+    full: () => (isSite(works.kind) ? null : shelfFull(city, good)),
+    working: () => (isSite(works.kind) && !any(workshop) ? lacks.noWorkshop() : null)
+  };
+  const missing = lacks[state]?.();
+  return { lines, lacks: missing ? [missing] : [] };
 }
 
+const someoneFree = ({ residents, workersRecruited = 0, buildersAssigned = 0 }) => workersRecruited + buildersAssigned < residents;
 function ofPublic(city, building) {
   const lines = [];
+  const lacks = [];
   const { kind, workersAssigned: staff = 0, workersRequired: of = 0 } = building;
   const open = isServing(building);
   if (SERVICE_RANGE[kind]) {
     const count = homesReached(city.residences, kind, tilesOfBuilding(building), rangeOf(building)).length;
     lines.push(line(open ? 'serves' : 'wouldServe', { count, range: rangeOf(building) }));
+    if (!count) lacks.push(lack('noHomes'));
   }
   if (of) lines.push(line('staff', { now: staff, of }));
   if (building.monthlyMaintenance) lines.push(line('upkeep', { cost: building.monthlyMaintenance }));
   if (building.fire) return { lines, lacks: [burnt(city, building)] };
-  const lacks = [];
   if (kind === 'fountain' && !building.wet) lacks.push(lack('dry', {}, { order: 'aqueduct' }));
   if (staff < of) {
-    // Out of work, so the recruiter will find them; else more people are needed.
-    lacks.push(unemploymentRate(city) > 0 ? lack(staff * 2 < of ? 'staffClosed' : 'staffComing', { count: of - staff })
+    // The recruiter takes whoever has no work yet; else more people are needed.
+    lacks.push(city.residences.some(someoneFree) ? lack(staff * 2 < of ? 'staffClosed' : 'staffComing', { count: of - staff })
       : lack('staffNobody', { count: of - staff }, { order: 'housing' }));
   }
   if (kind === 'bathhouse' && !building.wet) lines.push(line('bathWater'));
@@ -120,7 +127,7 @@ function ofWarehouse(city) {
   const goods = Object.keys(city.stock);
   const lines = [line('goodsIn', { goods: goods.map((good) => [good, Math.floor(city.stock[good])]), total: Math.floor(totalStock(city.stock)) })];
   const full = goods.find((good) => ['pottery', 'oil', 'wine'].includes(good) && roomFor(city.stock, good, shelves) < LOAD);
-  return { lines, lacks: full ? [lack('shelfFull', { good: full }, { trade: full })] : [] };
+  return { lines, lacks: full ? [shelfFull(city, full)] : [] };
 }
 
 const FARMS = { 'wheat-farm': MONTHLY_FOOD_PER_FARM, 'vegetable-farm': MONTHLY_FOOD_PER_VEGETABLE_FARM };
