@@ -93,7 +93,7 @@ try{
   say('DONE');
 }catch(e){say('STOP '+e.message+'\n'+e.stack)}
 
-if(q.get('buttons')){const bar=document.createElement('div');bar.style.cssText='width:170px;flex:none';document.body.append(bar);out.style.display='none';
+if(q.get('buttons')){const bar=document.createElement('div');bar.style.cssText='width:640px;flex:none';document.body.append(bar);bar.append(out);out.style.cssText='height:auto;font-size:10px';
  const add=(n,fn)=>{const b=document.createElement('button');b.textContent=n;b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert0(e)}b.disabled=false};bar.append(b)};const alert0=(e)=>{out.style.display='';say(e.message)};
  for(const [k,go] of Object.entries(S))add('go '+k,async()=>{await reset();await go();await wait(300)});
  for(const [w,h] of [[390,844],[844,390],[360,640],[1280,800]])add(`size ${w}x${h}`,async()=>{f.style.width=w+'px';f.style.height=h+'px';await wait(500)});
