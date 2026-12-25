@@ -1,5 +1,5 @@
 # 《羅馬小城》Little Rome
-成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.44
+成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.45
 ## 進度 2026-12-25
 - [x] #3 人口不再卡在 206：移民只搬進走得到路的住宅，沒接路的住宅標示「需要道路」，城市可以繼續自己長大
 ## 進度 2026-12-21
