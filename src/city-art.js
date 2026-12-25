@@ -88,7 +88,32 @@ export const CITY_ART = {
   'festival-saturnalia': { tiles: [1, 1], size: [29, 52], anchor: [14, 53], height: 0 },
   'festival-floralia': { tiles: [1, 1], size: [28, 53], anchor: [16, 59], height: 0 },
   'festival-vestalia': { tiles: [1, 1], size: [30, 31], anchor: [15, 36], height: 0 },
-  'festival-ceres': { tiles: [1, 1], size: [38, 32], anchor: [18, 37], height: 0 }
+  'festival-ceres': { tiles: [1, 1], size: [38, 32], anchor: [18, 37], height: 0 },
+  // Two more looks for houses from the third picture on (#63).
+  'house-2b': { tiles: [1, 1], size: [49, 37], anchor: [23, 38], height: 20 },
+  'house-2b-damaged': { tiles: [1, 1], size: [49, 37], anchor: [23, 38], height: 20 },
+  'house-2c': { tiles: [1, 1], size: [42, 34], anchor: [20, 38], height: 20 },
+  'house-2c-damaged': { tiles: [1, 1], size: [42, 34], anchor: [20, 38], height: 20 },
+  'house-3b': { tiles: [1, 1], size: [49, 39], anchor: [23, 40], height: 22 },
+  'house-3b-damaged': { tiles: [1, 1], size: [49, 39], anchor: [23, 40], height: 22 },
+  'house-3c': { tiles: [1, 1], size: [42, 38], anchor: [20, 41], height: 22 },
+  'house-3c-damaged': { tiles: [1, 1], size: [42, 38], anchor: [20, 41], height: 22 },
+  'house-4b': { tiles: [1, 1], size: [49, 44], anchor: [26, 45], height: 26 },
+  'house-4b-damaged': { tiles: [1, 1], size: [49, 44], anchor: [26, 45], height: 26 },
+  'house-4c': { tiles: [1, 1], size: [50, 39], anchor: [25, 40], height: 26 },
+  'house-4c-damaged': { tiles: [1, 1], size: [50, 39], anchor: [25, 40], height: 26 },
+  'house-5b': { tiles: [1, 1], size: [51, 53], anchor: [25, 54], height: 30 },
+  'house-5b-damaged': { tiles: [1, 1], size: [51, 53], anchor: [25, 54], height: 30 },
+  'house-5c': { tiles: [1, 1], size: [48, 57], anchor: [24, 58], height: 30 },
+  'house-5c-damaged': { tiles: [1, 1], size: [48, 57], anchor: [24, 58], height: 30 },
+  'house-6b': { tiles: [1, 1], size: [51, 63], anchor: [25, 64], height: 40 },
+  'house-6b-damaged': { tiles: [1, 1], size: [51, 63], anchor: [25, 64], height: 40 },
+  'house-6c': { tiles: [1, 1], size: [49, 67], anchor: [25, 68], height: 40 },
+  'house-6c-damaged': { tiles: [1, 1], size: [49, 67], anchor: [25, 68], height: 40 },
+  'house-7b': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
+  'house-7b-damaged': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
+  'house-7c': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 },
+  'house-7c-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 }
 };
 
 // Moving pictures from assets/effects/: four frames in a row, `anchor` is
@@ -154,7 +179,17 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
 // A building site by its footprint and how far along it is.
 export const siteArt = ([w], progress) => `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`;
 
-export const houseArt = ({ level, fire }) => `house-${level}${fire ? '-damaged' : ''}`;
+// Which of the three looks a plot has, from where it is: '' for about half
+// the plots, b for three in ten, c for two in ten (#63). Nothing is saved,
+// and a house keeps its look as it grows.
+export function houseLook(x, y) {
+  let mixed = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  mixed = Math.imul(mixed ^ (mixed >>> 13), 1274126177);
+  const share = ((mixed ^ (mixed >>> 16)) >>> 0) % 10;
+  return share < 5 ? '' : share < 8 ? 'b' : 'c';
+}
+export const houseArt = ({ level, fire, x, y }) =>
+  `house-${level}${level >= 2 ? houseLook(x, y) : ''}${fire ? '-damaged' : ''}`;
 
 export function footprint(art, x, y) {
   const [w, d] = artTiles(art);

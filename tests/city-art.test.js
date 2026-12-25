@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  BERTH, CITY_ART, CITY_ART_KEYS, QUAY, TREES, artFor, footprint, footprintCentre, houseArt
+  BERTH, CITY_ART, CITY_ART_KEYS, QUAY, TREES, artFor, footprint, footprintCentre, houseArt, houseLook
 } from '../src/city-art.js';
 import { buildingOf, createGameState } from '../src/game-state.js';
 import {
@@ -16,7 +16,8 @@ const isWater = (x, y) => riverKind(x + 4, y).startsWith('water'); // city coord
 
 test('sprite sizes and anchors match the drawn art', () => {
   // Pictures from the second batch (extras) come in as tickets use them.
-  const extras = Object.entries(readJson('../docs/art/pixel-sample/extras/extras.json'))
+  const extras = ['extras/extras', 'expansion/expansion']
+    .flatMap((name) => Object.entries(readJson(`../docs/art/pixel-sample/${name}.json`)))
     .filter(([key]) => Object.hasOwn(CITY_ART, key));
   const drawn = { ...readJson('../docs/art/pixel-sample/buildings.json'), ...Object.fromEntries(extras) };
   const inGame = Object.fromEntries(Object.entries(CITY_ART)
@@ -164,4 +165,29 @@ test('pending pictures have footprints but no files to preload yet', async () =>
     assert.ok(Object.hasOwn(CITY_ART, artFor({ kind })), `${kind} is drawn`);
   }
   assert.equal(artFor({ kind: 'vegetable-farm' }), 'farm-vegetable');
+});
+
+test('houses of one level come in three looks, set by where they stand (#63)', () => {
+  const count = { '': 0, b: 0, c: 0 };
+  for (let x = -9; x <= 27; x += 1) {
+    for (let y = -9; y <= 24; y += 1) {
+      assert.equal(houseLook(x, y), houseLook(x, y));
+      count[houseLook(x, y)] += 1;
+      // The look stays while the house grows, burns and is repaired.
+      for (let level = 2; level < 8; level += 1) {
+        assert.equal(houseArt({ level, x, y }), `house-${level}${houseLook(x, y)}`);
+        assert.ok(CITY_ART[houseArt({ level, x, y })] && CITY_ART[houseArt({ level, x, y, fire: { day: 1, until: 2 } })]);
+      }
+      assert.equal(houseArt({ level: 1, x, y }), 'house-1');
+    }
+  }
+  const all = count[''] + count.b + count.c;
+  for (const [look, share] of [['', 0.5], ['b', 0.3], ['c', 0.2]]) {
+    assert.ok(Math.abs(count[look] / all - share) < 0.05, `${look || 'first'}: ${count[look]} of ${all}`);
+  }
+});
+
+test('the starting town shows all three looks', () => {
+  const seen = new Set(createGameState().residences.map(({ x, y }) => houseLook(x, y)));
+  assert.equal(seen.size, 3);
 });
