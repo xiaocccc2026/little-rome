@@ -71,6 +71,8 @@ export const PEOPLE = {
   'elder-woman': person('elder', 'T2', 'T1', { hair: 'S3' }),
   'child-orange': person('child', 'T3', 'T2'),
   'child-green': person('child', 'G4', 'G3', { hair: 'E1' }),
+  architect: person('man', 'S4', 'S2', { belt: 'W1', hair: 'E1', carry: 'scroll' }), // (#114)
+  engineer: person('man', 'G2', 'G1', { belt: 'Y0', hair: 'S1', carry: 'stick' }),
   recruiter: person('man', 'V', 'K', { belt: 'Y1', carry: 'scroll' }),
   immigrant: person('man', 'G3', 'G1', { belt: 'E0', carry: 'bundle' }),
   builder: person('man', 'E3', 'E2', { belt: 'E0', carry: 'plank' }),

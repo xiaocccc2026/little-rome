@@ -1,5 +1,7 @@
 // Every word the player reads, in three languages. All three must have
-// the same keys (tests/i18n.test.js).
+// the same keys (tests/i18n.test.js). Words of the stories: src/story-words.js.
+import { STORY_WORDS } from './story-words.js';
+
 export const translations = {
   'zh-TW': {
     // Settings and the first steps (#68)
@@ -18,7 +20,7 @@ export const translations = {
     visitor_trader: '遠方商人', visitorSays_trader: '「你們的東西，在海的那一邊很搶手。\n下一艘船，我會叫他們多付一點。」',
     visitor_veteran: '老兵', visitorSays_veteran: '「我守過北邊的河，那裡的霧三個月不散。\n這裡看得到太陽，我想留下來。」',
     visitorGuards: '跟衛兵一起守城門',
-    met_poet: '詩人送你一座小雕像。想放的時候，到面板的「公共」裡選地方。', met_trader: '下一艘船會多付兩成，買你賣得最好的那種貨。', met_veteran: '老兵留下來了，城門多一位衛兵。',
+    met_poet: '詩人送你一座小雕像。想放的時候，到面板的「公共」裡選地方。他的詩傳開了，這一季搬來的人快一成五。', met_trader: '下一艘船會多付兩成，買你賣得最好的那種貨。', met_veteran: '老兵留下來了，城門多一位衛兵。',
     statue: '放置詩人的雕像', label_statue: '詩人的雕像', built_statue: '詩人的雕像立好了。', orderNoSpot_statue: '現在沒有地方放，雕像先替你收著。',
     visitorUnknown: '還沒遇過',
     news_poet_0: '有人在圖書館外徘徊，嘴裡唸唸有詞。', news_poet_1: '圖書館員說，最近有個人一直在門口看天。', news_poet_2: '聽說冬天最冷的那幾天，圖書館外會有客人。',
@@ -402,7 +404,7 @@ export const translations = {
     visitor_trader: 'A merchant from far away', visitorSays_trader: '"Across the sea they ask for what you make.\nI will have the next ship pay you more."',
     visitor_veteran: 'A veteran', visitorSays_veteran: '"I held a river in the north. The fog lasted three months.\nHere I can see the sun. I would like to stay."',
     visitorGuards: 'Keeps the gate with the guards',
-    met_poet: 'The poet gives you a small statue. Place it from Public in the panel whenever you like.', met_trader: 'The next ship pays a fifth more for the good you sell best.', met_veteran: 'The veteran stays. One more guard at the gate.',
+    met_poet: 'The poet gives you a small statue. Place it from Public in the panel whenever you like. His verses travel: newcomers arrive 15% faster this season.', met_trader: 'The next ship pays a fifth more for the good you sell best.', met_veteran: 'The veteran stays. One more guard at the gate.',
     statue: "Place the poet's statue", label_statue: "Poet's statue", built_statue: "The poet's statue is up.", orderNoSpot_statue: 'There is no room now. The statue is kept for you.',
     visitorUnknown: 'Not met yet',
     news_poet_0: 'Someone lingers outside the library, murmuring.', news_poet_1: 'The librarian says a stranger keeps watching the sky by the door.', news_poet_2: 'They say the library has a guest on the coldest days.',
@@ -803,7 +805,7 @@ export const translations = {
     visitor_trader: '遠くの商人', visitorSays_trader: '「海の向こうで、この町の品は評判だ。\n次の船には、少し高く買わせよう。」',
     visitor_veteran: '古参兵', visitorSays_veteran: '「北の川を守っていた。霧が三か月晴れなかった。\nここは日が見える。残らせてくれ。」',
     visitorGuards: '衛兵と一緒に門を守っている',
-    met_poet: '詩人が小さな像をくれました。好きなときにパネルの「公共」から置けます。', met_trader: '次の船は、一番売れる品を二割高く買います。', met_veteran: '古参兵が残ります。門の衛兵が一人増えました。',
+    met_poet: '詩人が小さな像をくれました。好きなときにパネルの「公共」から置けます。詩が広まり、この季節は移住者が15%早く来ます。', met_trader: '次の船は、一番売れる品を二割高く買います。', met_veteran: '古参兵が残ります。門の衛兵が一人増えました。',
     statue: '詩人の像を置く', label_statue: '詩人の像', built_statue: '詩人の像が立ちました。', orderNoSpot_statue: '今は置く場所がありません。像は預かっておきます。',
     visitorUnknown: 'まだ会っていない',
     news_poet_0: '図書館の外で、何かつぶやく人がいます。', news_poet_1: '司書の話では、入口で空ばかり見ている人がいるそうです。', news_poet_2: '一番寒いころ、図書館の外に客が来るそうです。',
@@ -1176,6 +1178,8 @@ export const translations = {
     advice_cityFullSave: '城内はいっぱいで、{percent}%の人に仕事がありません。凱旋門のためにお金をためましょう。あと{left} デナリウス。'
   }
 };
+
+for (const [locale, words] of Object.entries(STORY_WORDS)) Object.assign(translations[locale], words);
 
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {

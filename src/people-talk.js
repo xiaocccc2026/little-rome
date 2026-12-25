@@ -3,6 +3,7 @@
 // src/townspeople.js, the words from src/i18n.js. Pure.
 import { FESTIVAL_NAMES } from './event-card.js';
 import { CARTS } from './street-life.js';
+import { familyLines } from './families.js';
 import { citizenOf, nameOf, placeNear } from './townspeople.js';
 
 const CART_GOES_TO = { wheat: 'granary' };
@@ -21,6 +22,8 @@ export function personText(city, who, { t, fill, locale }) {
   const says = {
     poet: special,
     trader: special,
+    architect: special,
+    engineer: special,
     veteran: () => (who.guards ? `${t('visitor_veteran')}\n${t('visitorGuards')}` : special()),
     citizen() {
       const person = citizenOf(city, who.index);
@@ -30,7 +33,8 @@ export function personText(city, who, { t, fill, locale }) {
       return [
         name[locale],
         fill(moved ? 'personMoved' : 'personLives', { home: homeWords(home) }),
-        work,
+        job.learns ? fill('jobLearning', { work }) : work,
+        ...familyLines(city, who.index, { t, fill, locale }),
         ...(who.to ? [fill('personGoing', { place: place(placeNear(city, ...who.to)) })] : [])
       ].join('\n');
     },
