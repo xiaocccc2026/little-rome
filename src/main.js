@@ -3,13 +3,18 @@ import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js'
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, TILE_W, TILE_H,
-  anchoredScroll, clampZoom, riverKind, snapScroll, snapZoom, stepZoom,
+  anchoredScroll, clampZoom, groundTile, inBoxShadow, inRoundShadow,
+  riverKind, shadePixels, snapScroll, snapZoom, stepZoom,
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
+import {
+  CITY_ART, CITY_ART_KEYS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
+} from './city-art.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.50';
+const APP_VERSION = '0.2.51';
+const LABEL_DEPTH = 100000;
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
@@ -123,65 +128,6 @@ const FESTIVALS = [
   { id: 'ceres', season: 'spring', day: 60, duration: 5, nameKey: 'festivalCeres', decoKey: 'festivalCeresDeco' }
 ];
 
-const seasonPalettes = {
-  spring: {
-    ground: [0x7aa85b, 0x82a660, 0x88a863, 0x7d9f5c, 0x8da665],
-    groundDark: [0x657d49, 0x6b854e, 0x718a52, 0x68824b, 0x748d55],
-    treeTrunk: 0x654b32,
-    treeCanopy: [0x78a94e, 0x98c568, 0xb4d57c],
-    treeCanopyDark: [0x527b3c, 0x709a4c, 0x8aac5b],
-    riverWater: 0x5c929c,
-    riverBank: [0x9ba574, 0xc4b27c, 0xb29b67],
-    buildingLight: 0xe2d2ad,
-    buildingDark: 0xc2b38f,
-    roofColor: 0xb66b43,
-    wallColor: 0x8e8067,
-    ambientTint: 0xdff0c5
-  },
-  summer: {
-    ground: [0x8aa85b, 0x92a660, 0x98a863, 0x8d9f5c, 0x9da665],
-    groundDark: [0x758d49, 0x7b954e, 0x819a52, 0x78924b, 0x849d55],
-    treeTrunk: 0x5d4530,
-    treeCanopy: [0x315c2d, 0x477938, 0x639442],
-    treeCanopyDark: [0x244724, 0x355d2d, 0x4b7736],
-    riverWater: 0x4aa8b2,
-    riverBank: [0x8d9a68, 0xb8a56f, 0xa58e5c],
-    buildingLight: 0xf0e2b8,
-    buildingDark: 0xcec098,
-    roofColor: 0xa85b35,
-    wallColor: 0x958565,
-    ambientTint: 0xb9da91
-  },
-  autumn: {
-    ground: [0x987a4b, 0x9f7f50, 0xa58453, 0x96784c, 0xa28155],
-    groundDark: [0x7a5c3a, 0x81623f, 0x876742, 0x785d3b, 0x846544],
-    treeTrunk: 0x5a3d2b,
-    treeCanopy: [0xc87a3a, 0xd49a4a, 0xe0b85a, 0xb86a30, 0xa85a28],
-    treeCanopyDark: [0x9a5a2a, 0xa57a38, 0xb08a44, 0x8a4a22, 0x7a3a1e],
-    riverWater: 0x6a8a92,
-    riverBank: [0x8d7a58, 0xa89870, 0x988460],
-    buildingLight: 0xe8d8b0,
-    buildingDark: 0xc8b890,
-    roofColor: 0x9a5b30,
-    wallColor: 0x887657,
-    ambientTint: 0xf0bc72
-  },
-  winter: {
-    ground: [0x8a9a8a, 0x92a292, 0x9aa89a, 0x889888, 0x95a595],
-    groundDark: [0x6a7a6a, 0x728272, 0x7a8a7a, 0x687868, 0x758575],
-    treeTrunk: 0x4a3d35,
-    treeCanopy: [0xc5d2d7, 0xdce5e8, 0xf0f3f4],
-    treeCanopyDark: [0x83969e, 0xa6b8bf, 0xcbd6da],
-    riverWater: 0x4a6a7a,
-    riverBank: [0x7a8a7a, 0x8a9a8a, 0x7a8878],
-    buildingLight: 0xe0e0e0,
-    buildingDark: 0xc0c0c0,
-    roofColor: 0x7a7a7a,
-    wallColor: 0x7a6a5a,
-    ambientTint: 0xc8dced
-  }
-};
-
 const festivalDecorations = {
   ludi_romani: { color: 0xc84a3a, bannerColor: 0xffd84a, particleColor: 0xff6a3a },
   saturnalia: { color: 0x8a4a8a, bannerColor: 0xffd84a, particleColor: 0xaa6a8a },
@@ -191,7 +137,6 @@ const festivalDecorations = {
 };
 
 let seasonTransitionFrom = 'spring';
-let refreshSeasonalVisuals = () => {};
 let refreshFestivalVisuals = () => {};
 function updateSeasonState(delta = 0) {
   const seasonIndex = Math.floor((city.gameDay - 1) / SEASON_LENGTH) % SEASONS.length;
@@ -326,7 +271,6 @@ function updateLanguage() {
   appreciationExit.textContent = t('restore');
   updateAmbientSoundButton();
   renderStats();
-  refreshSeasonalVisuals();
   refreshFestivalVisuals();
   versionLabel.textContent = `v${APP_VERSION}`;
   versionLabel.title = t('versionNote');
@@ -704,20 +648,9 @@ const game = new Phaser.Game({
   render: { pixelArt: true, antialias: false, roundPixels: true },
   scene: {
     preload() {
-      for (let level = 0; level < 8; level += 1) {
-        this.load.image(`house-${level}`, `assets/housing/house-${level}.webp`);
+      for (const key of CITY_ART_KEYS) {
+        this.load.image(key, `assets/buildings/${key}.png`);
       }
-      this.load.image('public-temple', 'assets/public/temple.webp');
-      this.load.image('public-theater', 'assets/public/theater.webp');
-      this.load.image('supply-granary', 'assets/supply/granary.webp');
-      for (let fill = 1; fill <= 3; fill += 1) {
-        this.load.image(`supply-warehouse-${fill}`, `assets/supply/warehouse-${fill}.webp`);
-      }
-      this.load.image('supply-market', 'assets/supply/market.webp');
-      this.load.image('supply-dock', 'assets/supply/dock.webp');
-      this.load.image('farm-wheat', 'assets/farm/wheat.webp');
-      this.load.image('farm-vineyard', 'assets/farm/vineyard.webp');
-      this.load.image('workshop-pottery', 'assets/workshop/pottery.webp');
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png`);
       }
@@ -766,97 +699,12 @@ const game = new Phaser.Game({
           { x: x - width * 0.32, y: y + depth * 0.18 }
         ], 0x302d24, alpha * 0.38);
       };
-      const isoBox = (graphics, x, groundY, width, depth, height, light, dark) => {
-        const north = { x, y: groundY - depth / 2 };
-        const east = { x: x + width / 2, y: groundY };
-        const south = { x, y: groundY + depth / 2 };
-        const west = { x: x - width / 2, y: groundY };
-        const raised = (point) => ({ x: point.x, y: point.y - height });
-        const northTop = raised(north);
-        const eastTop = raised(east);
-        const southTop = raised(south);
-        const westTop = raised(west);
-        polygon(graphics, [west, south, southTop, westTop], dark, 1, 0x77664c, 0.8);
-        polygon(graphics, [south, east, eastTop, southTop], light, 1, 0x9a8665, 0.8);
-        return { north, east, south, west, northTop, eastTop, southTop, westTop };
-      };
-      const wallTexture = (graphics, box, height, color) => {
-        for (let course = 1; course < 4; course += 1) {
-          const y = box.south.y - height + course * height / 4;
-          graphics.lineStyle(1, color, 0.35).lineBetween(box.west.x, y, box.south.x, y);
-          graphics.lineBetween(box.south.x, y, box.east.x, y);
-        }
-        graphics.lineStyle(1, color, 0.32)
-          .lineBetween(box.west.x + 5, box.west.y - height + height / 2, box.west.x + 5, box.west.y - height + height * 3 / 4)
-          .lineBetween(box.south.x - 6, box.south.y - height + height / 4, box.south.x - 6, box.south.y - height + height / 2)
-          .lineBetween(box.east.x - 5, box.east.y - height + height / 2, box.east.x - 5, box.east.y - height + height * 3 / 4);
-      };
-      const roofTiles = (graphics, x, eaveY, width, depth, rise, color) => {
-        const north = { x, y: eaveY - depth / 2 };
-        const east = { x: x + width / 2, y: eaveY };
-        const south = { x, y: eaveY + depth / 2 };
-        const west = { x: x - width / 2, y: eaveY };
-        const ridgeNorth = { x, y: north.y - rise };
-        const ridgeSouth = { x, y: south.y - rise };
-        polygon(graphics, [north, west, south, ridgeSouth, ridgeNorth], color);
-        polygon(graphics, [north, east, south, ridgeSouth, ridgeNorth], 0x8e4933);
-      };
-      const doorWindow = (graphics, x, top, doorHeight, windowColor = 0x526d6b) => {
-        graphics.fillStyle(0x806344).fillRect(x - 6, top - 1, 12, doorHeight + 2);
-        graphics.fillStyle(0x553b2c).fillRect(x - 4, top + 2, 8, doorHeight - 2);
-        graphics.fillStyle(0xb78a52).fillRect(x - 5, top - 2, 10, 2);
-        graphics.fillStyle(0xc69b59).fillRect(x + 2, top + doorHeight * 0.55, 1, 2);
-        if (doorHeight < 16) {
-          graphics.fillStyle(0x9e865d).fillRect(x - 8, top + doorHeight, 16, 3);
-          graphics.fillStyle(0xb8a27a).fillRect(x - 10, top + doorHeight + 3, 20, 2);
-        }
-        graphics.fillStyle(0x8a6c4a).fillRect(x - 13, top + 3, 7, 7);
-        graphics.lineStyle(1, 0x594a38).strokeRect(x - 13, top + 3, 7, 7);
-        graphics.fillStyle(windowColor).fillRect(x - 11, top + 5, 3, 3);
-        graphics.lineStyle(1, 0xd3c18d, 0.85)
-          .lineBetween(x - 9.5, top + 4, x - 9.5, top + 10)
-          .lineBetween(x - 14, top + 6.5, x - 5, top + 6.5);
-      };
-      const drawColumns = (graphics, x, y, count, spacing, height) => {
-        for (let column = 0; column < count; column += 1) {
-          const cx = x + (column - (count - 1) / 2) * spacing;
-          graphics.fillStyle(0x9e8965).fillRect(cx - 2.5, y - height, 5, height);
-          graphics.lineStyle(1, 0xeee0bf, 0.8).lineBetween(cx - 1, y - height + 2, cx - 1, y - 2);
-          graphics.lineStyle(1, 0x756348, 0.8).lineBetween(cx + 2, y - height + 2, cx + 2, y - 2);
-          graphics.fillStyle(0xc5b18a).fillRect(cx - 4, y - height - 3, 8, 3);
-          graphics.fillStyle(0x766447).fillRect(cx - 4, y - 2, 8, 2);
-        }
-      };
-      const drawTree = (graphics, x, y, scale = 1) => {
-        groundShadow(graphics, x + 2 * scale, y + 12 * scale, 31 * scale, 12 * scale, 0.22);
-        graphics.fillStyle(0x654b32).fillPoints([
-          { x: x - 3 * scale, y: y + 8 * scale }, { x: x + 3 * scale, y: y + 8 * scale },
-          { x: x + 2 * scale, y: y - 11 * scale }, { x: x - 2 * scale, y: y - 11 * scale }
-        ], true);
-        polygon(graphics, [
-          { x: x - 14 * scale, y: y - 11 * scale }, { x: x - 10 * scale, y: y - 25 * scale },
-          { x: x - 2 * scale, y: y - 36 * scale }, { x: x + 9 * scale, y: y - 31 * scale },
-          { x: x + 15 * scale, y: y - 17 * scale }, { x: x + 7 * scale, y: y - 8 * scale },
-          { x: x - 8 * scale, y: y - 7 * scale }
-        ], 0x587044, 1, 0x435936, 0.8);
-        polygon(graphics, [
-          { x: x - 9 * scale, y: y - 20 * scale }, { x: x - 3 * scale, y: y - 34 * scale },
-          { x: x + 5 * scale, y: y - 30 * scale }, { x: x + 11 * scale, y: y - 18 * scale },
-          { x: x + 3 * scale, y: y - 13 * scale }, { x: x - 7 * scale, y: y - 12 * scale }
-        ], 0x788b4d);
-        polygon(graphics, [
-          { x: x - 10 * scale, y: y - 12 * scale }, { x: x - 5 * scale, y: y - 21 * scale },
-          { x: x + 1 * scale, y: y - 17 * scale }, { x: x + 4 * scale, y: y - 9 * scale },
-          { x: x - 5 * scale, y: y - 7 * scale }
-        ], 0x91a35b);
-      };
-
       const camera = this.cameras.main;
       camera.setBounds(0, 0, worldWidth, worldHeight);
       // Zoom rests on integer levels only (#15): 1x on phones, 2x on
       // desktop; pinch/wheel snap to the nearest level on release.
       camera.setZoom(viewportWidth < 760 ? 1 : 2);
-      const cityCenter = cityIso(8, 6);
+      const cityCenter = cityIso(7, 4); // middle of the walls
       camera.centerOn(cityCenter.x, cityCenter.y + 3);
       this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
 
@@ -1013,8 +861,10 @@ const game = new Phaser.Game({
               key = `road-${mask}`;
             }
           } else {
+            const tile = groundTile(x, y);
             const variants = kind === 'grass' ? 8 : kind === 'water' ? 3 : 2;
-            key = `${kind}-${terrainNoise(x, y, 7) % variants}`;
+            key = tile.includes('corner') ? tile
+              : `${tile}-${terrainNoise(x, y, 7) % variants}`;
           }
           const source = tileSource(key);
           if (source) {
@@ -1029,56 +879,98 @@ const game = new Phaser.Game({
           }
         }
       }
+
+      // Everything standing on the map uses one placement rule (#15):
+      // the sprite's anchor pixel lands on the bottom corner of its
+      // front tile, at native size, sorted by the middle of its
+      // footprint. If an image fails to load, a flat palette tile
+      // marks the spot instead of leaving a hole.
+      const placeArt = (art, x, y) => {
+        const front = cityIso(x, y);
+        const centre = footprintCentre(art, x, y);
+        const depth = cityIso(centre.x, centre.y).y;
+        if (!this.textures.exists(art)) {
+          const patch = this.add.graphics().setDepth(depth);
+          for (const [tileX, tileY] of footprint(art, x, y)) {
+            const p = cityIso(tileX, tileY);
+            polygon(patch, diamond(p.x, p.y - th / 2), paletteColor('P2'), 1, paletteColor('P0'));
+          }
+          return patch;
+        }
+        const [anchorX, anchorY] = CITY_ART[art].anchor;
+        return this.add.image(front.x - anchorX, front.y + th / 2 - anchorY, art)
+          .setOrigin(0, 0).setDepth(depth);
+      };
+      // Where a label sits: just above the picture.
+      const labelPoint = (art, x, y) => {
+        const front = cityIso(x, y);
+        return { x: front.x, y: front.y + th / 2 - CITY_ART[art].anchor[1] - 8 };
+      };
+      const standing = [
+        ...city.residences.map((home) => ({ art: houseArt(home), x: home.x, y: home.y })),
+        ...city.buildings.map((building) => ({ art: artFor(building), x: building.x, y: building.y })),
+        ...city.walls.map(({ kind, x, y }) => ({ art: kind, x, y }))
+      ];
+
+      // Shadows are part of the ground, not of the sprites: darken the
+      // tiles by one palette step so every pixel stays in the 32
+      // colours. Water is left alone except under the ship.
+      const casters = standing.filter(({ art }) => CITY_ART[art].height > 0)
+        .map(({ art, x, y }) => {
+          const [w, d] = CITY_ART[art].tiles;
+          return { x: x - w + 1, y: y - d + 1, w, d, height: CITY_ART[art].height, front: cityIso(x, y) };
+        });
+      const shaded = new Uint8Array(worldWidth * worldHeight);
+      const shade = (left, top, width, height, test) => {
+        const x1 = Math.min(worldWidth, Math.ceil(left + width));
+        const y1 = Math.min(worldHeight, Math.ceil(top + height));
+        for (let py = Math.max(0, Math.floor(top)); py < y1; py += 1) {
+          for (let px = Math.max(0, Math.floor(left)); px < x1; px += 1) {
+            if (test(px + 0.5, py + 0.5)) shaded[py * worldWidth + px] = 1;
+          }
+        }
+      };
+      // Continuous city grid position of a ground pixel; tile (x, y)
+      // covers x..x+1, y..y+1.
+      const gridAt = (px, py) => {
+        const across = (px - ox) / (tw / 2);
+        const down = (py - oy) / (th / 2);
+        return { x: (down + across) / 2 + 0.5 - 4, y: (down - across) / 2 + 0.5 };
+      };
+      const onLand = (grid) => !riverKind(Math.floor(grid.x) + 4, Math.floor(grid.y)).startsWith('water');
+      for (const caster of casters) {
+        // Footprint on screen, plus how far the shadow slides.
+        const { w, d, front } = caster;
+        const slide = caster.height * 0.028;
+        const top = front.y + th / 2 - (w + d) * th / 2;
+        shade(front.x - w * tw / 2, top, (w + d + slide * 1.3) * tw / 2, (w + d + slide) * th / 2, (px, py) => {
+          const grid = gridAt(px, py);
+          return inBoxShadow(grid.x, grid.y, caster) && onLand(grid);
+        });
+      }
+      for (const { art, x, y } of TREES) {
+        const p = cityIso(x, y);
+        const round = { cx: p.x, cy: p.y, r: art === 'tree' ? 11 : 6 };
+        shade(p.x - tw, p.y - th, tw * 2, th * 2, (px, py) => inRoundShadow(px, py, round));
+      }
+      const shipFront = cityIso(SHIP.x, SHIP.y);
+      shade(shipFront.x - tw, shipFront.y - th, tw * 2, th * 2, (px, py) =>
+        inRoundShadow(px, py, { cx: shipFront.x - 2, cy: shipFront.y + 6, r: 24 }));
+      // One read and one write: reading a canvas back is the slow part.
+      const ground = groundCtx.getImageData(0, 0, worldWidth, worldHeight);
+      shadePixels(ground, (px, py) => shaded[py * worldWidth + px] === 1);
+      groundCtx.putImageData(ground, 0, 0);
       groundTexture.refresh();
       this.add.image(0, 0, 'pixel-ground').setOrigin(0, 0).setDepth(-1);
-      [[9,0,0.82],[13,0,0.78],[17,3,0.78],[8,12,0.82],[4,10,0.75],[15,-2,0.78]]
-        .forEach(([x, y, scale]) => {
-          const p = iso(x, y);
-          drawTree(g, p.x, p.y + 17, scale);
-        });
-      const drawFarm = (x, y) => {
-        const corners = [[x - 2,y - 2],[x + 2,y - 2],[x + 2,y + 2],[x - 2,y + 2]]
-          .map(([gx, gy]) => iso(gx, gy));
-        polygon(g, corners, 0x9a8253, 0.95, 0x756344, 0.45);
-        for (let row = 1; row <= 5; row += 1) {
-          const t = row / 6;
-          const left = iso(x - 2 + t * 4, y - 2 + t * 4);
-          const right = iso(x + 2 - t * 4, y - 2 + t * 4);
-          g.lineStyle(2, row % 2 ? 0x657a40 : 0xb19a62, 0.8)
-            .lineBetween(left.x, left.y, right.x, right.y);
-        }
-        const pathStart = iso(x - 2, y + 2);
-        const pathEnd = iso(x - 1, y + 3);
-        g.lineStyle(5, 0xb49b6a, 0.9).lineBetween(pathStart.x, pathStart.y, pathEnd.x, pathEnd.y);
-      };
-      // External-image farms (wheat east, vineyard south-west): the
-      // artwork is a whole 4x4 plot, shown 3.6 tiles wide so a grass
-      // margin stays around it; bottom-centre anchored to the plot
-      // front corner, depth by front corner. Program-drawn field
-      // stays as load fallback.
-      const addFarmPlot = (key, x, y) => {
-        if (!this.textures.exists(key)) {
-          drawFarm(x, y);
-          return;
-        }
-        const position = iso(x, y);
-        const source = this.textures.get(key).getSourceImage();
-        const width = tw * 3.6;
-        this.add.image(position.x, position.y + th * 2, key)
-          .setOrigin(0.5, 1)
-          .setDisplaySize(width, width * source.height / source.width)
-          .setDepth(position.y + th * 2);
-      };
-      for (const [key, kind] of [['farm-wheat', 'wheat-farm'], ['farm-vineyard', 'vineyard']]) {
-        const farm = buildingOf(city, kind);
-        addFarmPlot(key, farm.x + 4, farm.y);
+
+      for (const { art, x, y } of TREES) {
+        const p = cityIso(x, y);
+        if (!this.textures.exists(art)) continue;
+        const source = this.textures.get(art).getSourceImage();
+        this.add.image(Math.round(p.x - source.width / 2), p.y - source.height + 2, art)
+          .setOrigin(0, 0).setDepth(p.y);
       }
-      [[-4,9,0.62],[-2,11,0.68],[1,12,0.62],[-6,11,0.67],[15,-4,0.65],[-10,22,0.7]]
-        .forEach(([x, y, scale]) => {
-          const p = iso(x, y);
-          drawTree(g, p.x, p.y + 15, scale);
-        });
-      const housingPlots = city.residences;
+      placeArt('ship', SHIP.x, SHIP.y);
 
       // Bridge rails and piers over the pixel deck tiles stamped
       // into the ground. Deck cells are the road column where it
@@ -1131,335 +1023,34 @@ const game = new Phaser.Game({
         }
       }
 
-      const drawHouse = (x, y, tone, graphics = g, variant = 0) => {
-        const p = cityIso(x, y);
-        const base = p.y + 14;
-        const styles = [
-          { width: 17, depth: 9, height: 13, roofWidth: 22, roofDepth: 10, roofRise: 6 },
-          { width: 19, depth: 10, height: 14, roofWidth: 23, roofDepth: 10, roofRise: 3 },
-          { width: 15, depth: 9, height: 12, roofWidth: 20, roofDepth: 9, roofRise: 8 }
-        ];
-        const style = styles[variant];
-        groundShadow(graphics, p.x, base + 1, style.width + 6, style.depth + 5);
-        const box = isoBox(graphics, p.x, base, style.width, style.depth, style.height, 0xe2d2ad, 0xc2b38f);
-        wallTexture(graphics, box, style.height, 0x8e8067);
-        graphics.fillStyle(0xb4a17d).fillRect(p.x - style.width / 2 - 1, base - 2, style.width + 2, 3);
-        doorWindow(graphics, p.x + 3, base - style.height + 6, Math.max(10, style.height - 6));
-        const eaveY = base - style.height;
-        if (variant === 1) {
-          const north = { x: p.x, y: eaveY - style.roofDepth / 2 };
-          const east = { x: p.x + style.roofWidth / 2, y: eaveY };
-          const south = { x: p.x, y: eaveY + style.roofDepth / 2 };
-          const west = { x: p.x - style.roofWidth / 2, y: eaveY };
-          polygon(graphics, [north, west, south, east], tone, 1, 0x8e4933, 0.9);
-        } else {
-          roofTiles(graphics, p.x, eaveY, style.roofWidth, style.roofDepth, style.roofRise, tone);
-        }
+      // Buildings, houses and walls come from the city state; the views
+      // map keeps their sprites off the state objects.
+      for (const home of city.residences) placeArt(houseArt(home), home.x, home.y);
+      for (const { kind, x, y } of city.walls) placeArt(kind, x, y);
+      let warehouseLevel = warehouseFillLevel(city.warehouseStock);
+      const artOf = (building) => artFor(building, { warehouseLevel });
+      const buildingSprites = new Map();
+      // Swap in the picture that matches the building's state now, e.g.
+      // the warehouse filling up or the market being finished. The
+      // pictures of one building differ in height, so place it again.
+      const showBuilding = (building) => {
+        const art = artOf(building);
+        const shown = buildingSprites.get(building);
+        if (shown?.art === art) return;
+        shown?.sprite.destroy();
+        buildingSprites.set(building, { art, sprite: placeArt(art, building.x, building.y) });
       };
-      housingPlots.forEach((plot, i) => {
-        const position = cityIso(plot.x, plot.y);
-        // External-image housing module: level falls with distance from
-        // the city centre so growth reads centre-out (palace -> tent).
-        const centreDistance = Math.hypot(plot.x - 5.5, plot.y - 6);
-        const level = centreDistance < 1.2
-          ? 7
-          : Math.max(0, Math.min(6, Math.round(7 - centreDistance * 1.15)));
-        const key = `house-${level}`;
-        if (this.textures.exists(key)) {
-          const source = this.textures.get(key).getSourceImage();
-          const width = tw * (1 + level * 0.05);
-          this.add.image(position.x, position.y + th / 2, key)
-            .setOrigin(0.5, 1)
-            .setDisplaySize(width, width * source.height / source.width)
-            .setDepth(position.y + th / 2);
-        } else {
-          const artwork = this.add.graphics().setDepth(position.y + 14);
-          drawHouse(plot.x, plot.y, [0xb84f38, 0xd29a55, 0x8c5141][i % 3], artwork, i % 3);
-        }
-      });
+      city.buildings.forEach(showBuilding);
 
-      // External-image supply buildings (granary/warehouse/market):
-      // bottom-centre anchored to tile front corner, depth by front
-      // corner. Warehouse has 3 fill levels (sparse/medium/full) so
-      // goods piles read visually; texture wired to live stock below. Program drawing stays as load fallback.
-      const addSupplyBuilding = (key, x, y, widthTiles) => {
-        const position = cityIso(x, y);
-        const source = this.textures.get(key).getSourceImage();
-        const width = tw * widthTiles;
-        return this.add.image(position.x, position.y + th / 2, key)
-          .setOrigin(0.5, 1)
-          .setDisplaySize(width, width * source.height / source.width)
-          .setDepth(position.y + th / 2);
-      };
-      const drawGranary = (x, y) => {
-        const p = cityIso(x, y);
-        const base = p.y + 15;
-        groundShadow(g, p.x, base + 1, 56, 19);
-        const box = isoBox(g, p.x, base, 39, 20, 31, 0xe1cfaa, 0xc0ad85);
-        wallTexture(g, box, 31, 0x887657);
-        g.fillStyle(0x95815c).fillRect(p.x - 22, base - 3, 44, 4);
-        doorWindow(g, p.x + 2, base - 17, 17);
-        roofTiles(g, p.x, base - 31, 49, 23, 16, 0xa85b35);
-        for (let sack = 0; sack < 4; sack += 1) {
-          const sx = p.x - 28 + (sack % 2) * 10;
-          const sy = base - 5 - Math.floor(sack / 2) * 5;
-          polygon(g, [
-            { x: sx, y: sy + 3 }, { x: sx + 4, y: sy },
-            { x: sx + 10, y: sy + 1 }, { x: sx + 12, y: sy + 5 },
-            { x: sx + 2, y: sy + 6 }
-          ], sack % 2 ? 0xc9a44f : 0xd6b75f, 1, 0x8d6a39, 0.8);
-        }
-      };
-      if (this.textures.exists('supply-granary')) {
-        addSupplyBuilding('supply-granary', buildingOf(city, 'granary').x, buildingOf(city, 'granary').y, 2.0);
-      } else {
-        drawGranary(buildingOf(city, 'granary').x, buildingOf(city, 'granary').y);
-      }
-
-      const drawWarehouse = (x, y) => {
-        const p = cityIso(x, y);
-        const base = p.y + 15;
-        groundShadow(g, p.x, base + 2, 62, 20);
-        const box = isoBox(g, p.x, base, 46, 22, 29, 0xd8c69f, 0xbba982);
-        wallTexture(g, box, 29, 0x837253);
-        g.fillStyle(0x887452).fillRect(p.x - 25, base - 3, 50, 4);
-        doorWindow(g, p.x + 2, base - 18, 18);
-        roofTiles(g, p.x, base - 29, 56, 26, 15, 0x934a32);
-      };
       // Live warehouse stock (src/warehouse-stock.js): pottery workshop
       // produces in, market consumes out, export caravan drains a
-      // near-full warehouse. Texture follows fill thirds so goods piles
-      // visibly grow and shrink.
-      let warehouseLevel = warehouseFillLevel(city.warehouseStock);
-      let warehouseArtwork = null;
-      if (this.textures.exists('supply-warehouse-1')) {
-        warehouseArtwork = addSupplyBuilding('supply-warehouse-1', buildingOf(city, 'warehouse').x, buildingOf(city, 'warehouse').y, 2.0);
-      } else {
-        drawWarehouse(buildingOf(city, 'warehouse').x, buildingOf(city, 'warehouse').y);
-      }
+      // near-full warehouse. The picture follows fill thirds.
       const advanceWarehouse = (gameDeltaSeconds) => {
-        if (!warehouseArtwork) return;
         const advanced = advanceWarehouseStock(city.warehouseStock, gameDeltaSeconds / 60);
         city.warehouseStock = advanced.stock;
-        const level = advanced.fillLevel;
-        if (level !== warehouseLevel && this.textures.exists(`supply-warehouse-${level}`)) {
-          warehouseLevel = level;
-          const width = tw * 2.0;
-          const source = this.textures.get(`supply-warehouse-${level}`).getSourceImage();
-          warehouseArtwork.setTexture(`supply-warehouse-${level}`)
-            .setDisplaySize(width, width * source.height / source.width);
-        }
+        warehouseLevel = advanced.fillLevel;
+        showBuilding(buildingOf(city, 'warehouse'));
       };
-
-      // External-image pottery workshop on the east road by the wheat
-      // farm: same anchoring/depth rules as supply buildings, program
-      // drawing stays as load fallback.
-      const drawWorkshop = (x, y) => {
-        const p = cityIso(x, y);
-        const base = p.y + 15;
-        groundShadow(g, p.x, base + 2, 58, 20);
-        const box = isoBox(g, p.x, base, 42, 21, 26, 0xdcc7a2, 0xbaa37e);
-        wallTexture(g, box, 26, 0x837253);
-        g.fillStyle(0x887452).fillRect(p.x - 23, base - 3, 46, 4);
-        doorWindow(g, p.x + 2, base - 16, 16);
-        roofTiles(g, p.x, base - 26, 52, 24, 14, 0xa85b35);
-        g.fillStyle(0x9c5a3c).fillCircle(p.x - 26, base - 4, 6);
-        g.fillStyle(0xb06a42).fillCircle(p.x + 27, base - 3, 5);
-      };
-      if (this.textures.exists('workshop-pottery')) {
-        addSupplyBuilding('workshop-pottery', buildingOf(city, 'workshop').x, buildingOf(city, 'workshop').y, 2.0);
-      } else {
-        drawWorkshop(buildingOf(city, 'workshop').x, buildingOf(city, 'workshop').y);
-      }
-
-      // External-image public buildings: grander than housing (2+ tiles),
-      // bottom-centre anchored to the tile front corner, depth by front
-      // corner like housing. Program drawing stays as load fallback.
-      const addPublicBuilding = (key, x, y, widthTiles) => {
-        const position = cityIso(x, y);
-        const source = this.textures.get(key).getSourceImage();
-        const width = tw * widthTiles;
-        return this.add.image(position.x, position.y + th / 2, key)
-          .setOrigin(0.5, 1)
-          .setDisplaySize(width, width * source.height / source.width)
-          .setDepth(position.y + th / 2);
-      };
-      let templeArtwork;
-      const drawTemple = (x, y, graphics = g) => {
-        const p = cityIso(x, y);
-        const base = p.y + 13;
-        groundShadow(graphics, p.x, base + 3, 83, 27);
-        polygon(graphics, [
-          { x: p.x - 34, y: base - 1 }, { x: p.x, y: base - 12 },
-          { x: p.x + 35, y: base - 2 }, { x: p.x + 28, y: base + 5 },
-          { x: p.x - 27, y: base + 5 }
-        ], 0xb8a27a, 1, 0x776549, 0.9);
-        polygon(graphics, [
-          { x: p.x - 30, y: base + 4 }, { x: p.x, y: base - 6 },
-          { x: p.x + 31, y: base + 4 }, { x: p.x + 25, y: base + 10 },
-          { x: p.x - 24, y: base + 10 }
-        ], 0xd1bf98, 1, 0x897755, 0.9);
-        const box = isoBox(graphics, p.x, base, 56, 27, 52, 0xe4d8b9, 0xc3b691);
-        wallTexture(graphics, box, 52, 0x958565);
-        drawColumns(graphics, p.x, base - 1, 5, 11, 54);
-        graphics.fillStyle(0xc9b58e).fillRect(p.x - 33, base - 56, 66, 5);
-        graphics.fillStyle(0xe7d8b7).fillRect(p.x - 35, base - 60, 70, 4);
-        roofTiles(graphics, p.x, base - 60, 76, 32, 22, 0xb66b43);
-        graphics.lineStyle(1, 0x9c8056, 0.55).lineBetween(p.x - 22, base - 17, p.x + 22, base - 17);
-      };
-      if (this.textures.exists('public-temple')) {
-        templeArtwork = addPublicBuilding('public-temple', buildingOf(city, 'temple').x, buildingOf(city, 'temple').y, 2.0);
-      } else {
-        templeArtwork = this.add.graphics().setDepth(cityIso(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y).y + 14);
-        drawTemple(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y, templeArtwork);
-      }
-
-      let theaterArtwork;
-      const drawTheater = (x, y, graphics = g) => {
-        const p = cityIso(x, y);
-        const base = p.y + 12;
-        groundShadow(graphics, p.x, base + 3, 88, 27);
-        polygon(graphics, [
-          { x: p.x - 39, y: base - 21 }, { x: p.x, y: base - 31 },
-          { x: p.x + 39, y: base - 21 }, { x: p.x + 28, y: base - 14 },
-          { x: p.x - 28, y: base - 14 }
-        ], 0xb7a47f, 1, 0x78694e, 0.8);
-        const seatCenterY = base - 24;
-        for (let tier = 0; tier < 5; tier += 1) {
-          const outerX = 38 - tier * 6;
-          const outerY = 25 - tier * 3;
-          const innerX = outerX - 5;
-          const innerY = outerY - 3;
-          const points = [];
-          for (let step = 0; step <= 8; step += 1) {
-            const angle = Math.PI + Math.PI * step / 8;
-            points.push({
-              x: p.x + Math.cos(angle) * outerX,
-              y: seatCenterY + Math.sin(angle) * outerY
-            });
-          }
-          for (let step = 8; step >= 0; step -= 1) {
-            const angle = Math.PI + Math.PI * step / 8;
-            points.push({
-              x: p.x + Math.cos(angle) * innerX,
-              y: seatCenterY + Math.sin(angle) * innerY
-            });
-          }
-          polygon(graphics, points, tier % 2 ? 0xb6a27d : 0xd2c09b, 1, 0x78694e, 0.9);
-          graphics.lineStyle(1, 0xe2d2ae, 0.7)
-            .lineBetween(p.x - outerX + 4, seatCenterY - 2, p.x + outerX - 4, seatCenterY - 2);
-        }
-        polygon(graphics, [
-          { x: p.x - 18, y: base - 12 }, { x: p.x + 18, y: base - 12 },
-          { x: p.x + 15, y: base - 3 }, { x: p.x - 15, y: base - 3 }
-        ], 0x8e4d35, 1, 0x623a2b, 0.9);
-        graphics.lineStyle(2, 0xd0bd93, 1).lineBetween(p.x - 19, base - 13, p.x + 19, base - 13);
-        for (let step = 0; step < 3; step += 1) {
-          const y = base + step * 4;
-          graphics.lineStyle(2, 0x9d835d, 0.9)
-            .lineBetween(p.x - 8 + step * 2, y, p.x + 8 - step * 2, y);
-        }
-        for (const entryX of [p.x - 12, p.x + 12]) {
-          graphics.fillStyle(0xc5b18a).fillRect(entryX - 2, base - 3, 4, 10);
-        }
-        graphics.fillStyle(0x6d4130).fillRect(p.x - 5, base - 11, 10, 8);
-        graphics.fillStyle(0xa77b4e).fillRect(p.x - 7, base - 13, 14, 2);
-      };
-      if (this.textures.exists('public-theater')) {
-        theaterArtwork = addPublicBuilding('public-theater', buildingOf(city, 'theater').x, buildingOf(city, 'theater').y, 2.3);
-      } else {
-        theaterArtwork = this.add.graphics().setDepth(cityIso(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y).y + 14);
-        drawTheater(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y, theaterArtwork);
-      }
-
-      const wallHeight = 38;
-      const drawWallSegment = (from, to) => {
-        const start = cityIso(from[0], from[1]);
-        const end = cityIso(to[0], to[1]);
-        const dx = end.x - start.x;
-        const dy = end.y - start.y;
-        const length = Math.hypot(dx, dy);
-        if (!Number.isFinite(length) || length === 0) return;
-        const normalX = -dy / length * 4;
-        const normalY = dx / length * 4;
-        const lowerA = { x: start.x + normalX, y: start.y + 13 + normalY };
-        const lowerB = { x: end.x + normalX, y: end.y + 13 + normalY };
-        const upperA = { x: lowerA.x, y: lowerA.y - wallHeight };
-        const upperB = { x: lowerB.x, y: lowerB.y - wallHeight };
-        const farA = { x: start.x - normalX, y: start.y + 13 - normalY };
-        const farB = { x: end.x - normalX, y: end.y + 13 - normalY };
-        const farUpperA = { x: farA.x, y: farA.y - wallHeight };
-        const farUpperB = { x: farB.x, y: farB.y - wallHeight };
-        polygon(g, [lowerA, lowerB, upperB, upperA], 0x887754, 1, 0x6f6045, 0.9);
-        polygon(g, [farA, farB, farUpperB, farUpperA], 0xa99976, 1, 0x6f6045, 0.9);
-        polygon(g, [upperA, upperB, farUpperB, farUpperA], 0xb9a47c, 1, 0x6f6045, 0.9);
-        g.lineStyle(1, 0x6f6045, 0.8)
-          .lineBetween(lowerA.x, lowerA.y - wallHeight / 2, lowerB.x, lowerB.y - wallHeight / 2)
-          .lineBetween(farA.x, farA.y - wallHeight / 2, farB.x, farB.y - wallHeight / 2);
-        for (const ratio of [0.25, 0.75]) {
-          const centerX = upperA.x + (upperB.x - upperA.x) * ratio;
-          const centerY = upperA.y + (upperB.y - upperA.y) * ratio;
-          const halfAlongX = dx / length * 4;
-          const halfAlongY = dy / length * 4;
-          const merlonBase = [
-            { x: centerX - halfAlongX + normalX, y: centerY - halfAlongY + normalY },
-            { x: centerX + halfAlongX + normalX, y: centerY + halfAlongY + normalY },
-            { x: centerX + halfAlongX - normalX, y: centerY + halfAlongY - normalY },
-            { x: centerX - halfAlongX - normalX, y: centerY - halfAlongY - normalY }
-          ];
-          const merlonTop = merlonBase.map((point) => ({ x: point.x, y: point.y - 9 }));
-          polygon(g, [merlonBase[0], merlonBase[1], merlonTop[1], merlonTop[0]], 0xa99976);
-          polygon(g, [merlonBase[1], merlonBase[2], merlonTop[2], merlonTop[1]], 0x887754);
-          polygon(g, merlonTop, 0xc5b38f, 1, 0x756448, 0.9);
-        }
-      };
-      const drawWallTower = (x, y, gateTower = false) => {
-        const p = cityIso(x, y);
-        const base = p.y + 13;
-        const width = gateTower ? 31 : 34;
-        const depth = gateTower ? 25 : 28;
-        const height = gateTower ? 48 : 54;
-        groundShadow(g, p.x, base + 2, width + 18, depth + 10);
-        const tower = isoBox(g, p.x, base, width, depth, height, 0xc1b08a, 0x93815d);
-        wallTexture(g, tower, height, 0x716246);
-        polygon(g, [
-          { x: p.x, y: base - height - 11 }, { x: p.x + width / 2 + 3, y: base - height - 4 },
-          { x: p.x, y: base - height + 3 }, { x: p.x - width / 2 - 3, y: base - height - 4 }
-        ], 0xb9a47c, 1, 0x756448, 0.9);
-        g.fillStyle(0xa58f68).fillRect(p.x - width / 2 - 2, base - height - 3, width + 4, 5);
-        for (let merlon = -1; merlon <= 1; merlon += 1) {
-          g.fillStyle(0xcbbb98).fillRect(p.x + merlon * 10 - 3, base - height - 10, 6, 8);
-          g.lineStyle(1, 0x756448).strokeRect(p.x + merlon * 10 - 3, base - height - 10, 6, 8);
-        }
-        g.fillStyle(0x665039).fillRect(p.x - 1, base - 20, 2, 11);
-      };
-      const drawWallRun = (from, to) => {
-        const spanX = Math.abs(to[0] - from[0]);
-        const spanY = Math.abs(to[1] - from[1]);
-        if ((spanX === 0 && spanY === 0)
-          || (spanX !== 0 && spanY !== 0 && spanX !== spanY)) return;
-        const dx = Math.sign(to[0] - from[0]);
-        const dy = Math.sign(to[1] - from[1]);
-        let x = from[0];
-        let y = from[1];
-        while (x !== to[0] || y !== to[1]) {
-          const next = [x + dx, y + dy];
-          drawWallSegment([x, y], next);
-          [x, y] = next;
-        }
-      };
-      drawWallRun([-4, -7], [16, -7]);
-      drawWallRun([16, -7], [16, 10]);
-      drawWallRun([14, 12], [-4, 30]);
-      drawWallRun([-4, 30], [-4, -7]);
-      for (const [x, y] of [[-4,-7],[16,-7],[-4,30]]) drawWallTower(x, y);
-      for (const [x, y] of [[16,10],[14,12]]) drawWallTower(x, y, true);
-      const gateStart = cityIso(16, 10);
-      const gateEnd = cityIso(14, 12);
-      g.lineStyle(8, 0xb9a47c, 1)
-        .lineBetween(gateStart.x, gateStart.y - 27, gateEnd.x, gateEnd.y - 27);
-      g.lineStyle(2, 0x6f6045, 1)
-        .lineBetween(gateStart.x, gateStart.y - 30, gateEnd.x, gateEnd.y - 30);
 
       const drawLegionnaire = (x, y) => {
         const p = cityIso(x, y);
@@ -1479,77 +1070,14 @@ const game = new Phaser.Game({
         figure.lineStyle(2, 0x5f4b35).lineBetween(8, -18, 8, 8);
         container.add(figure);
       };
-      drawLegionnaire(1, 6);
-      drawLegionnaire(1, 7);
-      drawLegionnaire(2, 7);
-
-      const drawDock = (x, y) => {
-        const p = cityIso(x, y);
-        const start = { x: p.x, y: p.y };
-        const end = cityIso(x + 3, y + 3);
-        const side = { x: 18, y: -8 };
-        polygon(g, [
-          { x: start.x + side.x, y: start.y + side.y },
-          { x: start.x - side.x, y: start.y - side.y },
-          { x: end.x - side.x, y: end.y - side.y },
-          { x: end.x + side.x, y: end.y + side.y }
-        ], 0x795638, 1, 0x4d3525, 0.9);
-        for (let plank = 0; plank < 7; plank += 1) {
-          const ratio = plank / 6;
-          const center = { x: start.x + (end.x - start.x) * ratio, y: start.y + (end.y - start.y) * ratio };
-          g.lineStyle(1, plank % 2 ? 0xb18452 : 0x9a7045, 0.8)
-            .lineBetween(center.x + side.x, center.y + side.y,
-              center.x - side.x, center.y - side.y);
-        }
-        for (const ratio of [0.35, 0.7, 1]) {
-          const postX = start.x + (end.x - start.x) * ratio;
-          const postY = start.y + (end.y - start.y) * ratio;
-          g.fillStyle(0x65462e).fillRect(postX - 3, postY + 2, 6, 28);
-          g.fillStyle(0xb18452).fillRect(postX - 4, postY - 3, 8, 4);
-        }
-      };
-      // External-image dock + merchant ship (one asset): stone quay
-      // and crane on land, hull in the river, cart and a few amphorae
-      // only (docks transfer goods, they do not store them). Anchored
-      // like other supply buildings; program dock/ship stays fallback.
-      if (this.textures.exists('supply-dock')) {
-        addSupplyBuilding('supply-dock', buildingOf(city, 'dock').x, buildingOf(city, 'dock').y, 3.4);
-      } else {
-        drawDock(11, 12);
-
-        const ship = cityIso(15, 16);
-        groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
-        polygon(g, [
-          { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
-          { x: ship.x + 22, y: ship.y + 16 }, { x: ship.x + 34, y: ship.y + 1 },
-          { x: ship.x + 23, y: ship.y + 6 }, { x: ship.x - 24, y: ship.y + 6 }
-        ], 0x563a2b, 1, 0x35271f, 1);
-        polygon(g, [
-          { x: ship.x - 23, y: ship.y }, { x: ship.x + 23, y: ship.y },
-          { x: ship.x + 17, y: ship.y + 7 }, { x: ship.x - 17, y: ship.y + 7 }
-        ], 0xb89c6d, 1, 0x6c4930, 0.9);
-        for (let plank = -2; plank <= 2; plank += 1) {
-          g.lineStyle(1, 0x76583a, 0.8).lineBetween(ship.x + plank * 8, ship.y + 1, ship.x + plank * 7, ship.y + 6);
-        }
-        g.lineStyle(2, 0x73533a, 0.9)
-          .lineBetween(ship.x - 34, ship.y + 5, ship.x - 40, ship.y + 13)
-          .lineBetween(ship.x - 32, ship.y + 12, ship.x - 40, ship.y + 20);
-        g.lineStyle(3, 0x6c4930).lineBetween(ship.x, ship.y - 2, ship.x, ship.y - 39);
-        polygon(g, [
-          { x: ship.x + 2, y: ship.y - 35 }, { x: ship.x + 27, y: ship.y - 14 },
-          { x: ship.x + 2, y: ship.y - 12 }
-        ], 0xb04a35, 1, 0x783c2d, 0.9);
-        polygon(g, [
-          { x: ship.x - 2, y: ship.y - 33 }, { x: ship.x - 24, y: ship.y - 14 },
-          { x: ship.x - 2, y: ship.y - 12 }
-        ], 0xe6d6a8, 1, 0x9d835d, 0.9);
-      }
+      // The legion guards the gate on the road to Rome.
+      drawLegionnaire(16, 5);
+      drawLegionnaire(17, 5);
+      drawLegionnaire(16, 4);
 
       landmarkLabels = [
-        { key: 'temple', text: this.add.text(cityIso(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y).x, cityIso(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y).y - 122, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-        { key: 'theater', text: this.add.text(cityIso(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y).x, cityIso(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y).y - 120, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-        { key: 'walls', text: this.add.text(cityIso(6, 1).x, cityIso(6, 1).y - 38, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-        { key: 'legion', text: this.add.text(cityIso(1, 6).x + 20, cityIso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
+        { key: 'walls', text: this.add.text(cityIso(7, -4).x, cityIso(7, -4).y - 46, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+        { key: 'legion', text: this.add.text(cityIso(16, 4).x, cityIso(16, 4).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
       ];
 
       // Houses and facilities are the state objects themselves, so
@@ -1560,7 +1088,8 @@ const game = new Phaser.Game({
       const houses = city.residences;
       const houseLabels = new Map();
       houses.forEach((house) => {
-        houseLabels.set(house, this.add.text(cityIso(house.x, house.y).x, cityIso(house.x, house.y).y - 38, '', {
+        const at = labelPoint(houseArt(house), house.x, house.y);
+        houseLabels.set(house, this.add.text(at.x, at.y, '', {
           fontSize: '10px',
           color: '#493625',
           backgroundColor: '#f3dfad',
@@ -1571,15 +1100,13 @@ const game = new Phaser.Game({
         temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
         theater: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]]
       };
-      const facilityArtwork = { temple: templeArtwork, theater: theaterArtwork };
       const facilities = city.buildings.filter((building) => building.public);
       const facilityViews = new Map();
       facilities.forEach((facility) => {
+        const at = labelPoint(artOf(facility), facility.x, facility.y);
         facilityViews.set(facility, {
-          artwork: facilityArtwork[facility.kind],
           route: facilityRoutes[facility.kind],
-          label: this.add.text(cityIso(facility.x, facility.y).x,
-            cityIso(facility.x, facility.y).y - (facility.kind === 'temple' ? 124 : 122), '', {
+          label: this.add.text(at.x, at.y, '', {
             fontSize: '11px',
             color: '#493625',
             backgroundColor: '#f3dfad',
@@ -1589,79 +1116,18 @@ const game = new Phaser.Game({
       });
 
       const site = buildingOf(city, 'market');
-      const sitePosition = cityIso(site.x, site.y);
-      const siteArtwork = this.add.graphics().setDepth(sitePosition.y + 14);
-      const siteLabel = this.add.text(sitePosition.x, sitePosition.y - 42, '', {
+      const sitePosition = labelPoint('market', site.x, site.y);
+      const siteLabel = this.add.text(sitePosition.x, sitePosition.y, '', {
         fontSize: '12px',
         color: '#493625',
         backgroundColor: '#f3dfad',
         padding: { x: 4, y: 2 }
-      }).setOrigin(0.5).setDepth(sitePosition.y + 2);
-      const drawSiteProgress = () => {
-        siteArtwork.clear();
-        const base = sitePosition.y + 14;
-        groundShadow(siteArtwork, sitePosition.x, base + 2, 48, 17, 0.25);
-        polygon(siteArtwork, [
-          { x: sitePosition.x - 22, y: base - 2 }, { x: sitePosition.x, y: base - 10 },
-          { x: sitePosition.x + 22, y: base - 2 }, { x: sitePosition.x + 17, y: base + 4 },
-          { x: sitePosition.x - 17, y: base + 4 }
-        ], 0xb99d69, 1, 0x80613f, 0.9);
-        for (let brick = 0; brick < 5; brick += 1) {
-          const bx = sitePosition.x - 22 + (brick % 3) * 13;
-          const by = base - 1 - Math.floor(brick / 3) * 4;
-          siteArtwork.fillStyle(brick % 2 ? 0xb77d4e : 0xc28b58).fillRect(bx, by, 9, 4);
-          siteArtwork.lineStyle(1, 0x785338, 0.8).strokeRect(bx, by, 9, 4);
-        }
-        if (site.progress >= 30) {
-          const wallProgress = site.progress < 68
-            ? (site.progress - 30) / 38
-            : 1;
-          const wallHeight = 28 * wallProgress;
-          const box = isoBox(siteArtwork, sitePosition.x, base, 35, 18, wallHeight, 0xe2d2ad, 0xc1b18f);
-          wallTexture(siteArtwork, box, wallHeight, 0x89795e);
-          if (wallHeight > 8) {
-            siteArtwork.fillStyle(0x806344).fillRect(sitePosition.x - 4, base - wallHeight + 9, 8, Math.min(12, wallHeight - 8));
-            siteArtwork.fillStyle(0x526d6b).fillRect(sitePosition.x + 8, base - wallHeight + 5, 6, 6);
-            siteArtwork.lineStyle(1, 0xd3c18d, 0.85)
-              .lineBetween(sitePosition.x + 11, base - wallHeight + 4, sitePosition.x + 11, base - wallHeight + 12);
-          }
-          const scaffoldHeight = Math.max(12, wallHeight + (site.progress >= 68 ? 12 : 5));
-          for (const scaffoldX of [sitePosition.x - 25, sitePosition.x + 22]) {
-            siteArtwork.fillStyle(0x68472f, 1).fillRect(scaffoldX, base - scaffoldHeight, 4, scaffoldHeight + 2);
-            siteArtwork.fillStyle(0xa77b4e, 1).fillRect(scaffoldX - 2, base - scaffoldHeight, 8, 4);
-            siteArtwork.lineStyle(2, 0x765137, 1)
-              .lineBetween(scaffoldX + 3, base - scaffoldHeight + 7, scaffoldX + 15, base - scaffoldHeight + 18)
-              .lineBetween(scaffoldX + 3, base - scaffoldHeight + 18, scaffoldX + 15, base - scaffoldHeight + 29);
-          }
-          for (let level = 0; level < 3; level += 1) {
-            const platformY = base - scaffoldHeight + 9 + level * 13;
-            if (platformY >= base - 3) continue;
-            siteArtwork.fillStyle(0xb18452, 1).fillRect(sitePosition.x - 24, platformY, 50, 4);
-            siteArtwork.lineStyle(1, 0x68472f, 0.95)
-              .lineBetween(sitePosition.x - 24, platformY + 4, sitePosition.x + 26, platformY + 4)
-              .lineBetween(sitePosition.x - 8, platformY, sitePosition.x - 8, platformY + 4)
-              .lineBetween(sitePosition.x + 9, platformY, sitePosition.x + 9, platformY + 4);
-          }
-          for (let board = 0; board < 3; board += 1) {
-            const boardX = sitePosition.x + 27 + board * 2;
-            const boardY = base + 1 - board * 4;
-            siteArtwork.fillStyle(board % 2 ? 0x9b7045 : 0xb18452, 1)
-              .fillRect(boardX, boardY, 16, 3);
-            siteArtwork.lineStyle(1, 0x68472f, 0.9)
-              .lineBetween(boardX + 2, boardY + 1, boardX + 14, boardY + 1);
-          }
-          if (site.progress >= 68) {
-            const roofRise = 16 * Math.min(1, (site.progress - 68) / 32);
-            if (roofRise > 1) roofTiles(siteArtwork, sitePosition.x, base - wallHeight, 44, 21, roofRise, 0xb66b43);
-          }
-        }
-      };
+      }).setOrigin(0.5);
       const updateSiteLabel = () => {
         const stage = site.progress < 30 ? t('foundation')
           : site.progress < 68 ? t('wallsStage') : t('roofStage');
         siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
       };
-      drawSiteProgress();
       const roadLabelPosition = cityIso(19, 17);
       const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
         fontSize: '12px',
@@ -1687,18 +1153,9 @@ const game = new Phaser.Game({
         return { container, route: [], index: 1, phase: 0 };
       };
       const buildingTiles = new Set([
-        ...city.residences.map(({ x, y }) => `${x},${y}`),
-        ...city.buildings.map(({ x, y }) => `${x},${y}`),
-        '2,1',
-        '9,1'
+        ...standing.filter(({ art }) => !art.startsWith('wall-gate'))
+          .flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
       ]);
-      for (const farm of city.buildings.filter((b) => b.kind.endsWith('farm') || b.kind === 'vineyard')) {
-        for (let x = farm.x - 2; x < farm.x + 2; x += 1) {
-          for (let y = farm.y - 2; y < farm.y + 2; y += 1) {
-            buildingTiles.add(`${x},${y}`);
-          }
-        }
-      }
       const isWalkableRoad = ([x, y]) =>
         roadKeys.has(`${x},${y}`) && !buildingTiles.has(`${x},${y}`);
       const validateRoadRoute = (route) => {
@@ -1759,7 +1216,7 @@ const game = new Phaser.Game({
           color: '#493625',
           backgroundColor: '#f3dfad',
           padding: { x: 2, y: 1 }
-        }).setOrigin(0.5).setDepth(sprite.container.depth + 1);
+        }).setOrigin(0.5);
         return sprite;
       });
       let immigrantsArrived = 0;
@@ -1773,7 +1230,6 @@ const game = new Phaser.Game({
         facilities.forEach((facility) => {
           const view = facilityViews.get(facility);
           const ratio = facility.workersAssigned / facility.workersRequired;
-          view.artwork.setAlpha(0.35 + ratio * 0.65);
           const status = ratio < 1 ? ` · ${t('idle')}` : '';
           view.label.setText(`${t(facility.kind)} · ${t('staffing')} ${facility.workersAssigned}/${facility.workersRequired} · ${t('efficiency')} ${Math.round(ratio * 100)}%${status}`);
         });
@@ -1851,39 +1307,9 @@ const game = new Phaser.Game({
         immigrant.index = 1;
         immigrants.push({ sprite: immigrant, home });
       };
-      const drawMarket = () => {
-        if (this.textures.exists('supply-market')) {
-          const source = this.textures.get('supply-market').getSourceImage();
-          const width = tw * 1.9;
-          this.add.image(sitePosition.x, sitePosition.y + th / 2, 'supply-market')
-            .setOrigin(0.5, 1)
-            .setDisplaySize(width, width * source.height / source.width)
-            .setDepth(sitePosition.y + th / 2);
-          site.complete = true;
-          siteArtwork.setVisible(false);
-          siteLabel.setText(t('market'));
-          builders.forEach((builder) => builder.container.setVisible(false));
-          return;
-        }
-        const artwork = this.add.graphics().setDepth(sitePosition.y + 14);
-        const base = sitePosition.y + 14;
-        groundShadow(artwork, sitePosition.x, base + 2, 54, 18);
-        const box = isoBox(artwork, sitePosition.x, base, 37, 19, 24, 0xe5d6b5, 0xc6b58f);
-        wallTexture(artwork, box, 24, 0x8e8067);
-        roofTiles(artwork, sitePosition.x, base - 24, 46, 22, 14, 0xa84b35);
-        doorWindow(artwork, sitePosition.x + 2, base - 15, 15);
-        for (let stall = 0; stall < 3; stall += 1) {
-          const sx = sitePosition.x - 27 + stall * 19;
-          const sy = base + 6 + (stall % 2) * 4;
-          artwork.fillStyle(0x6a4b32).fillRect(sx, sy, 15, 5);
-          artwork.fillStyle(stall % 2 ? 0xb54b38 : 0xc5964e).fillTriangle(sx - 1, sy, sx + 7, sy - 11, sx + 16, sy);
-          artwork.lineStyle(1, 0x67452f).lineBetween(sx + 1, sy, sx + 1, sy + 8)
-            .lineBetween(sx + 14, sy, sx + 14, sy + 8);
-          artwork.fillStyle(0xd0a343 + stall * 0x030000).fillRect(sx + 3, sy + 1, 3, 3);
-          artwork.fillStyle(0x758148).fillRect(sx + 8, sy + 1, 4, 3);
-        }
+      const finishMarket = () => {
         site.complete = true;
-        siteArtwork.setVisible(false);
+        showBuilding(site);
         siteLabel.setText(t('market'));
         builders.forEach((builder) => builder.container.setVisible(false));
       };
@@ -1893,6 +1319,9 @@ const game = new Phaser.Game({
         siteLabel,
         ...recruiters.map((recruiter) => recruiter.marker)
       ];
+      // Labels read on top of every sprite.
+      [...detailLabels, ...landmarkLabels.map(({ text }) => text), roadLabel]
+        .forEach((label) => label.setDepth(LABEL_DEPTH));
       applyLabelVisibility();
       refreshSimulationLabels = refreshSimulation;
       refreshSimulation();
@@ -1933,53 +1362,13 @@ const game = new Phaser.Game({
         return { container, route: validateRoadRoute(route), index: 1, phase: i * 0.8 };
       });
 
-      const seasonalCanopies = this.add.graphics().setDepth(70);
-      const festivalArtwork = this.add.graphics().setDepth(72);
-      const treeSites = [[9,0,0.82],[13,0,0.78],[17,3,0.78],[8,12,0.82],[4,10,0.75],[15,-2,0.78]]
-        .map(([x, y, scale]) => {
-          const point = iso(x, y);
-          return { x: point.x, y: point.y + 17, scale };
-        });
-
-      // No whole-screen seasonal tint (#16): it washed every colour
-      // off the 32-colour palette. Visuals stay spring until seasons
-      // return as palette swaps; the season label and festivals
-      // still follow the calendar.
-      refreshSeasonalVisuals = () => {
-        const spring = seasonPalettes.spring;
-        seasonalCanopies.clear();
-        treeSites.forEach(({ x, y, scale }) => {
-          const dark = spring.treeCanopyDark;
-          const leaves = spring.treeCanopy;
-          const snowAlpha = 0;
-          polygon(seasonalCanopies, [
-            { x: x - 14 * scale, y: y - 11 * scale }, { x: x - 10 * scale, y: y - 25 * scale },
-            { x: x - 2 * scale, y: y - 36 * scale }, { x: x + 9 * scale, y: y - 31 * scale },
-            { x: x + 15 * scale, y: y - 17 * scale }, { x: x + 7 * scale, y: y - 8 * scale },
-            { x: x - 8 * scale, y: y - 7 * scale }
-          ], dark[0], 1, dark[1], 0.85);
-          polygon(seasonalCanopies, [
-            { x: x - 9 * scale, y: y - 20 * scale }, { x: x - 3 * scale, y: y - 34 * scale },
-            { x: x + 5 * scale, y: y - 30 * scale }, { x: x + 11 * scale, y: y - 18 * scale },
-            { x: x + 3 * scale, y: y - 13 * scale }, { x: x - 7 * scale, y: y - 12 * scale }
-          ], leaves[1]);
-          polygon(seasonalCanopies, [
-            { x: x - 10 * scale, y: y - 12 * scale }, { x: x - 5 * scale, y: y - 21 * scale },
-            { x: x + 1 * scale, y: y - 17 * scale }, { x: x + 4 * scale, y: y - 9 * scale },
-            { x: x - 5 * scale, y: y - 7 * scale }
-          ], leaves[2]);
-          if (snowAlpha > 0) {
-            seasonalCanopies.lineStyle(2 * scale, 0xf4f8fa, snowAlpha * 0.82)
-              .lineBetween(x - 9 * scale, y - 24 * scale, x + 7 * scale, y - 24 * scale)
-              .lineBetween(x - 5 * scale, y - 15 * scale, x + 9 * scale, y - 15 * scale);
-          }
-        });
-      };
-
-      const festivalSites = [[0,4],[15,4],[7,11]].map(([x, y]) => {
+      const festivalSites = [[1,5],[13,5],[9,10]].map(([x, y]) => {
         const point = cityIso(x, y);
         return { x: point.x, y: point.y + 12 };
       });
+      // One layer per site so buildings in front still cover it.
+      const festivalLayers = festivalSites.map((site) => this.add.graphics().setDepth(site.y - 12));
+      let festivalArtwork = festivalLayers[0];
       const drawFestivalFlag = (site, decoration, index) => {
         const x = site.x + (index - 1) * 9;
         const top = site.y - 42;
@@ -1993,11 +1382,12 @@ const game = new Phaser.Game({
       };
 
       refreshFestivalVisuals = () => {
-        festivalArtwork.clear();
+        festivalLayers.forEach((layer) => layer.clear());
         if (!festivalActive) return;
         const decoration = festivalDecorations[festivalActive.id];
         const pulse = 0.78 + Math.sin(city.elapsedGameSeconds * 3) * 0.12;
         festivalSites.forEach((site, index) => {
+          festivalArtwork = festivalLayers[index];
           const x = site.x;
           const y = site.y;
           if (festivalActive.id === 'ludi_romani') {
@@ -2059,7 +1449,6 @@ const game = new Phaser.Game({
           }
         });
       };
-      refreshSeasonalVisuals();
       refreshFestivalVisuals();
 
       this.events.on('update', (_, rawDelta) => {
@@ -2102,7 +1491,6 @@ const game = new Phaser.Game({
         }
         if (city.gameDay !== previousDay) renderStats();
         advanceWarehouse(gameDelta);
-        refreshSeasonalVisuals();
         refreshFestivalVisuals();
         const step = 38 * city.speedScale * delta / 1000;
         immigrationTimer -= gameDelta;
@@ -2133,16 +1521,15 @@ const game = new Phaser.Game({
           if (finishedRoute) recruiter.index = 1;
           const markerY = recruiter.container.y - 13;
           recruiter.marker.setPosition(recruiter.container.x, markerY);
-          recruiter.marker.setDepth(recruiter.container.depth + 1);
         });
         builders.forEach((builder) => {
           if (!builder.arrived && movePerson(builder, step)) builder.arrived = true;
         });
         if (!site.complete && builders.length > 0 && builders.every((builder) => builder.arrived)) {
           site.progress = Math.min(100, site.progress + gameDelta * builders.length * 0.4);
-          drawSiteProgress();
+          showBuilding(site);
           updateSiteLabel();
-          if (site.progress >= 100) drawMarket();
+          if (site.progress >= 100) finishMarket();
         }
         walkers.forEach((walker) => {
           const targetGrid = walker.route[walker.index];

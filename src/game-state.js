@@ -54,21 +54,39 @@ function startingResidences() {
   }));
 }
 
-// Starting buildings. Public buildings recruit staff and cost monthly
-// maintenance; the market is a construction site until builders finish
-// it. Farms are plots, dock/warehouse/granary/workshop are supply.
+// Starting buildings. x, y is the front tile (see city-art.js). Public
+// buildings recruit staff and cost monthly maintenance; the market is a
+// construction site until builders, who stop at `access`, finish it.
 function startingBuildings() {
   return [
     { kind: 'temple', x: 2, y: 2, public: true, workersRequired: 6, workersAssigned: 0, monthlyMaintenance: 2 },
-    { kind: 'theater', x: -2, y: 5, public: true, workersRequired: 8, workersAssigned: 0, monthlyMaintenance: 2 },
+    { kind: 'theater', x: -1, y: 5, public: true, workersRequired: 8, workersAssigned: 0, monthlyMaintenance: 2 },
     { kind: 'granary', x: 7, y: 2 },
     { kind: 'warehouse', x: 3, y: 9 },
     { kind: 'workshop', x: 17, y: 8 },
-    { kind: 'dock', x: 12, y: 13 },
-    { kind: 'market', x: 11, y: 8, complete: false, progress: 0, access: [11, 9] },
-    { kind: 'wheat-farm', x: 18, y: 0 },
-    { kind: 'vineyard', x: -7, y: 10 }
+    { kind: 'dock', x: 12, y: 16 },
+    { kind: 'market', x: 15, y: 5, complete: false, progress: 0, access: [15, 6] },
+    { kind: 'wheat-farm', x: 23, y: 1 },
+    { kind: 'vineyard', x: -6, y: 11 }
   ];
+}
+
+// City wall, one piece per tile (#9). It stays on the north bank and
+// leaves the farms outside. Two gates: the road to Rome passes the east
+// one, the south one faces the dock.
+function startingWalls() {
+  const [west, east, north, south] = [-4, 18, -4, 12];
+  const special = new Map([
+    [`${west},${north}`, 'wall-tower'], [`${east},${north}`, 'wall-tower'],
+    [`${west},${south}`, 'wall-tower'], [`${east},${south}`, 'wall-tower'],
+    ['4,12', 'wall-tower'], ['11,12', 'wall-tower'], ['12,12', 'wall-gate-x'], ['13,12', 'wall-tower'],
+    ['18,5', 'wall-tower'], ['18,6', 'wall-gate-y'], ['18,7', 'wall-tower']
+  ]);
+  const walls = [];
+  const add = (x, y, straight) => walls.push({ kind: special.get(`${x},${y}`) ?? straight, x, y });
+  for (let x = west; x <= east; x += 1) { add(x, north, 'wall-x'); add(x, south, 'wall-x'); }
+  for (let y = north + 1; y < south; y += 1) { add(west, y, 'wall-y'); add(east, y, 'wall-y'); }
+  return walls;
 }
 
 function createGameState() {
@@ -86,7 +104,8 @@ function createGameState() {
     lastSettlement: null,
     roads: startingRoads(),
     residences: startingResidences(),
-    buildings: startingBuildings()
+    buildings: startingBuildings(),
+    walls: startingWalls()
   };
 }
 

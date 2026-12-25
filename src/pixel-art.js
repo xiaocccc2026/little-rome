@@ -105,6 +105,61 @@ export function riverKind(x, y) {
   return 'grass';
 }
 
+// Shore mask bits: which of the eight neighbours is on the other side
+// of the waterline. A corner only counts when neither edge next to it
+// does, because the edge strips already cover that corner.
+export const SHORE_E = 1;
+export const SHORE_W = 2;
+export const SHORE_S = 4;
+export const SHORE_N = 8;
+export const SHORE_SE = 16;
+export const SHORE_SW = 32;
+export const SHORE_NW = 64;
+export const SHORE_NE = 128;
+
+const isWater = (x, y) => riverKind(x, y).startsWith('water');
+
+export function shoreMask(x, y) {
+  const here = isWater(x, y);
+  const differs = (dx, dy) => isWater(x + dx, y + dy) !== here;
+  const e = differs(1, 0);
+  const w = differs(-1, 0);
+  const s = differs(0, 1);
+  const n = differs(0, -1);
+  let mask = (e ? SHORE_E : 0) | (w ? SHORE_W : 0) | (s ? SHORE_S : 0) | (n ? SHORE_N : 0);
+  if (!s && !e && differs(1, 1)) mask |= SHORE_SE;
+  if (!s && !w && differs(-1, 1)) mask |= SHORE_SW;
+  if (!n && !w && differs(-1, -1)) mask |= SHORE_NW;
+  if (!n && !e && differs(1, -1)) mask |= SHORE_NE;
+  return mask;
+}
+
+// Where the river steps one tile sideways the plain bank tiles leave
+// bare grass against the water; these masks are the turns that fill it.
+const CORNER_MASKS = [5, 6, 9, 10, 16, 32, 64, 128];
+
+// Tile name (without the variant) for a ground cell.
+export function groundTile(x, y) {
+  const mask = shoreMask(x, y);
+  if (CORNER_MASKS.includes(mask)) return `${isWater(x, y) ? 'water' : 'bank'}-corner-${mask}`;
+  return riverKind(x, y);
+}
+
+// How near a pixel is to the shore: 1 on the waterline, 0 a full tile
+// away. Corners use the nearer of two edges so strips turn squarely.
+function shoreCloseness(u, v, mask) {
+  let close = 0;
+  if (mask & SHORE_E) close = Math.max(close, u);
+  if (mask & SHORE_W) close = Math.max(close, 1 - u);
+  if (mask & SHORE_S) close = Math.max(close, v);
+  if (mask & SHORE_N) close = Math.max(close, 1 - v);
+  if (mask & SHORE_SE) close = Math.max(close, Math.min(u, v));
+  if (mask & SHORE_SW) close = Math.max(close, Math.min(1 - u, v));
+  if (mask & SHORE_NW) close = Math.max(close, Math.min(1 - u, 1 - v));
+  if (mask & SHORE_NE) close = Math.max(close, Math.min(u, 1 - v));
+  return close;
+}
+
 // Local tile coordinates for a pixel: u along +x (screen down-right),
 // v along +y (screen down-left), both in [0, 1) inside the diamond.
 // Pixels outside the diamond belong to a neighbouring tile, which is
@@ -140,12 +195,11 @@ function grassPixel(px, py, u, v, variant) {
   return colour;
 }
 
-function bankPixel(px, py, u, v, variant, side) {
-  // The river runs along +x, so water lies on the +v edge of the
-  // north bank and the -v edge of the south bank. Only that half of
-  // the bank tile is sand; the land half stays grass. Wet edge where
-  // the bank meets the water: dark lip, damp sand.
-  const wet = side === 'north' ? v : 1 - v;
+function bankPixel(px, py, u, v, variant, mask) {
+  // Only the half of the tile near the water is sand; the land half
+  // stays grass. Wet edge where the bank meets the water: dark lip,
+  // damp sand.
+  const wet = shoreCloseness(u, v, mask);
   if (wet > 0.94) return 'E1';
   if (wet > 0.85) return 'E2';
   if (wet > 0.66) return hash2(px, py, 30 + variant) > 0.88 ? 'E2' : 'E3';
@@ -153,17 +207,11 @@ function bankPixel(px, py, u, v, variant, side) {
   return grassPixel(px, py, u, v, variant);
 }
 
-function waterPixel(px, py, u, v, variant, edge) {
-  // Foam line along the shore edge (the -v edge on the north row,
-  // the +v edge on the south row), shallow colour inside it.
-  if (edge === 'north') {
-    if (v < 0.05) return 'W3';
-    if (v < 0.34) return 'W2';
-  }
-  if (edge === 'south') {
-    if (v > 0.95) return 'W3';
-    if (v > 0.66) return 'W2';
-  }
+function waterPixel(px, py, u, v, variant, mask) {
+  // Foam line along the shore edge, shallow colour inside it.
+  const near = shoreCloseness(u, v, mask);
+  if (near > 0.95) return 'W3';
+  if (near > 0.66) return 'W2';
   const patch = hash2(Math.floor(px / 9) + variant * 5, Math.floor(py / 4), 40);
   let colour = patch > 0.82 ? 'W2' : 'W1';
   if (hash2(px, py, 41 + variant) < 0.03) colour = 'W0';
@@ -218,8 +266,9 @@ function bridgePixel(px, py, u, v) {
 
 // One tile as rows of palette keys (null = transparent).
 // kind: grass | bank-north | bank-south | water-north | water |
-//       water-south | road | bridge
-// variant: speckle variant for ground kinds, connection mask for road.
+//       water-south | bank-corner | water-corner | road | bridge
+// variant: speckle variant for ground kinds, connection mask for road,
+//          shore mask for corners.
 export function tilePixels(kind, variant = 0) {
   const rows = [];
   for (let py = 0; py < TILE_H; py += 1) {
@@ -233,11 +282,13 @@ export function tilePixels(kind, variant = 0) {
       let colour;
       switch (kind) {
         case 'grass': colour = grassPixel(px, py, u, v, variant); break;
-        case 'bank-north': colour = bankPixel(px, py, u, v, variant, 'north'); break;
-        case 'bank-south': colour = bankPixel(px, py, u, v, variant, 'south'); break;
-        case 'water-north': colour = waterPixel(px, py, u, v, variant, 'north'); break;
-        case 'water-south': colour = waterPixel(px, py, u, v, variant, 'south'); break;
-        case 'water': colour = waterPixel(px, py, u, v, variant, null); break;
+        case 'bank-north': colour = bankPixel(px, py, u, v, variant, SHORE_S); break;
+        case 'bank-south': colour = bankPixel(px, py, u, v, variant, SHORE_N); break;
+        case 'water-north': colour = waterPixel(px, py, u, v, variant, SHORE_N); break;
+        case 'water-south': colour = waterPixel(px, py, u, v, variant, SHORE_S); break;
+        case 'water': colour = waterPixel(px, py, u, v, variant, 0); break;
+        case 'bank-corner': colour = bankPixel(px, py, u, v, 0, variant); break;
+        case 'water-corner': colour = waterPixel(px, py, u, v, 0, variant); break;
         case 'road': colour = roadPixel(px, py, u, v, variant); break;
         case 'bridge': colour = bridgePixel(px, py, u, v); break;
         default: throw new Error(`unknown pixel tile kind: ${kind}`);
@@ -275,6 +326,8 @@ export const PIXEL_TILES = [
   ...[0, 1].map((variant) => ({ key: `water-north-${variant}`, kind: 'water-north', variant })),
   ...[0, 1, 2].map((variant) => ({ key: `water-${variant}`, kind: 'water', variant })),
   ...[0, 1].map((variant) => ({ key: `water-south-${variant}`, kind: 'water-south', variant })),
+  ...CORNER_MASKS.flatMap((mask) => ['bank-corner', 'water-corner']
+    .map((kind) => ({ key: `${kind}-${mask}`, kind, variant: mask }))),
   ...Array.from({ length: 16 }, (_, mask) => ({ key: `road-${mask}`, kind: 'road', variant: mask })),
   { key: 'bridge', kind: 'bridge', variant: 0 }
 ];
@@ -304,4 +357,47 @@ export function validatePixels({ width, height, data }, expected = { width: TILE
   if (semiTransparent > 0) problems.push(`${semiTransparent} semi-transparent pixels`);
   if (offPalette.size > 0) problems.push(`colours outside palette: ${[...offPalette].join(', ')}`);
   return problems;
+}
+
+// Shadow colour for each palette colour, same table as the sample kit,
+// so shaded ground is still made of the 32 colours.
+export const DARKER = {
+  G4: 'G2', G3: 'G1', G2: 'G1', G1: 'G0', G0: 'G0',
+  S4: 'S2', S3: 'S1', S2: 'S1', S1: 'S0', S0: 'S0',
+  E3: 'E1', E2: 'E1', E1: 'E0', E0: 'K',
+  P3: 'P1', P2: 'P1', P1: 'P0', P0: 'E0', Y1: 'Y0', Y0: 'E1',
+  W3: 'W2', W2: 'W1', W1: 'W0', W0: 'W0',
+  T4: 'T2', T3: 'T2', T2: 'T1', T1: 'T0', T0: 'K', K: 'K', R: 'T0', V: 'K'
+};
+
+const rgbOf = (key) => [1, 3, 5].map((i) => parseInt(PALETTE[key].slice(i, i + 2), 16));
+const DARKER_RGB = new Map(Object.entries(DARKER).map(([key, dark]) => {
+  const [r, green, b] = rgbOf(key);
+  return [(r << 16) | (green << 8) | b, rgbOf(dark)];
+}));
+
+// Ground shadows. Light comes from the left, so a box w x d tiles at
+// grid (x, y) slides toward +x and slightly -y, further when taller.
+export function inBoxShadow(gx, gy, { x, y, w, d, height }) {
+  const length = height * 0.028;
+  if (length <= 0) return false;
+  const from = Math.max(0, (gx - x - w) / length, (y - gy) / (length * 0.3));
+  const to = Math.min(1, (gx - x) / length, (y + d - gy) / (length * 0.3));
+  return from < to;
+}
+
+export function inRoundShadow(px, py, { cx, cy, r }) {
+  return ((px - cx - 7) / (r * 1.15)) ** 2 + ((py - cy + 2) / (r * 0.5)) ** 2 < 1;
+}
+
+// Darken the RGBA pixels the predicate picks, one palette step, once.
+export function shadePixels({ width, height, data }, isShaded) {
+  for (let py = 0; py < height; py += 1) {
+    for (let px = 0; px < width; px += 1) {
+      if (!isShaded(px, py)) continue;
+      const offset = (py * width + px) * 4;
+      const dark = DARKER_RGB.get((data[offset] << 16) | (data[offset + 1] << 8) | data[offset + 2]);
+      if (dark) data.set(dark, offset);
+    }
+  }
 }
