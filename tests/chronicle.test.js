@@ -6,6 +6,7 @@ import { restoreCity, serializeCity } from '../src/city-save.js';
 import { createGameState } from '../src/game-state.js';
 import { translations } from '../src/i18n.js';
 import { createSaveStore } from '../src/save.js';
+import { citizens } from '../src/townspeople.js';
 import { playCity } from './play-city.mjs';
 
 const freshCity = () => {
@@ -15,7 +16,7 @@ const freshCity = () => {
 };
 const keys = ({ lines }) => lines.map(({ key }) => key);
 const said = ({ lines }, locale = 'en') => lines.map(({ key, variant, params }) => (
-  translations[locale][`news_${key}_${variant}`].replace(/\{(\w+)\}/g, (_, name) => (name === 'what' ? params.kinds : params[name]))));
+  translations[locale][`news_${key}_${variant}`].replace(/\{(\w+)\}/g, (_, name) => ({ what: params.kinds, name: citizens()[params.person]?.name[locale] }[name] ?? params[name]))));
 
 test('the three lines are what changed in the month', () => {
   const city = freshCity();

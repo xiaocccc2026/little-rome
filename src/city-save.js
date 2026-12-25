@@ -8,6 +8,7 @@ import { eventsFromNow, isEvents } from './events.js';
 import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
+import { isPetitions } from './petitions.js';
 import { SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
@@ -121,6 +122,7 @@ export function restoreCity(saved) {
   // Before v0.2.79 nobody kept the festivals and fires of the year (#72).
   Object.assign(state.events, { held: state.events.held ?? [], fires: state.events.fires ?? [] });
   if (!isEvents(state.events)) fail('events');
+  if (!isPetitions(state.petitions)) fail('petitions'); // none before v0.2.81 (#74): nobody has asked yet
   if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');

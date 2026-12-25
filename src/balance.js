@@ -33,7 +33,8 @@ export const FOOD = Object.freeze({ farm: 160, vegetableFarm: 80, person: 0.5 })
 
 // Days between two households of newcomers. The north has a gate of its
 // own. When more than `crowded` of the people have no work, half as many come.
-export const ARRIVALS = Object.freeze({ usual: 4, north: 3, festival: 2, crowded: 0.15 });
+// `grateful` is how much faster they come after a tax was given back (#74).
+export const ARRIVALS = Object.freeze({ usual: 4, north: 3, festival: 2, crowded: 0.15, grateful: 1.25 });
 
 export const GROW_DAYS = 6; // between two steps of a house
 export const HOUSE_CAPACITY = Object.freeze([28, 28, 28, 28, 28, 36, 44, 52]); // by level

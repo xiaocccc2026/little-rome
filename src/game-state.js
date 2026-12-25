@@ -11,6 +11,7 @@ import { FOOD } from './balance.js';
 import { startingWalls } from './districts.js';
 import { SCENARIOS, scenarioOf } from './scenarios.js';
 import { startingEvents } from './events.js';
+import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
@@ -128,6 +129,7 @@ function createGameState(scenario = 'road') {
     chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
     visitors: startingVisitors(), // the poet, the merchant, the veteran (src/visitors.js)
     events: startingEvents(), // festivals, winter, fire (src/events.js)
+    petitions: startingPetitions(), // what the people ask for (src/petitions.js)
     goalsMet: [], // ids, src/guidance.js
     cheered: 0, // the mark all four ratings were celebrated at (src/city-rating.js)
     mostPeople: start.residents ?? 186, // ever, for the title (src/titles.js)
