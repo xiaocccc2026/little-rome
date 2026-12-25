@@ -229,16 +229,16 @@ function makeImportPayload(saveOverrides = {}, state = { city: { population: 123
   });
 }
 
-test('v1 import migrates to saveSchemaVersion 2 and preserves state and summary in load/list', async () => {
+test('v1 import migrates to saveSchemaVersion 3 and preserves state and summary in load/list', async () => {
   const store = createSaveStore({ locale: 'en', now: () => 200 });
   const imported = await store.importSave(makeImportPayload());
-  assert.equal(imported.saveSchemaVersion, 2);
+  assert.equal(imported.saveSchemaVersion, 3);
   assert.equal(imported.migratedFrom, 1);
   assert.deepEqual(imported.summary, { population: 123, budget: 456 });
   assert.deepEqual(imported.state, { city: { population: 123 }, budget: 456 });
 
   const loaded = await store.load(1);
-  assert.equal(loaded.saveSchemaVersion, 2);
+  assert.equal(loaded.saveSchemaVersion, 3);
   assert.equal(loaded.migratedFrom, 1);
   assert.deepEqual(loaded.summary, { population: 123, budget: 456 });
   assert.deepEqual(loaded.state, { city: { population: 123 }, budget: 456 });
@@ -246,16 +246,16 @@ test('v1 import migrates to saveSchemaVersion 2 and preserves state and summary 
   const listed = await store.list();
   assert.equal(listed.length, 1);
   assert.equal(listed[0].slot, 1);
-  assert.equal(listed[0].saveSchemaVersion, 2);
+  assert.equal(listed[0].saveSchemaVersion, 3);
   assert.equal(listed[0].migratedFrom, 1);
   assert.deepEqual(listed[0].summary, { population: 123, budget: 456 });
   assert.deepEqual(listed[0].state, { city: { population: 123 }, budget: 456 });
 });
 
-test('importSave rejects saveSchemaVersion 3 as unsupported', async () => {
+test('importSave rejects saveSchemaVersion 4 as unsupported', async () => {
   const store = createSaveStore({ locale: 'en' });
   await assert.rejects(
-    store.importSave(makeImportPayload({ saveSchemaVersion: 3 })),
+    store.importSave(makeImportPayload({ saveSchemaVersion: 4 })),
     /unsupported|version|not supported/i
   );
 });

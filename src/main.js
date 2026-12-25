@@ -1,4 +1,4 @@
-import { buildingOf, createGameState, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
@@ -8,16 +8,20 @@ import {
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
+  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
 } from './city-art.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
+import {
+  BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
+} from './orders.js';
+import { restoreCity, serializeCity } from './city-save.js';
+import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.52';
+const APP_VERSION = '0.2.53';
 const LABEL_DEPTH = 100000;
-const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
     loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -31,8 +35,13 @@ const translations = {
     load: '讀取', appreciation: '欣賞城市', restore: '返回管理',
     collapse: '收合面板', expand: '展開面板', close: '關閉面板',
     road: '鋪設道路', housing: '建造住宅', farm: '建造農場',
-    orderRoadMessage: '已記錄鋪設道路的命令。', orderHousingMessage: '已記錄建造住宅的命令。',
-    orderFarmMessage: '已記錄建造農場的命令。',
+    orderConfirm: '確定', orderAnother: '換一塊', orderCancel: '取消', cost: '花費 {cost} 第納里',
+    orderPlaced: '已付 {cost} 第納里，工人出發了。', orderNoMoney: '第納里不夠，至少要 {cost}。',
+    orderNoSpot_road: '沒有可以再延伸的路了。', orderNoSpot_housing: '沒有接得到路的空地，先鋪一段路吧。',
+    orderNoSpot_farm: '城外沒有接得到路的大塊空地，先把路往城外鋪。',
+    built_road: '新的路鋪好了。', built_housing: '新住宅蓋好了，等人搬進來。', built_farm: '新農場開始耕作了。',
+    restart: '重新開始', restartConfirm: '再按一次：放棄這座城', restarted: '新的小城開始了。',
+    resumed: '接著上次的城繼續。',
     saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。',
     loaded: '城市已載入。', loadFailed: '找不到存檔或讀取失敗。',
     noSave: '目前沒有可載入的存檔。', initialMessage: '羅馬小城欣欣向榮。',
@@ -60,8 +69,13 @@ const translations = {
     load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
     collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
     road: 'Build road', housing: 'Build housing', farm: 'Build farm',
-    orderRoadMessage: 'Road construction order recorded.', orderHousingMessage: 'Housing construction order recorded.',
-    orderFarmMessage: 'Farm construction order recorded.',
+    orderConfirm: 'Build here', orderAnother: 'Another spot', orderCancel: 'Cancel', cost: 'costs {cost} denarii',
+    orderPlaced: 'Paid {cost} denarii. The builders are on their way.', orderNoMoney: 'Not enough denarii: you need at least {cost}.',
+    orderNoSpot_road: 'There is nowhere left to extend a road.', orderNoSpot_housing: 'No free plot touches a road. Build a road first.',
+    orderNoSpot_farm: 'No large field outside the walls touches a road. Extend a road out there first.',
+    built_road: 'The new road is open.', built_housing: 'The new house is ready for its first residents.', built_farm: 'The new farm is being worked.',
+    restart: 'Start over', restartConfirm: 'Press again to give up this city', restarted: 'A new little Rome begins.',
+    resumed: 'Welcome back to your city.',
     saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.',
     loaded: 'City loaded.', loadFailed: 'Could not find or load the save.',
     noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.',
@@ -89,8 +103,13 @@ const translations = {
     load: 'ロード', appreciation: '都市を鑑賞', restore: '管理に戻る',
     collapse: 'パネルを閉じる', expand: 'パネルを開く', close: 'パネルを閉じる',
     road: '道路を建設', housing: '住宅を建設', farm: '農場を建設',
-    orderRoadMessage: '道路建設の命令を記録しました。', orderHousingMessage: '住宅建設の命令を記録しました。',
-    orderFarmMessage: '農場建設の命令を記録しました。',
+    orderConfirm: 'ここに建てる', orderAnother: '別の場所', orderCancel: 'やめる', cost: '費用 {cost} デナリウス',
+    orderPlaced: '{cost} デナリウスを支払いました。職人が向かいます。', orderNoMoney: 'デナリウスが足りません。最低 {cost} 必要です。',
+    orderNoSpot_road: 'これ以上道路を延ばせる場所がありません。', orderNoSpot_housing: '道路に面した空き地がありません。先に道路を延ばしましょう。',
+    orderNoSpot_farm: '城外に道路に面した広い土地がありません。先に道路を城外へ延ばしましょう。',
+    built_road: '新しい道路ができました。', built_housing: '新しい住宅が完成しました。入居を待っています。', built_farm: '新しい農場で耕作が始まりました。',
+    restart: '最初から', restartConfirm: 'もう一度押すとこの都市を手放します', restarted: '新しい小さなローマの始まりです。',
+    resumed: '前回の都市の続きです。',
     saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。',
     loaded: '都市を読み込みました。', loadFailed: 'セーブデータが見つからないか、読み込めませんでした。',
     noSave: '読み込めるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。',
@@ -211,8 +230,9 @@ function formatDate() {
   return `建城第 ${year - 752} 年 ${month}月 ${day}日`;
 }
 
-function showMessage(key) {
-  messageBar.textContent = t(key);
+const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
+function showMessage(key, params = {}) {
+  messageBar.textContent = fill(key, params);
 }
 
 function renderStats() {
@@ -233,6 +253,7 @@ function setPanelTab(tab) {
 }
 
 function setAppreciationMode(enabled) {
+  if (enabled) endOrder();
   app.classList.toggle('appreciation', enabled);
   appreciationExit.classList.toggle('visible', enabled);
   appreciationExit.setAttribute('aria-hidden', String(!enabled));
@@ -252,6 +273,8 @@ function updateLanguage() {
   languageLabel.textContent = t('language');
   languageInput.setAttribute('aria-label', t('language'));
   loadButton.textContent = t('load');
+  disarmRestart();
+  renderOrderBar();
   document.getElementById('budget-label').textContent = t('denarii');
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
@@ -302,8 +325,73 @@ panelToggle.addEventListener('click', () => {
 panelClose.addEventListener('click', () => panelToggle.click());
 ordersTab.addEventListener('click', () => setPanelTab('orders'));
 advisorsTab.addEventListener('click', () => setPanelTab('advisors'));
-document.querySelectorAll('[data-message-key]').forEach((button) => {
-  button.addEventListener('click', () => showMessage(button.dataset.messageKey));
+
+// Orders (#5): the city suggests a spot, the player accepts it, asks for
+// another or walks away. The scene draws the preview and the work.
+const orderBar = document.getElementById('order-bar');
+const orderText = document.getElementById('order-text');
+const orderConfirm = document.getElementById('order-confirm');
+const orderAnother = document.getElementById('order-another');
+const orderCancel = document.getElementById('order-cancel');
+let order = null; // { kind, turn, plan, choices }
+let sceneView = null; // { showPreview, startProject, restart }, set by create()
+
+function renderOrderBar() {
+  orderBar.hidden = !order;
+  if (!order) return;
+  orderText.textContent = `${t(order.kind)} · ${fill('cost', { cost: order.plan.cost })}`;
+  orderConfirm.textContent = t('orderConfirm');
+  orderAnother.textContent = t('orderAnother');
+  orderAnother.disabled = order.choices < 2;
+  orderCancel.textContent = t('orderCancel');
+}
+
+function endOrder() {
+  order = null;
+  sceneView?.showPreview(null);
+  renderOrderBar();
+}
+
+function refuseOrder(kind, { reason, cost }) {
+  endOrder();
+  if (reason === 'noMoney') showMessage('orderNoMoney', { cost });
+  else showMessage(`orderNoSpot_${kind}`);
+}
+
+function suggestSpot(kind, turn) {
+  if (!sceneView) return;
+  const suggestion = planOrder(city, kind, turn);
+  if (!suggestion.plan) {
+    refuseOrder(kind, suggestion);
+    return;
+  }
+  order = { kind, turn, ...suggestion };
+  sceneView.showPreview(order.plan);
+  renderOrderBar();
+}
+
+for (const kind of ['road', 'housing', 'farm']) {
+  document.getElementById(`order-${kind}`).addEventListener('click', () => {
+    // On a phone the panel covers the map, so step aside for the preview.
+    if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
+    suggestSpot(kind, 0);
+  });
+}
+orderAnother.addEventListener('click', () => { if (order) suggestSpot(order.kind, order.turn + 1); });
+orderCancel.addEventListener('click', endOrder);
+orderConfirm.addEventListener('click', () => {
+  if (!order) return;
+  const { kind, plan } = order;
+  const placed = placeOrder(city, plan);
+  if (!placed.project) {
+    refuseOrder(kind, placed);
+    return;
+  }
+  endOrder();
+  renderStats();
+  sceneView.startProject(placed.project);
+  showMessage('orderPlaced', { cost: placed.project.cost });
+  autosave();
 });
 appreciationButton.addEventListener('click', () => setAppreciationMode(true));
 appreciationExit.addEventListener('click', () => setAppreciationMode(false));
@@ -518,119 +606,123 @@ ambientSoundButton.addEventListener('click', () => {
   else startAmbientSound();
 });
 
-function openSaveDatabase() {
-  if (!window.indexedDB) return Promise.reject(new Error('IndexedDB is unavailable'));
-  return new Promise((resolve, reject) => {
-    const request = window.indexedDB.open('little-rome');
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      const store = db.objectStoreNames.contains('saves')
-        ? request.transaction.objectStore('saves')
-        : db.createObjectStore('saves', { keyPath: 'id' });
-      if (!store.indexNames.contains('slot')) store.createIndex('slot', 'slot', { unique: true });
-      if (!store.indexNames.contains('updatedAt')) store.createIndex('updatedAt', 'updatedAt');
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Could not open save database'));
-    request.onblocked = () => reject(new Error('Opening the save database was blocked'));
+// Saves (#6): the whole city goes through src/save.js. Slot 0 is the
+// player's own save. Slot 1 is kept up to date by the game, and opening
+// the page carries on from whichever of the two is newer.
+const MANUAL_SLOT = 0;
+const AUTO_SLOT = 1;
+const saveStore = createSaveStore({ appVersion: APP_VERSION });
+// Off when an existing save could not be read: never write over a city
+// the player might still get back.
+let autosaveOn = true;
+
+async function saveCity(slot) {
+  await saveStore.save(slot, serializeCity(city), {
+    locale: activeLocale,
+    summary: { population: city.population, budget: city.denarii }
   });
+  if (saveStore.backend === 'memory') throw new Error('Browser storage is unavailable');
+}
+
+function autosave() {
+  if (autosaveOn) saveCity(AUTO_SLOT).catch((error) => console.warn('Could not autosave:', error));
+}
+
+function takeOver(record) {
+  if (record.saveSchemaVersion > SAVE_SCHEMA_VERSION) throw new Error('The save is from a newer version');
+  Object.assign(city, restoreCity(record.state));
+}
+
+// Redraw everything from the city state.
+function showCity() {
+  endOrder();
+  speedInput.value = String(city.speedScale);
+  updateSeasonState();
+  sceneView?.restart();
+  updateLanguage();
 }
 
 saveButton.addEventListener('click', async () => {
   saveButton.disabled = true;
-  let database;
   try {
-    database = await openSaveDatabase();
-    await new Promise((resolve, reject) => {
-      const transaction = database.transaction('saves', 'readwrite');
-      const store = transaction.objectStore('saves');
-      const lookup = store.get('slot-0');
-      lookup.onsuccess = () => {
-        const now = Date.now();
-        const existing = lookup.result;
-        store.put({
-          id: 'slot-0',
-          slot: 0,
-          appVersion: APP_VERSION,
-          saveSchemaVersion: SAVE_SCHEMA_VERSION,
-          locale: activeLocale,
-          createdAt: existing ? existing.createdAt : now,
-          updatedAt: Math.max(now, existing ? existing.updatedAt + 1 : now),
-          playTimeSeconds: 0,
-          state: { funds: city.denarii, population: city.population, speed: city.speedScale, paused: city.paused, gameDay: city.gameDay, warehouseStock: city.warehouseStock, foodStock: city.foodStock }
-        });
-      };
-      transaction.oncomplete = resolve;
-      transaction.onabort = () => reject(transaction.error || new Error('Save transaction was aborted'));
-      transaction.onerror = () => reject(transaction.error || new Error('Save transaction failed'));
-    });
+    await saveCity(MANUAL_SLOT);
     showMessage('saved');
   } catch (error) {
     console.error('Could not save city:', error);
     showMessage('saveFailed');
   } finally {
-    if (database) database.close();
     saveButton.disabled = false;
   }
 });
 
 loadButton.addEventListener('click', async () => {
   loadButton.disabled = true;
-  let database;
   try {
-    database = await openSaveDatabase();
-    const record = await new Promise((resolve, reject) => {
-      const transaction = database.transaction('saves', 'readwrite');
-      const store = transaction.objectStore('saves');
-      const request = store.get('slot-0');
-      let result;
-      request.onsuccess = () => {
-        result = request.result;
-        if (result && result.saveSchemaVersion === 1) {
-          result = {
-            ...result,
-            appVersion: APP_VERSION,
-            saveSchemaVersion: SAVE_SCHEMA_VERSION,
-            migratedFrom: 1
-          };
-          store.put(result);
-        }
-      };
-      request.onerror = () => reject(request.error || new Error('Could not read save'));
-      transaction.oncomplete = () => resolve(result);
-      transaction.onabort = () => reject(transaction.error || new Error('Load transaction was aborted'));
-      transaction.onerror = () => reject(transaction.error || new Error('Load transaction failed'));
-    });
+    const record = await saveStore.load(MANUAL_SLOT) ?? await saveStore.load(AUTO_SLOT);
     if (!record) {
       showMessage('noSave');
       return;
     }
-    const state = record.state;
-    const speeds = [0.25, 0.5, 1, 2, 3, 5];
-    if (!state || !Number.isFinite(state.funds) || !Number.isFinite(state.population)
-      || !speeds.includes(state.speed) || typeof state.paused !== 'boolean'
-      || (state.gameDay !== undefined && (!Number.isInteger(state.gameDay) || state.gameDay < 1))) {
-      throw new Error('Save data is invalid');
-    }
-    city.denarii = state.funds;
-    city.population = state.population;
-    city.speedScale = state.speed;
-    city.paused = state.paused;
-    city.gameDay = state.gameDay || 1;
-    city.elapsedGameSeconds = (city.gameDay - 1) * 60;
-    if (Number.isFinite(state.warehouseStock)) city.warehouseStock = state.warehouseStock;
-    if (Number.isFinite(state.foodStock)) city.foodStock = state.foodStock;
-    speedInput.value = String(city.speedScale);
-    updateLanguage();
-    showMessage(record.migratedFrom === 1 ? 'migrated' : 'loaded');
+    takeOver(record);
+    autosaveOn = true;
+    showCity();
+    showMessage('loaded');
   } catch (error) {
     console.error('Could not load city:', error);
     showMessage('loadFailed');
   } finally {
-    if (database) database.close();
     loadButton.disabled = false;
   }
 });
+
+const restartButton = document.getElementById('restart');
+let restartTimer = null;
+function disarmRestart() {
+  clearTimeout(restartTimer);
+  restartTimer = null;
+  restartButton.textContent = t('restart');
+}
+restartButton.addEventListener('click', () => {
+  if (!restartTimer) {
+    restartButton.textContent = t('restartConfirm');
+    restartTimer = setTimeout(disarmRestart, 5000);
+    return;
+  }
+  Object.assign(city, createGameState());
+  autosaveOn = true;
+  showCity();
+  autosave();
+  showMessage('restarted');
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') autosave();
+});
+
+// Carry on with the last city. A browser that never answers must not
+// keep the game from opening.
+async function resumeCity() {
+  let timer;
+  try {
+    const records = await Promise.race([
+      saveStore.list(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Storage did not answer')), 3000); })
+    ]);
+    const newest = records.filter(({ slot }) => slot === MANUAL_SLOT || slot === AUTO_SLOT)
+      .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    if (!newest) return 'initialMessage';
+    takeOver(newest);
+    return 'resumed';
+  } catch (error) {
+    console.warn('Could not resume the last city:', error);
+    autosaveOn = false;
+    return 'loadFailed';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+const openingMessage = await resumeCity();
+speedInput.value = String(city.speedScale);
 
 const game = new Phaser.Game({
   // AUTO (WebGL, Canvas fallback): the Canvas renderer stretched one
@@ -650,6 +742,7 @@ const game = new Phaser.Game({
   render: { pixelArt: true, antialias: false, roundPixels: true },
   scene: {
     preload() {
+      if (this.textures.exists(PIXEL_TILES[0].key)) return; // restarted after loading a save
       for (const key of CITY_ART_KEYS) {
         this.load.image(key, `assets/buildings/${key}.png`);
       }
@@ -698,7 +791,9 @@ const game = new Phaser.Game({
       camera.setZoom(viewportWidth < 760 ? 1 : 2);
       const cityCenter = cityIso(7, 4); // middle of the walls
       camera.centerOn(cityCenter.x, cityCenter.y + 3);
-      this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
+      const onResize = () => camera.setBounds(0, 0, worldWidth, worldHeight);
+      this.scale.on('resize', onResize);
+      let panTarget = null; // where an order preview wants the camera
 
       let targetZoom = camera.zoom;
       const snapTargetZoom = () => { targetZoom = snapZoom(targetZoom); };
@@ -748,6 +843,7 @@ const game = new Phaser.Game({
           this.game.canvas.parentElement.classList.remove('is-dragging');
           return;
         }
+        panTarget = null;
         dragState = {
           pointerId: pointer.id,
           x: pointer.x,
@@ -810,7 +906,7 @@ const game = new Phaser.Game({
       // Roads come from the city state (#4); the ground pass below
       // needs them to pick road and bridge tiles. City coordinates;
       // iso x = city x + 4.
-      const roadKeys = new Set(city.roads.map(({ x, y }) => `${x},${y}`));
+      let roadKeys = roadKeysOf(city);
 
       // Pixel ground (#16): grass, banks, river, roads and the
       // bridge deck are 48x24 palette tiles stamped once onto a
@@ -818,59 +914,56 @@ const game = new Phaser.Game({
       // banks and road/bridge joints have no gaps. Light from the
       // left, shadows to the right, per #15.
       const g = this.add.graphics();
-      const bridgeCells = [];
+      const bridgeCells = city.roads.filter(({ x, y }) => riverKind(x + 4, y) !== 'grass')
+        .map(({ x, y }) => [x, y]);
+      const roadTile = (x, y, has) => `road-${(has(x + 1, y) ? ROAD_EAST : 0) | (has(x - 1, y) ? ROAD_WEST : 0)
+        | (has(x, y + 1) ? ROAD_SOUTH : 0) | (has(x, y - 1) ? ROAD_NORTH : 0)}`;
+      if (this.textures.exists('pixel-ground')) this.textures.remove('pixel-ground');
       const groundTexture = this.textures.createCanvas('pixel-ground', worldWidth, worldHeight);
       const groundCtx = groundTexture.getContext();
       groundCtx.imageSmoothingEnabled = false;
-      groundCtx.fillStyle = PALETTE.G2;
-      groundCtx.fillRect(0, 0, worldWidth, worldHeight);
       const tileSource = (key) => (this.textures.exists(key)
         ? this.textures.get(key).getSourceImage() : null);
-      const minSum = Math.floor((0 - oy) * 2 / th) - 2;
-      const maxSum = Math.ceil((worldHeight - oy) * 2 / th) + 2;
-      const minDiff = Math.floor((0 - ox) * 2 / tw) - 2;
-      const maxDiff = Math.ceil((worldWidth - ox) * 2 / tw) + 2;
-      for (let sum = minSum; sum <= maxSum; sum += 1) {
-        for (let diff = minDiff; diff <= maxDiff; diff += 1) {
-          if ((sum + diff) % 2 !== 0) continue;
-          const x = (sum + diff) / 2;
-          const y = (sum - diff) / 2;
-          const p = iso(x, y);
-          if (p.x < -tw || p.x > worldWidth + tw || p.y < -th || p.y > worldHeight + th) continue;
-          const cityX = x - 4;
-          const kind = riverKind(x, y);
-          let key;
-          if (roadKeys.has(`${cityX},${y}`)) {
-            if (kind !== 'grass') {
-              key = 'bridge';
-              bridgeCells.push([cityX, y]);
+      // Stamp the tiles that touch one rectangle of the map: all of it at
+      // the start, a small patch when something gets built.
+      const stampGround = ({ left, top, right, bottom }) => {
+        groundCtx.fillStyle = PALETTE.G2;
+        groundCtx.fillRect(left, top, right - left, bottom - top);
+        const minSum = Math.floor((top - oy) * 2 / th) - 2;
+        const maxSum = Math.ceil((bottom - oy) * 2 / th) + 2;
+        const minDiff = Math.floor((left - ox) * 2 / tw) - 2;
+        const maxDiff = Math.ceil((right - ox) * 2 / tw) + 2;
+        for (let sum = minSum; sum <= maxSum; sum += 1) {
+          for (let diff = minDiff; diff <= maxDiff; diff += 1) {
+            if ((sum + diff) % 2 !== 0) continue;
+            const x = (sum + diff) / 2;
+            const y = (sum - diff) / 2;
+            const p = iso(x, y);
+            const cityX = x - 4;
+            const kind = riverKind(x, y);
+            let key;
+            if (roadKeys.has(`${cityX},${y}`)) {
+              key = kind === 'grass' ? roadTile(cityX, y, (a, b) => roadKeys.has(`${a},${b}`)) : 'bridge';
             } else {
-              let mask = 0;
-              if (roadKeys.has(`${cityX + 1},${y}`)) mask |= ROAD_EAST;
-              if (roadKeys.has(`${cityX - 1},${y}`)) mask |= ROAD_WEST;
-              if (roadKeys.has(`${cityX},${y + 1}`)) mask |= ROAD_SOUTH;
-              if (roadKeys.has(`${cityX},${y - 1}`)) mask |= ROAD_NORTH;
-              key = `road-${mask}`;
+              const tile = groundTile(x, y);
+              const variants = kind === 'grass' ? 8 : kind === 'water' ? 3 : 2;
+              key = tile.includes('corner') ? tile
+                : `${tile}-${terrainNoise(x, y, 7) % variants}`;
             }
-          } else {
-            const tile = groundTile(x, y);
-            const variants = kind === 'grass' ? 8 : kind === 'water' ? 3 : 2;
-            key = tile.includes('corner') ? tile
-              : `${tile}-${terrainNoise(x, y, 7) % variants}`;
-          }
-          const source = tileSource(key);
-          if (source) {
-            groundCtx.drawImage(source, Math.round(p.x - tw / 2), Math.round(p.y - th / 2));
-          } else {
-            // Tile failed to load: flat palette diamond keeps the
-            // map readable instead of leaving a hole.
-            const fallback = kind.startsWith('water') ? 'W1'
-              : kind.startsWith('bank') ? 'E3'
-                : key.startsWith('road') || key === 'bridge' ? 'S2' : 'G2';
-            polygon(g, diamond(p.x, p.y - th / 2), paletteColor(fallback));
+            const source = tileSource(key);
+            if (source) {
+              groundCtx.drawImage(source, Math.round(p.x - tw / 2), Math.round(p.y - th / 2));
+            } else {
+              // Tile failed to load: flat palette diamond keeps the
+              // map readable instead of leaving a hole.
+              const fallback = kind.startsWith('water') ? 'W1'
+                : kind.startsWith('bank') ? 'E3'
+                  : key.startsWith('road') || key === 'bridge' ? 'S2' : 'G2';
+              polygon(g, diamond(p.x, p.y - th / 2), paletteColor(fallback));
+            }
           }
         }
-      }
+      };
 
       // Everything standing on the map uses one placement rule (#15):
       // the sprite's anchor pixel lands on the bottom corner of its
@@ -900,30 +993,21 @@ const game = new Phaser.Game({
         const front = cityIso(x, y);
         return { x: front.x, y: front.y + th / 2 - CITY_ART[art].anchor[1] - 8 };
       };
-      const standing = [
+      const standing = () => [
         ...city.residences.map((home) => ({ art: houseArt(home), x: home.x, y: home.y })),
         ...city.buildings.map((building) => ({ art: artFor(building), x: building.x, y: building.y })),
         ...city.walls.map(({ kind, x, y }) => ({ art: kind, x, y }))
       ];
-
-      // Shadows are part of the ground, not of the sprites: darken the
-      // tiles by one palette step so every pixel stays in the 32
-      // colours. Water is left alone except under the ship.
-      const casters = standing.filter(({ art }) => CITY_ART[art].height > 0)
-        .map(({ art, x, y }) => {
-          const [w, d] = CITY_ART[art].tiles;
-          return { x: x - w + 1, y: y - d + 1, w, d, height: CITY_ART[art].height, front: cityIso(x, y) };
-        });
-      const shaded = new Uint8Array(worldWidth * worldHeight);
-      const shade = (left, top, width, height, test) => {
-        const x1 = Math.min(worldWidth, Math.ceil(left + width));
-        const y1 = Math.min(worldHeight, Math.ceil(top + height));
-        for (let py = Math.max(0, Math.floor(top)); py < y1; py += 1) {
-          for (let px = Math.max(0, Math.floor(left)); px < x1; px += 1) {
-            if (test(px + 0.5, py + 0.5)) shaded[py * worldWidth + px] = 1;
-          }
-        }
+      // Trees give way to whatever gets built on their tile.
+      const standingTrees = () => {
+        const cleared = new Set([
+          ...city.roads.map(({ x, y }) => `${x},${y}`),
+          ...city.projects.flatMap(({ tiles }) => tiles.map(([x, y]) => `${x},${y}`)),
+          ...standing().flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
+        ]);
+        return TREES.filter(({ x, y }) => !cleared.has(`${x},${y}`));
       };
+
       // Continuous city grid position of a ground pixel; tile (x, y)
       // covers x..x+1, y..y+1.
       const gridAt = (px, py) => {
@@ -932,38 +1016,91 @@ const game = new Phaser.Game({
         return { x: (down + across) / 2 + 0.5 - 4, y: (down - across) / 2 + 0.5 };
       };
       const onLand = (grid) => !riverKind(Math.floor(grid.x) + 4, Math.floor(grid.y)).startsWith('water');
-      for (const caster of casters) {
-        // Footprint on screen, plus how far the shadow slides.
-        const { w, d, front } = caster;
-        const slide = caster.height * 0.028;
-        const top = front.y + th / 2 - (w + d) * th / 2;
-        shade(front.x - w * tw / 2, top, (w + d + slide * 1.3) * tw / 2, (w + d + slide) * th / 2, (px, py) => {
-          const grid = gridAt(px, py);
-          return inBoxShadow(grid.x, grid.y, caster) && onLand(grid);
-        });
-      }
-      for (const { art, x, y } of TREES) {
-        const p = cityIso(x, y);
-        const round = { cx: p.x, cy: p.y, r: art === 'tree' ? 11 : 6 };
-        shade(p.x - tw, p.y - th, tw * 2, th * 2, (px, py) => inRoundShadow(px, py, round));
-      }
-      const shipFront = cityIso(SHIP.x, SHIP.y);
-      shade(shipFront.x - tw, shipFront.y - th, tw * 2, th * 2, (px, py) =>
-        inRoundShadow(px, py, { cx: shipFront.x - 2, cy: shipFront.y + 6, r: 24 }));
-      // One read and one write: reading a canvas back is the slow part.
-      const ground = groundCtx.getImageData(0, 0, worldWidth, worldHeight);
-      shadePixels(ground, (px, py) => shaded[py * worldWidth + px] === 1);
-      groundCtx.putImageData(ground, 0, 0);
-      groundTexture.refresh();
-      this.add.image(0, 0, 'pixel-ground').setOrigin(0, 0).setDepth(-1);
 
-      for (const { art, x, y } of TREES) {
+      // Shadows are part of the ground, not of the sprites: darken the
+      // tiles by one palette step so every pixel stays in the 32
+      // colours. Water is left alone except under the ship.
+      const paintGround = (area) => {
+        const left = Math.max(0, Math.floor(area.left));
+        const top = Math.max(0, Math.floor(area.top));
+        const right = Math.min(worldWidth, Math.ceil(area.right));
+        const bottom = Math.min(worldHeight, Math.ceil(area.bottom));
+        const width = right - left;
+        const height = bottom - top;
+        if (width <= 0 || height <= 0) return;
+        groundCtx.save();
+        groundCtx.beginPath();
+        groundCtx.rect(left, top, width, height);
+        groundCtx.clip();
+        stampGround({ left, top, right, bottom });
+        groundCtx.restore();
+        const shaded = new Uint8Array(width * height);
+        const shade = (x0, y0, w, h, test) => {
+          const x1 = Math.min(right, Math.ceil(x0 + w));
+          const y1 = Math.min(bottom, Math.ceil(y0 + h));
+          for (let py = Math.max(top, Math.floor(y0)); py < y1; py += 1) {
+            for (let px = Math.max(left, Math.floor(x0)); px < x1; px += 1) {
+              if (test(px + 0.5, py + 0.5)) shaded[(py - top) * width + px - left] = 1;
+            }
+          }
+        };
+        for (const { art, x, y } of standing()) {
+          if (CITY_ART[art].height <= 0) continue;
+          const [w, d] = CITY_ART[art].tiles;
+          const caster = { x: x - w + 1, y: y - d + 1, w, d, height: CITY_ART[art].height };
+          // Footprint on screen, plus how far the shadow slides.
+          const front = cityIso(x, y);
+          const slide = caster.height * 0.028;
+          const y0 = front.y + th / 2 - (w + d) * th / 2;
+          shade(front.x - w * tw / 2, y0, (w + d + slide * 1.3) * tw / 2, (w + d + slide) * th / 2, (px, py) => {
+            const grid = gridAt(px, py);
+            return inBoxShadow(grid.x, grid.y, caster) && onLand(grid);
+          });
+        }
+        for (const { art, x, y } of standingTrees()) {
+          const p = cityIso(x, y);
+          const round = { cx: p.x, cy: p.y, r: art === 'tree' ? 11 : 6 };
+          shade(p.x - tw, p.y - th, tw * 2, th * 2, (px, py) => inRoundShadow(px, py, round));
+        }
+        const shipFront = cityIso(SHIP.x, SHIP.y);
+        shade(shipFront.x - tw, shipFront.y - th, tw * 2, th * 2, (px, py) =>
+          inRoundShadow(px, py, { cx: shipFront.x - 2, cy: shipFront.y + 6, r: 24 }));
+        // One read and one write: reading a canvas back is the slow part.
+        const ground = groundCtx.getImageData(left, top, width, height);
+        shadePixels(ground, (px, py) => shaded[py * width + px] === 1);
+        groundCtx.putImageData(ground, left, top);
+        groundTexture.refresh();
+      };
+      paintGround({ left: 0, top: 0, right: worldWidth, bottom: worldHeight });
+      this.add.image(0, 0, 'pixel-ground').setOrigin(0, 0).setDepth(-1);
+      // Repaint around some tiles, with room for the longest shadow.
+      const repaintAround = (tiles) => {
+        const spots = tiles.map(([x, y]) => cityIso(x, y));
+        paintGround({
+          left: Math.min(...spots.map(({ x }) => x)) - tw * 2,
+          right: Math.max(...spots.map(({ x }) => x)) + tw * 3,
+          top: Math.min(...spots.map(({ y }) => y)) - th * 2,
+          bottom: Math.max(...spots.map(({ y }) => y)) + th * 3
+        });
+      };
+
+      const treeSprites = new Map();
+      for (const tree of standingTrees()) {
+        const { art, x, y } = tree;
         const p = cityIso(x, y);
         if (!this.textures.exists(art)) continue;
         const source = this.textures.get(art).getSourceImage();
-        this.add.image(Math.round(p.x - source.width / 2), p.y - source.height + 2, art)
-          .setOrigin(0, 0).setDepth(p.y);
+        treeSprites.set(tree, this.add.image(Math.round(p.x - source.width / 2), p.y - source.height + 2, art)
+          .setOrigin(0, 0).setDepth(p.y));
       }
+      const clearTrees = () => {
+        const left = new Set(standingTrees());
+        treeSprites.forEach((sprite, tree) => {
+          if (left.has(tree)) return;
+          sprite.destroy();
+          treeSprites.delete(tree);
+        });
+      };
       placeArt('ship', SHIP.x, SHIP.y);
 
       // Bridge rails and piers over the pixel deck tiles stamped
@@ -1050,6 +1187,7 @@ const game = new Phaser.Game({
       // whole map pixels so it shares the ground's pixel grid. Shadows
       // are one palette step darker than the paving or grass below.
       const shadowTexture = (key, colour, rx, ry) => {
+        if (this.textures.exists(key)) return;
         const texture = this.textures.createCanvas(key, rx * 2, ry * 2);
         const context = texture.getContext();
         context.fillStyle = PALETTE[colour];
@@ -1092,7 +1230,7 @@ const game = new Phaser.Game({
       };
 
       // The legion guards the gate on the road to Rome.
-      for (const [x, y] of [[16, 5], [17, 5], [16, 4]]) {
+      for (const [x, y] of GUARDS) {
         makePerson(x, y, 'soldier', { ground: 'grass', standing: true });
       }
 
@@ -1108,15 +1246,18 @@ const game = new Phaser.Game({
       // data so saving it (#6) cannot drag Phaser objects along.
       const houses = city.residences;
       const houseLabels = new Map();
-      houses.forEach((house) => {
+      const addHouseLabel = (house) => {
         const at = labelPoint(houseArt(house), house.x, house.y);
-        houseLabels.set(house, this.add.text(at.x, at.y, '', {
+        const label = this.add.text(at.x, at.y, '', {
           fontSize: '10px',
           color: '#493625',
           backgroundColor: '#f3dfad',
           padding: { x: 3, y: 1 }
-        }).setOrigin(0.5));
-      });
+        }).setOrigin(0.5).setDepth(LABEL_DEPTH);
+        houseLabels.set(house, label);
+        return label;
+      };
+      houses.forEach(addHouseLabel);
       const facilityRoutes = {
         temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
         theater: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]]
@@ -1157,10 +1298,11 @@ const game = new Phaser.Game({
         padding: { x: 4, y: 2 }
       }).setOrigin(0.5);
 
-      const buildingTiles = new Set([
-        ...standing.filter(({ art }) => !art.startsWith('wall-gate'))
+      const tilesInUse = () => new Set([
+        ...standing().filter(({ art }) => !art.startsWith('wall-gate'))
           .flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
       ]);
+      let buildingTiles = tilesInUse();
       const isWalkableRoad = ([x, y]) =>
         roadKeys.has(`${x},${y}`) && !buildingTiles.has(`${x},${y}`);
       const validateRoadRoute = (route) => {
@@ -1189,27 +1331,13 @@ const game = new Phaser.Game({
         return [];
       };
       // Newcomers walk in from the road to Rome, through the east gate.
-      const immigrantEntry = [19, 9];
-      const reachableRoadKeys = new Set();
-      if (isWalkableRoad(immigrantEntry)) {
-        const queue = [immigrantEntry];
-        reachableRoadKeys.add(`${immigrantEntry[0]},${immigrantEntry[1]}`);
-        while (queue.length) {
-          const current = queue.shift();
-          roadNeighbors(current).forEach((next) => {
-            const key = `${next[0]},${next[1]}`;
-            if (!reachableRoadKeys.has(key)) {
-              reachableRoadKeys.add(key);
-              queue.push(next);
-            }
-          });
-        }
-      }
+      let reachableRoadKeys = reachableRoads(city);
       const accessRoadFor = (plot) => roadNeighbors([plot.x, plot.y])
         .find(([x, y]) => reachableRoadKeys.has(`${x},${y}`));
       const immigrants = [];
       const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
-      const builders = [];
+      // Builders at each site: the market and whatever the player ordered.
+      const crews = new Map();
       const recruiters = facilities.map((facility) => {
         const route = facilityViews.get(facility).route;
         const sprite = makePerson(route[0][0], route[0][1], 'recruiter');
@@ -1224,9 +1352,7 @@ const game = new Phaser.Game({
         }).setOrigin(0.5);
         return sprite;
       });
-      let immigrantsArrived = 0;
       let immigrationTimer = 4;
-      let builderCrewDispatched = false;
       const refreshSimulation = () => {
         houses.forEach((house) => {
           const roadNote = accessRoadFor(house) ? '' : ` · ${t('needsRoad')}`;
@@ -1283,21 +1409,34 @@ const game = new Phaser.Game({
         showPerson(person);
         return person.index >= person.route.length;
       };
-      const dispatchBuilders = () => {
-        builderCrewDispatched = true;
-        immigrantHomes.slice(0, 3).forEach((house, index) => {
-          const access = accessRoadFor(house);
-          const path = access && findRoadPath(access, site.access);
-          if (!path || path.length === 0) return;
-          const builder = makePerson(access[0], access[1], 'builder');
-          builder.place = index - 1;
-          builder.route = path;
-          builder.index = 1;
-          builder.arrived = false;
-          builders.push(builder);
-        });
+      // Up to three builders leave the nearest lived-in homes for the road
+      // beside the site, and line up along that road.
+      const sendCrew = (job, front) => {
+        const paths = houses.filter((house) => house.residents > 0)
+          .map((house) => accessRoadFor(house))
+          .map((home) => (home ? findRoadPath(home, job.access) : []))
+          .filter((path) => path.length > 0)
+          .sort((a, b) => a.length - b.length)
+          .slice(0, 3);
+        if (!paths.length) paths.push([job.access]);
+        const [roadX, roadY] = job.access;
+        const alongX = roadKeys.has(`${roadX + 1},${roadY}`) || roadKeys.has(`${roadX - 1},${roadY}`);
+        crews.set(job, paths.map((path, index) => Object.assign(
+          makePerson(path[0][0], path[0][1], 'builder'),
+          {
+            route: path, index: 1, arrived: false,
+            place: [(index - 1) * (alongX ? 14 : -14), (index - 1) * 7],
+            heading: [front[0] - roadX, front[1] - roadY]
+          }
+        )));
       };
-      const immigrantHomes = [];
+      const dismissCrew = (job) => {
+        crews.get(job)?.forEach(removePerson);
+        crews.delete(job);
+      };
+      const sendMarketCrew = () => {
+        if (city.immigrantsArrived >= 3 && !site.complete && !crews.has(site)) sendCrew(site, [site.x, site.y]);
+      };
       const launchImmigrant = () => {
         if (immigrants.length >= 2) return;
         // Food and jobs count too (#3 follow-up): when the outlook turns
@@ -1307,11 +1446,13 @@ const game = new Phaser.Game({
           .reduce((sum, house) => sum + Math.max(0, house.capacity - house.residents - pendingFor(house)), 0);
         const facilityJobs = facilities.reduce((sum, facility) => sum + facility.workersRequired, 0);
         if (immigrationOutlook(city, { vacantHousing, facilityJobs }).migration <= 0) return;
-        const home = chooseImmigrantHome(houses, pendingFor, (house) => !!accessRoadFor(house));
+        // Among equally empty homes the newest goes first, so a house the
+        // player just ordered soon has someone living in it.
+        const home = chooseImmigrantHome([...houses].reverse(), pendingFor, (house) => !!accessRoadFor(house));
         const access = home && accessRoadFor(home);
-        const path = access && findRoadPath(immigrantEntry, access);
+        const path = access && findRoadPath(CITY_ENTRY, access);
         if (!home || !path || path.length === 0) return;
-        const immigrant = makePerson(immigrantEntry[0], immigrantEntry[1], 'immigrant');
+        const immigrant = makePerson(CITY_ENTRY[0], CITY_ENTRY[1], 'immigrant');
         immigrant.route = path;
         immigrant.index = 1;
         immigrants.push({ sprite: immigrant, home });
@@ -1320,8 +1461,102 @@ const game = new Phaser.Game({
         site.complete = true;
         showBuilding(site);
         siteLabel.setText(t('market'));
-        builders.forEach(removePerson);
-        builders.length = 0;
+        dismissCrew(site);
+      };
+
+      // Building sites the player ordered: bare earth with stakes, and
+      // the picture rising out of it row by row as the work goes on.
+      const projectViews = new Map();
+      const earthPatch = (tiles) => {
+        const patch = this.add.graphics().setDepth(-0.5);
+        for (const [x, y] of tiles) {
+          const p = cityIso(x, y);
+          polygon(patch, diamond(p.x, p.y - th / 2), paletteColor('E2'));
+          patch.fillStyle(paletteColor('E1')).fillRect(p.x - 9, p.y - 1, 4, 1).fillRect(p.x + 3, p.y + 3, 5, 1)
+            .fillRect(p.x + 1, p.y - 5, 3, 1);
+        }
+        return patch;
+      };
+      const projectArt = ({ kind, x, y }) => (kind === 'housing' ? houseArt({ x, y })
+        : artFor({ kind: FARM_KIND }));
+      const projectImages = (plan) => {
+        if (plan.kind !== 'road') return [placeArt(projectArt(plan), plan.x, plan.y)];
+        const own = new Set([...plan.tiles, plan.access].map(([x, y]) => `${x},${y}`));
+        return plan.tiles.map(([x, y]) => {
+          const p = cityIso(x, y);
+          return this.add.image(p.x - tw / 2, p.y - th / 2, roadTile(x, y, (a, b) => own.has(`${a},${b}`)))
+            .setOrigin(0, 0).setDepth(-0.4);
+        });
+      };
+      const showProgress = (project) => {
+        const { images } = projectViews.get(project);
+        const done = project.progress / 100;
+        if (project.kind === 'road') {
+          images.forEach((image, index) => image.setVisible(done * images.length >= index + 1));
+          return;
+        }
+        const [image] = images;
+        if (!image.setCrop) return; // missing picture: a plain patch marks the spot
+        const rows = Math.floor(image.height * done);
+        image.setVisible(rows > 0).setCrop(0, image.height - rows, image.width, rows);
+      };
+      const showProject = (project) => {
+        projectViews.set(project, { patch: earthPatch(project.tiles), images: projectImages(project) });
+        showProgress(project);
+        sendCrew(project, project.tiles[0]);
+      };
+      const finishProject = (project) => {
+        const added = completeProject(city, project);
+        const { patch, images } = projectViews.get(project);
+        [patch, ...images].forEach((item) => item.destroy());
+        projectViews.delete(project);
+        dismissCrew(project);
+        if (project.kind === 'road') {
+          roadKeys = roadKeysOf(city);
+        } else if (project.kind === 'housing') {
+          placeArt(houseArt(added), added.x, added.y);
+          detailLabels.push(addHouseLabel(added));
+          applyLabelVisibility();
+        } else {
+          showBuilding(added);
+        }
+        buildingTiles = tilesInUse();
+        reachableRoadKeys = reachableRoads(city);
+        repaintAround(project.tiles);
+        refreshSimulation();
+        showMessage(`built_${project.kind}`);
+        autosave();
+      };
+
+      // Order preview: a see-through picture on marked tiles, over
+      // everything else so it cannot hide behind a roof.
+      let preview = [];
+      const showPreview = (plan) => {
+        preview.forEach((item) => item.destroy());
+        preview = [];
+        panTarget = null;
+        if (!plan) return;
+        const marks = this.add.graphics().setDepth(LABEL_DEPTH - 2);
+        for (const [x, y] of plan.tiles) {
+          const p = cityIso(x, y);
+          polygon(marks, diamond(p.x, p.y - th / 2), paletteColor('P2'), 0.7, paletteColor('R'));
+        }
+        preview = [marks, ...projectImages(plan).map((image) => image.setAlpha(0.75).setDepth(LABEL_DEPTH - 1))];
+        const spots = plan.tiles.map(([x, y]) => cityIso(x, y));
+        // A bobbing arrow, so the spot is easy to find among the roofs.
+        const highest = Math.max(0, ...preview.slice(1).map((image) => spots[0].y - image.y));
+        const arrow = this.add.graphics().setDepth(LABEL_DEPTH - 1);
+        for (let row = 0; row < 7; row += 1) {
+          arrow.fillStyle(paletteColor(row === 0 ? 'T3' : 'R')).fillRect(row - 7, row, 15 - row * 2, 1);
+        }
+        arrow.fillStyle(paletteColor('R')).fillRect(-2, -7, 5, 7);
+        const middle = Math.round(spots.reduce((sum, { x }) => sum + x, 0) / spots.length);
+        arrow.setPosition(middle, 0).setData('top', Math.round(spots[0].y - highest - 16));
+        preview.push(arrow);
+        panTarget = {
+          x: spots.reduce((sum, { x }) => sum + x, 0) / spots.length,
+          y: spots.reduce((sum, { y }) => sum + y, 0) / spots.length
+        };
       };
       detailLabels = [
         ...houses.map((house) => houseLabels.get(house)),
@@ -1345,7 +1580,7 @@ const game = new Phaser.Game({
         return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart });
       });
 
-      const festivalSites = [[1,5],[13,5],[9,10]].map(([x, y]) => {
+      const festivalSites = FESTIVAL_SITES.map(([x, y]) => {
         const point = cityIso(x, y);
         return { x: point.x, y: point.y + 12 };
       });
@@ -1434,7 +1669,19 @@ const game = new Phaser.Game({
       };
       refreshFestivalVisuals();
 
-      this.events.on('update', (_, rawDelta) => {
+      city.projects.forEach(showProject);
+      sendMarketCrew();
+      sceneView = {
+        showPreview,
+        startProject: (project) => {
+          clearTrees();
+          repaintAround(project.tiles);
+          showProject(project);
+        },
+        restart: () => this.scene.restart()
+      };
+
+      const onUpdate = (_, rawDelta) => {
         // Cap one frame's step so returning from a hidden tab does not
         // jump the city forward by the whole time away.
         const delta = Math.min(rawDelta, 1000);
@@ -1456,13 +1703,23 @@ const game = new Phaser.Game({
           camera.scrollX = anchored.scrollX;
           camera.scrollY = anchored.scrollY;
         }
-        if (camera.zoom === targetZoom && Number.isInteger(camera.zoom)) {
+        if (panTarget) {
+          const aim = camera.getScroll(panTarget.x, panTarget.y);
+          const far = Math.hypot(aim.x - camera.scrollX, aim.y - camera.scrollY);
+          const ease = far < 1 ? 1 : 1 - Math.exp(-delta * 0.006);
+          camera.scrollX += (aim.x - camera.scrollX) * ease;
+          camera.scrollY += (aim.y - camera.scrollY) * ease;
+          if (ease === 1) panTarget = null;
+        }
+        if (camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
           // Resting on an integer level: put scroll on the 1/zoom grid
           // so every pixel is the same size on screen (#16). Dragging
           // then pans in exact screen-pixel steps.
           camera.scrollX = snapScroll(camera.scrollX, camera.zoom);
           camera.scrollY = snapScroll(camera.scrollY, camera.zoom);
         }
+        const arrow = preview.at(-1);
+        if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused) return;
         const previousDay = city.gameDay;
         const gameDelta = delta * city.speedScale / 1000;
@@ -1472,7 +1729,12 @@ const game = new Phaser.Game({
         if (Math.floor((city.gameDay - 1) / 30) !== Math.floor((previousDay - 1) / 30)) {
           settleCityMonth(city);
         }
-        if (city.gameDay !== previousDay) renderStats();
+        if (city.gameDay !== previousDay) {
+          renderStats();
+          // Daily, not monthly: a month is half an hour at normal speed, and
+          // a write started while the page closes may not finish.
+          autosave();
+        }
         advanceWarehouse(gameDelta);
         refreshFestivalVisuals();
         const step = 38 * city.speedScale * delta / 1000;
@@ -1484,15 +1746,14 @@ const game = new Phaser.Game({
         immigrants.forEach((immigrant, index) => {
           if (!movePerson(immigrant.sprite, step)) return;
           immigrant.home.residents += 1;
-          city.population += 1;
-          immigrantsArrived += 1;
-          if (immigrantsArrived <= 3) immigrant.home.buildersAssigned += 1;
-          immigrantHomes.push(immigrant.home);
+          city.population = populationOf(city);
+          city.immigrantsArrived += 1;
+          if (city.immigrantsArrived <= 3) immigrant.home.buildersAssigned += 1;
           removePerson(immigrant.sprite);
           immigrants.splice(index, 1);
           renderStats();
           refreshSimulation();
-          if (immigrantsArrived >= 3 && !builderCrewDispatched) dispatchBuilders();
+          sendMarketCrew();
         });
         recruiters.forEach((recruiter) => {
           const previousIndex = recruiter.index;
@@ -1504,29 +1765,43 @@ const game = new Phaser.Game({
           if (finishedRoute) recruiter.index = 1;
           recruiter.marker.setPosition(Math.round(recruiter.x), Math.round(recruiter.y) - 24);
         });
-        builders.forEach((builder) => {
-          if (builder.arrived || !movePerson(builder, step)) return;
-          // Line up along the road instead of standing in one spot.
-          builder.arrived = true;
-          builder.standing = true;
-          builder.facing = facingFor(0, -1);
-          builder.x += builder.place * 14;
-          builder.y += builder.place * 7;
-          showPerson(builder);
-        });
-        if (!site.complete && builders.length > 0 && builders.every((builder) => builder.arrived)) {
-          site.progress = Math.min(100, site.progress + gameDelta * builders.length * 0.4);
-          showBuilding(site);
-          updateSiteLabel();
-          if (site.progress >= 100) finishMarket();
+        for (const [job, builders] of [...crews]) {
+          builders.forEach((builder) => {
+            if (builder.arrived || !movePerson(builder, step)) return;
+            // Line up along the road instead of standing in one spot.
+            builder.arrived = true;
+            builder.standing = true;
+            builder.facing = facingFor(...builder.heading);
+            builder.x += builder.place[0];
+            builder.y += builder.place[1];
+            showPerson(builder);
+          });
+          if (!builders.every((builder) => builder.arrived)) continue;
+          if (job === site) {
+            site.progress = Math.min(100, site.progress + gameDelta * builders.length * BUILDER_RATE);
+            showBuilding(site);
+            updateSiteLabel();
+            if (site.progress >= 100) finishMarket();
+          } else {
+            const done = advanceProject(job, builders.length, gameDelta);
+            showProgress(job);
+            if (done) finishProject(job);
+          }
         }
         walkers.forEach((walker) => {
           if (walker.cart) walker.look = cartLook(walker.cart, walker.index);
           if (movePerson(walker, step)) walker.index = 0;
         });
+      };
+      this.events.on('update', onUpdate);
+      // Loading a save restarts the scene; Phaser keeps these otherwise.
+      this.events.once('shutdown', () => {
+        sceneView = null;
+        this.events.off('update', onUpdate);
+        this.scale.off('resize', onResize);
       });
     }
   }
 });
-showMessage('initialMessage');
+showMessage(openingMessage);
 updateLanguage();

@@ -49,6 +49,10 @@ export const TREES = [
     .map(([x, y]) => ({ art: 'cypress', x, y }))
 ];
 
+// Soldiers stand here, and festivals set up here: nothing gets built on it.
+export const GUARDS = [[16, 5], [17, 5], [16, 4]];
+export const FESTIVAL_SITES = [[1, 5], [13, 5], [9, 10]];
+
 const ART_BY_KIND = {
   workshop: 'workshop-pottery',
   'wheat-farm': 'farm-wheat',
