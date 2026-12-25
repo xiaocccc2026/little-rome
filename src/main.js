@@ -5,6 +5,7 @@ import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY
 import { DRINKS, aqueductArt, aqueductSite, isBesideWater } from './aqueduct.js';
 import { createSkyView, loadSky } from './sky-view.js';
 import { createCrittersView, loadCritters } from './critters-view.js';
+import { createRiverLifeView, loadRiverLife } from './river-life-view.js';
 import { hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
@@ -1165,6 +1166,7 @@ const game = new Phaser.Game({
       loadSky(this.load);
       if (!calm) loadCritters(this.load);
       loadFestive(this.load, calm);
+      if (!calm) loadRiverLife(this.load);
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png?v=${APP_VERSION}`);
       }
@@ -2713,6 +2715,7 @@ const game = new Phaser.Game({
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
       const storiesView = createStoriesView({ scene: this, city, cityIso, walkers: () => walkers });
       const festive = createFestiveView({ scene: this, city, cityIso, trees: standingTrees, calm, glow: SKY_DEPTH + 1 }); // (#102)
+      const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
           if (type === 'story') {
@@ -2927,6 +2930,7 @@ const game = new Phaser.Game({
           advanceRecord(city);
           critters?.settle();
           festive.settle();
+          riverLife?.settle();
           showSpecial();
           clearRubble();
           checkGoals();
@@ -2944,6 +2948,7 @@ const game = new Phaser.Game({
         const outside = { night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear' };
         if (critters) perf.time('critters', () => critters.update(seconds, outside));
         perf.time('festive', () => festive.update(seconds, outside));
+        if (riverLife) perf.time('river', () => riverLife.update(seconds, outside));
         const step = 38 * speed * delta / 1000;
         immigrationTimer -= gameDelta;
         if (immigrationTimer <= 0) {

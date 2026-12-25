@@ -78,3 +78,12 @@ test('every critter has its picture', () => {
     assert.ok(existsSync(new URL(`../assets/critters/${name}.png`, import.meta.url)), name);
   }
 });
+
+test('nobody sits under the aqueduct or on the spring', () => {
+  const { cats: [[cat]], pigeons: [bird] } = yardsFor(grown, TREES);
+  const pasture = pastureFor(grown, TREES);
+  const crossed = { ...grown, spring: pasture, aqueducts: [cat, bird].map(([x, y]) => ({ x, y, wet: true })) };
+  const now = tilesOf(yardsFor(crossed, TREES)).map(String);
+  for (const tile of [cat, bird]) assert.ok(!now.includes(String(tile)), String(tile));
+  assert.notDeepEqual(pastureFor(crossed, TREES), pasture);
+});
