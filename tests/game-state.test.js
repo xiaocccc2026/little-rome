@@ -16,8 +16,44 @@ test('main.js imports the warehouse, economy (via game-state) and migration modu
   const gameState = readFileSync(path.join(here, '..', 'src', 'game-state.js'), 'utf8');
   assert.match(gameState, /from '\.\/economy\.js'/);
   const index = readFileSync(path.join(here, '..', 'index.html'), 'utf8');
-  assert.match(index, /<script type="module" src="src\/main\.js"><\/script>/);
+  assert.match(index, /<script type="module" src="src\/main\.js\?v=[\d.]+"><\/script>/);
   assert.doesNotMatch(index, /chooseImmigrantHome|advanceWarehouseStock|settleMonth/);
+});
+
+test('main.js and everything it imports are versioned with APP_VERSION', () => {
+  const root = path.join(here, '..');
+  const main = readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const version = main.match(/const APP_VERSION = '([\d.]+)'/)?.[1];
+  assert.ok(version, 'main.js should declare APP_VERSION');
+  const index = readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.ok(
+    index.includes(`<script type="module" src="src/main.js?v=${version}"></script>`),
+    'index.html should load main.js with ?v=APP_VERSION',
+  );
+  const importMap = JSON.parse(
+    index.match(/<script type="importmap">([\s\S]*?)<\/script>/)?.[1] ?? '{}',
+  ).imports ?? {};
+  // Walk the import graph from main.js: every module the browser loads
+  // must be remapped to its ?v=APP_VERSION address, or a cached old copy
+  // could pair with a fresh main.js and break on a missing export.
+  const seen = new Set();
+  const queue = ['main.js'];
+  while (queue.length) {
+    const file = queue.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const source = readFileSync(path.join(root, 'src', file), 'utf8');
+    for (const [, specifier] of source.matchAll(/from '(\.\/[^']+\.js)'/g)) {
+      const target = specifier.slice(2);
+      assert.equal(
+        importMap[`./src/${target}`],
+        `./src/${target}?v=${version}`,
+        `${file} imports ${specifier}: import map must version it with APP_VERSION`,
+      );
+      queue.push(target);
+    }
+  }
+  assert.ok(seen.size > 1, 'import graph walk should reach beyond main.js');
 });
 
 test('monthly settlement moves denarii by exactly what settleMonth computes', () => {

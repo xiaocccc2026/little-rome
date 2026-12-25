@@ -1,6 +1,5 @@
 // Warehouse live stock: workshop production in, market consumption out,
-// periodic export caravan when nearly full. Pure functions; index.html
-// mirrors this logic inline (standalone page, no module imports).
+// periodic export caravan when nearly full. Pure functions.
 const WAREHOUSE_CAPACITY = 100;
 const WAREHOUSE_EXPORT_THRESHOLD = 90;
 const WAREHOUSE_EXPORT_AMOUNT = 45;

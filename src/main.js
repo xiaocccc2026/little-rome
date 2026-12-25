@@ -9,7 +9,7 @@ import {
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.47';
+const APP_VERSION = '0.2.48';
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
@@ -49,7 +49,7 @@ const translations = {
     date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
     versionNote: 'Includes v0.2.7 save migration', migrated: 'Migrated the v0.2.7 save.',
     ordersHeading: 'Build the city', data: 'Save & language', advisorHeading: 'Advisor report',
-    advisorMessage: 'The city is thriving. Watch the budget and city.population, then issue new orders.',
+    advisorMessage: 'The city is thriving. Watch the budget and population, then issue new orders.',
     load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
     collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
     road: 'Build road', housing: 'Build housing', farm: 'Build farm',
@@ -702,6 +702,10 @@ const game = new Phaser.Game({
   parent: 'game',
   backgroundColor: PALETTE.G2,
   scale: { mode: Phaser.Scale.RESIZE },
+  // Game speed must track real time even at low frame rates: with delta
+  // smoothing Phaser caps delta at the target frame time, so on a slow
+  // device (or headless CI) 5x still crawled and a month took hours.
+  fps: { smoothStep: false },
   // Pixel art (#15): nearest-neighbour only, never smoothed.
   render: { pixelArt: true, antialias: false, roundPixels: true },
   scene: {
@@ -2061,7 +2065,10 @@ const game = new Phaser.Game({
       refreshSeasonalVisuals();
       refreshFestivalVisuals();
 
-      this.events.on('update', (_, delta) => {
+      this.events.on('update', (_, rawDelta) => {
+        // Cap one frame's step so returning from a hidden tab does not
+        // jump the city forward by the whole time away.
+        const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
         const nextZoom = clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
         if (nextZoom !== camera.zoom) {
