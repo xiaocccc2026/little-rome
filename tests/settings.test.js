@@ -67,3 +67,13 @@ test('buttons are big enough for a thumb on a touch screen (#120)', async () => 
   assert.match(page, /button, select \{\s*min-height: var\(--tap\);/);
   assert.match(page, /pointer: coarse/);
 });
+
+test('large text and the battery saver are kept, and off to begin with (#127)', () => {
+  const kept = {};
+  const storage = () => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
+  const first = createSettings({ storage });
+  assert.deepEqual([first.get('bigText'), first.get('saver')], [false, false]);
+  first.set({ bigText: true, saver: true });
+  const later = createSettings({ storage });
+  assert.deepEqual([later.get('bigText'), later.get('saver')], [true, true]);
+});

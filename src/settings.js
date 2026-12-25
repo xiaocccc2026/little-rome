@@ -27,6 +27,8 @@ const GOOD = {
   labels: (value) => typeof value === 'boolean',
   night: (value) => typeof value === 'boolean',
   weather: (value) => typeof value === 'boolean',
+  bigText: (value) => typeof value === 'boolean', // (#127)
+  saver: (value) => typeof value === 'boolean', // spare the battery (#127)
   starts: (value) => typeof value === 'boolean', // are the other starts open (#58)?
   legacy: (value) => ['ready', 'used'].includes(value), // a gift for the next city (#126)
   badges: (value) => isPlain(value) && Object.values(value).every((at) => Number.isFinite(at)), // id -> when won (#75)
@@ -66,7 +68,7 @@ const merge = (kept, changes) => ({
 export function createSettings({ storage, languages, calm = false }) {
   const defaults = {
     locale: localeFor(languages), sound: false, effects: true, music: true, levels: { ambience: 0.7, effects: 0.7, music: 0.7 },
-    labels: false, night: true, weather: !calm, starts: false, legacy: null, badges: {}, newsRead: {}, badgesNew: false, tutorial: null
+    labels: false, night: true, weather: !calm, bigText: false, saver: false, starts: false, legacy: null, badges: {}, newsRead: {}, badgesNew: false, tutorial: null
   };
   const read = () => parseSettings(storage().getItem(SETTINGS_KEY));
   let kept = {};
