@@ -2,6 +2,8 @@
 // player's own and the one the game keeps up to date. Places 0, 1 and 2 use
 // slots 0-1, 2-3 and 4-5 of src/save.js, so the city from before there were
 // places is the first one, exactly where it always was. No DOM.
+import { createSaveStore } from './save.js';
+
 export const PLACES = [0, 1, 2];
 export const MAX_IMPORT = 5 * 1024 * 1024; // characters
 export const slotsOf = (place) => ({ manual: place * 2, auto: place * 2 + 1 });
@@ -95,6 +97,16 @@ export function createPlaces({
     return mine?.place === place && (await holder(place))?.clientId === mine?.client;
   }
 
+  // A page that could not read the saves when it opened never got a place.
+  // It gets one before its first save (#103): the preferred one, or a free one
+  // when a city turns out to live there. Never over another city.
+  async function findPlace(preferred) {
+    const cities = await list();
+    const free = [preferred, ...PLACES].find((place) => !cities[place]);
+    if (free === undefined || !await claim(free)) throw new Error('No free place for this city');
+    return free;
+  }
+
   async function remove(place) {
     const { manual, auto } = slotsOf(place);
     await store.delete(manual);
@@ -102,11 +114,13 @@ export function createPlaces({
     await album.clear(place);
   }
 
-  // A file for the player: { name, text }.
-  async function exportFile(place) {
-    const record = (await list())[place];
+  // A file for the player: { name, text }. `live` is the state of the city on
+  // the screen: its file needs no storage at all (#103).
+  async function exportFile(place, live = null) {
+    const from = live ? createSaveStore({ appVersion, indexedDB: null }) : store;
+    const record = live ? await from.save(slotsOf(place).manual, live) : (await list())[place];
     const year = Math.floor((record.state.gameDay - 1) / 360) + 1;
-    return { name: `little-rome-${place + 1}-year-${year}.json`, text: await store.exportSave(record.slot) };
+    return { name: `little-rome-${place + 1}-year-${year}.json`, text: await from.exportSave(record.slot) };
   }
 
   // Puts the city in the file into a place and returns its save. Whatever is
@@ -140,5 +154,5 @@ export function createPlaces({
     }
   }
 
-  return { list, claim, takeOver, isMine, isElsewhere, remove, exportFile, importFile };
+  return { list, claim, findPlace, takeOver, isMine, isElsewhere, remove, exportFile, importFile };
 }

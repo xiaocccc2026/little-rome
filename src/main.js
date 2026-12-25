@@ -324,7 +324,7 @@ const places = createPlaces({
   store: saveStore, album, restore: restoreCity, appVersion: APP_VERSION,
   // Another page plays on from here: save once more, then stand still.
   onAsked: () => {
-    const saving = autosaveOn && !elsewhere ? saveCity(slotsOf(place).auto) : Promise.resolve();
+    const saving = autosaveOn && !elsewhere ? saveCity('auto') : Promise.resolve();
     standStill();
     return saving;
   },
@@ -774,6 +774,9 @@ const volumeView = createVolumeView({ box: document.getElementById('settings-loo
 // Off when an existing save could not be read: never write over a city
 // the player might still get back.
 let autosaveOn = true;
+// No place of its own yet, because the saves could not be read when the page
+// opened (#103). The first save finds one.
+let unplaced = false;
 let elsewhere = false; // another page plays this city: this one stands still
 let titleView = null; // the opening screen (#94); nothing happens or is saved under it
 const elsewhereCard = document.getElementById('elsewhere');
@@ -798,6 +801,7 @@ takeHereButton.addEventListener('click', async () => {
   try {
     await places.takeOver(place);
     elsewhere = false;
+    unplaced = false;
     const record = (await places.list())[place];
     if (record) takeOver(record);
     else Object.assign(city, newCity());
@@ -815,16 +819,43 @@ takeHereButton.addEventListener('click', async () => {
   }
 });
 
-async function saveCity(slot) {
+// `which` is 'manual' or 'auto'. Throws unless the city is safely stored: a
+// save that did not happen must never look like one that did (#103).
+let untold = true; // the player has not heard yet that nothing is kept
+const saveCity = (which) => answered(storeCity(which), 10000);
+// A browser that never answers must not keep the player waiting either.
+function answered(promise, patience) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Storage did not answer')), patience); })
+  ]).finally(() => clearTimeout(timer));
+}
+async function storeCity(which) {
   const state = serializeCity(city);
   const summary = { population: city.population, budget: city.denarii };
-  if (!await places.isMine(placeOf(slot))) return;
-  await saveStore.save(slot, state, { locale: activeLocale, summary });
+  if (unplaced) {
+    place = await places.findPlace(place);
+    unplaced = false;
+    autosaveOn = true;
+  }
+  const at = place;
+  if (!await places.isMine(at)) {
+    if (await places.isElsewhere(at) && at === place) standStill();
+    throw new Error('This page does not have the city');
+  }
+  await saveStore.save(slotsOf(at)[which], state, { locale: activeLocale, summary });
   if (saveStore.backend === 'memory') throw new Error('Browser storage is unavailable');
+  untold = true;
 }
 
 function autosave() {
-  if (autosaveOn && !elsewhere && !titleView?.isOpen) perf.time('save', () => saveCity(slotsOf(place).auto)).catch((error) => console.warn('Could not autosave:', error));
+  if (!autosaveOn || elsewhere || titleView?.isOpen) return;
+  perf.time('save', () => saveCity('auto')).catch((error) => {
+    console.warn('Could not autosave:', error);
+    if (untold && !elsewhere) showMessage('autosaveFailed');
+    untold = false;
+  });
 }
 
 function takeOver(record) {
@@ -846,11 +877,11 @@ function showCity() {
 saveButton.addEventListener('click', async () => {
   saveButton.disabled = true;
   try {
-    await saveCity(slotsOf(place).manual);
+    await saveCity('manual');
     showMessage('saved');
   } catch (error) {
     console.error('Could not save city:', error);
-    showMessage('saveFailed');
+    if (!elsewhere) showMessage('saveFailed');
   } finally {
     saveButton.disabled = false;
   }
@@ -864,6 +895,11 @@ loadButton.addEventListener('click', async () => {
       showMessage('noSave');
       return;
     }
+    if (unplaced && !await places.claim(place)) {
+      showMessage('placeTaken');
+      return;
+    }
+    unplaced = false;
     takeOver(record);
     autosaveOn = true;
     showCity();
@@ -919,13 +955,14 @@ restartButton.addEventListener('click', () => {
   startOver();
 });
 
-// "My cities" (#69). Leaving a city saves it first; if that fails, nobody
-// leaves. Says whether it worked.
+// "My cities" (#69). Leaving a city saves it first; if that fails, the player
+// decides. Says whether it worked.
 async function leaveCity() {
-  if (elsewhere || !autosaveOn || titleView?.isOpen) return true;
+  const fresh = city.gameDay === 1 && city.projects.length === 0;
+  if (elsewhere || (!autosaveOn && (!unplaced || fresh)) || titleView?.isOpen) return true;
   try {
     await sceneView?.takeCover().catch((error) => console.warn('Could not take a picture:', error));
-    await saveCity(slotsOf(place).auto);
+    await saveCity('auto');
     return true;
   } catch (error) {
     console.error('Could not save city:', error);
@@ -933,8 +970,14 @@ async function leaveCity() {
     return false;
   }
 }
+let unsavedTo = null; // the place the player was told about: pressed again, the city is left unsaved
 async function goTo(next, record, start) {
-  if (!await leaveCity()) return;
+  if (!await leaveCity() && unsavedTo !== next) {
+    unsavedTo = next;
+    placesSheet.say('leaveUnsaved');
+    return;
+  }
+  unsavedTo = null;
   const state = record ? restoreCity(record.state) : newCity(start);
   if (!await places.claim(next)) {
     // Taken a moment ago by another page. Back to where we were.
@@ -944,6 +987,7 @@ async function goTo(next, record, start) {
     return;
   }
   place = next;
+  unplaced = false;
   elsewhere = false;
   autosaveOn = true;
   Object.assign(city, state);
@@ -956,7 +1000,8 @@ async function goTo(next, record, start) {
 }
 const placesButton = document.getElementById('places');
 const placesSheet = createPlacesSheet({
-  sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => clearTheView(),
+  sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => { unsavedTo = null; clearTheView(); },
+  live: () => (elsewhere || titleView?.isOpen ? null : serializeCity(city)),
   on: {
     open: async (next) => {
       const record = (await places.list())[next];
@@ -976,8 +1021,10 @@ const placesSheet = createPlacesSheet({
       return showMessage('placeRemoved');
     },
     save: async (which) => {
-      if (which === place && !await leaveCity()) return;
-      const { name, text } = await places.exportFile(which);
+      // The city on the screen goes to the file as it is, stored or not. Not
+      // when its save could not be read: then that save is what matters.
+      const live = which === place && !elsewhere && (autosaveOn || unplaced) ? serializeCity(city) : null;
+      const { name, text } = await places.exportFile(which, live);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       link.download = name;
@@ -1034,7 +1081,7 @@ const lookForUpdate = watchForUpdate({ version: APP_VERSION, onNew: () => { upda
 updateButton.addEventListener('click', async () => {
   updateButton.disabled = true;
   try {
-    if (autosaveOn && !elsewhere && !titleView.isOpen) await saveCity(slotsOf(place).auto);
+    if (autosaveOn && !elsewhere && !titleView.isOpen) await saveCity('auto');
     location.reload();
   } catch (error) {
     console.error('Could not save before the update:', error);
@@ -1046,15 +1093,13 @@ updateButton.addEventListener('click', async () => {
 // Carry on with the last city. A browser that never answers must not
 // keep the game from opening.
 async function resumeCity() {
-  let timer;
+  unplaced = true;
   try {
-    const records = await Promise.race([
-      saveStore.list(),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Storage did not answer')), 3000); })
-    ]);
+    const records = await answered(saveStore.list(), 3000);
     const newest = lastPlayed(records);
     if (newest) place = placeOf(newest.slot);
     elsewhere = !await places.claim(place);
+    unplaced = false;
     if (elsewhere) city.paused = true;
     if (!newest) return 'initialMessage';
     takeOver(newest);
@@ -1064,8 +1109,6 @@ async function resumeCity() {
     console.warn('Could not resume the last city:', error);
     autosaveOn = false;
     return 'loadFailed';
-  } finally {
-    clearTimeout(timer);
   }
 }
 const openingMessage = await resumeCity();
