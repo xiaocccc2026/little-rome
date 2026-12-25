@@ -27,6 +27,8 @@ const GOOD = {
   labels: (value) => typeof value === 'boolean',
   night: (value) => typeof value === 'boolean',
   weather: (value) => typeof value === 'boolean',
+  bigText: (value) => typeof value === 'boolean', // (#127)
+  saver: (value) => typeof value === 'boolean', // spare the battery (#127)
   starts: (value) => typeof value === 'boolean', // are the other starts open (#58)?
   badges: (value) => isPlain(value) && Object.values(value).every((at) => Number.isFinite(at)), // id -> when won (#75)
   badgesNew: (value) => typeof value === 'boolean', // won since the codex was last opened
@@ -53,7 +55,7 @@ export function parseSettings(text) {
 export function createSettings({ storage, languages, calm = false }) {
   const defaults = {
     locale: localeFor(languages), sound: false, effects: true, music: false, levels: { ambience: 0.7, effects: 0.7, music: 0.7 },
-    labels: false, night: true, weather: !calm, starts: false, badges: {}, badgesNew: false, tutorial: null
+    labels: false, night: true, weather: !calm, bigText: false, saver: false, starts: false, badges: {}, badgesNew: false, tutorial: null
   };
   let kept = {};
   try {

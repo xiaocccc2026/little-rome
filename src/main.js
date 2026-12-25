@@ -62,6 +62,7 @@ import { counted, translations, unwalled } from './i18n.js';
 import { createSound } from './sound.js';
 import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
+import { paceFor, setPace } from './pace.js';
 import { createSettings } from './settings.js';
 import { createSettingsSheet } from './settings-view.js';
 import { openingTutorial } from './tutorial.js';
@@ -124,6 +125,10 @@ const t = (key) => {
   const text = translations[activeLocale][key];
   return hasWall(city) || !text ? text : unwalled(activeLocale, text);
 };
+// Bigger words everywhere, on the map too (#127).
+const labelSize = () => (settings.get('bigText') ? '18px' : '14px');
+const applyTextSize = () => document.documentElement.classList.toggle('big-text', settings.get('bigText'));
+applyTextSize();
 let landmarkLabels = [];
 let detailLabels = [];
 let detailLabelsVisible = settings.get('labels');
@@ -141,8 +146,9 @@ detailLabelsButton.addEventListener('click', () => {
   settings.set({ labels: detailLabelsVisible });
   applyLabelVisibility();
 });
-// Nights and weather can each be turned off (#70).
-const skyButtons = ['night', 'weather'].map((name) => ({ name, button: document.getElementById(name) }));
+// Nights and weather can each be turned off (#70), words made bigger and the
+// battery spared (#127).
+const skyButtons = ['night', 'weather', 'bigText', 'saver'].map((name) => ({ name, button: document.getElementById(name) }));
 function renderSkyButtons() {
   for (const { name, button } of skyButtons) {
     button.textContent = t(`${name}${settings.get(name) ? 'On' : 'Off'}`);
@@ -152,6 +158,11 @@ function renderSkyButtons() {
 skyButtons.forEach(({ name, button }) => button.addEventListener('click', () => {
   settings.set({ [name]: !settings.get(name) });
   renderSkyButtons();
+  if (name === 'bigText') {
+    applyTextSize();
+    sceneView?.resizeLabels();
+  }
+  if (name === 'saver') sceneView?.savePower();
 }));
 let refreshSimulationLabels = () => {};
 
@@ -216,6 +227,13 @@ function renderGuidance() {
     line.textContent = fill('promise', { name: citizenName(promise.person), what: t(`promise_${promise.id}`), days: promise.days });
     goalBar.append(line);
   }
+  renderAdvice();
+}
+
+// Working out the advice takes a while in a large city, so only for someone
+// who is looking at it.
+function renderAdvice() {
+  if (advisorsSection.hidden || app.classList.contains('panel-collapsed')) return;
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
     ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
@@ -382,6 +400,7 @@ function setPanelTab(tab) {
   advisorsSection.hidden = showingOrders;
   ordersTab.setAttribute('aria-selected', String(showingOrders));
   advisorsTab.setAttribute('aria-selected', String(!showingOrders));
+  renderAdvice();
 }
 
 function setAppreciationMode(enabled) {
@@ -488,6 +507,7 @@ panelToggle.addEventListener('click', () => {
   const collapsed = app.classList.toggle('panel-collapsed');
   panelToggle.setAttribute('aria-expanded', String(!collapsed));
   panelToggle.setAttribute('aria-label', collapsed ? t('expand') : t('collapse'));
+  renderAdvice();
 });
 panelClose.addEventListener('click', () => panelToggle.click());
 ordersTab.addEventListener('click', () => setPanelTab('orders'));
@@ -1907,8 +1927,8 @@ const game = new Phaser.Game({
       postGuards();
 
       landmarkLabels = [
-        { key: 'walls', text: this.add.text(cityIso(7, areasOf(city)[0].north).x, cityIso(7, areasOf(city)[0].north).y - 46, t('walls'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-        { key: 'legion', text: this.add.text(cityIso(16, 4).x, cityIso(16, 4).y - 24, t('legion'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) }
+        { key: 'walls', text: this.add.text(cityIso(7, areasOf(city)[0].north).x, cityIso(7, areasOf(city)[0].north).y - 46, t('walls'), { fontFamily: LABEL_FONT, fontSize: labelSize(), color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+        { key: 'legion', text: this.add.text(cityIso(16, 4).x, cityIso(16, 4).y - 24, t('legion'), { fontFamily: LABEL_FONT, fontSize: labelSize(), color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) }
       ];
 
       // Houses and facilities are the state objects themselves, so
@@ -2020,7 +2040,7 @@ const game = new Phaser.Game({
           needsStaff: this.add.image(Math.round(at.x) - 5, Math.round(at.y) - 8, 'needs-staff')
             .setOrigin(0, 0).setDepth(LABEL_DEPTH - 3),
           label: this.add.text(at.x, at.y, '', {
-            fontFamily: LABEL_FONT, fontSize: '14px',
+            fontFamily: LABEL_FONT, fontSize: labelSize(),
             color: PALETTE.K,
             backgroundColor: PALETTE.P3,
             padding: { x: 4, y: 2 }
@@ -2032,7 +2052,7 @@ const game = new Phaser.Game({
         sprite.index = 1;
         sprite.facility = facility;
         sprite.marker = this.add.text(sprite.x, sprite.y - 24, t('recruiter'), {
-          fontFamily: LABEL_FONT, fontSize: '14px',
+          fontFamily: LABEL_FONT, fontSize: labelSize(),
           color: PALETTE.K,
           backgroundColor: PALETTE.P3,
           padding: { x: 2, y: 1 }
@@ -2050,7 +2070,7 @@ const game = new Phaser.Game({
       const site = buildingOf(city, 'market');
       const sitePosition = labelPoint('market', site.x, site.y);
       const siteLabel = this.add.text(sitePosition.x, sitePosition.y, '', {
-        fontFamily: LABEL_FONT, fontSize: '14px',
+        fontFamily: LABEL_FONT, fontSize: labelSize(),
         color: PALETTE.K,
         backgroundColor: PALETTE.P3,
         padding: { x: 4, y: 2 }
@@ -2063,7 +2083,7 @@ const game = new Phaser.Game({
       };
       const roadLabelPosition = cityIso(19, 17);
       const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
-        fontFamily: LABEL_FONT, fontSize: '14px',
+        fontFamily: LABEL_FONT, fontSize: labelSize(),
         color: PALETTE.K,
         backgroundColor: PALETTE.P3,
         padding: { x: 4, y: 2 }
@@ -2137,7 +2157,7 @@ const game = new Phaser.Game({
       let followed = null; // the person the card is about (#54)
       let followedSaid = 0;
       const selectionLabel = this.add.text(0, 0, '', {
-        fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
+        fontFamily: LABEL_FONT, fontSize: labelSize(), color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
       function refreshSelection() {
         if (selected) selectionLabel.setText(describe(selected));
@@ -2705,6 +2725,7 @@ const game = new Phaser.Game({
       eventsView.update(0);
       // Animals and hearth smoke (#95), unless the player asked for calm.
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
+      if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {
         for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
@@ -2804,6 +2825,8 @@ const game = new Phaser.Game({
             width: sprite.width * camera.zoom, height: sprite.height * camera.zoom
           };
         },
+        resizeLabels: () => mapLabels.forEach((label) => label.setFontSize(labelSize())),
+        savePower: () => critters?.show(!settings.get('saver')),
         restart: () => this.scene.restart(),
         panorama: (on) => (on ? showAll() : showAsBefore())
       };
@@ -2855,8 +2878,9 @@ const game = new Phaser.Game({
         if (ground.spreading) perf.time('season', () => ground.step());
         perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
           paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity),
-          night: settings.get('night'), weather: settings.get('weather')
+          night: settings.get('night'), weather: settings.get('weather') && !settings.get('saver')
         }));
+        setPace(this.game.loop, paceFor({ saver: settings.get('saver'), covered: titleView.isOpen }));
         sound.setNight(sky.darkness > 0.5);
         running.forEach((sprite) => sprite.setFrame(Math.floor(this.time.now / 150) % 4));
         const arrow = preview.at(-1);
@@ -2914,6 +2938,7 @@ const game = new Phaser.Game({
           advanceVisitors(city);
           advanceRecord(city);
           critters?.settle();
+          if (settings.get('saver')) critters?.show(false); // new ones too
           showSpecial();
           clearRubble();
           checkGoals();
@@ -2927,7 +2952,7 @@ const game = new Phaser.Game({
         advanceWarehouse(gameDelta);
         eventsView.update(this.time.now);
         // In real time, like the sky: nobody runs because the days go faster.
-        if (critters) {
+        if (critters && !settings.get('saver')) {
           perf.time('critters', () => critters.update(Math.min(delta, 250) / 1000, {
             night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear'
           }));
