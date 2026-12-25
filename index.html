@@ -156,7 +156,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.44</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.45</span></div>
       <div id="stats">
         <div class="stat"><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -216,7 +216,7 @@
     <button id="appreciation-exit" type="button"></button>
   </main>
   <script>
-    const APP_VERSION = '0.2.44';
+    const APP_VERSION = '0.2.45';
     const SAVE_SCHEMA_VERSION = 2;
     const translations = {
       'zh-TW': {
@@ -236,7 +236,7 @@
         saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。',
         loaded: '城市已載入。', loadFailed: '找不到存檔或讀取失敗。',
         noSave: '目前沒有可載入的存檔。', initialMessage: '羅馬小城欣欣向榮。',
-        roadToRome: '通往羅馬', residents: '居民', construction: '施工',
+        roadToRome: '通往羅馬', residents: '居民', needsRoad: '需要道路', construction: '施工',
         foundation: '地基', wallsStage: '牆體', roofStage: '屋頂', market: '市場',
         staffing: '人力', idle: '閒置', efficiency: '效率', recruiter: '招募員',
         ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關',
@@ -265,7 +265,7 @@
         saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.',
         loaded: 'City loaded.', loadFailed: 'Could not find or load the save.',
         noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.',
-        roadToRome: 'Road to Rome', residents: 'Residents', construction: 'Building',
+        roadToRome: 'Road to Rome', residents: 'Residents', needsRoad: 'Needs road', construction: 'Building',
         foundation: 'Foundation', wallsStage: 'Walls', roofStage: 'Roof', market: 'Market',
         staffing: 'Staff', idle: 'Idle', efficiency: 'Efficiency', recruiter: 'Recruiter',
         ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off',
@@ -294,7 +294,7 @@
         saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。',
         loaded: '都市を読み込みました。', loadFailed: 'セーブデータが見つからないか、読み込めませんでした。',
         noSave: '読み込めるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。',
-        roadToRome: 'ローマへの道', residents: '住民', construction: '建設中',
+        roadToRome: 'ローマへの道', residents: '住民', needsRoad: '道路が必要', construction: '建設中',
         foundation: '基礎', wallsStage: '壁', roofStage: '屋根', market: '市場',
         staffing: '人員', idle: '休止', efficiency: '効率', recruiter: '採用係',
         ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示',
@@ -2046,11 +2046,32 @@
             }
             return [];
           };
-          const accessRoadFor = (plot) => roadNeighbors([plot.x, plot.y])[0];
+          const immigrantEntry = [14, 6];
+          const reachableRoadKeys = new Set();
+          if (isWalkableRoad(immigrantEntry)) {
+            const queue = [immigrantEntry];
+            reachableRoadKeys.add(`${immigrantEntry[0]},${immigrantEntry[1]}`);
+            while (queue.length) {
+              const current = queue.shift();
+              roadNeighbors(current).forEach((next) => {
+                const key = `${next[0]},${next[1]}`;
+                if (!reachableRoadKeys.has(key)) {
+                  reachableRoadKeys.add(key);
+                  queue.push(next);
+                }
+              });
+            }
+          }
+          const accessRoadFor = (plot) => roadNeighbors([plot.x, plot.y])
+            .find(([x, y]) => reachableRoadKeys.has(`${x},${y}`));
           const immigrants = [];
+          // Mirror of src/migration.js chooseImmigrantHome until #4 wires
+          // the screen to src modules: disconnected homes must not be
+          // chosen, or immigration stalls on a house nobody can reach.
           const chooseImmigrantHome = () => {
             const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
             return houses
+              .filter((house) => accessRoadFor(house))
               .filter((house) => house.residents + pendingFor(house) < house.capacity)
               .sort((a, b) =>
                 (a.residents + pendingFor(a)) / a.capacity -
@@ -2075,8 +2096,10 @@
           let immigrationTimer = 4;
           let builderCrewDispatched = false;
           const refreshSimulation = () => {
-            houses.forEach((house) =>
-              house.label.setText(`${t('residents')} ${house.residents}/${house.capacity}`));
+            houses.forEach((house) => {
+              const roadNote = accessRoadFor(house) ? '' : ` · ${t('needsRoad')}`;
+              house.label.setText(`${t('residents')} ${house.residents}/${house.capacity}${roadNote}`);
+            });
             facilities.forEach((facility) => {
               const ratio = facility.workersAssigned / facility.workersRequired;
               facility.artwork.setAlpha(0.35 + ratio * 0.65);
@@ -2143,9 +2166,9 @@
             if (immigrants.length >= 2) return;
             const home = chooseImmigrantHome();
             const access = home && accessRoadFor(home);
-            const path = access && findRoadPath([14,6], access);
+            const path = access && findRoadPath(immigrantEntry, access);
             if (!home || !path || path.length === 0) return;
-            const immigrant = makePerson(14, 6, 0x3f6a75);
+            const immigrant = makePerson(immigrantEntry[0], immigrantEntry[1], 0x3f6a75);
             immigrant.route = path;
             immigrant.index = 1;
             immigrants.push({ sprite: immigrant, home });

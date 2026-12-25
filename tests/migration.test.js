@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   calculateMigration,
+  chooseImmigrantHome,
   MAX_MIGRATION_CAP,
   BASE_MIGRATION_RATE
 } = require('../src/migration');
@@ -214,4 +215,68 @@ test('calculateMigration - zero migration when balanced', () => {
 test('calculateMigration - constants are exported', () => {
   assert.equal(MAX_MIGRATION_CAP, 100);
   assert.equal(BASE_MIGRATION_RATE, 15);
+});
+
+test('chooseImmigrantHome - skips the emptiest house when it has no road access', () => {
+  const disconnected = { x: 0, y: 4, residents: 0, capacity: 28, reachable: false };
+  const connected = { x: 2, y: 5, residents: 1, capacity: 28, reachable: true };
+
+  const home = chooseImmigrantHome(
+    [disconnected, connected],
+    () => 0,
+    (house) => house.reachable
+  );
+
+  assert.equal(home, connected);
+});
+
+test('chooseImmigrantHome - immigrants keep arriving past the old stall point', () => {
+  const houses = [
+    { x: 0, y: 4, residents: 0, capacity: 28, reachable: false },
+    ...Array.from({ length: 30 }, (_, index) => ({
+      x: index,
+      y: 5,
+      residents: index < 20 ? 10 : 1,
+      capacity: 28,
+      reachable: true
+    }))
+  ];
+  let population = houses.reduce((sum, house) => sum + house.residents, 0);
+  assert.equal(population, 210);
+
+  for (let arrival = 0; arrival < 60; arrival += 1) {
+    const home = chooseImmigrantHome(houses, () => 0, (house) => house.reachable);
+    assert.ok(home, 'a reachable home should always be chosen while capacity remains');
+    assert.equal(home.reachable, true);
+    home.residents += 1;
+    population += 1;
+  }
+
+  assert.equal(population, 270);
+  assert.equal(houses[0].residents, 0);
+});
+
+test('chooseImmigrantHome - pending immigrants count toward occupancy', () => {
+  const pending = new Map();
+  const first = { residents: 0, capacity: 10, reachable: true };
+  const second = { residents: 1, capacity: 10, reachable: true };
+  pending.set(first, 2);
+
+  const home = chooseImmigrantHome(
+    [first, second],
+    (house) => pending.get(house) || 0,
+    (house) => house.reachable
+  );
+
+  assert.equal(home, second);
+});
+
+test('chooseImmigrantHome - returns undefined when only disconnected homes have space', () => {
+  const home = chooseImmigrantHome(
+    [{ residents: 0, capacity: 28, reachable: false }],
+    () => 0,
+    (house) => house.reachable
+  );
+
+  assert.equal(home, undefined);
 });

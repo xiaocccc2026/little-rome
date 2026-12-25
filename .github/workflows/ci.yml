@@ -1,5 +1,12 @@
 name: CI
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -9,3 +16,5 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/*.test.js
+      # ubuntu-latest already ships Chrome, so no browser download/cache needed.
+      - run: node tools/browser-check.mjs
