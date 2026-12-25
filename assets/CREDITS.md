@@ -335,6 +335,13 @@
 | `ui/postcard-tall.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/postcard-wide.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/postmark.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/lighthouse.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/lighthouse-site-1.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/lighthouse-site-2.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/lighthouse-site-3.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `winter/lighthouse-winter.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `effects/lighthouse-fire.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `effects/lighthouse-halo.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/arena-site-1.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/arena-site-2.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/arena-site-3.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

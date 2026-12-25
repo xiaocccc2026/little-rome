@@ -53,6 +53,8 @@ export const ORDER_SPECS = {
   // Something big for a rich city (#73). The arena is paid in three parts,
   // each before its stage is built; a city has one, but may take it down.
   arena: { cost: COSTS.arena, stages: 3, tiles: [5, 5], workersRequired: 100, monthlyMaintenance: 3, inside: true, single: 'oneArena' },
+  // By the river, outside the walls, paid like the arena (#173).
+  lighthouse: { cost: COSTS.lighthouse, stages: 3, tiles: [2, 2], jobs: 0, inside: false, shore: true, single: 'oneLighthouse' },
   fountain: { cost: COSTS.fountain, tiles: [1, 1], workersRequired: 4, monthlyMaintenance: 1, inside: true },
   aqueduct: { cost: COSTS.aqueduct }, // for each tile, see src/aqueduct.js
   // More city (#52), see src/districts.js.
@@ -81,7 +83,7 @@ const inBounds = (x, y, north) => x >= BOUNDS.west && x <= BOUNDS.east && y >= n
   && x - y <= 34; // the right edge of the picture
 const northOf = (city) => (city.built['district-north'] > 0 ? BOUNDS.north : NORTH_BEFORE);
 // Within two tiles of the river.
-const nearRiver = ([x, y]) => [-2, -1, 0, 1, 2].some((dx) => [-2, -1, 0, 1, 2].some((dy) => !isGrass(x + dx, y + dy)));
+export const nearRiver = ([x, y]) => [-2, -1, 0, 1, 2].some((dx) => [-2, -1, 0, 1, 2].some((dy) => !isGrass(x + dx, y + dy)));
 const fromCentre = (x, y) => Math.hypot(x - CENTRE[0], y - CENTRE[1]);
 
 export function roadKeysOf(city) {

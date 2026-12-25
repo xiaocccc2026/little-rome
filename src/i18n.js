@@ -359,6 +359,8 @@ export const translations = {
     arena: '建造競技場', label_arena: '競技場', built_arena: '競技場完工了！全城都來看。', orderNoSpot_arena: '城牆裡沒有接得到路的 5×5 空地，先擴建或整理出一塊地吧。', job_arena: '在競技場工作',
     fountain: '建造噴水池', label_fountain: '噴水池', built_fountain: '噴水池蓋好了，水道橋接到旁邊就有水。', orderNoSpot_fountain: '城牆裡沒有接得到路的空地，先鋪一段路吧。', job_fountain: '照顧噴水池',
     aqueduct: '建造水道橋', label_aqueduct: '水道橋', built_aqueduct: '新的一段水道橋蓋好了。', orderNoSpot_aqueduct: '每座噴水池和浴場都有水了。想接去別處，先蓋一座噴水池。',
+    // The lighthouse (#173).
+    lighthouse: '建造燈塔', label_lighthouse: '燈塔', built_lighthouse: '燈塔點亮了！夜裡遠遠就看得到我們的城。', orderNoSpot_lighthouse: '河邊沒有接得到路的 2×2 空地，先往河邊鋪一段路吧。', about_lighthouse: '站在河邊的白塔，天黑就點火，替船照路。', spot_oneLighthouse: '一座城只有一座燈塔。', lighthouseWaits: '燈塔停工了，下一段要 {cost} 第納里。錢夠了就會繼續。', lighthouseStage: '付了 {cost} 第納里，燈塔繼續往上蓋。',
     costStages: '分三段付，每段 {cost} 第納里', spot_oneArena: '一座城只有一座競技場。', spot_noWater: '水從城北的水源接不到這裡。', waterOn: '有水', waterOff: '沒接上水道橋',
     arenaWaits: '競技場停工了，下一段要 {cost} 第納里。錢夠了就會繼續。', arenaStage: '付了 {cost} 第納里，競技場繼續往上蓋。', demolishParts: '取消工地（{thing}）：退一半，{refund} 第納里',
     advice_arena: '很多人在找工作，國庫也夠。蓋競技場要 1,500 第納里，分三段付，有 100 份工作。',
@@ -780,6 +782,8 @@ export const translations = {
     arena: 'Build arena', label_arena: 'Arena', built_arena: 'The arena is finished! The whole city comes to look.', orderNoSpot_arena: 'No free 5x5 plot inside the walls touches a road. Expand the city or clear some ground first.', job_arena: 'Works at the arena',
     fountain: 'Build fountain', label_fountain: 'Fountain', built_fountain: 'The fountain is ready. It runs once the aqueduct stands beside it.', orderNoSpot_fountain: 'No free plot inside the walls touches a road. Build a road first.', job_fountain: 'Looks after a fountain',
     aqueduct: 'Build aqueduct', label_aqueduct: 'Aqueduct', built_aqueduct: 'A new stretch of the aqueduct is ready.', orderNoSpot_aqueduct: 'Every fountain and bathhouse has water. To lead it elsewhere, build a fountain first.',
+    // The lighthouse (#173).
+    lighthouse: 'Build lighthouse', label_lighthouse: 'Lighthouse', built_lighthouse: 'The lighthouse is lit! At night the city can be seen from far away.', orderNoSpot_lighthouse: 'No free 2x2 plot by the river touches a road. Lay a road towards the river first.', about_lighthouse: 'A white tower by the river. Its fire is lit at dusk to guide the boats.', spot_oneLighthouse: 'A city has only one lighthouse.', lighthouseWaits: 'Work on the lighthouse has stopped. The next part costs {cost} denarii and starts once you have them.', lighthouseStage: '{cost} denarii paid. The lighthouse keeps rising.',
     costStages: 'paid in three parts of {cost} denarii', spot_oneArena: 'A city has only one arena.', spot_noWater: 'Water from the spring in the north cannot get here.', waterOn: 'has water', waterOff: 'no aqueduct beside it',
     arenaWaits: 'Work on the arena has stopped. The next part costs {cost} denarii and starts once you have them.', arenaStage: '{cost} denarii paid. The arena keeps rising.', demolishParts: 'Cancel site ({thing}): half comes back, {refund} denarii',
     advice_arena: 'Many people are looking for work and there is money to spare. An arena costs 1,500 denarii in three parts and gives work to 100.',
@@ -1188,6 +1192,8 @@ export const translations = {
     arena: '闘技場を建てる', label_arena: '闘技場', built_arena: '闘技場が完成しました！町じゅうの人が見に来ています。', orderNoSpot_arena: '城内に道路に面した5×5の空き地がありません。先に町を広げるか、土地を空けましょう。', job_arena: '闘技場で働く',
     fountain: '噴水を建てる', label_fountain: '噴水', built_fountain: '噴水ができました。水道橋が隣まで来ると水が出ます。', orderNoSpot_fountain: '城内に道路に面した空き地がありません。先に道路を延ばしましょう。', job_fountain: '噴水の手入れをする',
     aqueduct: '水道橋を建てる', label_aqueduct: '水道橋', built_aqueduct: '水道橋が新しく延びました。', orderNoSpot_aqueduct: 'どの噴水と浴場にも水が来ています。ほかへ引くなら、先に噴水を建てましょう。',
+    // The lighthouse (#173).
+    lighthouse: '灯台を建てる', label_lighthouse: '灯台', built_lighthouse: '灯台に火がともりました！夜は遠くからでも町が見えます。', orderNoSpot_lighthouse: '川辺に道路に面した2×2の空き地がありません。まず川のほうへ道をのばしましょう。', about_lighthouse: '川辺に立つ白い塔。日が暮れると火をともし、船の道しるべになります。', spot_oneLighthouse: '灯台は一つの町に一つだけです。', lighthouseWaits: '灯台の工事が止まりました。次の分は {cost} デナリウスです。お金がたまると再開します。', lighthouseStage: '{cost} デナリウスを払い、灯台の工事が進みます。',
     costStages: '3回に分けて {cost} デナリウスずつ', spot_oneArena: '闘技場は一つの都市に一つだけです。', spot_noWater: '北の水源からここまで水を引けません。', waterOn: '水が出ています', waterOff: '水道橋が隣にありません',
     arenaWaits: '闘技場の工事が止まりました。次の分は {cost} デナリウスです。お金がたまると再開します。', arenaStage: '{cost} デナリウスを払い、闘技場の工事が続きます。', demolishParts: '工事を中止（{thing}）：半分の {refund} デナリウスが戻ります',
     advice_arena: '仕事を探す人が多く、お金にも余裕があります。闘技場は3回払いで合計1,500デナリウス、100人が働けます。',

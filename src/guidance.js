@@ -171,7 +171,7 @@ const JOB_ORDERS = ['library', 'vegetable-farm', 'farm', 'school', 'bathhouse'];
 // only changes when something is built, removed or paid for. Remember the
 // answers until then (#41).
 const DEAREST = Math.max(...Object.entries(ORDER_COSTS)
-  .filter(([kind]) => kind !== 'arch' && kind !== 'arena' && !isDistrict(kind)).map(([, cost]) => cost));
+  .filter(([kind]) => kind !== 'arch' && kind !== 'arena' && kind !== 'lighthouse' && !isDistrict(kind)).map(([, cost]) => cost));
 const spots = (list) => list.map(({ x, y, kind }) => `${x},${y}${kind ?? ''}`).join(' ');
 const layoutOf = (city) => [
   Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, lacks(city, 'arena')?.reason, spots(city.aqueducts), spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)

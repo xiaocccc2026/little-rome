@@ -73,7 +73,7 @@ test('a road runs from the nearest road to the tile, all on free grass', () => {
 
 test('calling off a site gives all the money back, taking down a finished thing half', () => {
   // Rules of their own: the arena and the aqueduct in tests/landmarks.test.js, the arch in tests/titles.test.js, the theater in tests/theater.test.js, districts in tests/districts.test.js.
-  for (const kind of ORDER_KINDS.filter((item) => !['arch', 'arena', 'aqueduct', 'theater'].includes(item) && !isDistrict(item))) {
+  for (const kind of ORDER_KINDS.filter((item) => !['arch', 'arena', 'lighthouse', 'aqueduct', 'theater'].includes(item) && !isDistrict(item))) {
     const city = roomy();
     const { project } = placeOrder(city, planOrder(city, kind).plan);
     demolish(city, [thingOn(city, ...project.tiles[0])]);
