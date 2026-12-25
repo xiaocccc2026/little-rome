@@ -34,13 +34,15 @@ const live = (city, from, to, told = []) => {
 const FOUR = 360 * 4;
 
 test('four years: everyone has something to tell, never more than fits, one line a day', () => {
-  const city = start();
-  live(city, 2, FOUR);
-  for (const page of city.diary.pages) {
-    assert.ok(page.length >= 2 && page.length <= PAGES);
-    page.slice(1).forEach(({ day }, index) => assert.ok(day > page[index].day));
+  for (let seed = 1; seed <= 12; seed += 1) {
+    const city = start(seed);
+    live(city, 2, FOUR);
+    city.diary.pages.forEach((page, who) => {
+      assert.ok(page.length >= 2 && page.length <= PAGES, `seed ${seed}, person ${who}: ${page.length}`);
+      page.slice(1).forEach(({ day }, index) => assert.ok(day > page[index].day));
+    });
+    assert.ok(isDiary(city.diary));
   }
-  assert.ok(isDiary(city.diary));
 });
 
 test('only what really happened, to the ones it happened to', () => {

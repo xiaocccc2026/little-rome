@@ -63,9 +63,9 @@ export function writeDiary(city, news = []) {
     seen.push('arch');
   }
   for (const what of new Set(seen)) {
-    // Out of the half who have written the least, so that no book stays empty.
+    // Out of the four who have written the least, so that no book stays empty.
     const here = citizens().map((_, index) => index).filter((index) => citizenOf(city, index))
-      .sort((a, b) => diary.pages[a].length - diary.pages[b].length || a - b).slice(0, WRITERS * 2);
+      .sort((a, b) => diary.pages[a].length - diary.pages[b].length || a - b).slice(0, WRITERS + 1);
     for (let count = 0; count < WRITERS && here.length; count += 1) {
       const [index] = here.splice(Math.floor(roll(diary) * here.length), 1);
       add(diary.pages[index], { day, what });
