@@ -64,7 +64,7 @@ import { citizenOf, citizens } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
+  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, costOf, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
 } from './orders.js';
 import { clearingFor, orderOf, planDemolish, thingOn } from './demolish.js';
 import { moveBuilding, moveLine, movePreview, pickForMove, tapForMove, whyNotMove } from './move.js';
@@ -72,6 +72,8 @@ import { createUndo } from './undo.js';
 import { createUndoView } from './undo-view.js';
 import { loadDecor, createDecorView, PAVING } from './decor-view.js';
 import { createDecorBar } from './decor-bar.js';
+import { canDraw, draw, orderBlueprint, pieceAt, readBlueprint, sumUp } from './blueprint.js';
+import { createBlueprintView } from './blueprint-view.js';
 import { noteBuilt, recentIsGoal, recentRow, togglePin } from './recent.js';
 import { createFindOrderView } from './find-order-view.js';
 import { createRecentView } from './recent-view.js';
@@ -100,7 +102,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.99';
+const APP_VERSION = '0.3.0';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -352,6 +354,7 @@ function renderStats() {
   eventCard.render();
   undoView.render();
   recentView.render();
+  renderBlueprintBar();
   document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
@@ -465,7 +468,7 @@ const recentView = createRecentView({
   kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS, settings.get('pinned')),
   pinned: () => settings.get('pinned'),
   headingKey: () => (recentIsGoal(settings.get('recent'), ORDER_SPECS, settings.get('pinned')) ? 'goalBuilt' : 'recentBuilt'),
-  costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => startOrder(kind),
+  costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => (planning ? pickPlanKind(kind) : startOrder(kind)),
   onPin: (kind) => {
     const pinned = togglePin(settings.get('pinned'), kind, ORDER_SPECS);
     settings.set({ pinned });
@@ -479,6 +482,8 @@ const undoView = createUndoView({
     endOrder();
     if (kind === 'order') sceneView.showDemolished(things, { tiles });
     else sceneView.showAgain(things, tiles, oldTiles);
+    if (kind === 'order') blueprintWaiting.clear();
+    refreshBlueprint();
     sound.play('confirm');
     renderStats();
     autosave();
@@ -576,6 +581,7 @@ function setPanelTab(tab) {
 function setAppreciationMode(enabled) {
   postcardSheet.close();
   if (enabled) {
+    endPlanning();
     endOrder();
     closeSheets();
   }
@@ -634,6 +640,7 @@ function updateLanguage() {
   orderGroups.forEach((button) => { button.textContent = t(`group_${button.dataset.group}`); });
   demolishButton.textContent = t('demolish');
   moveButton.textContent = t('move');
+  renderBlueprintBar();
   tradeButton.textContent = t('trade');
   tradeSheet.render();
   cityHallButton.textContent = t('cityHall');
@@ -720,11 +727,18 @@ const moveButton = document.getElementById('move');
 let order = null;
 let tutorial = null; // the first steps (#68), once the city is known
 let sceneView = null; // { showPreview, startProject, showDemolished, showAgain, select, restart }, set by create()
+// Planning (#156): draw a whole district first, order it when ready.
+// The pieces themselves live in city.blueprint, so they save with the city.
+let planning = false;
+let planKind = 'housing'; // what the next tap on the map draws
+let planPick = null; // the drawn piece the player tapped, by its place in the list
+let blueprintWaiting = new Set(); // pieces ordered already, waiting for their street (#156)
 
 // Flower beds, benches and the like, one tap each (#111).
 const decorBar = createDecorBar({
   bar: document.getElementById('decor-bar'), grid: document.querySelector('.order-grid[data-group="decor"]'), city, t, fill,
   onStart: () => {
+    endPlanning();
     endOrder();
     clearTheView();
     sceneView?.select(null);
@@ -741,6 +755,183 @@ const decorBar = createDecorBar({
     if (reason === 'noMoney') sound.play('noMoney');
     showMessage(`decorNo_${reason}`, values);
   }
+});
+
+// Planning (#156). The bar above the map says how many pieces are drawn,
+// what they cost in all and how many the treasury can pay for now.
+const blueprintButton = document.getElementById('blueprint');
+const blueprintBar = document.getElementById('blueprint-bar');
+const blueprintText = document.getElementById('blueprint-text');
+const blueprintButtons = Object.fromEntries(['all', 'back', 'clear', 'one', 'remove', 'done']
+  .map((name) => [name, document.getElementById(`blueprint-${name}`)]));
+const planName = (kind) => t(`label_${kind}`) ?? t(kind);
+
+function renderBlueprintBar() {
+  blueprintButton.textContent = t('blueprint');
+  blueprintButton.setAttribute('aria-pressed', String(planning));
+  blueprintBar.hidden = !planning;
+  if (!planning) return;
+  const pieces = city.blueprint ?? [];
+  const picked = planPick === null ? null : pieces[planPick];
+  if (picked) {
+    const { plan } = readBlueprint(city, pieces)[planPick];
+    blueprintText.textContent = fill('blueprintPiece', {
+      thing: planName(picked.kind), cost: plan?.cost ?? costOf(picked.kind, picked.tiles?.length ?? 1)
+    });
+  } else {
+    const sum = sumUp(city, pieces);
+    blueprintText.textContent = fill(sum.blocked ? 'blueprintBarBlocked' : 'blueprintBar', sum);
+  }
+  blueprintButtons.all.textContent = t('blueprintAll');
+  blueprintButtons.back.textContent = t('blueprintBack');
+  blueprintButtons.clear.textContent = t('blueprintClear');
+  blueprintButtons.one.textContent = t('blueprintOne');
+  blueprintButtons.remove.textContent = t('blueprintRemove');
+  blueprintButtons.done.textContent = t('blueprintDone');
+  for (const name of ['all', 'back', 'clear']) blueprintButtons[name].hidden = Boolean(picked);
+  for (const name of ['one', 'remove']) blueprintButtons[name].hidden = !picked;
+  blueprintButtons.all.disabled = !pieces.length;
+  blueprintButtons.back.disabled = !pieces.length;
+  blueprintButtons.clear.disabled = !pieces.length;
+}
+// The paper on the map and the bar, after anything changed.
+function refreshBlueprint() {
+  sceneView?.showBlueprint();
+  renderBlueprintBar();
+}
+function startPlanning() {
+  endOrder();
+  decorBar.stop();
+  planning = true;
+  planPick = null;
+  sceneView?.select(null);
+  refreshBlueprint();
+  showMessage('blueprintHint');
+}
+function endPlanning() {
+  if (!planning) return;
+  planning = false;
+  planPick = null;
+  sceneView?.showPreview(null);
+  refreshBlueprint(); // the blueprint stays on the ground, faint
+}
+function pickPlanKind(kind) {
+  if (!canDraw(kind)) {
+    showMessage('spot_notDrawn');
+    return;
+  }
+  planKind = kind;
+  planPick = null;
+  clearTheView(); // on a phone the panel steps aside for the map
+  refreshBlueprint();
+  showMessage('blueprintDraw', { thing: planName(kind) });
+}
+// A tap on the map while planning: a drawn piece is picked, free ground
+// gets a new piece. Drawing costs nothing and sends no workers.
+function tapBlueprint(x, y) {
+  const at = pieceAt(city, city.blueprint, x, y);
+  if (at >= 0) {
+    planPick = at === planPick ? null : at; // tap it again to go back to the whole plan
+    sceneView.showPreview(null);
+    refreshBlueprint();
+    return;
+  }
+  const drawn = draw(city, city.blueprint, planKind, x, y);
+  if (!drawn.pieces) {
+    sceneView.showPreview({ kind: planKind, tiles: drawn.tiles ?? [[x, y]], refused: true }, { pan: false });
+    showMessage(`spot_${drawn.reason}`, drawn);
+    return;
+  }
+  city.blueprint = drawn.pieces;
+  planPick = null;
+  sceneView.showPreview(null);
+  sound.play('confirm');
+  refreshBlueprint();
+  autosave();
+}
+// Order pieces: all of them, or the one picked. Money runs out, the rest
+// stays; what waits for its street stays too, and is ordered when the
+// street is finished (orderWaitingBlueprint). What no longer fits is
+// dropped and said.
+function carryOutBlueprint(only = null) {
+  const pieces = only === null ? city.blueprint : [city.blueprint[only]];
+  if (!pieces.length || !pieces[0]) {
+    showMessage('blueprintNothing');
+    return;
+  }
+  const money = city.denarii;
+  const { projects, left, waiting, dropped, stopped } = orderBlueprint(city, pieces);
+  waiting.forEach((piece) => blueprintWaiting.add(piece));
+  city.blueprint = only === null ? left
+    : city.blueprint.filter((piece, index) => index !== only || left.includes(piece));
+  planPick = null;
+  for (const project of projects) {
+    sceneView.startProject(project);
+    settings.set({ recent: noteBuilt(settings.get('recent'), project.kind, ORDER_SPECS) });
+  }
+  undo.noteOrders(projects);
+  sound.play(stopped === 'noMoney' && !projects.length ? 'noMoney' : 'confirm');
+  renderStats();
+  refreshBlueprint();
+  autosave();
+  if (dropped.length) showMessage('blueprintDropped', { thing: planName(dropped[0].piece.kind) });
+  else if (stopped === 'noMoney') showMessage('blueprintNoMoney');
+  else if (left.length) showMessage('blueprintWaiting', { count: projects.length, cost: money - city.denarii, left: left.length });
+  else showMessage('blueprintOrdered', { count: projects.length, cost: money - city.denarii });
+}
+// A street just finished: what was ordered and waiting for it can be
+// ordered now. Pieces only drawn, never ordered, stay on paper.
+function orderWaitingBlueprint() {
+  const waiting = (city.blueprint ?? []).filter((piece) => blueprintWaiting.has(piece));
+  if (!waiting.length) {
+    refreshBlueprint();
+    return;
+  }
+  const money = city.denarii;
+  const { projects, left, waiting: stillWaiting, dropped } = orderBlueprint(city, waiting);
+  blueprintWaiting = new Set(stillWaiting);
+  if (!projects.length && !dropped.length) {
+    refreshBlueprint();
+    return;
+  }
+  city.blueprint = city.blueprint.filter((piece) => !waiting.includes(piece) || left.includes(piece));
+  planPick = null;
+  for (const project of projects) sceneView.startProject(project);
+  undo.addOrders(projects);
+  renderStats();
+  refreshBlueprint();
+  autosave();
+  if (projects.length) {
+    showMessage(left.length ? 'blueprintWaiting' : 'blueprintOrdered',
+      { count: projects.length, cost: money - city.denarii, left: left.length });
+  } else if (dropped.length) showMessage('blueprintDropped', { thing: planName(dropped[0].piece.kind) });
+}
+blueprintButton.addEventListener('click', () => (planning ? endPlanning() : startPlanning()));
+blueprintButtons.all.addEventListener('click', () => carryOutBlueprint());
+blueprintButtons.one.addEventListener('click', () => carryOutBlueprint(planPick));
+blueprintButtons.back.addEventListener('click', () => {
+  city.blueprint = city.blueprint.slice(0, -1);
+  planPick = null;
+  refreshBlueprint();
+  autosave();
+});
+blueprintButtons.clear.addEventListener('click', () => {
+  city.blueprint = [];
+  blueprintWaiting.clear();
+  planPick = null;
+  refreshBlueprint();
+  showMessage('blueprintCleared');
+  autosave();
+});
+blueprintButtons.remove.addEventListener('click', () => {
+  city.blueprint = city.blueprint.filter((piece, index) => index !== planPick);
+  planPick = null;
+  refreshBlueprint();
+  autosave();
+});
+blueprintButtons.done.addEventListener('click', endPlanning);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && planning && !document.querySelector('[aria-modal="true"]:not([hidden])')) endPlanning();
 });
 
 function nameOf({ type, item }) {
@@ -856,12 +1047,14 @@ function clearTheView() {
 }
 
 function startOrder(kind, turn = 0) {
+  endPlanning();
   clearTheView();
   suggestSpot(kind, turn);
 }
 
 // An order that begins at a tile the game already knows.
 function startOrderAt(kind, [x, y]) {
+  endPlanning();
   const { plan } = planAt(city, kind, x, y);
   if (!plan || !sceneView) {
     startOrder(kind);
@@ -876,6 +1069,7 @@ function startOrderAt(kind, [x, y]) {
 
 function startDemolish(things = []) {
   if (!sceneView) return;
+  endPlanning();
   clearTheView();
   pickForDemolish(things, true);
 }
@@ -895,6 +1089,7 @@ function showMove(next, pan = false) {
 }
 function startMove(thing = null) {
   if (!sceneView) return;
+  endPlanning();
   clearTheView();
   showMove(pickForMove(city, thing), true);
   showMessage('moveHint');
@@ -927,7 +1122,7 @@ function tapWithOrder({ x, y }, thing) {
 orderGroups.forEach((button) => button.addEventListener('click', () => showGroup(button.dataset.group)));
 showGroup('homes');
 for (const kind of ORDER_KINDS) {
-  document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
+  document.getElementById(`order-${kind}`).addEventListener('click', () => (planning ? pickPlanKind(kind) : startOrder(kind)));
 }
 // Finding an order by typing (#157): every kind on show, priced as the
 // panel prices it; what the city cannot pay for says how short it is.
@@ -943,7 +1138,7 @@ const findOrderView = createFindOrderView({
     const text = fill(ORDER_SPECS[kind].stages ? 'costStages' : 'cost', { cost }) + marbleFor(kind);
     return { text, short };
   },
-  onPick: (kind) => startOrder(kind)
+  onPick: (kind) => (planning ? pickPlanKind(kind) : startOrder(kind))
 });
 document.addEventListener('keydown', (event) => {
   const where = event.target;
@@ -1042,6 +1237,7 @@ orderConfirm.addEventListener('click', () => {
   settings.set({ recent: noteBuilt(settings.get('recent'), kind, ORDER_SPECS) });
   renderStats();
   sceneView.startProject(placed.project);
+  refreshBlueprint();
   sound.play('confirm');
   showMessage('orderPlaced', { cost: placed.project.cost });
   autosave();
@@ -1175,7 +1371,11 @@ function takeOver(record) {
 // Redraw everything from the city state.
 function showCity() {
   undo.clear();
+  planning = false;
+  planPick = null;
+  blueprintWaiting.clear();
   endOrder();
+  renderBlueprintBar();
   endingView.hideCard();
   speedInput.value = String(city.speedScale);
   updateSeasonState();
@@ -2729,9 +2929,9 @@ const game = new Phaser.Game({
         const light = placeArt('mark-ok', home.x, home.y).setDepth(LABEL_DEPTH - 1);
         this.tweens.add({ targets: light, alpha: 0.2, duration: 350, yoyo: true, repeat: 3, onComplete: () => light.destroy() });
       };
-      touched = (screenX, screenY) => (order || decorBar.isOpen ? null : personAt(screenX, screenY));
+      touched = (screenX, screenY) => (order || planning || decorBar.isOpen ? null : personAt(screenX, screenY));
       const tapAt = (screenX, screenY, person) => {
-        if (person && !order && person.sprite.active) {
+        if (person && !order && !planning && person.sprite.active) {
           follow(person);
           return;
         }
@@ -2739,6 +2939,10 @@ const game = new Phaser.Game({
         const { x, y } = camera.getWorldPoint(screenX, screenY);
         const grid = gridAt(x, y);
         const front = houseSprites.get(thing) ?? buildingSprites.get(thing)?.sprite;
+        if (planning) {
+          tapBlueprint(Math.floor(grid.x), Math.floor(grid.y));
+          return;
+        }
         if (decorBar.tap({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, { item: decorView.pick(x, y, front?.depth), covered: Boolean(thing) })) return;
         const type = thing && (thing.residents !== undefined ? 'house' : 'building');
         if (!tapWithOrder({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, thing && { type, item: thing })) {
@@ -2879,6 +3083,9 @@ const game = new Phaser.Game({
             .setOrigin(0, 0).setDepth(-0.4);
         });
       };
+      // The blueprint on the ground (#156), faint when not planning.
+      const blueprintView = createBlueprintView({ city, projectImages, placeArt, markDepth: LABEL_DEPTH - 1 });
+      blueprintView.update(planning, planPick ?? -1);
       const showProgress = (project) => {
         const view = projectViews.get(project);
         if (project.kind === 'road') {
@@ -2952,6 +3159,9 @@ const game = new Phaser.Game({
         if (project.kind === 'arch') sound.event('arch'); // (#162)
         if (project.kind === 'circus') showVisitors(); // race-day guests (#174)
         autosave();
+        // What was drawn waiting for this street is ordered now (#156).
+        if (project.kind === 'road') orderWaitingBlueprint();
+        else refreshBlueprint();
       };
 
       // Rubble lies about for a few days where something stood (#41).
@@ -3026,6 +3236,7 @@ const game = new Phaser.Game({
           }
         }
         showGround(tiles);
+        refreshBlueprint();
       };
       // What came back or moved (#129), drawn where it stands now. `oldTiles`
       // is where it stood before, if anywhere.
@@ -3049,6 +3260,7 @@ const game = new Phaser.Game({
           if (type === 'building' && item.public) addFacility(item);
         }
         refreshSimulation();
+        refreshBlueprint();
       };
 
       // A district (#85): its outline, the new wall and streets, and the old
@@ -3320,6 +3532,7 @@ const game = new Phaser.Game({
         isNight: () => sky.darkness > 0.5,
         takeCover: () => sky.byDay(() => picture(COVER_WIDTH)).then((image) => album.setCover(place, image)),
         showPreview,
+        showBlueprint: () => blueprintView.update(planning, planPick ?? -1, true),
         showInfo,
         select,
         showDemolished,
