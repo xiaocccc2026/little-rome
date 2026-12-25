@@ -256,8 +256,10 @@ export function artFor(building, { warehouseLevel = 1, crowded = false } = {}) {
 }
 
 // A building site by its footprint and how far along it is.
-// Only the arch is 3x3 and the arena 5x5; both rise in three steps (#45, #73).
-export const siteArt = ([w], progress) => (w === 3 || w === 5 ? `${w === 3 ? 'arch' : 'arena'}-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
+// The arch is 3x3 and the arena 5x5; both rise in three steps (#45, #73). The
+// theater keeps the first of the arch's, stones on bare ground: the next two
+// already look like an arch (#107).
+export const siteArt = ([w], progress, kind = null) => (kind === 'theater' ? 'arch-site-1' : w === 3 || w === 5 ? `${w === 3 ? 'arch' : 'arena'}-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
   : `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`);
 
 // Which of the three looks a plot has, from where it is: '' for about half

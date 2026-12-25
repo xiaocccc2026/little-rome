@@ -2,12 +2,12 @@
 // at a time and a little ahead. Another piece fades in while the last one
 // fades out. Works on the AudioContext of src/sound.js.
 import { INSTRUMENTS, RATE } from './instruments.js';
-import { musicBar } from './music.js';
+import { PIECES, musicBar } from './music.js';
 
 const LOOK_AHEAD = 0.6; // seconds of music written in advance
 const CHECK = 250; // ms
 export const FADE = 3; // seconds from one piece to the next
-const PHRASE = 2; // a piece ends after this many bars, not in between
+const PHRASE = 2; // a piece ends after this many bars, not in between, unless it says so
 
 export function createMusicPlayer({ context, out, timers }) {
   const buffers = new Map(); // instrument -> AudioBuffer, made when first heard
@@ -100,7 +100,7 @@ export function createMusicPlayer({ context, out, timers }) {
     if (deck && deck.next < now) deck.next = now + 0.05; // the page was busy
     if (!deck) change(now + 0.05);
     if (deck.next - now < LOOK_AHEAD) {
-      if (deck.name !== wanted && deck.bar % PHRASE === 0) change(deck.next);
+      if (deck.name !== wanted && deck.bar % (PIECES[deck.name].phrase ?? PHRASE) === 0) change(deck.next);
       const { notes, length } = musicBar(deck.name, deck.bar);
       notes.forEach((one) => play(deck, one, deck.next));
       deck.bar += 1;

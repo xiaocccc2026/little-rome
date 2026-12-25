@@ -4,9 +4,10 @@ import { existsSync } from 'node:fs';
 import { BADGES, BADGE_IDS, codexBuildings, takeBadges } from '../src/codex.js';
 import { advanceRecord } from '../src/record.js';
 import { restoreCity } from '../src/city-save.js';
+import { demolish } from '../src/demolish.js';
 import { createGameState } from '../src/game-state.js';
 import { translations } from '../src/i18n.js';
-import { ORDER_KINDS } from '../src/orders.js';
+import { ORDER_KINDS, completeProject } from '../src/orders.js';
 import { createSettings } from '../src/settings.js';
 import { settleShip } from '../src/harbour.js';
 import { VISITORS } from '../src/visitors.js';
@@ -106,6 +107,30 @@ test('following the advisor wins most of the badges', () => {
     won(city).forEach((id) => badges.add(id));
   } });
   for (const id of ['well', 'home', 'roads', 'schools', 'baths', 'arch', 'sold', 'rich', 'fed']) assert.ok(badges.has(id), id);
+});
+
+test('the codex still knows what was taken down (#108)', () => {
+  const count = (city, kind) => codexBuildings(city).find((page) => page.kind === kind).count;
+  const build = (city) => {
+    city.projects.push({ kind: 'well', x: 5, y: 7, access: [5, 8], tiles: [[5, 7]] });
+    return completeProject(city, city.projects.at(-1));
+  };
+  const takeDown = (city, item) => assert.equal(demolish(city, [{ type: 'building', item }]).reason, undefined);
+  const city = createGameState();
+  takeDown(city, build(city));
+  assert.equal(city.built.well, 0, 'the rules count what stands');
+  assert.equal(count(city, 'well'), 1);
+  const again = restoreCity(saved(city));
+  build(again);
+  assert.deepEqual([again.built.well, count(again, 'well')], [1, 2]);
+  // A save from before starts from what stands.
+  takeDown(again, again.buildings.at(-1));
+  build(again);
+  assert.equal(count(again, 'well'), 3);
+  const old = saved(again);
+  delete old.record.gone;
+  assert.equal(count(restoreCity(old), 'well'), 1);
+  for (const gone of [null, [], { well: -1 }, { well: 'x' }]) assert.throws(() => restoreCity({ ...old, record: { ...old.record, gone } }));
 });
 
 test('everything that can be built is in the codex, with a picture and words', () => {

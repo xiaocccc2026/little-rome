@@ -66,7 +66,9 @@ export function createAlbum(store, playing = () => 0) {
       return (all.find(({ cover }) => cover) ?? inOrder(all).at(-1))?.image ?? null;
     },
     async clear(place = playing()) {
-      for (const { id } of await of(place)) await drop(id);
+      // Another page may have added some since this one looked (#108).
+      const all = [...await store.all(), ...await load()].filter((item) => (item.place ?? 0) === place);
+      for (const id of new Set(all.map((item) => item.id))) await drop(id);
     },
     get kept() { return store.kept && !refused; }
   };

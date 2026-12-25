@@ -216,3 +216,33 @@ test('taking a city over: the other page saves first, stops, and never writes ag
   await asleep.save();
   assert.deepEqual(await saved(), cityOf(15));
 });
+
+test('a page that got no place finds a free one before it saves, and never takes a city (#103)', async () => {
+  const { store, places } = kit({ indexedDB: new FakeIndexedDB() });
+  assert.equal(await places.findPlace(0), 0);
+  await store.save(slotsOf(0).manual, cityOf(20));
+  assert.equal(await places.findPlace(0), 1);
+  await store.save(slotsOf(1).auto, cityOf(20));
+  assert.equal(await places.findPlace(1), 2);
+  await store.save(slotsOf(2).auto, cityOf(20));
+  await assert.rejects(places.findPlace(0));
+  assert.equal((await store.list()).length, 3);
+});
+
+test('the city on the screen goes to a file without any storage, and comes back (#103)', async () => {
+  const dead = { list: () => Promise.reject(new Error('gone')), exportSave: () => Promise.reject(new Error('gone')) };
+  const places = createPlaces({ store: dead, album: null, restore: restoreCity, appVersion: VERSION, locks: null, channel: null });
+  const { name, text } = await places.exportFile(1, cityOf(17));
+  assert.equal(name, 'little-rome-2-year-1.json');
+  const there = kit({ indexedDB: new FakeIndexedDB() });
+  assert.deepEqual((await there.places.importFile(text, 2)).state, cityOf(17));
+});
+
+test('a file without the roads people walk is refused and changes nothing (#103)', async () => {
+  const { store, places } = kit({ indexedDB: new FakeIndexedDB() });
+  await store.save(slotsOf(0).manual, cityOf(20));
+  const file = JSON.parse((await places.exportFile(0)).text);
+  file.save.state.roads = [];
+  await assert.rejects(places.importFile(JSON.stringify(file), 0), /importBroken/);
+  assert.deepEqual((await store.load(slotsOf(0).manual)).state, cityOf(20));
+});

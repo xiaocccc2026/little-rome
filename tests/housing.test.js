@@ -126,6 +126,8 @@ test('the advisor reads the numbers and names the order that helps', () => {
   city.population = 900;
   city.foodStock = 2400;
   city.buildings.push(...Array.from({ length: 3 }, () => ({ kind: 'wheat-farm', x: 0, y: 0 })));
+  assert.deepEqual([adviceFor(city).key, adviceFor(city).order], ['goalNext', 'housing'], 'the first house is the goal');
+  city.goalsMet.push('firstHouse');
   assert.equal(adviceFor(city).key, 'unemployed');
 });
 

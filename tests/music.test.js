@@ -43,8 +43,8 @@ test('the tune fits the strings under it, and nobody plays out of reach', () => 
   }
 });
 
-test('six pieces, each its own, longer than a minute, and round again', () => {
-  assert.deepEqual(PIECE_NAMES, ['spring', 'summer', 'autumn', 'winter', 'night', 'festival']);
+test('seven pieces, each its own, longer than a minute, and round again', () => {
+  assert.deepEqual(PIECE_NAMES, ['spring', 'summer', 'autumn', 'winter', 'night', 'festival', 'title']);
   const tunes = PIECE_NAMES.map((name) => JSON.stringify(Object.values(PIECES[name].parts).map(({ tune }) => tune)));
   assert.equal(new Set(tunes).size, PIECE_NAMES.length);
   for (const name of PIECE_NAMES) {

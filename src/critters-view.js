@@ -182,6 +182,10 @@ export function createCrittersView({ scene, city, cityIso, trees, people }) {
   settle();
   return {
     settle, // once a day
+    // All away or all back, when the battery is spared (#127).
+    show(on) {
+      for (const name of Object.keys(groups)) show(name, on);
+    },
     update(seconds, { night, wet }) {
       for (const all of Object.values(groups)) all.forEach((one) => { one.clock += seconds; });
       for (const name of ['cats', 'dogs']) groups[name].forEach((one) => MOVES[name](one, seconds));

@@ -69,6 +69,14 @@ export const PIECES = Object.freeze({
       tune: 'G4/.5 B4/.5 D5/1 B4/.5 D5/.5 G5/1 | F5/.5 D5/.5 B4/1 D5/2 | E5/.5 G5/.5 E5/1 C5/.5 E5/.5 G5/1 | D5/1 B4/1 G4/1 -/1 | G4/.5 B4/.5 D5/1 B4/.5 D5/.5 G5/1 | A5/1 F5/.5 A5/.5 F5/1 C5/1 | E5/.5 D5/.5 C5/1 E5/.5 G5/.5 E5/1 | D5/.5 B4/.5 G4/1 G5/1 -/1' },
     B: { chords: 'C G F C C G Dm G',
       tune: 'E5/1 C5/.5 E5/.5 G5/2 | D5/1 B4/.5 D5/.5 G5/2 | C5/1 A4/.5 C5/.5 F5/2 | E5/.5 F5/.5 E5/.5 D5/.5 C5/2 | E5/1 C5/.5 E5/.5 G5/2 | D5/1 B4/.5 D5/.5 G5/1 A5/1 | F5/.5 E5/.5 D5/1 A4/1 D5/1 | B4/.5 D5/.5 G5/2 -/1' }
+  } },
+  // The opening screen: evening over the whole city. `phrase` is how many
+  // bars are played to the end when the player goes in.
+  title: { beat: 60 / 76, beats: 4, strum: 'stream', rest: 2, phrase: 9, form: [['A', 'pipe'], ['B', 'lyre'], ['A', 'lyre'], ['B', 'pipe']], parts: {
+    A: { chords: 'Dm C G Dm F C Am Dm',
+      tune: 'A4/1 D5/2 E5/1 | E5/1.5 D5/.5 C5/2 | B4/1 D5/1 G5/2 | F5/1 E5/1 D5/2 | F5/2 C5/1 A4/1 | G4/1 C5/1 E5/2 | E5/1 C5/1 A4/1 C5/1 | D5/3 -/1' },
+    B: { chords: 'F G Am Dm F C G Dm',
+      tune: 'A4/1 C5/1 F5/2 | G5/1.5 F5/.5 D5/2 | E5/1 C5/1 A4/2 | D5/1 F5/1 A5/2 | A5/1 F5/1 C5/2 | G5/1 E5/1 C5/2 | B4/1 D5/1 B4/1 G4/1 | A4/3 -/1' }
   } }
 });
 export const PIECE_NAMES = Object.keys(PIECES);

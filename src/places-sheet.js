@@ -15,8 +15,9 @@ const element = (tag, parent, className) => {
 };
 
 // `on` holds what the buttons do: open, begin, remove, save (to a file) and
-// load (a file); each gets the place and says itself how it went.
-export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOpen, on }) {
+// load (a file); each gets the place and says itself how it went. `live()` is
+// the state of the city on the screen, for when it is not saved anywhere.
+export function createPlacesSheet({ sheet, places, album, t, fill, playing, live = () => null, onOpen, on }) {
   const heading = element('div', sheet, 'panel-heading');
   const title = element('h2', heading);
   title.id = 'places-title';
@@ -36,6 +37,10 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
   let picking = 0;
   let busy = false;
   let reason = null;
+  // The saves, or null when the browser does not give them.
+  const PATIENCE = 3000;
+  const read = () => Promise.race([places.list(), new Promise((resolve) => { setTimeout(resolve, PATIENCE, null); })])
+    .catch((error) => { console.warn('Could not list the cities:', error); return null; });
 
   const forget = () => {
     urls.forEach((url) => URL.revokeObjectURL(url));
@@ -64,9 +69,13 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
   async function run(action, place, ...more) {
     if (busy) return;
     busy = true;
+    reason = null;
     render();
     try {
       await action(place, ...more);
+    } catch (error) {
+      console.error('That did not work:', error);
+      reason = 'placeTrouble';
     } finally {
       busy = false;
       await refresh();
@@ -74,7 +83,7 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
   }
 
   function row(place) {
-    const { record, picture, elsewhere } = shown[place];
+    const { record, picture, elsewhere, unknown } = shown[place];
     const here = playing() === place;
     const box = document.createElement('section');
     box.dataset.place = String(place);
@@ -88,13 +97,14 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
       element('span', frame).textContent = t('placeNoPicture');
     }
     const words = element('div', box, 'place-words');
-    element('b', words).textContent = record ? describe(record) : t('placeEmpty');
+    element('b', words).textContent = record ? describe(record) : t(unknown ? 'placeUnknown' : 'placeEmpty');
     if (record) {
       const { mostPeople } = record.state;
       const when = new Date(record.updatedAt).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
       element('span', words).textContent = [SCENARIO_IDS.includes(record.state.scenario) ? t(`start_${record.state.scenario}`) : '', mostPeople >= 0 ? t(`title_${titleOf(record.state)}`) : '', fill('placeWhen', { when })].filter(Boolean).join(' · ');
     }
     if (here || elsewhere) element('span', words).textContent = t(here ? 'placeHere' : 'placeElsewhere');
+    if (unknown && !record) return box; // whatever lives there, leave it alone
     const buttons = element('div', box, 'panel-actions');
     const button = (what, label, action) => {
       const made = element('button', buttons);
@@ -132,14 +142,16 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
   }
   async function refresh() {
     if (sheet.hidden) return;
-    const records = await places.list();
-    const pictures = await Promise.all(PLACES.map((place) => album.cover(place)));
+    const records = await read();
+    const pictures = records ? await Promise.all(PLACES.map((place) => album.cover(place).catch(() => null))) : [];
     const elsewhere = await Promise.all(PLACES.map((place) => playing() !== place && places.isElsewhere(place)));
     forget();
     shown = PLACES.map((place) => {
-      const image = records[place] && pictures[place];
+      const here = playing() === place && !records?.[place] && live();
+      const record = here ? { state: here, updatedAt: Date.now() } : records?.[place] ?? null;
+      const image = record && pictures[place];
       if (image) urls.push(URL.createObjectURL(image));
-      return { record: records[place], picture: image ? urls.at(-1) : null, elsewhere: elsewhere[place] };
+      return { record, unknown: !records, picture: image ? urls.at(-1) : null, elsewhere: elsewhere[place] };
     });
     render();
   }
@@ -159,13 +171,13 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
       onOpen();
       reason = because;
       shown = PLACES.map(() => ({ record: null, picture: null, elsewhere: false }));
-      const before = await places.list().catch(() => null);
-      if (!before) throw new Error('Could not read the saves');
       sheet.hidden = false;
       await refresh();
       closeButton.focus();
     },
     close,
+    // A line at the top, until the next button.
+    say(key) { reason = key; render(); },
     render,
     refresh
   };
