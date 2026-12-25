@@ -42,6 +42,8 @@ export const TAPS = Object.freeze({
   theater: louder(1.6, [note('noise', 700, 1300, 0, 0.5, 0.2), ...[0.1, 0.2, 0.29, 0.38, 0.46].map((at) => note('noise', 1700, 1300, at, 0.04, 0.24))]),
   arena: louder(1.45, [note('noise', 420, 1100, 0, 0.9, 0.3), note('sawtooth', 196, 196, 0.1, 0.2, 0.05), note('sawtooth', 294, 294, 0.32, 0.45, 0.06)]),
   lighthouse: [note('sine', 392, 392, 0, 0.5, 0.08), note('sine', 587, 587, 0.18, 0.6, 0.06), note('noise', 300, 700, 0, 0.7, 0.05)],
+  // Hooves and wheels going round, and the crowd over them (#174).
+  circus: louder(1.4, [note('noise', 500, 1300, 0, 0.9, 0.28), ...each([[0.05, 0.07], [0.2, 0.07], [0.35, 0.07], [0.5, 0.07]], ([at, loud]) => note('triangle', 180, 140, at, 0.06, loud))]),
   // Wind in the wheat; leaves; a bird in the vines.
   'wheat-farm': louder(1.5, [rustle(0, 1500, 0.35), rustle(0.28, 1900, 0.4)]),
   'vegetable-farm': louder(1.5, [note('noise', 700, 380, 0, 0.12, 0.26), rustle(0.16, 2100, 0.2)]),

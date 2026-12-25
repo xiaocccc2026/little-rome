@@ -34,5 +34,20 @@
  "lighthouse-site-1": {"tiles": [2, 2], "size": [92, 53], "anchor": [46, 54]},
  "lighthouse-site-2": {"tiles": [2, 2], "size": [92, 70], "anchor": [46, 71]},
  "lighthouse-site-3": {"tiles": [2, 2], "size": [92, 95], "anchor": [46, 96]},
- "lighthouse": {"tiles": [2, 2], "size": [92, 132], "anchor": [46, 133]}
+ "lighthouse": {"tiles": [2, 2], "size": [92, 132], "anchor": [46, 133]},
+ "circus-site-1": {"tiles": [8, 4], "size": [259, 133], "anchor": [191, 146]},
+ "circus-site-1-west": {"tiles": [4, 4], "size": [190, 117], "anchor": [95, 98]},
+ "circus-site-1-east": {"tiles": [4, 4], "size": [165, 87], "anchor": [97, 100]},
+ "circus-site-2": {"tiles": [8, 4], "size": [259, 145], "anchor": [191, 158]},
+ "circus-site-2-west": {"tiles": [4, 4], "size": [190, 129], "anchor": [95, 110]},
+ "circus-site-2-east": {"tiles": [4, 4], "size": [165, 97], "anchor": [97, 110]},
+ "circus-site-3": {"tiles": [8, 4], "size": [259, 154], "anchor": [191, 167]},
+ "circus-site-3-west": {"tiles": [4, 4], "size": [190, 138], "anchor": [95, 119]},
+ "circus-site-3-east": {"tiles": [4, 4], "size": [165, 106], "anchor": [97, 119]},
+ "circus": {"tiles": [8, 4], "size": [259, 167], "anchor": [191, 180]},
+ "circus-west": {"tiles": [4, 4], "size": [190, 132], "anchor": [95, 132]},
+ "circus-east": {"tiles": [4, 4], "size": [165, 106], "anchor": [97, 119]},
+ "circus-festival": {"tiles": [8, 4], "size": [259, 167], "anchor": [191, 180]},
+ "circus-festival-west": {"tiles": [4, 4], "size": [190, 132], "anchor": [95, 132]},
+ "circus-festival-east": {"tiles": [4, 4], "size": [165, 106], "anchor": [97, 119]}
 }

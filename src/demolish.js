@@ -189,7 +189,9 @@ export function clearingFor(city, kind) {
   // The lighthouse (#173): the few shore plots are often under a farm or
   // the clay pit by the time the city is big enough. A farm goes first:
   // the city has others, and the clay chain has only the one pit.
-  if (kind === 'lighthouse') {
+  if (kind === 'lighthouse' || kind === 'circus') {
+    // The circus (#174) likewise: the east ground is often under a farm
+    // by the time the city is big enough for 8x4.
     return cheapestClearing(city, kind, city.buildings.filter((item) => item.access
       && ORDER_SPECS[orderOf(item)]?.inside === false && !staysPut(item)));
   }

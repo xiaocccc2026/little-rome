@@ -171,10 +171,10 @@ const JOB_ORDERS = ['library', 'vegetable-farm', 'farm', 'school', 'bathhouse'];
 // only changes when something is built, removed or paid for. Remember the
 // answers until then (#41).
 const DEAREST = Math.max(...Object.entries(ORDER_COSTS)
-  .filter(([kind]) => kind !== 'arch' && kind !== 'arena' && kind !== 'lighthouse' && !isDistrict(kind)).map(([, cost]) => cost));
+  .filter(([kind]) => kind !== 'arch' && kind !== 'arena' && kind !== 'lighthouse' && kind !== 'circus' && !isDistrict(kind)).map(([, cost]) => cost));
 const spots = (list) => list.map(({ x, y, kind }) => `${x},${y}${kind ?? ''}`).join(' ');
 const layoutOf = (city) => [
-  Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, lacks(city, 'arena')?.reason, lacks(city, 'lighthouse')?.reason, spots(city.aqueducts), spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
+  Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, lacks(city, 'arena')?.reason, lacks(city, 'lighthouse')?.reason, lacks(city, 'circus')?.reason, spots(city.aqueducts), spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
 ].join('|');
 let known = { layout: null, answers: new Map() };
 
@@ -563,6 +563,53 @@ function lighthouseAdvice(city, search) {
   } : null;
 }
 
+// A city of 2,000, or one that has seen its ending: the great circus
+// (#174) east of the walls. It is the dearest thing left, so it waits
+// for twice its whole price in hand; its marble comes stage by stage,
+// and the advisor starts buying it once the east ground is there. A
+// site already rising and short of marble gets the same buying advice.
+const CIRCUS_SAVINGS = 7200; // twice the price of all three parts
+function circusAdvice(city, search) {
+  const site = city.projects.find(({ kind }) => kind === 'circus');
+  if (site) {
+    const left = ORDER_SPECS.circus.marble - Math.floor(city.stock.marble);
+    if (site.paid >= 3 || left <= 0 || city.harbour.orders.marble.on) return null;
+    return {
+      key: 'buyMarbleCircus', order: null, trade: { good: 'marble', amount: GOODS.marble.quota },
+      params: { left, amount: GOODS.marble.quota }
+    };
+  }
+  const missing = lacks(city, 'circus');
+  // Its marble and money are the arch's first, like the lighthouse's.
+  if (city.denarii <= CIRCUS_SAVINGS || missing?.reason === 'oneCircus'
+    || missing?.reason === 'needsPeople'
+    || (hasArchGoal(city) && !(city.built.arch > 0))) return null;
+  if (missing?.reason === 'noMarble') {
+    if (city.harbour.orders.marble.on) return null; // already coming
+    const ground = orderChoices(city, 'circus').length || search.clearing('circus');
+    if (!ground) return null;
+    return {
+      key: 'buyMarbleCircus', order: null, trade: { good: 'marble', amount: GOODS.marble.quota },
+      params: { left: missing.marble - missing.have, amount: GOODS.marble.quota }
+    };
+  }
+  if (missing) return null;
+  const plan = search.choices('circus').find(search.keepsOpen);
+  if (plan) {
+    return {
+      key: 'circus', params: { cost: ORDER_COSTS.circus * 3, marble: ORDER_SPECS.circus.marble },
+      order: 'circus', turn: plan.turn
+    };
+  }
+  const road = search.roadUnlocking(['circus']) ?? search.roadToward('circus');
+  if (road) return { key: 'circusRoad', params: {}, ...road };
+  const clearing = search.clearing('circus');
+  return clearing ? {
+    key: 'circusClearing', params: { count: clearing.length }, order: null,
+    demolish: clearing.map(({ item: { x, y } }) => [x, y])
+  } : null;
+}
+
 // Nothing presses: the lowest rating that a building can still raise (#72).
 // The city's savings and its last plots go first.
 const GOOD_RATING = 80;
@@ -728,6 +775,8 @@ function mostUrgent(city, search) {
   if (arena) return arena;
   const lighthouse = lighthouseAdvice(city, search);
   if (lighthouse) return lighthouse;
+  const circus = circusAdvice(city, search);
+  if (circus) return circus;
   if (urgent?.category === 'unemployment') {
     return jobAdvice(city, search, Math.round(urgent.value * 100), true);
   }

@@ -9,7 +9,7 @@
 //   someone asks for something          days 119-151, 181-184 and 304-349, once each,
 //                                       30 days from any fire (#74, src/petitions.js)
 //   bandits on the river                day 101, closed before the first fire (#115, src/river-raids.js)
-import { ARRIVALS } from './balance.js';
+import { ARRIVALS, CIRCUS } from './balance.js';
 import { inLastYear, welcome } from './city-rating.js';
 import { FESTIVALS, FESTIVAL_NOTICE_DAYS, dateOf, festivalStart } from './season.js';
 import { unemploymentRate } from './game-state.js';
@@ -147,6 +147,10 @@ export function answerCard(city, id) {
   const { events } = city;
   city.denarii -= option.cost;
   events.card = null;
+  // The races pay for themselves a little (#174): with the circus
+  // standing, a festival brings its takings in at once.
+  const income = card.type === 'festival' && id !== 'none' ? festivalIncome(city, id) : 0;
+  city.denarii += income;
   if (card.type === 'festival' && id !== 'none') {
     const { duration } = FESTIVALS.find((festival) => festival.id === card.id);
     events.festival = { id: card.id, size: id, from: card.until, until: card.until + Math.ceil(duration * policyOf(city, 'festivals').days) };
@@ -156,7 +160,7 @@ export function answerCard(city, id) {
   if (card.type === 'fire' && id === 'fast') card.item.fire.until = Math.min(card.item.fire.until, events.day + REPAIR_DAYS.fast);
   if (card.type === 'petition') answerPetition(city, card, id);
   if (card.type === 'raid') answerRaid(city, id);
-  return { type: card.type, id, cost: option.cost, person: card.person };
+  return { type: card.type, id, cost: option.cost, income, person: card.person };
 }
 
 function workThroughDay(city, news) {
@@ -217,6 +221,10 @@ export function isEvents(events) {
 
 // --- What the events do to the city
 
+// The great circus (#174), once it stands.
+export const hasCircus = (city) => city.buildings.some(({ kind }) => kind === 'circus');
+export const festivalIncome = (city, size) => (hasCircus(city) ? CIRCUS.festival[size] ?? 0 : 0);
+
 // The festival being held right now: { id, size } or null.
 export function festivalOn({ events: { festival }, gameDay }) {
   return festival && gameDay >= festival.from && gameDay < festival.until ? festival : null;
@@ -235,7 +243,8 @@ export const arrivalRate = (city) => {
   const days = isTalkedAbout(city) && city.events.festival.size === 'big' ? ARRIVALS.festival
     : city.built['district-north'] > 0 ? ARRIVALS.north : ARRIVALS.usual;
   const grateful = city.petitions.welcomeUntil > city.gameDay ? ARRIVALS.grateful : 1; // (#74)
-  return helpOf(city, 'poet') * welcome(city) * grateful * policyOf(city, 'tax').arrivals * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
+  const races = isTalkedAbout(city) && hasCircus(city) ? CIRCUS.arrivals : 1; // (#174)
+  return helpOf(city, 'poet') * welcome(city) * grateful * races * policyOf(city, 'tax').arrivals * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
 };
 
 export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;

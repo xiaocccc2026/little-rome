@@ -42,7 +42,8 @@ const CITIES = {
   poor: [Object.assign(later(5), { scenario: 'poor', endingDay: 781 }), (city) => { city.endingDay = 780; }],
   arch: [later(5), (city) => { city.built.arch = 1; }],
   arena: [later(5), (city) => { city.built.arena = 1; }],
-  lighthouse: [later(5), (city) => { city.built.lighthouse = 1; }]
+  lighthouse: [later(5), (city) => { city.built.lighthouse = 1; }],
+  circus: [later(5), (city) => { city.built.circus = 1; }]
 };
 
 test('every badge can be won, and not a moment too soon', () => {
