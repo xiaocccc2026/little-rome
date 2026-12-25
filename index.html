@@ -626,6 +626,27 @@
       .ending-box { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
       #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
     }
+    /* A phone on its side: little height, so what opens may take all of it. */
+    @media (max-height: 500px) {
+      #brand h1 { display: none; }
+      .stat { gap: 4px; align-items: center; }
+      .stat-icon { display: block; }
+      .stat-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      #side-panel { bottom: max(10px, env(safe-area-inset-bottom)); width: min(540px, calc(100vw - 90px)); }
+      #orders-section:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-items: start; }
+      #orders-section > * { margin: 0; }
+      #orders-section > h3, #order-groups, #orders-section > .order-grid, #orders-section > .panel-actions { grid-column: 1 / 3; }
+      #orders-section > .order-grid[data-group="public"], #orders-section > .order-grid[data-group="works"] { grid-template-columns: repeat(3, 1fr); }
+      .panel-heading { margin-bottom: 6px; }
+      #settings-sheet, #news-sheet { top: 10px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow: auto; }
+      #settings-sheet { width: min(560px, calc(100vw - 20px)); }
+      #settings-look, #settings-game { grid-template-columns: 1fr 1fr; }
+      #trade-sheet { bottom: 10px; width: min(560px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+      /* One thing at a time, as when it stands upright. */
+      #app:not(.panel-collapsed) #event-card, #app:not(.panel-collapsed) #goal-bar,
+      #order-bar:not([hidden]) ~ #event-card, #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
+      #app.tutoring #side-panel { width: min(310px, calc(100vw - 350px)); }
+    }
     @media (max-width: 380px) {
       .stat-value { font-size: 0.78rem; }
       #topbar { padding: 5px 6px; }

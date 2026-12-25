@@ -613,7 +613,7 @@ function closeSheets() {
 }
 function clearTheView() {
   closeSheets();
-  if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
+  if ((window.innerWidth <= 700 || window.innerHeight <= 500) && !app.classList.contains('panel-collapsed')) panelToggle.click();
 }
 
 function startOrder(kind, turn = 0) {

@@ -52,7 +52,7 @@ export function createTutorial({ app, card, frame, city, t, fill, tutorial, orde
         return kind ? byId('order-another') : wayToHousing();
       case 'look':
         if (kind) return byId('order-cancel');
-        if (panelOpen() && window.innerWidth <= 700) return byId('panel-toggle');
+        if (panelOpen() && (window.innerWidth <= 700 || window.innerHeight <= 500)) return byId('panel-toggle');
         if (!home || !city.residences.includes(home)) home = homes.find();
         return home && homes.frame(home);
       case 'speed': return byId('speed');
