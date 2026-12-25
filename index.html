@@ -448,6 +448,12 @@
     }
     #start-sheet[hidden] { display: none; }
     #start-sheet h2 { margin: 0; font-size: 1rem; }
+    .start-choice { margin: 8px 0; padding: 8px 10px; background: #dfc495; font-size: 0.88rem; }
+    .start-choice[hidden] { display: none; }
+    .start-choice > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+    .start-choice button { margin: 0; padding: 0 4px; text-align: center; }
+    .start-choice button[aria-pressed="true"] { background: #ecc049; }
+    .start-choice small { font-size: 0.8rem; line-height: 1.4; }
     .starts { display: grid; gap: 8px; }
     .starts button { display: grid; grid-template-columns: 160px 1fr; gap: 12px; align-items: center; margin: 0; padding: 8px; text-align: left; }
     .starts img { width: 160px; height: 96px; image-rendering: pixelated; }
@@ -983,6 +989,7 @@
         "./src/festive-view.js": "./src/festive-view.js?v=0.2.89",
         "./src/river-life.js": "./src/river-life.js?v=0.2.89",
         "./src/river-life-view.js": "./src/river-life-view.js?v=0.2.89",
+        "./src/difficulty.js": "./src/difficulty.js?v=0.2.89",
         "./src/policies.js": "./src/policies.js?v=0.2.89",
         "./src/senate.js": "./src/senate.js?v=0.2.89",
         "./src/cityhall-sheet.js": "./src/cityhall-sheet.js?v=0.2.89",

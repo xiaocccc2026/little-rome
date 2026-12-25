@@ -236,6 +236,8 @@
 | `buildings/wall-new-tower-site.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/opening-road.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/opening-port.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/opening-drought.png` | `opening-road.png` 換成調色盤裡別的顏色 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/opening-poor.png` | `opening-road.png` 換成調色盤裡別的顏色 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/opening-frontier.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `sky/lit-house-0.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `sky/lit-house-1.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -325,6 +327,8 @@
 | `ui/emblem-road.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-school.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-senate.png` | 逐點畫的 16×16 圖 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/emblem-drought.png` | 逐點畫的 16×16 圖 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/emblem-poor.png` | 逐點畫的 16×16 圖 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-star.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-trade.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-well.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

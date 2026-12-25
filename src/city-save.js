@@ -10,7 +10,7 @@ import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { isPetitions } from './petitions.js';
 import { isPolicies } from './policies.js';
-import { SCENARIO_IDS } from './scenarios.js';
+import { DIFFICULTY_IDS, SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
 import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
@@ -91,7 +91,7 @@ export function restoreCity(saved) {
       }
     }
   }
-  if (!SCENARIO_IDS.includes(state.scenario)) fail('scenario'); // none before v0.2.76: the first start
+  if (!SCENARIO_IDS.includes(state.scenario) || !DIFFICULTY_IDS.includes(state.difficulty)) fail('scenario'); // none before v0.2.76: the first start
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');

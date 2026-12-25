@@ -431,8 +431,9 @@ function farmElsewhere(city, search, district) {
 // is for a city that found nowhere left to build, whatever ground it counts.
 function expansionAdvice(city, search, full = false) {
   const kind = GROWTH.find((district) => !(city.built[district] > 0));
-  // The far bank must not eat the savings for the arch.
-  if (!kind || (kind === 'district-south' && !hasWon(city)) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
+  // The far bank must not eat the savings for the arch, nor a new quarter
+  // what a challenge has to save (#126).
+  if (!kind || (scenarioOf(city).challenge && !hasWon(city)) || (kind === 'district-south' && !hasWon(city)) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
     || city.denarii < ORDER_COSTS[kind] + EXPAND.left
     || (!full && goalOrder(city) !== kind && search.room() >= EXPAND.room
       && !(unemploymentRate(city) > EXPAND.unemployed && !firstBuildable(search, JOB_ORDERS.filter((job) => ORDER_SPECS[job].inside))))) return null;

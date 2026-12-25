@@ -15,6 +15,7 @@ import { FESTIVALS, FESTIVAL_NOTICE_DAYS, dateOf, festivalStart } from './season
 import { unemploymentRate } from './game-state.js';
 import { answerPetition, isPetitionCard, petitionCosts, petitionDay } from './petitions.js';
 import { policyOf } from './policies.js';
+import { difficultyOf } from './scenarios.js';
 import { senateDay } from './senate.js';
 import { homesReached, isServing, rangeOf, tilesOfBuilding } from './services.js';
 import { helpOf } from './guests.js';
@@ -84,7 +85,7 @@ function rollFireDay(city, [from, to], yearDay) {
   const risks = fireRisks(city);
   const chance = risks.size ? WORST_CHANCE * sum(risks.values()) / risks.size : 0;
   const [luck, when] = [roll(city.events), roll(city.events)];
-  return luck < chance ? city.events.day - yearDay + from + Math.floor(when * (to - from + 1)) : null;
+  return luck < chance * difficultyOf(city).fire ? city.events.day - yearDay + from + Math.floor(when * (to - from + 1)) : null;
 }
 
 function breakOut(city) {

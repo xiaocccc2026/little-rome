@@ -10,7 +10,7 @@
 import { SPRING } from './aqueduct.js';
 import { FOOD } from './balance.js';
 import { startingWalls } from './districts.js';
-import { SCENARIOS, scenarioOf } from './scenarios.js';
+import { SCENARIOS, difficultyOf, harvestOf, scenarioOf } from './scenarios.js';
 import { startingEvents } from './events.js';
 import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
@@ -112,6 +112,7 @@ function createGameState(scenario = 'road') {
   if (!start) throw new RangeError(`Unknown start: ${scenario}`);
   const city = {
     scenario,
+    difficulty: 'usual', // src/difficulty.js
     name: '', // what the player calls it (#76)
     denarii: start.denarii,
     population: start.residents ?? 186,
@@ -168,7 +169,7 @@ function foodPerMonth(city) {
   const wheat = city.buildings.filter(({ kind }) => kind === 'wheat-farm').length;
   const vegetables = city.buildings.filter(({ kind }) => kind === 'vegetable-farm').length;
   const produced = wheat * MONTHLY_FOOD_PER_FARM + vegetables * MONTHLY_FOOD_PER_VEGETABLE_FARM;
-  return { produced, eaten: city.population * FOOD_PER_RESIDENT_MONTH * policyOf(city, 'rations').eats };
+  return { produced: produced * harvestOf(city), eaten: city.population * FOOD_PER_RESIDENT_MONTH * policyOf(city, 'rations').eats };
 }
 
 // Half the people work.
@@ -191,7 +192,7 @@ function settleCityMonth(city, overrides = {}) {
   const result = settleMonth({
     balance: city.denarii,
     deficitMonths: city.deficitMonths,
-    taxRate: city.taxRatePercent,
+    taxRate: city.taxRatePercent * difficultyOf(city).tax,
     residences,
     maintenance: { roadCount, publicBuildings, share: helpOf(city, 'engineer') }
   });

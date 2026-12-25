@@ -101,7 +101,7 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, live
     if (record) {
       const { mostPeople } = record.state;
       const when = new Date(record.updatedAt).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
-      element('span', words).textContent = [SCENARIO_IDS.includes(record.state.scenario) ? t(`start_${record.state.scenario}`) : '', mostPeople >= 0 ? t(`title_${titleOf(record.state)}`) : '', fill('placeWhen', { when })].filter(Boolean).join(' · ');
+      element('span', words).textContent = [SCENARIO_IDS.includes(record.state.scenario) ? t(`start_${record.state.scenario}`) : '', ['easy', 'hard'].includes(record.state.difficulty) ? t(`difficulty_${record.state.difficulty}`) : '', mostPeople >= 0 ? t(`title_${titleOf(record.state)}`) : '', fill('placeWhen', { when })].filter(Boolean).join(' · ');
     }
     if (here || elsewhere) element('span', words).textContent = t(here ? 'placeHere' : 'placeElsewhere');
     if (unknown && !record) return box; // whatever lives there, leave it alone

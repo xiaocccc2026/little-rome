@@ -1,4 +1,4 @@
-// The three ways to begin (#58): what differs from the first city, and the
+// The ways to begin (#58, #126): what differs from the first city, and the
 // goals up to the last one. Pure data. The goals themselves are in
 // src/guidance.js; a city remembers its start in `scenario`.
 //
@@ -30,9 +30,43 @@ export const SCENARIOS = Object.freeze({
       'grandHomes', 'money3000', 'wallBegun', 'people750', 'people800', 'cityWall'
     ]),
     added: Object.freeze(['vegetableFarm', 'firstWorks', 'secondLibrary', 'wallBegun', 'grandHomes'])
+  }),
+  // Two short ones with a day to beat (#126): the badge is for those who
+  // reach the last goal by then, the ending for everybody. The first year
+  // brings half a harvest.
+  drought: Object.freeze({
+    ...START, food: 900, walls: true, theater: true, ships: 1, shelves: 1, fields: Infinity, jobs: 236, works: 1, last: 'people650',
+    challenge: true, by: 450, dryDays: 360, harvest: 0.5,
+    goals: Object.freeze(['firstWell', 'firstFarm', 'firstHouse', 'people250', 'vegetableFarm', 'firstSchool', 'firstBathhouse', 'people400', 'people500', 'people650'])
+  }),
+  // The treasury is all but empty.
+  poor: Object.freeze({
+    ...START, denarii: 550, food: 400, walls: true, theater: true, ships: 1, shelves: 1, fields: Infinity, jobs: 236, works: 1, last: 'money6000',
+    challenge: true, by: 780,
+    goals: Object.freeze(['firstWell', 'firstHouse', 'people250', 'firstFarm', 'firstSchool', 'people400', 'firstWorks', 'money2000', 'people500', 'firstWinter', 'people650', 'people750', 'money6000'])
   })
 });
 export const SCENARIO_IDS = Object.keys(SCENARIOS);
+// Days left to win the badge of a challenge; below 0 it is too late. Null
+// in a city that is no challenge, or is already done.
+export function challengeDays(city) {
+  const { challenge, by } = scenarioOf(city);
+  return challenge && city.endingDay === null ? by - city.gameDay : null;
+}
+export const beatChallenge = (city, id) => city.scenario === id && city.endingDay !== null && city.endingDay <= SCENARIOS[id].by;
+// What the fields bring in: less in a dry year.
+export const harvestOf = (city) => {
+  const { dryDays = 0, harvest = 1 } = scenarioOf(city);
+  return city.gameDay <= dryDays ? harvest : 1;
+};
+
+// How hard the city is, chosen once (#126, src/difficulty.js): what it
+// starts with, what the tax brings in, how likely fires are.
+export const DIFFICULTIES = Object.freeze({
+  easy: Object.freeze({ start: 1.5, tax: 1.15, fire: 0.5 }), usual: Object.freeze({ start: 1, tax: 1, fire: 1 }), hard: Object.freeze({ start: 0.6, tax: 0.85, fire: 1.4 })
+});
+export const DIFFICULTY_IDS = Object.keys(DIFFICULTIES);
+export const difficultyOf = (city) => DIFFICULTIES[city.difficulty ?? 'usual'];
 export const scenarioOf = (city) => SCENARIOS[city.scenario ?? 'road'];
 // Is there a wall around the city, from the start or built since?
 export const hasWall = (city) => scenarioOf(city).walls || city.built['city-wall'] > 0;
