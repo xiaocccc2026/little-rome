@@ -17,7 +17,7 @@ async function boot(lang,extra={}){
   if(cityFile!=='none')await store.importSave(JSON.parse(await (await fetch(cityFile+'.json')).text()),{slot:0,overwrite:true});
   await store.delete(1).catch(()=>{});
   f.src='about:blank';await until(()=>!f.contentWindow.__littleRome&&f.contentWindow.location.href==='about:blank');await wait(200);
-  f.src=base+'index.html?'+(q.get('title')?'':'title=0&')+(q.get('touch')==='0'?'':'touch=1&')+(q.get('perf')?'perf=1&':'')+'n='+Date.now();
+  f.src=base+'index.html?'+(q.get('title')?'':'title=0&')+'sw=off&'+(q.get('touch')==='0'?'':'touch=1&')+(q.get('perf')?'perf=1&':'')+'n='+Date.now();
   await until(()=>f.contentWindow.__littleRome&&!f.contentDocument.getElementById('loading')&&f.contentDocument.querySelector('#game canvas'));
   f.contentWindow.addEventListener('error',(e)=>say('ERROR '+e.message));
   await wait(1200);
