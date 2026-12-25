@@ -41,6 +41,8 @@ import { createPostcardSheet } from './postcard-sheet.js';
 import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
+import { recordMonth, startYearbook } from './yearbook.js';
+import { createYearView } from './year-view.js';
 import { homeText, personText } from './people-talk.js';
 import { citizenOf, citizens } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
@@ -82,6 +84,7 @@ const newCity = (start) => {
   const fresh = createGameState(start);
   fresh.events.seed = Math.floor(Math.random() * 2 ** 31);
   startChronicle(fresh, Date.now());
+  startYearbook(fresh);
   return fresh;
 };
 const city = newCity();
@@ -326,6 +329,13 @@ albumButton.addEventListener('click', () => {
   albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
 });
 
+// How each year went (#103).
+const yearText = (year) => fill('yearName', { year: year + (activeLocale === 'zh-TW' ? 0 : 752) });
+const yearView = createYearView({
+  sheet: document.getElementById('year-sheet'), button: document.getElementById('year-report'), toggle: panelToggle,
+  city, t, fill, yearText, onOpen: () => clearTheView()
+});
+
 // Buildings, people and badges (#75).
 const codexSheet = createCodexSheet({
   sheet: document.getElementById('codex-sheet'), buttons: [document.getElementById('codex'), panelToggle], city, t, fill,
@@ -440,6 +450,7 @@ function updateLanguage() {
   document.getElementById('album-label').textContent = t('album');
   newsSheet.render();
   albumSheet.render();
+  yearView.render();
   document.getElementById('codex').textContent = t('codex');
   codexSheet.render();
   placesButton.textContent = t('places');
@@ -607,6 +618,7 @@ function closeSheets() {
   newsSheet.close();
   albumSheet.close();
   codexSheet.close();
+  yearView.close();
   startSheet.close();
   placesSheet.close();
   settingsSheet.close();
@@ -817,6 +829,7 @@ function takeOver(record) {
   if (record.saveSchemaVersion > SAVE_SCHEMA_VERSION) throw new Error('The save is from a newer version');
   Object.assign(city, restoreCity(record.state));
   if (!city.chronicle) startChronicle(city, Date.now());
+  if (!city.yearbook) startYearbook(city);
 }
 
 // Redraw everything from the city state.
@@ -934,6 +947,7 @@ async function goTo(next, record, start) {
   autosaveOn = true;
   Object.assign(city, state);
   if (!city.chronicle) startChronicle(city, Date.now());
+  if (!city.yearbook) startYearbook(city);
   titleView?.close();
   showCity();
   autosave();
@@ -2893,6 +2907,11 @@ const game = new Phaser.Game({
           showSpecial();
           clearRubble();
           checkGoals();
+          if (passed(30)) {
+            const year = recordMonth(city); // after the title and the smaller news of the day (#103)
+            if (year) showNews('yearClosed', { year: yearText(year.year) });
+            yearView.render();
+          }
           ratingSheet.render();
           showVisitors();
           renderStats();

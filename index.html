@@ -333,6 +333,44 @@
     .codex-list b { display: block; font-size: 0.95rem; }
     .codex-list b::first-letter { text-transform: uppercase; }
     .codex-list small { color: #84644f; }
+    /* The year report (#103). */
+    #year-report { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #year-report.unread::after { content: ""; width: 8px; height: 8px; border: 2px solid #2a1c22; background: #a52a38; }
+    #panel-toggle.year-unread::after {
+      content: ""; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px;
+      border: 2px solid #2a1c22; background: #a52a38;
+    }
+    #year-sheet {
+      z-index: 5; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(440px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+      padding: 12px; overflow: auto;
+    }
+    #year-sheet[hidden] { display: none; }
+    #year-sheet h2 { margin: 0; font-size: 1rem; }
+    #year-sheet h3 { margin: 12px 0 0; font-size: 0.9rem; }
+    #year-sheet p { margin: 4px 0 0; color: #84644f; font-size: 0.82rem; line-height: 1.4; text-align: center; }
+    #year-sheet .sheet-paging span { min-width: 8em; font-size: 0.9rem; text-align: center; }
+    .year-headline { display: block; margin: 10px 0 2px; font-size: 1.15rem; line-height: 1.35; text-align: center; }
+    /* Start value, curve, end value. The three curves share their months. */
+    .year-chart { display: grid; grid-template-columns: 3.6rem 1fr 3.6rem; margin: 8px 0 0; padding: 5px 0; background: #dfc495; }
+    .year-chart figcaption { display: flex; grid-column: 1 / 4; justify-content: space-between; padding: 0 8px 2px; font-size: 0.85rem; }
+    .year-chart figcaption span { font-weight: bold; }
+    .year-chart svg { display: block; width: 100%; background: #f6e8c6; }
+    .year-value { position: relative; font-size: 0.8rem; font-weight: bold; }
+    .year-value span { position: absolute; right: 5px; transform: translateY(-50%); line-height: 1; white-space: nowrap; }
+    svg ~ .year-value span { right: auto; left: 5px; }
+    .year-tick { stroke: #dfc495; stroke-width: 1; }
+    .year-line-edge, .year-line { fill: none; stroke: #2a1c22; stroke-width: 5; }
+    .year-line { stroke-width: 2; stroke: var(--year, #ecc049); }
+    .year-point, .year-end { fill: #2a1c22; }
+    .year-end { stroke: #2a1c22; stroke-width: 2; fill: var(--year, #ecc049); }
+    [data-measure="population"] { --year: #f1ab6b; }
+    [data-measure="happiness"] { --year: #b1c266; }
+    .year-months { display: grid; grid-template-columns: 3.6rem repeat(4, 1fr) 3.6rem; color: #84644f; font-size: 0.8rem; font-weight: bold; }
+    .year-months span { padding: 2px 0 0 2px; }
+    .year-months span:first-child { padding-right: 5px; text-align: right; }
+    #year-sheet ol { margin: 4px 0 0; padding: 0; list-style: none; }
+    #year-sheet li { display: grid; grid-template-columns: 4.6em 1fr; gap: 6px; padding: 6px 0; border-top: 2px solid #dfc495; font-size: 0.85rem; line-height: 1.4; }
     /* Settings and the tutorial (#68). */
     #settings-sheet {
       z-index: 5;
@@ -715,6 +753,7 @@
         <button id="ratings" type="button"></button>
         <button id="trade" type="button"></button>
         <button id="album" type="button"><img src="assets/ui/icon-album.png" width="22" height="22" alt=""><span id="album-label"></span></button>
+        <button id="year-report" type="button"></button>
         <button id="codex" type="button"></button>
         <button id="appreciation" type="button"></button>
         <h3 id="data-heading"></h3>
@@ -739,6 +778,7 @@
     <section id="event-card" class="ui" role="group" aria-labelledby="event-title" hidden></section>
     <section id="news-sheet" class="ui" role="dialog" aria-labelledby="news-title" hidden></section>
     <section id="album-sheet" class="ui" role="dialog" aria-labelledby="album-title" hidden></section>
+    <section id="year-sheet" class="ui" role="dialog" aria-labelledby="year-title" hidden></section>
     <section id="codex-sheet" class="ui" role="dialog" aria-labelledby="codex-title" hidden></section>
     <section id="places-sheet" class="ui" role="dialog" aria-labelledby="places-title" hidden></section>
     <section id="rating-sheet" class="ui" role="dialog" aria-labelledby="rating-title" hidden></section>
@@ -870,7 +910,11 @@
         "./src/aqueduct.js": "./src/aqueduct.js?v=0.2.88",
         "./src/title-view.js": "./src/title-view.js?v=0.2.88",
         "./src/critters.js": "./src/critters.js?v=0.2.88",
-        "./src/critters-view.js": "./src/critters-view.js?v=0.2.88"
+        "./src/critters-view.js": "./src/critters-view.js?v=0.2.88",
+        "./src/mood.js": "./src/mood.js?v=0.2.88",
+        "./src/yearbook.js": "./src/yearbook.js?v=0.2.88",
+        "./src/year-view.js": "./src/year-view.js?v=0.2.88",
+        "./src/i18n-year.js": "./src/i18n-year.js?v=0.2.88"
       }
     }
   </script>
