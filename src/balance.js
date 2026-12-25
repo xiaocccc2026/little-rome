@@ -13,7 +13,9 @@ export const COSTS = Object.freeze({
   farm: 40, 'vegetable-farm': 40,
   'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45,
   'district-north': 4000, 'district-south': 7000, 'city-wall': 3500,
-  arch: 20500, statue: 0
+  arch: 20500, statue: 0,
+  arena: 500, // for each of its three stages (#73)
+  fountain: 15, aqueduct: 8 // a tile
 });
 export const ARCH_MARBLE = 30; // three shiploads
 export const JOBS = 10; // people a farm or a workshop employs
@@ -24,6 +26,7 @@ export const WORK = Object.freeze({
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
   school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40, 'small-temple': 70, clinic: 40,
   'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
+  arena: 360, fountain: 25, aqueduct: 6,
   'district-north': 160, 'district-south': 220, 'city-wall': 260
 });
 export const BUILDER_RATE = 0.4;

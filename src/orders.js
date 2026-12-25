@@ -9,6 +9,7 @@ import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, onRing, inside as ins
 import { hasWall, scenarioOf } from './scenarios.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
+import { DRINKS, SPRING, isBesideWater, refreshWater, waterWays, wetTiles } from './aqueduct.js';
 
 // What the player can order. Prices, footprints and labor follow
 // docs/data-standards.md; the public buildings read theirs from
@@ -44,6 +45,11 @@ export const ORDER_SPECS = {
   arch: { cost: COSTS.arch, marble: ARCH_MARBLE, tiles: [3, 3], jobs: 0, inside: true, once: true },
   // The poet's gift (#56): one, for nothing, and back in store when taken down.
   statue: { cost: COSTS.statue, tiles: [1, 1], jobs: 0, inside: true, gift: true },
+  // Something big for a rich city (#73). The arena is paid in three parts,
+  // each before its stage is built; a city has one, but may take it down.
+  arena: { cost: COSTS.arena, stages: 3, tiles: [5, 5], workersRequired: 100, monthlyMaintenance: 3, inside: true, single: true },
+  fountain: { cost: COSTS.fountain, tiles: [1, 1], workersRequired: 4, monthlyMaintenance: 1, inside: true },
+  aqueduct: { cost: COSTS.aqueduct }, // for each tile, see src/aqueduct.js
   // More city (#52), see src/districts.js.
   ...Object.fromEntries(DISTRICT_KINDS.map((kind) => [kind, { cost: COSTS[kind], jobs: 0, once: true }]))
 };
@@ -78,12 +84,16 @@ export function roadKeysOf(city) {
 }
 
 // Every tile something already stands on, or is about to. Trees are not
-// here: the builders clear them.
-export function takenTiles(city) {
-  const taken = roadKeysOf(city);
+// here: the builders clear them. `but` leaves out 'roads', 'walls' or
+// 'aqueducts': a road may pass under the aqueduct, which itself may cross
+// roads and walls (#73).
+export function takenTiles(city, ...but) {
+  const taken = but.includes('roads') ? new Set() : roadKeysOf(city);
   const add = ([x, y]) => taken.add(keyOf(x, y));
   city.residences.forEach(({ x, y }) => add([x, y]));
-  city.walls.forEach(({ x, y }) => add([x, y]));
+  if (!but.includes('walls')) city.walls.forEach(({ x, y }) => add([x, y]));
+  if (!but.includes('aqueducts')) city.aqueducts?.forEach(({ x, y }) => add([x, y]));
+  if (city.spring) add(city.spring);
   city.buildings.forEach((building) => footprint(artFor(building), building.x, building.y).forEach(add));
   city.projects.forEach(({ tiles }) => tiles.forEach(add));
   GUARDS.forEach(add);
@@ -201,7 +211,7 @@ export function spotPlans(city, kind) {
 // they branch off the side. A run never lies against another road, so
 // blocks of houses fit between streets.
 function roadPlans(city, maxTiles) {
-  const taken = takenTiles(city);
+  const taken = takenTiles(city, 'aqueducts');
   const allRoads = roadKeysOf(city);
   const roads = reachableRoads(city);
   const areas = areasOf(city);
@@ -237,7 +247,7 @@ function roadPlans(city, maxTiles) {
 }
 
 export function costOf(kind, tileCount = 1) {
-  return kind === 'road' ? ORDER_COSTS.road * tileCount : ORDER_COSTS[kind];
+  return kind === 'road' || kind === 'aqueduct' ? ORDER_COSTS[kind] * tileCount : ORDER_COSTS[kind];
 }
 
 // Fields for food: the river port has ground for one only (#58).
@@ -248,9 +258,9 @@ const fieldsOf = (city) => city.buildings.filter(({ kind }) => kind === FARM_KIN
 // What keeps the city from ordering this at all, wherever it stands:
 // { reason, cost, ... }, or null when it can be paid for.
 export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
-  const { marble = 0, once, gift } = ORDER_SPECS[kind];
+  const { marble = 0, once, single, gift } = ORDER_SPECS[kind];
   if (gift && !statueWaits(city)) return { reason: 'noStatue', cost };
-  if (once && (city.built[kind] > 0 || city.projects.some((project) => project.kind === kind))) return { reason: 'onlyOne', cost };
+  if ((once || single) && (city.built[kind] > 0 || city.projects.some((project) => project.kind === kind))) return { reason: single ? 'oneArena' : 'onlyOne', cost };
   if (kind === 'city-wall' && hasWall(city)) return { reason: 'onlyOne', cost };
   if (isDistrict(kind) && kind !== 'city-wall' && !hasWall(city)) return { reason: 'needsWall', cost };
   if (isField(kind) && fieldsOf(city) >= scenarioOf(city).fields) return { reason: 'noField', cost };
@@ -268,15 +278,69 @@ const occupant = (city, x, y) => city.projects.find(({ tiles }) => tiles.some(([
 // A district has one place. See src/districts.js for the answers.
 export const planDistrict = (city, kind) => {
   const { plan, ...refusal } = districtPlan(city, kind, {
-    taken: takenTiles(city), roads: reachableRoads(city), thingAt: occupant
+    taken: takenTiles(city, 'aqueducts'), roads: reachableRoads(city), thingAt: occupant
   });
   return plan ? { plan: { ...plan, cost: costOf(kind) }, choices: 1 } : refusal;
 };
 
+// The builders of an aqueduct work from the nearest street.
+function streetNear(roads, tiles) {
+  let best = null;
+  for (const key of roads) {
+    const [x, y] = key.split(',').map(Number);
+    const far = Math.min(...tiles.map(([a, b]) => Math.abs(a - x) + Math.abs(b - y)));
+    if (!best || far < best.far) best = { far, access: [x, y] };
+  }
+  return best.access;
+}
+const aqueductGround = (city) => {
+  const taken = takenTiles(city, 'roads', 'walls', 'aqueducts');
+  return (x, y) => inBounds(x, y, BOUNDS.north) && !taken.has(keyOf(x, y)) && isGrass(x, y);
+};
+const waysOf = (city) => (!reachableRoads(city).size ? new Map() : waterWays(city, { free: aqueductGround(city), roads: roadKeysOf(city) }));
+const aqueductPlan = (city, tiles) => ({
+  kind: 'aqueduct', x: tiles.at(-1)[0], y: tiles.at(-1)[1], tiles, access: streetNear(reachableRoads(city), tiles)
+});
+// To the fountains and bathhouses still without water, the nearest first;
+// with none of those, just inside the walls.
+function aqueductPlans(city) {
+  const ways = waysOf(city);
+  const wet = wetTiles(city);
+  const short = (list) => list.filter(Boolean).sort((a, b) => a.length - b.length)[0];
+  const thirsty = [
+    ...city.buildings.filter(({ kind }) => DRINKS.includes(kind)).map((building) => footprint(artFor(building), building.x, building.y)),
+    ...city.projects.filter(({ kind }) => DRINKS.includes(kind)).map(({ tiles }) => tiles)
+  ].filter((tiles) => !isBesideWater(city, tiles, wet));
+  const found = thirsty.map((tiles) => short(tiles.flatMap(([x, y]) => around(x, y)).map(([x, y]) => ways.get(keyOf(x, y))))).filter(Boolean);
+  const areas = areasOf(city);
+  const arrived = [...city.aqueducts, ...city.projects.filter(({ kind }) => kind === 'aqueduct').flatMap(({ tiles }) => tiles.map(([x, y]) => ({ x, y })))]
+    .some(({ x, y }) => inside(areas, x, y));
+  const first = found.length || arrived ? null : short([...ways.values()].filter((tiles) => inside(areas, ...tiles.at(-1))));
+  const lines = first ? [first] : found;
+  return lines.sort((a, b) => a.length - b.length).map((tiles, rank) => ({ ...aqueductPlan(city, tiles), rank }));
+}
+function aqueductTo(city, x, y) {
+  const tiles = waysOf(city).get(keyOf(x, y));
+  if (tiles) return { plan: aqueductPlan(city, tiles) };
+  const taken = takenTiles(city, 'roads').has(keyOf(x, y));
+  return { reason: taken ? 'taken' : !isGrass(x, y) ? 'water' : 'noWater', tiles: [[x, y]] };
+}
+
+// Where the water rises in a city that never had a spring (#73): the usual
+// place, or the nearest free ground if something stands there.
+export function springFor(city) {
+  const taken = takenTiles({ ...city, spring: null });
+  const spots = [];
+  for (let x = -8; x <= 16; x += 1) for (let y = BOUNDS.north; y <= -13; y += 1) if (!taken.has(keyOf(x, y))) spots.push([x, y]);
+  const far = ([x, y]) => Math.abs(x - SPRING[0]) + Math.abs(y - SPRING[1]);
+  return spots.sort((a, b) => far(a) - far(b))[0] ?? [...SPRING];
+}
+
 // Every spot the city would offer, best first.
 export function orderChoices(city, kind) {
   if (isDistrict(kind)) return [planDistrict(city, kind).plan].filter(Boolean);
-  const plans = kind === 'road' ? roadPlans(city, Math.floor(city.denarii / ORDER_COSTS.road)) : spotPlans(city, kind);
+  const plans = kind === 'road' ? roadPlans(city, Math.floor(city.denarii / ORDER_COSTS.road))
+    : kind === 'aqueduct' ? aqueductPlans(city) : spotPlans(city, kind);
   plans.sort((a, b) => a.rank - b.rank || a.x - b.x || a.y - b.y);
   // Multi-tile building spots overlap a lot; "another spot" should
   // visibly move to ground that shares no tile with the spots already
@@ -287,7 +351,7 @@ export function orderChoices(city, kind) {
   for (const plan of plans) {
     const overlaps = choices.some((other) => other.tiles
       .some(([a, b]) => plan.tiles.some(([c, d]) => a === c && b === d)));
-    if (kind === 'road' || plan.tiles.length === 1 || !overlaps) choices.push(plan);
+    if (kind === 'road' || kind === 'aqueduct' || plan.tiles.length === 1 || !overlaps) choices.push(plan);
   }
   return choices.map(({ rank, ...plan }) => ({ ...plan, cost: costOf(kind, plan.tiles.length) }));
 }
@@ -357,7 +421,7 @@ export function stepsToRoom(city, kind) {
 // grass from the nearest road, with as few bends as that allows.
 const ROAD_REACH = 24; // tiles in one order
 function roadTo(city, x, y) {
-  const taken = takenTiles(city);
+  const taken = takenTiles(city, 'aqueducts');
   const roads = reachableRoads(city);
   const north = northOf(city);
   const free = (a, b) => inBounds(a, b, north) && !taken.has(keyOf(a, b)) && isGrass(a, b);
@@ -402,6 +466,8 @@ export function planAt(city, kind, x, y) {
   let result;
   if (kind === 'road') {
     result = roadTo(city, x, y);
+  } else if (kind === 'aqueduct') {
+    result = aqueductTo(city, x, y);
   } else {
     const survey = surveyOf(city);
     const [w, d] = ORDER_SPECS[kind].tiles;
@@ -425,13 +491,15 @@ export function placeOrder(city, plan) {
   const cost = costOf(plan.kind, plan.tiles.length);
   const missing = lacks(city, plan.kind, cost);
   if (missing) return missing;
-  const { marble = 0 } = ORDER_SPECS[plan.kind];
-  const taken = takenTiles(city);
+  const { marble = 0, stages } = ORDER_SPECS[plan.kind];
+  const taken = plan.kind === 'road' || isDistrict(plan.kind) ? takenTiles(city, 'aqueducts')
+    : plan.kind === 'aqueduct' ? takenTiles(city, 'roads', 'walls') : takenTiles(city);
   if (plan.tiles.some(([x, y]) => taken.has(keyOf(x, y)))) return { reason: 'noSpot' };
   const project = {
     kind: plan.kind, x: plan.x, y: plan.y, cost, progress: 0,
     tiles: plan.tiles.map((tile) => [...tile]), access: [...plan.access],
     ...(marble ? { marble } : {}),
+    ...(stages ? { paid: 1 } : {}),
     ...(plan.streets ? { streets: plan.streets.map((tile) => [...tile]) } : {})
   };
   city.denarii -= cost;
@@ -443,16 +511,29 @@ export function placeOrder(city, plan) {
   return { project };
 }
 
-// Builders at work. True once it is done.
-export function advanceProject(project, builders, gameSeconds) {
-  const work = WORK[project.kind] * (project.kind === 'road' ? project.tiles.length : 1);
-  project.progress = Math.min(100, project.progress + builders * gameSeconds * BUILDER_RATE * 100 / work);
+// Builders at work. True once it is done. What is paid in parts (#73)
+// stands still at the end of a part until the city can pay the next.
+export function advanceProject(project, builders, gameSeconds, city = null) {
+  const work = WORK[project.kind] * (project.kind === 'road' || project.kind === 'aqueduct' ? project.tiles.length : 1);
+  const { stages = 1, cost } = ORDER_SPECS[project.kind];
+  const paidFor = () => (project.paid ?? stages) / stages * 100;
+  if (city && project.progress >= paidFor() && city.denarii >= cost) {
+    city.denarii -= cost;
+    project.cost += cost;
+    project.paid += 1;
+  }
+  project.progress = Math.min(paidFor(), project.progress + builders * gameSeconds * BUILDER_RATE * 100 / work);
   return project.progress >= 100;
 }
 
 export function newResidence(x, y, residents = 0) {
   return { x, y, residents, capacity: 28, level: 0, workersRecruited: 0, buildersAssigned: 0 };
 }
+
+export const updateWater = (city) => refreshWater(city, (building) => footprint(artFor(building), building.x, building.y));
+// Standing still because the next part is not paid for (#73)?
+export const waitsForMoney = (city, { kind, paid, progress }) => paid !== undefined
+  && progress >= paid / ORDER_SPECS[kind].stages * 100 && city.denarii < ORDER_SPECS[kind].cost;
 
 // The site becomes part of the city. Returns what was added.
 export function completeProject(city, project) {
@@ -464,6 +545,12 @@ export function completeProject(city, project) {
     const added = project.tiles.map(([x, y]) => ({ x, y }));
     city.roads.push(...added);
     return added;
+  }
+  if (project.kind === 'aqueduct') {
+    city.aqueducts.push(...project.tiles.map(([x, y]) => ({ x, y })));
+    city.built.aqueduct += project.tiles.length - 1; // counted by the tile, as they are taken down
+    updateWater(city);
+    return city.aqueducts;
   }
   if (isDistrict(project.kind)) return openDistrict(city, project);
   if (project.kind === 'housing') {
@@ -488,5 +575,6 @@ export function completeProject(city, project) {
     Object.assign(building, newWorks(building.kind));
   }
   city.buildings.push(building);
+  if (DRINKS.includes(building.kind)) updateWater(city);
   return building;
 }
