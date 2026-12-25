@@ -388,3 +388,12 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 - **加圖片之後：** 跑 `node tools/offline-list.mjs`，不然 `tests/offline.test.js` 不過。程式檔的清單直接讀 `index.html`，不用另外寫。
 - **圖示：** `tools/generate-app-icons.mjs` 用凱旋門放大，放在 `assets/app/`。
 - 驗收：`tests/offline.test.js`、`tools/offline-check.mjs`（`browser-check.mjs` 最後會跑）。截圖：`docs/screenshots/offline-update-desktop.jpg`、`offline-update-mobile.jpg`、`offline-install-iphone.jpg`。
+
+## 存檔說實話（#103）
+
+- 沒真的存進瀏覽器，就不說「已儲存」。自動存檔第一次失敗時說一次，之後成功過才會再說。
+- 「匯出檔案」匯出眼前這座城時，直接用畫面上的城，不經過瀏覽器的儲存空間。
+- 開頁讀不到存檔時，這一局先不佔位置。玩家按「儲存」時才找一格空的；三格都有城就說沒存成功，不蓋掉任何一座。
+- 存不進去又要換城：第一次按會說明，再按一次就不存、直接離開。
+- 瀏覽器十秒不回答，當作沒存成功。
+- 匯入的檔案少了市民和車隊固定要走的路，就不收。
