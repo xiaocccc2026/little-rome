@@ -31,7 +31,7 @@ for (const [scenario, ending, years] of [['road', 53.1, 4.6], ['port', 30.7, 2.8
 
 // Cities of day 540, saved by the game before #110 (gzip, base64).
 const OLD = JSON.parse(readFileSync(new URL('./fixtures/before-waiting-goals.json', import.meta.url), 'utf8'));
-for (const id of SCENARIO_IDS) {
+for (const id of Object.keys(OLD)) {
   test(`${id}: a city saved with the old goals keeps them and goes on from there`, () => {
     const saved = JSON.parse(gunzipSync(Buffer.from(OLD[id], 'base64')));
     const city = restoreCity(saved);

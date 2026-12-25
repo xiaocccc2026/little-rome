@@ -1,3 +1,4 @@
+import { insightWords } from './i18n-insight.js';
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js). Words of the stories: src/story-words.js.
 import { STORY_WORDS } from './story-words.js';
@@ -1223,3 +1224,4 @@ const ALONE = { are: 'is', move: 'moves', block: 'blocks' };
 const SINGLE = new RegExp(`(?<![\\d,.])1 (more )?(${Object.keys(ONE).join('|')})\\b(?: (${Object.keys(ALONE).join('|')})\\b)?`, 'g');
 export const counted = (locale, text) => (locale !== 'en' ? text
   : text.replace(SINGLE, (_, more = '', word, verb) => `1 ${more}${ONE[word]}${verb ? ` ${ALONE[verb]}` : ''}`));
+for (const locale of Object.keys(insightWords)) Object.assign(translations[locale], insightWords[locale]);
