@@ -15,7 +15,11 @@ const build = (city, kind, turn) => {
 };
 
 test('prices are the ones the design sets', () => {
-  assert.deepEqual(ORDER_COSTS, { road: 4, housing: 10, farm: 40 });
+  // docs/data-standards.md, via src/public.js for the public buildings.
+  assert.deepEqual(ORDER_COSTS, {
+    road: 4, housing: 10, farm: 40, 'vegetable-farm': 40,
+    school: 50, bathhouse: 50, library: 75, well: 5
+  });
 });
 
 test('every suggested spot is free grass with a road at its side', () => {
@@ -128,4 +132,49 @@ test('a finished road can be walked on; a new farm feeds and employs', () => {
   assert.equal(farmCity.foodStock - plain.foodStock, 160);
   farmCity.population = plain.population = 700;
   assert.ok(immigrationOutlook(farmCity, {}).migration >= immigrationOutlook(plain, {}).migration);
+});
+
+test('year-two buildings stand inside the walls, the vegetable farm outside', () => {
+  const city = createGameState();
+  const inside = ([x, y]) => x > -4 && x < 18 && y > -4 && y < 12;
+  for (const kind of ['school', 'bathhouse', 'library', 'well']) {
+    const { plan } = planOrder(city, kind);
+    assert.ok(plan.tiles.every(inside), `${kind} outside the walls`);
+  }
+  for (const kind of ['farm', 'vegetable-farm']) {
+    const { plan } = planOrder(city, kind);
+    assert.ok(plan.tiles.every(([x, y]) => !(x >= -4 && x <= 18 && y >= -4 && y <= 12)),
+      `${kind} inside the walls`);
+    assert.equal(plan.tiles.length, 16);
+  }
+  assert.equal(planOrder(city, 'school').plan.tiles.length, 4);
+  assert.equal(planOrder(city, 'well').plan.tiles.length, 1);
+});
+
+test('a finished school is a staffed public building; a well needs nobody', () => {
+  const city = createGameState();
+  const school = build(city, 'school');
+  assert.deepEqual(
+    [school.kind, school.public, school.workersRequired, school.workersAssigned, school.monthlyMaintenance],
+    ['school', true, 10, 0, 1]);
+  assert.equal(city.built.school, 1);
+  const library = build(city, 'library');
+  assert.equal(library.workersRequired, 20);
+  const well = build(city, 'well');
+  assert.deepEqual([well.kind, well.jobs, well.public], ['well', 0, undefined]);
+  // Jobs count toward unemployment through workersRequired, once.
+  city.population = 1000;
+  const plain = createGameState();
+  plain.population = 1000;
+  assert.ok(immigrationOutlook(city, {}).migration >= immigrationOutlook(plain, {}).migration);
+});
+
+test('a vegetable farm feeds at half the wheat rate and employs ten', () => {
+  const city = createGameState();
+  const plain = createGameState();
+  const farm = build(city, 'vegetable-farm');
+  assert.deepEqual([farm.kind, farm.jobs], ['vegetable-farm', 10]);
+  settleCityMonth(city);
+  settleCityMonth(plain);
+  assert.equal(city.foodStock - plain.foodStock, 80);
 });

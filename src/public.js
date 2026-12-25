@@ -1,54 +1,37 @@
 const GODS = Object.freeze(['Ceres', 'Neptune', 'Mercury', 'Mars', 'Venus']);
 
+// Cost, footprint (tiles) and labor follow docs/data-standards.md
+// (Augustus defaults). Monthly maintenance and coverage range are ours:
+// data-standards has no maintenance column. `clinic` follows the doctor
+// row (1x1, 30, 5); there is no clinic row in the table.
 const PUBLIC_BUILDINGS = Object.freeze({
   temple: Object.freeze({
-    category: 'worship',
-    cost: 50,
-    monthlyMaintenance: 1,
-    workersRequired: 3,
-    coverageRange: 4
+    category: 'worship', tiles: [2, 2],
+    cost: 50, monthlyMaintenance: 1, workersRequired: 2, coverageRange: 4
   }),
   theater: Object.freeze({
-    category: 'entertainment',
-    cost: 60,
-    monthlyMaintenance: 1,
-    workersRequired: 5,
-    coverageRange: 3
+    category: 'entertainment', tiles: [2, 2],
+    cost: 50, monthlyMaintenance: 1, workersRequired: 8, coverageRange: 3
   }),
   amphitheater: Object.freeze({
-    category: 'entertainment',
-    cost: 150,
-    monthlyMaintenance: 2,
-    workersRequired: 8,
-    coverageRange: 5
+    category: 'entertainment', tiles: [3, 3],
+    cost: 100, monthlyMaintenance: 2, workersRequired: 12, coverageRange: 5
   }),
   school: Object.freeze({
-    category: 'education',
-    cost: 75,
-    monthlyMaintenance: 1,
-    workersRequired: 5,
-    coverageRange: 3
+    category: 'education', tiles: [2, 2],
+    cost: 50, monthlyMaintenance: 1, workersRequired: 10, coverageRange: 3
   }),
   library: Object.freeze({
-    category: 'education',
-    cost: 100,
-    monthlyMaintenance: 1,
-    workersRequired: 4,
-    coverageRange: 4
+    category: 'education', tiles: [2, 2],
+    cost: 75, monthlyMaintenance: 1, workersRequired: 20, coverageRange: 4
   }),
-  bath: Object.freeze({
-    category: 'health',
-    cost: 80,
-    monthlyMaintenance: 2,
-    workersRequired: 6,
-    coverageRange: 3
+  bathhouse: Object.freeze({
+    category: 'health', tiles: [2, 2],
+    cost: 50, monthlyMaintenance: 2, workersRequired: 10, coverageRange: 3
   }),
   clinic: Object.freeze({
-    category: 'health',
-    cost: 120,
-    monthlyMaintenance: 2,
-    workersRequired: 5,
-    coverageRange: 4
+    category: 'health', tiles: [1, 1],
+    cost: 30, monthlyMaintenance: 1, workersRequired: 5, coverageRange: 4
   })
 });
 
@@ -94,6 +77,7 @@ function createPublicBuilding(type, { x, y, god } = {}) {
     x,
     y,
     ...(type === 'temple' ? { god } : {}),
+    tiles: [...specification.tiles],
     cost: specification.cost,
     monthlyMaintenance: specification.monthlyMaintenance,
     workersRequired: specification.workersRequired,

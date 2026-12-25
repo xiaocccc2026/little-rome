@@ -25,5 +25,10 @@
  "wall-y": {"tiles": [1, 1], "size": [37, 47], "anchor": [18, 49]},
  "wall-tower": {"tiles": [1, 1], "size": [44, 63], "anchor": [22, 64]},
  "wall-gate-x": {"tiles": [1, 1], "size": [46, 60], "anchor": [23, 60]},
- "wall-gate-y": {"tiles": [1, 1], "size": [46, 60], "anchor": [23, 60]}
+ "wall-gate-y": {"tiles": [1, 1], "size": [46, 60], "anchor": [23, 60]},
+ "school": {"tiles": [2, 2], "size": [96, 75], "anchor": [46, 76]},
+ "bathhouse": {"tiles": [2, 2], "size": [92, 76], "anchor": [46, 77]},
+ "library": {"tiles": [2, 2], "size": [92, 90], "anchor": [46, 91]},
+ "well": {"tiles": [1, 1], "size": [37, 51], "anchor": [19, 55]},
+ "farm-vegetable": {"tiles": [4, 4], "size": [188, 109], "anchor": [94, 110]}
 }

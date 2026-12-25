@@ -1,6 +1,6 @@
 import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
 import { GROW_DAYS, growHouses, homeNeeds } from './housing.js';
-import { MONTHLY_FOOD_PER_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { WAREHOUSE_CAPACITY, advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
@@ -10,176 +10,23 @@ import {
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
+  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, SHIP, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt
 } from './city-art.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
+  ORDER_COSTS, ORDER_KINDS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
 } from './orders.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
+import { translations } from './i18n.js';
+import { createAmbientSound } from './sound.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.57';
+const APP_VERSION = '0.2.59';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
-const translations = {
-  'zh-TW': {
-    loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
-    save: '儲存', language: '語言', gameSpeed: '遊戲速度',
-    denarii: '第納里', population: '人口', temple: '神殿',
-    theater: '劇場', walls: '城牆', legion: '軍團',
-    date: '日期', panel: '城市管理', orders: '下令', advisors: '顧問',
-    versionNote: '含 v0.2.7 存檔遷移', migrated: '已遷移 v0.2.7 存檔。',
-    ordersHeading: '城市建設', data: '存檔與語言', advisorHeading: '顧問報告',
-    advice_foodOut: '糧倉空了，房子開始變差。快蓋農場。',
-    advice_foodLow: '存糧大約只夠 {months} 個月，該蓋農場了。',
-    advice_foodShrinking: '吃的比種的多，存糧還夠 {months} 個月。早點蓋農場比較安心。',
-    advice_treasuryLow: '國庫只剩 {denarii} 第納里，先別急著花錢。',
-    advice_losingMoney: '上個月虧了 {amount} 第納里。住的人多、房子好，稅才收得多。',
-    advice_unemployed: '有 {percent}% 的人沒工作，不會有人想搬來。農場能給十個人工作。',
-    advice_housingFull: '空房只剩 {vacant} 個位子，蓋新住宅才有人搬進來。',
-    advice_marketSoon: '市場蓋到 {progress}%。蓋好後有 {waiting} 間房子可以升級。',
-    advice_allWell: '吃得飽，每個月還多 {surplus} 份糧。可以多蓋些住宅。',
-    adviceOrder: '{order}（{cost} 第納里）',
-    goal: '目標：{goal}（{now}/{target}）', goalReached: '達成目標：{goal}！',
-    goal_firstHouse: '蓋一間新住宅', goal_people250: '人口到 250', goal_firstFarm: '蓋一座農場',
-    goal_theaterStaff: '劇場補滿人手', goal_firstWinter: '不欠債過完第一年', goal_people500: '人口到 500',
-    houseGrew: '有一間住宅變漂亮了。', houseFell: '沒東西吃，有一間住宅變差了。', seasonStarts: '{season}到了。',
-    house: '住宅', level: '等級', home_best: '已經最好', home_ready: '快升級了', home_people: '等更多人住',
-    home_food: '缺糧', home_market: '等市場蓋好',
-    load: '讀取', appreciation: '欣賞城市', restore: '返回管理',
-    collapse: '收合面板', expand: '展開面板', close: '關閉面板',
-    road: '鋪設道路', housing: '建造住宅', farm: '建造農場',
-    orderConfirm: '確定', orderAnother: '換一塊', orderCancel: '取消', cost: '花費 {cost} 第納里',
-    orderPlaced: '已付 {cost} 第納里，工人出發了。', orderNoMoney: '第納里不夠，至少要 {cost}。',
-    orderNoSpot_road: '沒有可以再延伸的路了。', orderNoSpot_housing: '沒有接得到路的空地，先鋪一段路吧。',
-    orderNoSpot_farm: '城外沒有接得到路的大塊空地，先把路往城外鋪。',
-    built_road: '新的路鋪好了。', built_housing: '新住宅蓋好了，等人搬進來。', built_farm: '新農場開始耕作了。',
-    restart: '重新開始', restartConfirm: '再按一次：放棄這座城', restarted: '新的小城開始了。',
-    resumed: '接著上次的城繼續。',
-    saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。',
-    loaded: '城市已載入。', loadFailed: '找不到存檔或讀取失敗。',
-    noSave: '目前沒有可載入的存檔。', initialMessage: '羅馬小城欣欣向榮。',
-    roadToRome: '通往羅馬', residents: '居民', needsRoad: '需要道路', construction: '施工',
-    foundation: '地基', wallsStage: '牆體', roofStage: '屋頂', market: '市場',
-    staffing: '人力', idle: '缺人', food: '存糧', goods: '貨量', monthlyFood: '每月產糧',
-    granary: '糧倉', warehouse: '倉庫', workshop: '陶器工坊', dock: '碼頭', 'wheat-farm': '麥田', vineyard: '葡萄園',
-    efficiency: '效率', recruiter: '招募員',
-    ambientOn: '環境音開', ambientOff: '環境音關', labelsOn: '標籤開', labelsOff: '標籤關',
-    spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季',
-    season: '季節',
-    festivalLudiRomani: '羅馬競技大典', festivalLudiRomaniDeco: '競技場旗幟與觀賽人潮',
-    festivalSaturnalia: '薩圖爾納利亞', festivalSaturnaliaDeco: '蠟燭與常綠裝飾、角色互換',
-    festivalFloralia: '弗洛拉花祭', festivalFloraliaDeco: '花環與花瓣飄落',
-    festivalVestalia: '維斯塔節', festivalVestaliaDeco: '聖火與麵包供品',
-    festivalCeres: '刻瑞斯節', festivalCeresDeco: '穀穗飾帶與豐收祭壇'
-  },
-  en: {
-    loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
-    save: 'Save', language: 'Language', gameSpeed: 'Game speed',
-    denarii: 'DENARII', population: 'POPULATION', temple: 'Temple',
-    theater: 'Theater', walls: 'City walls', legion: 'Legion',
-    date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
-    versionNote: 'Includes v0.2.7 save migration', migrated: 'Migrated the v0.2.7 save.',
-    ordersHeading: 'Build the city', data: 'Save & language', advisorHeading: 'Advisor report',
-    advice_foodOut: 'The granary is empty and homes are getting worse. Build a farm now.',
-    advice_foodLow: 'Food will last about {months} more months. Time to build a farm.',
-    advice_foodShrinking: 'We eat more than we grow. Food lasts {months} months, so plan a farm soon.',
-    advice_treasuryLow: 'Only {denarii} denarii left. Hold off on spending.',
-    advice_losingMoney: 'We lost {amount} denarii last month. More people in better homes pay more tax.',
-    advice_unemployed: '{percent}% of people have no work, so nobody wants to move here. A farm employs ten.',
-    advice_housingFull: 'Only {vacant} places left in our homes. Build housing so people can move in.',
-    advice_marketSoon: 'The market is {progress}% built. When it opens, {waiting} homes can improve.',
-    advice_allWell: 'Everyone eats, with {surplus} food to spare each month. Room for more housing.',
-    adviceOrder: '{order} ({cost} denarii)',
-    goal: 'Goal: {goal} ({now}/{target})', goalReached: 'Goal reached: {goal}!',
-    goal_firstHouse: 'build a new home', goal_people250: 'reach 250 people', goal_firstFarm: 'build a farm',
-    goal_theaterStaff: 'staff the theater', goal_firstWinter: 'end year one without debt', goal_people500: 'reach 500 people',
-    houseGrew: 'A home has improved.', houseFell: 'With no food, a home got worse.', seasonStarts: '{season} has come.',
-    house: 'Home', level: 'level', home_best: 'as good as it gets', home_ready: 'about to improve', home_people: 'needs more people',
-    home_food: 'needs food', home_market: 'waiting for the market',
-    load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
-    collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
-    road: 'Build road', housing: 'Build housing', farm: 'Build farm',
-    orderConfirm: 'Build here', orderAnother: 'Another spot', orderCancel: 'Cancel', cost: 'costs {cost} denarii',
-    orderPlaced: 'Paid {cost} denarii. The builders are on their way.', orderNoMoney: 'Not enough denarii: you need at least {cost}.',
-    orderNoSpot_road: 'There is nowhere left to extend a road.', orderNoSpot_housing: 'No free plot touches a road. Build a road first.',
-    orderNoSpot_farm: 'No large field outside the walls touches a road. Extend a road out there first.',
-    built_road: 'The new road is open.', built_housing: 'The new house is ready for its first residents.', built_farm: 'The new farm is being worked.',
-    restart: 'Start over', restartConfirm: 'Press again to give up this city', restarted: 'A new little Rome begins.',
-    resumed: 'Welcome back to your city.',
-    saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.',
-    loaded: 'City loaded.', loadFailed: 'Could not find or load the save.',
-    noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.',
-    roadToRome: 'Road to Rome', residents: 'Residents', needsRoad: 'Needs road', construction: 'Building',
-    foundation: 'Foundation', wallsStage: 'Walls', roofStage: 'Roof', market: 'Market',
-    staffing: 'Staff', idle: 'Short of staff', food: 'Food', goods: 'Goods', monthlyFood: 'Food per month',
-    granary: 'Granary', warehouse: 'Warehouse', workshop: 'Pottery', dock: 'Dock', 'wheat-farm': 'Wheat farm', vineyard: 'Vineyard',
-    efficiency: 'Efficiency', recruiter: 'Recruiter',
-    ambientOn: 'Ambient on', ambientOff: 'Ambient off', labelsOn: 'Labels on', labelsOff: 'Labels off',
-    spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
-    season: 'Season',
-    festivalLudiRomani: 'Ludi Romani', festivalLudiRomaniDeco: 'Arena banners & cheering crowds',
-    festivalSaturnalia: 'Saturnalia', festivalSaturnaliaDeco: 'Candles, evergreens & role reversal',
-    festivalFloralia: 'Floralia', festivalFloraliaDeco: 'Garlands & falling petals',
-    festivalVestalia: 'Vestalia', festivalVestaliaDeco: 'Sacred fire & bread offerings',
-    festivalCeres: 'Cerealia', festivalCeresDeco: 'Wheat garlands & harvest altar'
-  },
-  ja: {
-    loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
-    save: 'セーブ', language: '言語', gameSpeed: 'ゲーム速度',
-    denarii: 'デナリウス', population: '人口', temple: '神殿',
-    theater: '劇場', walls: '城壁', legion: '軍団',
-    date: '日付', panel: '都市管理', orders: '命令', advisors: '顧問',
-    versionNote: 'v0.2.7 セーブデータの移行を含む', migrated: 'v0.2.7 のセーブデータを移行しました。',
-    ordersHeading: '都市の建設', data: 'セーブと言語', advisorHeading: '顧問の報告',
-    advice_foodOut: '穀物庫が空で、家が悪くなっています。すぐ農場を建てましょう。',
-    advice_foodLow: '食料はあと約{months}か月分です。農場を建てましょう。',
-    advice_foodShrinking: '食べる量が収穫より多く、残りは{months}か月分です。早めに農場を。',
-    advice_treasuryLow: '国庫は残り{denarii}デナリです。出費は控えましょう。',
-    advice_losingMoney: '先月は{amount}デナリの赤字でした。人が増え家が良くなれば税収も増えます。',
-    advice_unemployed: '{percent}%の人に仕事がなく、移住者が来ません。農場は10人を雇えます。',
-    advice_housingFull: '空きは残り{vacant}人分です。住宅を建てれば人が来ます。',
-    advice_marketSoon: '市場は{progress}%完成。開けば{waiting}軒が良くなります。',
-    advice_allWell: '食料は毎月{surplus}余っています。住宅を増やせます。',
-    adviceOrder: '{order}（{cost}デナリ）',
-    goal: '目標：{goal}（{now}/{target}）', goalReached: '目標達成：{goal}！',
-    goal_firstHouse: '新しい住宅を建てる', goal_people250: '人口250人', goal_firstFarm: '農場を建てる',
-    goal_theaterStaff: '劇場の人手をそろえる', goal_firstWinter: '借金なしで1年を終える', goal_people500: '人口500人',
-    houseGrew: '家が1軒、立派になりました。', houseFell: '食料がなく、家が1軒悪くなりました。', seasonStarts: '{season}になりました。',
-    house: '住宅', level: 'レベル', home_best: 'これ以上なし', home_ready: 'もうすぐ良くなる', home_people: '住民を待っている',
-    home_food: '食料不足', home_market: '市場の完成待ち',
-    load: 'ロード', appreciation: '都市を鑑賞', restore: '管理に戻る',
-    collapse: 'パネルを閉じる', expand: 'パネルを開く', close: 'パネルを閉じる',
-    road: '道路を建設', housing: '住宅を建設', farm: '農場を建設',
-    orderConfirm: 'ここに建てる', orderAnother: '別の場所', orderCancel: 'やめる', cost: '費用 {cost} デナリウス',
-    orderPlaced: '{cost} デナリウスを支払いました。職人が向かいます。', orderNoMoney: 'デナリウスが足りません。最低 {cost} 必要です。',
-    orderNoSpot_road: 'これ以上道路を延ばせる場所がありません。', orderNoSpot_housing: '道路に面した空き地がありません。先に道路を延ばしましょう。',
-    orderNoSpot_farm: '城外に道路に面した広い土地がありません。先に道路を城外へ延ばしましょう。',
-    built_road: '新しい道路ができました。', built_housing: '新しい住宅が完成しました。入居を待っています。', built_farm: '新しい農場で耕作が始まりました。',
-    restart: '最初から', restartConfirm: 'もう一度押すとこの都市を手放します', restarted: '新しい小さなローマの始まりです。',
-    resumed: '前回の都市の続きです。',
-    saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。',
-    loaded: '都市を読み込みました。', loadFailed: 'セーブデータが見つからないか、読み込めませんでした。',
-    noSave: '読み込めるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。',
-    roadToRome: 'ローマへの道', residents: '住民', needsRoad: '道路が必要', construction: '建設中',
-    foundation: '基礎', wallsStage: '壁', roofStage: '屋根', market: '市場',
-    staffing: '人員', idle: '人手不足', food: '食料', goods: '在庫', monthlyFood: '月の収穫',
-    granary: '穀物庫', warehouse: '倉庫', workshop: '陶器工房', dock: '埠頭', 'wheat-farm': '麦畑', vineyard: 'ぶどう園',
-    efficiency: '効率', recruiter: '採用係',
-    ambientOn: '環境音オン', ambientOff: '環境音オフ', labelsOn: 'ラベル表示', labelsOff: 'ラベル非表示',
-    spring: '春', summer: '夏', autumn: '秋', winter: '冬',
-    season: '季節',
-    festivalLudiRomani: 'ローマ大競技祭', festivalLudiRomaniDeco: '闘技場の旗と観衆',
-    festivalSaturnalia: 'サトゥルナリア', festivalSaturnaliaDeco: 'ろうそくと常緑樹、役割逆転',
-    festivalFloralia: 'フロラリス祭', festivalFloraliaDeco: '花輪と舞う花びら',
-    festivalVestalia: 'ウェスタリア祭', festivalVestaliaDeco: '聖火とパンの供物',
-    festivalCeres: 'ケレス祭', festivalCeresDeco: '穀穗の飾りと収穫の祭壇'
-  }
-};
 let activeLocale = 'zh-TW';
 const loading = document.getElementById('loading');
 const city = createGameState();
@@ -307,10 +154,12 @@ function renderGuidance() {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
   }
-  const { key, params, order: kind } = adviceFor(city);
+  const { key, params, order: kind, turn } = adviceFor(city);
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, params);
   advisorOrder.hidden = !kind;
   advisorOrder.dataset.kind = kind ?? '';
+  // A road suggestion names the exact run that opens ground (#1).
+  advisorOrder.dataset.turn = turn ?? 0;
   if (kind) advisorOrder.textContent = fill('adviceOrder', { order: t(kind), cost: ORDER_COSTS[kind] });
 }
 
@@ -372,9 +221,9 @@ function updateLanguage() {
   document.getElementById('orders-heading').textContent = t('ordersHeading');
   document.getElementById('advisors-heading').textContent = t('advisorHeading');
   document.getElementById('data-heading').textContent = t('data');
-  document.getElementById('order-road').textContent = t('road');
-  document.getElementById('order-housing').textContent = t('housing');
-  document.getElementById('order-farm').textContent = t('farm');
+  for (const kind of ORDER_KINDS) {
+    document.getElementById(`order-${kind}`).textContent = t(kind);
+  }
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -456,15 +305,16 @@ function suggestSpot(kind, turn) {
   renderOrderBar();
 }
 
-function startOrder(kind) {
+function startOrder(kind, turn = 0) {
   // On a phone the panel covers the map, so step aside for the preview.
   if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
-  suggestSpot(kind, 0);
+  suggestSpot(kind, turn);
 }
-for (const kind of ['road', 'housing', 'farm']) {
+for (const kind of ORDER_KINDS) {
   document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
 }
-advisorOrder.addEventListener('click', () => startOrder(advisorOrder.dataset.kind));
+advisorOrder.addEventListener('click', () =>
+  startOrder(advisorOrder.dataset.kind, Number(advisorOrder.dataset.turn ?? 0)));
 // The goal leads to the order that gets you there, else to the advisor.
 goalBar.addEventListener('click', () => {
   const goal = currentGoal(city);
@@ -500,209 +350,7 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-let ambientContext = null;
-let ambientMaster = null;
-let ambientEnabled = false;
-let ambientStarting = false;
-let ambientTimers = new Set();
-let ambientSources = new Set();
-
-function updateAmbientSoundButton() {
-  const label = ambientEnabled ? t('ambientOn') : t('ambientOff');
-  ambientSoundButton.textContent = label;
-  ambientSoundButton.setAttribute('aria-label', label);
-  ambientSoundButton.setAttribute('aria-pressed', String(ambientEnabled));
-}
-
-function scheduleAmbient(callback, delay) {
-  const timer = setTimeout(() => {
-    ambientTimers.delete(timer);
-    if (ambientEnabled) callback();
-  }, delay);
-  ambientTimers.add(timer);
-}
-
-function trackAmbientSource(source) {
-  ambientSources.add(source);
-  source.addEventListener('ended', () => ambientSources.delete(source), { once: true });
-  return source;
-}
-
-function stopAmbientSources() {
-  ambientSources.forEach((source) => {
-    try { source.stop(); } catch (error) { /* already stopped */ }
-    try { source.disconnect(); } catch (error) { /* already disconnected */ }
-  });
-  ambientSources.clear();
-}
-
-function stopAmbientSound() {
-  ambientEnabled = false;
-  ambientTimers.forEach((timer) => clearTimeout(timer));
-  ambientTimers.clear();
-  stopAmbientSources();
-  if (ambientMaster && ambientContext) {
-    try {
-      ambientMaster.gain.cancelScheduledValues(ambientContext.currentTime);
-      ambientMaster.gain.setTargetAtTime(0, ambientContext.currentTime, 0.08);
-    } catch (error) { /* context may already be closed */ }
-  }
-  if (ambientContext) {
-    const context = ambientContext;
-    ambientContext = null;
-    ambientMaster = null;
-    setTimeout(() => {
-      if (context.state !== 'closed') context.close().catch(() => {});
-    }, 250);
-  }
-  updateAmbientSoundButton();
-}
-
-function createAmbientNoiseBuffer(context) {
-  const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let index = 0; index < data.length; index += 1) data[index] = Math.random() * 2 - 1;
-  return buffer;
-}
-
-function playBirdChirp() {
-  if (!ambientEnabled || !ambientContext || !ambientMaster) return;
-  const context = ambientContext;
-  const now = context.currentTime;
-  const oscillator = trackAmbientSource(context.createOscillator());
-  const gain = context.createGain();
-  const base = 1900 + Math.random() * 1100;
-  oscillator.type = 'sine';
-  oscillator.frequency.setValueAtTime(base, now);
-  oscillator.frequency.exponentialRampToValueAtTime(base * 1.35, now + 0.09);
-  oscillator.frequency.exponentialRampToValueAtTime(base * 0.9, now + 0.2);
-  gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(0.035, now + 0.025);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-  oscillator.connect(gain).connect(ambientMaster);
-  oscillator.start(now);
-  oscillator.stop(now + 0.26);
-}
-
-function playMarketCall() {
-  if (!ambientEnabled || !ambientContext || !ambientMaster) return;
-  const context = ambientContext;
-  const now = context.currentTime;
-  const notes = [520, 660, 780];
-  notes.forEach((frequency, index) => {
-    const oscillator = trackAmbientSource(context.createOscillator());
-    const gain = context.createGain();
-    const start = now + index * 0.13;
-    oscillator.type = 'triangle';
-    oscillator.frequency.setValueAtTime(frequency, start);
-    oscillator.frequency.linearRampToValueAtTime(frequency * 1.08, start + 0.1);
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(0.018, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
-    oscillator.connect(gain).connect(ambientMaster);
-    oscillator.start(start);
-    oscillator.stop(start + 0.18);
-  });
-}
-
-function playChildrenChatter() {
-  if (!ambientEnabled || !ambientContext || !ambientMaster) return;
-  const context = ambientContext;
-  const now = context.currentTime;
-  const toneCount = 2 + Math.floor(Math.random() * 2);
-  for (let tone = 0; tone < toneCount; tone += 1) {
-    const oscillator = trackAmbientSource(context.createOscillator());
-    const gain = context.createGain();
-    const start = now + tone * (0.11 + Math.random() * 0.06);
-    const duration = 0.09 + Math.random() * 0.05;
-    const frequency = 700 + Math.random() * 450;
-    oscillator.type = 'triangle';
-    oscillator.frequency.setValueAtTime(frequency, start);
-    oscillator.frequency.linearRampToValueAtTime(
-      Math.min(1150, frequency + 60 + Math.random() * 120), start + duration);
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(0.011, start + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
-    oscillator.connect(gain).connect(ambientMaster);
-    oscillator.start(start);
-    oscillator.stop(start + duration + 0.02);
-  }
-}
-
-function startAmbientSound() {
-  if (ambientEnabled || ambientStarting) return;
-  ambientStarting = true;
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) {
-    ambientStarting = false;
-    updateAmbientSoundButton();
-    return;
-  }
-  try {
-    const context = new AudioContextClass();
-    if (context.state === 'suspended') context.resume().catch(() => {});
-    const master = context.createGain();
-    master.gain.setValueAtTime(0, context.currentTime);
-    master.gain.setTargetAtTime(0.12, context.currentTime, 0.35);
-    master.connect(context.destination);
-    ambientContext = context;
-    ambientMaster = master;
-    ambientEnabled = true;
-    updateAmbientSoundButton();
-
-    const insectOscillator = trackAmbientSource(context.createOscillator());
-    const insectGain = context.createGain();
-    const insectFilter = context.createBiquadFilter();
-    insectOscillator.type = 'sine';
-    insectOscillator.frequency.value = 4200 + Math.random() * 500;
-    insectFilter.type = 'lowpass';
-    insectFilter.frequency.value = 5200;
-    insectGain.gain.value = 0.006;
-    insectOscillator.connect(insectFilter).connect(insectGain).connect(master);
-    insectOscillator.start();
-
-    const murmurSource = trackAmbientSource(context.createBufferSource());
-    const murmurFilter = context.createBiquadFilter();
-    const murmurGain = context.createGain();
-    murmurSource.buffer = createAmbientNoiseBuffer(context);
-    murmurSource.loop = true;
-    murmurFilter.type = 'bandpass';
-    murmurFilter.frequency.value = 650;
-    murmurFilter.Q.value = 0.7;
-    murmurGain.gain.value = 0.018;
-    murmurSource.connect(murmurFilter).connect(murmurGain).connect(master);
-    murmurSource.start();
-
-    const scheduleBirds = () => {
-      if (!ambientEnabled) return;
-      playBirdChirp();
-      scheduleAmbient(scheduleBirds, 1800 + Math.random() * 4200);
-    };
-    const scheduleCalls = () => {
-      if (!ambientEnabled) return;
-      playMarketCall();
-      scheduleAmbient(scheduleCalls, 6500 + Math.random() * 9000);
-    };
-    const scheduleChatter = () => {
-      if (!ambientEnabled) return;
-      playChildrenChatter();
-      scheduleAmbient(scheduleChatter, 9000 + Math.random() * 9000);
-    };
-    scheduleAmbient(scheduleBirds, 900 + Math.random() * 1800);
-    scheduleAmbient(scheduleCalls, 3000 + Math.random() * 5000);
-    scheduleAmbient(scheduleChatter, 9000 + Math.random() * 9000);
-  } catch (error) {
-    console.warn('Ambient sound is unavailable:', error);
-    stopAmbientSound();
-  } finally {
-    ambientStarting = false;
-  }
-}
-
-ambientSoundButton.addEventListener('click', () => {
-  if (ambientEnabled) stopAmbientSound();
-  else startAmbientSound();
-});
+const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
 
 // Saves (#6): the whole city goes through src/save.js. Slot 0 is the
 // player's own save. Slot 1 is kept up to date by the game, and opening
@@ -1114,7 +762,11 @@ const game = new Phaser.Game({
       // Where a label sits: just above the picture.
       const labelPoint = (art, x, y) => {
         const front = cityIso(x, y);
-        return { x: front.x, y: front.y + th / 2 - CITY_ART[art].anchor[1] - 8 };
+        // A pending picture has no anchor yet; estimate its height
+        // from the footprint so the label still sits above the patch.
+        const [w, d] = artTiles(art);
+        const anchorY = CITY_ART[art]?.anchor[1] ?? (w + d) * 12 + 17;
+        return { x: front.x, y: front.y + th / 2 - anchorY - 8 };
       };
       const standing = () => [
         ...city.residences.map((home) => ({ art: houseArt(home), x: home.x, y: home.y })),
@@ -1168,9 +820,9 @@ const game = new Phaser.Game({
           }
         };
         for (const { art, x, y } of standing()) {
-          if (CITY_ART[art].height <= 0) continue;
-          const [w, d] = CITY_ART[art].tiles;
-          const caster = { x: x - w + 1, y: y - d + 1, w, d, height: CITY_ART[art].height };
+          if (artHeight(art) <= 0) continue;
+          const [w, d] = artTiles(art);
+          const caster = { x: x - w + 1, y: y - d + 1, w, d, height: artHeight(art) };
           // Footprint on screen, plus how far the shadow slides.
           const front = cityIso(x, y);
           const slide = caster.height * 0.028;
@@ -1429,45 +1081,6 @@ const game = new Phaser.Game({
         }));
         texture.refresh();
       }
-      const facilities = city.buildings.filter((building) => building.public);
-      const facilityViews = new Map();
-      facilities.forEach((facility) => {
-        const at = labelPoint(artOf(facility), facility.x, facility.y);
-        facilityViews.set(facility, {
-          route: facilityRoutes[facility.kind],
-          needsStaff: this.add.image(Math.round(at.x) - 5, Math.round(at.y) - 8, 'needs-staff')
-            .setOrigin(0, 0).setDepth(LABEL_DEPTH - 3),
-          label: this.add.text(at.x, at.y, '', {
-            fontFamily: LABEL_FONT, fontSize: '14px',
-            color: PALETTE.K,
-            backgroundColor: PALETTE.P3,
-            padding: { x: 4, y: 2 }
-          }).setOrigin(0.5)
-        });
-      });
-
-      const site = buildingOf(city, 'market');
-      const sitePosition = labelPoint('market', site.x, site.y);
-      const siteLabel = this.add.text(sitePosition.x, sitePosition.y, '', {
-        fontFamily: LABEL_FONT, fontSize: '14px',
-        color: PALETTE.K,
-        backgroundColor: PALETTE.P3,
-        padding: { x: 4, y: 2 }
-      }).setOrigin(0.5);
-      const updateSiteLabel = () => {
-        const stage = site.progress < 30 ? t('foundation')
-          : site.progress < 68 ? t('wallsStage') : t('roofStage');
-        siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
-        refreshSelection();
-      };
-      const roadLabelPosition = cityIso(19, 17);
-      const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
-        fontFamily: LABEL_FONT, fontSize: '14px',
-        color: PALETTE.K,
-        backgroundColor: PALETTE.P3,
-        padding: { x: 4, y: 2 }
-      }).setOrigin(0.5);
-
       const tilesInUse = () => new Set([
         ...standing().filter(({ art }) => !art.startsWith('wall-gate'))
           .flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
@@ -1500,6 +1113,108 @@ const game = new Phaser.Game({
         }
         return [];
       };
+      // Public buildings the player orders (#1) join the starting
+      // temple and theater here when they are finished, recruiter and
+      // all, so staffing, labels and immigration see them at once.
+      const facilities = [];
+      const facilityViews = new Map();
+      const recruiters = [];
+      let mapLabels = null;
+      // A recruiter for a building with no fixed route walks the roads
+      // past the most lived-in homes within a short loop and back.
+      const recruiterRoute = (facility) => {
+        if (facilityRoutes[facility.kind]) return facilityRoutes[facility.kind];
+        const beside = footprint(artOf(facility), facility.x, facility.y)
+          .flatMap(([x, y]) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]])
+          .filter(isWalkableRoad);
+        const start = (facility.access && isWalkableRoad(facility.access))
+          ? facility.access : beside[0];
+        if (!start) return [[facility.x, facility.y]];
+        const homesBeside = ([x, y]) => houses.filter((house) => house.residents > 0
+          && Math.abs(house.x - x) + Math.abs(house.y - y) === 1).length;
+        const parent = new Map([[`${start[0]},${start[1]}`, null]]);
+        const score = new Map([[`${start[0]},${start[1]}`, { homes: homesBeside(start), depth: 0 }]]);
+        const queue = [start];
+        let best = start;
+        while (queue.length) {
+          const current = queue.shift();
+          const key = `${current[0]},${current[1]}`;
+          const depth = score.get(key).depth ?? 0;
+          if (score.get(key).homes > score.get(`${best[0]},${best[1]}`).homes
+            || (score.get(key).homes === score.get(`${best[0]},${best[1]}`).homes && depth > (score.get(`${best[0]},${best[1]}`).depth ?? 0))) {
+            best = current;
+          }
+          if (depth >= 16) continue;
+          for (const next of roadNeighbors(current)) {
+            const nextKey = `${next[0]},${next[1]}`;
+            if (parent.has(nextKey)) continue;
+            parent.set(nextKey, current);
+            score.set(nextKey, { homes: score.get(key).homes + homesBeside(next), depth: depth + 1 });
+            queue.push(next);
+          }
+        }
+        const path = [];
+        for (let at = best; at; at = parent.get(`${at[0]},${at[1]}`)) path.unshift(at);
+        return [...path, ...path.slice(0, -1).reverse()];
+      };
+      const addFacility = (facility) => {
+        if (facilityViews.has(facility)) return;
+        facilities.push(facility);
+        const at = labelPoint(artOf(facility), facility.x, facility.y);
+        const view = {
+          route: recruiterRoute(facility),
+          needsStaff: this.add.image(Math.round(at.x) - 5, Math.round(at.y) - 8, 'needs-staff')
+            .setOrigin(0, 0).setDepth(LABEL_DEPTH - 3),
+          label: this.add.text(at.x, at.y, '', {
+            fontFamily: LABEL_FONT, fontSize: '14px',
+            color: PALETTE.K,
+            backgroundColor: PALETTE.P3,
+            padding: { x: 4, y: 2 }
+          }).setOrigin(0.5).setDepth(LABEL_DEPTH)
+        };
+        facilityViews.set(facility, view);
+        const sprite = makePerson(view.route[0][0], view.route[0][1], 'recruiter');
+        sprite.route = validateRoadRoute(view.route);
+        sprite.index = 1;
+        sprite.facility = facility;
+        sprite.marker = this.add.text(sprite.x, sprite.y - 24, t('recruiter'), {
+          fontFamily: LABEL_FONT, fontSize: '14px',
+          color: PALETTE.K,
+          backgroundColor: PALETTE.P3,
+          padding: { x: 2, y: 1 }
+        }).setOrigin(0.5).setDepth(LABEL_DEPTH);
+        recruiters.push(sprite);
+        if (mapLabels) {
+          detailLabels.push(view.label, sprite.marker);
+          mapLabels.push(view.label, sprite.marker);
+          view.label.setVisible(detailLabelsVisible);
+          sprite.marker.setVisible(detailLabelsVisible);
+        }
+      };
+      city.buildings.filter((building) => building.public).forEach(addFacility);
+
+      const site = buildingOf(city, 'market');
+      const sitePosition = labelPoint('market', site.x, site.y);
+      const siteLabel = this.add.text(sitePosition.x, sitePosition.y, '', {
+        fontFamily: LABEL_FONT, fontSize: '14px',
+        color: PALETTE.K,
+        backgroundColor: PALETTE.P3,
+        padding: { x: 4, y: 2 }
+      }).setOrigin(0.5);
+      const updateSiteLabel = () => {
+        const stage = site.progress < 30 ? t('foundation')
+          : site.progress < 68 ? t('wallsStage') : t('roofStage');
+        siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
+        refreshSelection();
+      };
+      const roadLabelPosition = cityIso(19, 17);
+      const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
+        fontFamily: LABEL_FONT, fontSize: '14px',
+        color: PALETTE.K,
+        backgroundColor: PALETTE.P3,
+        padding: { x: 4, y: 2 }
+      }).setOrigin(0.5);
+
       // Newcomers walk in from the road to Rome, through the east gate.
       let reachableRoadKeys = reachableRoads(city);
       const accessRoadFor = (plot) => roadNeighbors([plot.x, plot.y])
@@ -1508,20 +1223,6 @@ const game = new Phaser.Game({
       const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
       // Builders at each site: the market and whatever the player ordered.
       const crews = new Map();
-      const recruiters = facilities.map((facility) => {
-        const route = facilityViews.get(facility).route;
-        const sprite = makePerson(route[0][0], route[0][1], 'recruiter');
-        sprite.route = validateRoadRoute(route);
-        sprite.index = 1;
-        sprite.facility = facility;
-        sprite.marker = this.add.text(sprite.x, sprite.y - 24, t('recruiter'), {
-          fontFamily: LABEL_FONT, fontSize: '14px',
-          color: PALETTE.K,
-          backgroundColor: PALETTE.P3,
-          padding: { x: 2, y: 1 }
-        }).setOrigin(0.5);
-        return sprite;
-      });
       const HOUSEHOLD = 4; // people who arrive together
       let immigrationTimer = 4;
       const refreshSimulation = () => {
@@ -1543,17 +1244,19 @@ const game = new Phaser.Game({
           return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${
             needs === 'road' ? t('needsRoad') : t(`home_${needs}`)}`;
         }
+        const name = t(`label_${thing.kind}`) ?? t(thing.kind);
         if (thing.public) {
           const short = thing.workersAssigned < thing.workersRequired ? ` · ${t('idle')}` : '';
-          return `${t(thing.kind)} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}`;
+          return `${name} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}`;
         }
         if (thing === site && !site.complete) return `${t('construction')} · ${t('market')} · ${Math.floor(site.progress)}%`;
         const detail = {
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
           warehouse: () => `${t('goods')} ${Math.round(city.warehouseStock)}/${WAREHOUSE_CAPACITY}`,
-          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`
+          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
+          'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
         }[thing.kind];
-        return detail ? `${t(thing.kind)} · ${detail()}` : t(thing.kind);
+        return detail ? `${name} · ${detail()}` : name;
       }
       let selected = null;
       const selectionLabel = this.add.text(0, 0, '', {
@@ -1698,7 +1401,7 @@ const game = new Phaser.Game({
         return patch;
       };
       const projectArt = ({ kind }) => (kind === 'housing' ? houseArt({ level: 0 })
-        : artFor({ kind: FARM_KIND }));
+        : artFor({ kind: kind === 'farm' ? FARM_KIND : kind }));
       const projectImages = (plan) => {
         if (plan.kind !== 'road') return [placeArt(projectArt(plan), plan.x, plan.y)];
         const own = new Set([...plan.tiles, plan.access].map(([x, y]) => `${x},${y}`));
@@ -1737,6 +1440,7 @@ const game = new Phaser.Game({
           showHouse(added);
         } else {
           showBuilding(added);
+          if (added.public) addFacility(added);
         }
         buildingTiles = tilesInUse();
         reachableRoadKeys = reachableRoads(city);
@@ -1782,7 +1486,7 @@ const game = new Phaser.Game({
         ...recruiters.map((recruiter) => recruiter.marker)
       ];
       // Labels read on top of every sprite.
-      const mapLabels = [...detailLabels, ...landmarkLabels.map(({ text }) => text), roadLabel];
+      mapLabels = [...detailLabels, ...landmarkLabels.map(({ text }) => text), roadLabel];
       mapLabels.forEach((label) => label.setDepth(LABEL_DEPTH));
       mapLabels.push(selectionLabel);
       applyLabelVisibility();
