@@ -1,8 +1,15 @@
 import { createGameState, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
+import {
+  PALETTE, PIXEL_TILES, TILE_W, TILE_H,
+  clampZoom, riverKind, snapZoom,
+  ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
+} from './pixel-art.js';
 
-const APP_VERSION = '0.2.47';
+const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
+
+const APP_VERSION = '0.2.48';
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
@@ -693,12 +700,14 @@ const game = new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   parent: 'game',
-  backgroundColor: '#93aa6d',
+  backgroundColor: PALETTE.G2,
   scale: { mode: Phaser.Scale.RESIZE },
   // Game speed must track real time even at low frame rates: with delta
   // smoothing Phaser caps delta at the target frame time, so on a slow
   // device (or headless CI) 5x still crawled and a month took hours.
   fps: { smoothStep: false },
+  // Pixel art (#15): nearest-neighbour only, never smoothed.
+  render: { pixelArt: true, antialias: false, roundPixels: true },
   scene: {
     preload() {
       for (let level = 0; level < 8; level += 1) {
@@ -715,11 +724,14 @@ const game = new Phaser.Game({
       this.load.image('farm-wheat', 'assets/farm/wheat.webp');
       this.load.image('farm-vineyard', 'assets/farm/vineyard.webp');
       this.load.image('workshop-pottery', 'assets/workshop/pottery.webp');
+      for (const tile of PIXEL_TILES) {
+        this.load.image(tile.key, `assets/pixel/${tile.key}.png`);
+      }
     },
     create() {
       loading.remove();
-      const tw = 56;
-      const th = 28;
+      const tw = TILE_W;
+      const th = TILE_H;
       const viewportWidth = this.scale.width;
       const viewportHeight = this.scale.height;
       const worldWidth = Math.max(1920, viewportWidth * 2);
@@ -821,26 +833,6 @@ const game = new Phaser.Game({
           graphics.fillStyle(0x766447).fillRect(cx - 4, y - 2, 8, 2);
         }
       };
-      const stoneStreet = (graphics, x, y) => {
-        const variation = (Math.round(x / 28) + Math.round(y / 14)) % 3;
-        const shift = variation - 1;
-        polygon(graphics, diamond(x, y), 0x918b7c, 1, 0x716c60, 0.9);
-        graphics.lineStyle(3, 0x645f55, 0.8)
-          .lineBetween(x - tw / 2 + 3, y + th / 2, x, y + th - 3)
-          .lineBetween(x, y + th - 3, x + tw / 2 - 3, y + th / 2);
-        const slabs = [
-          [{ x: x - 23 + shift, y: y + 10 }, { x: x - 11 + shift, y: y + 6 }, { x: x - 5 + shift, y: y + 12 }, { x: x - 13 + shift, y: y + 17 }],
-          [{ x: x - 8 - shift, y: y + 5 }, { x: x + 5 - shift, y: y + 9 }, { x: x + 2 - shift, y: y + 16 }, { x: x - 8 - shift, y: y + 14 }],
-          [{ x: x + 9 + shift, y: y + 7 }, { x: x + 21 + shift, y: y + 11 }, { x: x + 14 + shift, y: y + 18 }, { x: x + 5 + shift, y: y + 14 }],
-          [{ x: x - 18 - shift, y: y + 19 }, { x: x - 7 - shift, y: y + 16 }, { x: x - 1 - shift, y: y + 22 }, { x: x - 11 - shift, y: y + 25 }],
-          [{ x: x + 1 + shift, y: y + 19 }, { x: x + 12 + shift, y: y + 16 }, { x: x + 21 + shift, y: y + 20 }, { x: x + 11 + shift, y: y + 25 }]
-        ];
-        slabs.forEach((stone, index) =>
-          polygon(graphics, stone, [0xb4ad9b, 0xa29b8c, 0xc0b7a3, 0x999385, 0xb0a895][index], 1, 0x777165, 0.8));
-        graphics.lineStyle(1, 0xddd2bb, 0.65)
-          .lineBetween(x - 17, y + 12, x - 11, y + 9)
-          .lineBetween(x + 11, y + 21, x + 17, y + 18);
-      };
       const drawTree = (graphics, x, y, scale = 1) => {
         groundShadow(graphics, x + 2 * scale, y + 12 * scale, 31 * scale, 12 * scale, 0.22);
         graphics.fillStyle(0x654b32).fillPoints([
@@ -864,16 +856,19 @@ const game = new Phaser.Game({
           { x: x - 5 * scale, y: y - 7 * scale }
         ], 0x91a35b);
       };
-      const drawCobbleRoad = (graphics, x, y) => stoneStreet(graphics, x, y);
 
       const camera = this.cameras.main;
       camera.setBounds(0, 0, worldWidth, worldHeight);
-      camera.setZoom(1.75);
+      // Zoom rests on integer levels only (#15): 1x on phones, 2x on
+      // desktop; pinch/wheel snap to the nearest level on release.
+      camera.setZoom(viewportWidth < 760 ? 1 : 2);
       const cityCenter = cityIso(8, 6);
       camera.centerOn(cityCenter.x, cityCenter.y + 3);
       this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
 
       let targetZoom = camera.zoom;
+      let wheelSnapTimer = null;
+      const snapTargetZoom = () => { targetZoom = snapZoom(targetZoom); };
       let lastPointer = { x: 0, y: 0 };
       let zoomAnchor = { x: 0, y: 0 };
       let dragState = null;
@@ -887,6 +882,7 @@ const game = new Phaser.Game({
         this.game.canvas.parentElement.classList.remove('is-dragging');
       };
       const endPinch = () => {
+        snapTargetZoom();
         pinchActive = false;
         pinchLastDistance = 0;
         if (activePointers.size === 1) {
@@ -938,7 +934,7 @@ const game = new Phaser.Game({
           const distance = Math.hypot(b.x - a.x, b.y - a.y);
           zoomAnchor = { x: midX, y: midY };
           if (pinchLastDistance) {
-            targetZoom = Phaser.Math.Clamp(targetZoom * (distance / pinchLastDistance), 0.6, 2);
+            targetZoom = clampZoom(targetZoom * (distance / pinchLastDistance));
           }
           pinchLastDistance = distance;
           return;
@@ -968,11 +964,41 @@ const game = new Phaser.Game({
       this.input.on('wheel', (pointer, _, deltaX, deltaY) => {
         lastPointer = { x: pointer.x, y: pointer.y };
         zoomAnchor = { x: pointer.x, y: pointer.y };
-        targetZoom = Phaser.Math.Clamp(targetZoom * Math.exp(-deltaY * 0.0015), 0.6, 2);
+        targetZoom = clampZoom(targetZoom * Math.exp(-deltaY * 0.0015));
+        // Wheel has no release event: snap once it stops turning.
+        clearTimeout(wheelSnapTimer);
+        wheelSnapTimer = setTimeout(snapTargetZoom, 160);
       });
 
+      // Roads first: the ground pass below needs them to pick road
+      // and bridge tiles. City coordinates; iso x = city x + 4.
+      const roadKeys = new Set();
+      const addRoad = (x, y) => roadKeys.add(`${x},${y}`);
+      for (let x = -2; x <= 1; x++) addRoad(x, 6);
+      for (let x = 2; x <= 9; x++) addRoad(x, 6);
+      for (let y = 2; y <= 9; y++) addRoad(5, y);
+      for (let y = 5; y <= 8; y++) addRoad(9, y);
+      for (let x = 5; x <= 10; x++) addRoad(x, 9);
+      for (let x = 9; x <= 14; x++) addRoad(x, 6);
+      for (let x = 15; x <= 19; x++) addRoad(x, 6);
+      for (let x = 8; x <= 9; x++) addRoad(x, 4);
+      for (let y = 3; y <= 22; y += 1) addRoad(19, y);
+      addRoad(11, 9);
+
+      // Pixel ground (#16): grass, banks, river, roads and the
+      // bridge deck are 48x24 palette tiles stamped once onto a
+      // single canvas texture. Diamonds tessellate edge to edge, so
+      // banks and road/bridge joints have no gaps. Light from the
+      // left, shadows to the right, per #15.
       const g = this.add.graphics();
-      g.fillStyle(0x7f925a).fillRect(0, 0, worldWidth, worldHeight);
+      const bridgeCells = [];
+      const groundTexture = this.textures.createCanvas('pixel-ground', worldWidth, worldHeight);
+      const groundCtx = groundTexture.getContext();
+      groundCtx.imageSmoothingEnabled = false;
+      groundCtx.fillStyle = PALETTE.G2;
+      groundCtx.fillRect(0, 0, worldWidth, worldHeight);
+      const tileSource = (key) => (this.textures.exists(key)
+        ? this.textures.get(key).getSourceImage() : null);
       const minSum = Math.floor((0 - oy) * 2 / th) - 2;
       const maxSum = Math.ceil((worldHeight - oy) * 2 / th) + 2;
       const minDiff = Math.floor((0 - ox) * 2 / tw) - 2;
@@ -983,133 +1009,41 @@ const game = new Phaser.Game({
           const x = (sum + diff) / 2;
           const y = (sum - diff) / 2;
           const p = iso(x, y);
-          g.fillStyle(0x879b62, 1);
-          g.fillPoints(diamond(p.x, p.y), true);
+          if (p.x < -tw || p.x > worldWidth + tw || p.y < -th || p.y > worldHeight + th) continue;
+          const cityX = x - 4;
+          const kind = riverKind(x, y);
+          let key;
+          if (roadKeys.has(`${cityX},${y}`)) {
+            if (kind !== 'grass') {
+              key = 'bridge';
+              bridgeCells.push([cityX, y]);
+            } else {
+              let mask = 0;
+              if (roadKeys.has(`${cityX + 1},${y}`)) mask |= ROAD_EAST;
+              if (roadKeys.has(`${cityX - 1},${y}`)) mask |= ROAD_WEST;
+              if (roadKeys.has(`${cityX},${y + 1}`)) mask |= ROAD_SOUTH;
+              if (roadKeys.has(`${cityX},${y - 1}`)) mask |= ROAD_NORTH;
+              key = `road-${mask}`;
+            }
+          } else {
+            const variants = kind === 'grass' ? 4 : kind === 'water' ? 3 : 2;
+            key = `${kind}-${terrainNoise(x, y, 7) % variants}`;
+          }
+          const source = tileSource(key);
+          if (source) {
+            groundCtx.drawImage(source, Math.round(p.x - tw / 2), Math.round(p.y - th / 2));
+          } else {
+            // Tile failed to load: flat palette diamond keeps the
+            // map readable instead of leaving a hole.
+            const fallback = kind.startsWith('water') ? 'W1'
+              : kind.startsWith('bank') ? 'E3'
+                : key.startsWith('road') || key === 'bridge' ? 'S2' : 'G2';
+            polygon(g, diamond(p.x, p.y - th / 2), paletteColor(fallback));
+          }
         }
       }
-      const terrainPatch = (gridPoints, color, alpha) => {
-        const points = gridPoints.map(([x, y], index) => {
-          const p = iso(x, y);
-          const jitter = terrainNoise(x, y, index + 11) % 9 - 4;
-          return { x: p.x + jitter, y: p.y - jitter / 2 };
-        });
-        polygon(g, points, color, alpha);
-      };
-      terrainPatch([[-3,2],[0,-1],[4,0],[6,3],[5,7],[2,8],[-1,6]], 0x9eae70, 0.2);
-      terrainPatch([[13,0],[17,-2],[21,0],[23,4],[20,6],[16,5]], 0x9cac6b, 0.24);
-      terrainPatch([[-4,12],[-1,9],[3,10],[5,14],[2,17],[-2,16]], 0x748b55, 0.19);
-      terrainPatch([[15,12],[18,10],[22,12],[23,16],[19,18],[16,16]], 0x82945c, 0.2);
-      const riverSamples = [];
-      const riverY = oy + 428;
-      for (let x = -40; x <= worldWidth + 40; x += 16) {
-        const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-        const northEdge = centerY - 50 - Math.sin(x / 79) * 11 - Math.sin(x / 31) * 7;
-        const southEdge = centerY + 44 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 43) * 7;
-        riverSamples.push({
-          x,
-          centerY,
-          northEdge,
-          southEdge,
-          northShore: 22 + Math.sin(x / 61 + 0.8) * 6 + Math.sin(x / 29) * 4,
-          southShore: 31 + Math.sin(x / 73 + 2.2) * 9 + Math.sin(x / 41) * 5
-        });
-      }
-      const riverBand = (upperEdge, lowerEdge) => [
-        ...riverSamples.map((sample) => ({ x: sample.x, y: upperEdge(sample) })),
-        ...riverSamples.slice().reverse().map((sample) => ({ x: sample.x, y: lowerEdge(sample) }))
-      ];
-      g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
-        (sample) => sample.northEdge - sample.northShore - 9 - Math.sin(sample.x / 34) * 3,
-        (sample) => sample.northEdge - sample.northShore
-      ), true);
-      g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
-        (sample) => sample.northEdge - sample.northShore,
-        (sample) => sample.northEdge - 9
-      ), true);
-      g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
-        (sample) => sample.northEdge - 9,
-        (sample) => sample.northEdge
-      ), true);
-      g.fillStyle(0x8f9b68, 0.94).fillPoints(riverBand(
-        (sample) => sample.southEdge + sample.southShore,
-        (sample) => sample.southEdge + sample.southShore + 13 + Math.sin(sample.x / 39 + 0.7) * 5
-      ), true);
-      g.fillStyle(0xc8b37b, 1).fillPoints(riverBand(
-        (sample) => sample.southEdge + 9,
-        (sample) => sample.southEdge + sample.southShore
-      ), true);
-      g.fillStyle(0xa58b59, 1).fillPoints(riverBand(
-        (sample) => sample.southEdge,
-        (sample) => sample.southEdge + 9
-      ), true);
-
-      g.fillStyle(0x1b626e, 1).fillPoints(riverBand(
-        (sample) => sample.northEdge,
-        (sample) => sample.southEdge
-      ), true);
-      for (let current = 2; current < riverSamples.length - 4; current += 9) {
-        const patchSamples = riverSamples.slice(current, current + 3 + (current % 3));
-        const offset = (current * 13) % 29 - 14;
-        const halfWidth = 6 + (current * 7) % 13;
-        const phase = current * 0.37;
-        const patch = [
-          ...patchSamples.map((sample) => ({
-            x: sample.x,
-            y: Math.max(
-              sample.northEdge + 3,
-              sample.centerY + offset - halfWidth + Math.sin(sample.x / 19 + phase) * 3
-            )
-          })),
-          ...patchSamples.slice().reverse().map((sample) => ({
-            x: sample.x,
-            y: Math.min(
-              sample.southEdge - 3,
-              sample.centerY + offset + halfWidth + Math.sin(sample.x / 23 + phase) * 4
-            )
-          }))
-        ];
-        const color = current % 3 === 0 ? 0x58a39e : current % 3 === 1 ? 0x347f85 : 0x287078;
-        g.fillStyle(color, current % 3 === 2 ? 0.75 : 0.9).fillPoints(patch, true);
-      }
-
-      for (let index = 5; index < riverSamples.length - 2; index += 7) {
-        const sample = riverSamples[index];
-        const x = sample.x + (index * 11) % 23 - 11;
-        if (index % 3 !== 0) {
-          const y = sample.northEdge - sample.northShore - 5;
-          g.lineStyle(1, index % 2 ? 0x566e42 : 0x71834d, 0.85)
-            .lineBetween(x, y + 4, x - 4, y - 1)
-            .lineBetween(x, y + 4, x + 4, y - 3);
-        }
-        if (index % 4 === 0) {
-          const y = sample.southEdge + sample.southShore + 4;
-          polygon(g, [
-            { x: x - 8, y: y + 3 }, { x: x - 4, y: y - 5 },
-            { x: x + 2, y: y - 7 }, { x: x + 10, y: y },
-            { x: x + 6, y: y + 4 }
-          ], index % 2 ? 0x827b69 : 0x928775, 0.95);
-        }
-      }
-
-      for (let current = 0; current < Math.floor(worldWidth / 38); current += 1) {
-        const x = 34 + ((current * 73 + current * current * 17) % (worldWidth - 68));
-        const centerY = riverY + Math.sin(x / 112) * 24 + Math.sin(x / 53) * 8;
-        const northEdge = centerY - 50 - Math.sin(x / 79) * 11 - Math.sin(x / 31) * 7;
-        const southEdge = centerY + 44 + Math.sin(x / 101 + 1.1) * 12 + Math.sin(x / 43) * 7;
-        const wavePosition = ((current * 29 + current * current * 7) % 71) / 70;
-        const y = northEdge + 9 + wavePosition * (southEdge - northEdge - 18);
-        const length = 17 + (current * 19 % 43);
-        const color = current % 4 === 0 ? 0x14515d : 0x8ac3b5;
-        const alpha = current % 4 === 0 ? 0.2 : 0.22;
-        g.lineStyle(1, color, alpha);
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + length * 0.2, y + Math.sin(current * 1.7) * 2.5);
-        g.lineTo(x + length * 0.47, y + Math.sin(current * 1.7 + 1.2) * 3.5);
-        g.lineTo(x + length * 0.73, y + Math.sin(current * 1.7 + 2.1) * 2.5);
-        g.lineTo(x + length, y + Math.sin(current * 1.7 + 3.2) * 1.5);
-        g.strokePath();
-      }
+      groundTexture.refresh();
+      this.add.image(0, 0, 'pixel-ground').setOrigin(0, 0).setDepth(-1);
       [[9,0,0.82],[13,0,0.78],[17,3,0.78],[8,12,0.82],[4,10,0.75],[15,-2,0.78]]
         .forEach(([x, y, scale]) => {
           const p = iso(x, y);
@@ -1155,37 +1089,6 @@ const game = new Phaser.Game({
           const p = iso(x, y);
           drawTree(g, p.x, p.y + 15, scale);
         });
-      for (let x = -6; x <= 22; x += 2) {
-        for (let y = -2; y <= 18; y += 2) {
-          const mark = terrainNoise(x, y, 23);
-          if (mark % 7 !== 0) continue;
-          const p = iso(x, y);
-          const riverCenter = oy + 428 + Math.sin(p.x / 112) * 24 + Math.sin(p.x / 53) * 8;
-          if (Math.abs(p.y - riverCenter) < 112) continue;
-          const gx = p.x + (mark % 19) - 9;
-          const gy = p.y + 6 + (mark % 11);
-          g.lineStyle(1, mark % 2 ? 0x617746 : 0xa8b978, 0.65)
-            .lineBetween(gx, gy + 3, gx - 2, gy)
-            .lineBetween(gx, gy + 3, gx + 2, gy - 1);
-          if (mark % 3 === 0) {
-            g.fillStyle(mark % 2 ? 0xd5b56d : 0xc98d78, 0.8).fillCircle(gx + 3, gy, 1.5);
-          }
-        }
-      }
-
-      const roadKeys = new Set();
-      const addRoad = (x, y) => roadKeys.add(`${x},${y}`);
-      for (let x = -2; x <= 1; x++) addRoad(x, 6);
-      for (let x = 2; x <= 9; x++) addRoad(x, 6);
-      for (let y = 2; y <= 9; y++) addRoad(5, y);
-      for (let y = 5; y <= 8; y++) addRoad(9, y);
-      for (let x = 5; x <= 10; x++) addRoad(x, 9);
-      for (let x = 9; x <= 14; x++) addRoad(x, 6);
-      for (let x = 15; x <= 19; x++) addRoad(x, 6);
-      for (let x = 8; x <= 9; x++) addRoad(x, 4);
-      for (let y = 3; y <= 22; y += 1) addRoad(19, y);
-      addRoad(11, 9);
-
       const housingPlots = [
         [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
         [4,8,20],[6,8,20],[7,7,20],[8,3,21],
@@ -1199,50 +1102,40 @@ const game = new Phaser.Game({
         x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
       }));
 
-      for (const key of roadKeys) {
-        const [x, y] = key.split(',').map(Number);
-        const p = cityIso(x, y);
-        drawCobbleRoad(g, p.x, p.y);
-      }
-      const bridgeStart = cityIso(19, 3);
-      const bridgeEnd = cityIso(19, 10);
-      const bridgeDx = bridgeEnd.x - bridgeStart.x;
-      const bridgeDy = bridgeEnd.y - bridgeStart.y;
-      const bridgeLength = Math.hypot(bridgeDx, bridgeDy);
-      const bridgeNormal = { x: -bridgeDy / bridgeLength, y: bridgeDx / bridgeLength };
-      const bridgePoint = (ratio, offset = 0) => ({
-        x: bridgeStart.x + ratio * bridgeDx + bridgeNormal.x * offset,
-        y: bridgeStart.y + ratio * bridgeDy + bridgeNormal.y * offset
-      });
-      for (const ratio of [0.22, 0.5, 0.78]) {
-        const support = bridgePoint(ratio);
-        g.fillStyle(0x624a35, 0.95).fillRect(support.x - 4, support.y + 8, 8, 34);
-      }
-      for (let segment = 0; segment < 10; segment += 1) {
-        const from = bridgePoint(segment / 10);
-        const to = bridgePoint((segment + 1) / 10);
-        g.lineStyle(34, 0x573d2b, 1).lineBetween(from.x, from.y, to.x, to.y);
-        g.lineStyle(28, segment % 2 ? 0xa47a4d : 0xb28a58, 1)
-          .lineBetween(from.x, from.y, to.x, to.y);
-        const seamStart = bridgePoint((segment + 0.5) / 10, -13);
-        const seamEnd = bridgePoint((segment + 0.5) / 10, 13);
-        g.lineStyle(1, 0x674a31, 0.9).lineBetween(seamStart.x, seamStart.y, seamEnd.x, seamEnd.y);
-      }
-      for (const offset of [-15, 15]) {
-        const start = bridgePoint(0, offset);
-        const end = bridgePoint(1, offset);
-        g.lineStyle(4, 0x5b3e2a, 1).lineBetween(start.x, start.y - 9, end.x, end.y - 9);
-        g.lineStyle(2, 0xb18a58, 1).lineBetween(start.x, start.y - 10, end.x, end.y - 10);
-        for (let ratio = 0; ratio <= 1; ratio += 0.125) {
-          const deck = bridgePoint(ratio, offset);
-          const rail = { x: deck.x, y: deck.y - 9 };
-          g.lineStyle(3, 0x65462e, 1).lineBetween(deck.x, deck.y, rail.x, rail.y);
-          g.fillStyle(0x65462e).fillRect(rail.x - 3, rail.y - 2, 6, 6);
+      // Bridge rails and piers over the pixel deck tiles stamped
+      // into the ground. Deck cells are the road column where it
+      // crosses bank and water, so the road joins the bridge with
+      // no gap at either end. Palette colours, light from the left.
+      bridgeCells.sort((a, b) => a[1] - b[1]);
+      for (const [cellX, cellY] of bridgeCells) {
+        const p = cityIso(cellX, cellY);
+        if (riverKind(cellX + 4, cellY).startsWith('water')) {
+          // Pier shadow falls to the right on the water.
+          g.fillStyle(paletteColor('W0')).fillRect(p.x + 2, p.y + 30, 16, 3);
+          g.fillStyle(paletteColor('S1')).fillRect(p.x - 3, p.y + 6, 6, 26);
+          g.fillStyle(paletteColor('S0')).fillRect(p.x + 1, p.y + 6, 2, 26);
+        }
+        for (const side of [-1, 1]) {
+          const postX = p.x + side * 12;
+          const postY = p.y + side * 6;
+          g.fillStyle(paletteColor(side < 0 ? 'E1' : 'E0'))
+            .fillRect(postX - 1, postY - 9, 3, 9);
+          g.fillStyle(paletteColor('E2')).fillRect(postX - 2, postY - 11, 5, 2);
         }
       }
-      for (const ratio of [0, 1]) {
-        const end = bridgePoint(ratio);
-        g.fillStyle(0x65462e).fillRect(end.x - 5, end.y - 5, 10, 10);
+      if (bridgeCells.length > 1) {
+        for (const side of [-1, 1]) {
+          const first = cityIso(bridgeCells[0][0], bridgeCells[0][1]);
+          const last = cityIso(
+            bridgeCells[bridgeCells.length - 1][0],
+            bridgeCells[bridgeCells.length - 1][1]);
+          g.lineStyle(3, paletteColor(side < 0 ? 'E1' : 'E0'), 1)
+            .lineBetween(first.x + side * 12, first.y + side * 6 - 10,
+              last.x + side * 12, last.y + side * 6 - 10);
+          g.lineStyle(1, paletteColor('E2'), 1)
+            .lineBetween(first.x + side * 12, first.y + side * 6 - 12,
+              last.x + side * 12, last.y + side * 6 - 12);
+        }
       }
 
       const drawHouse = (x, y, tone, graphics = g, variant = 0) => {
@@ -1381,9 +1274,9 @@ const game = new Phaser.Game({
         g.fillStyle(0xb06a42).fillCircle(p.x + 27, base - 3, 5);
       };
       if (this.textures.exists('workshop-pottery')) {
-        addSupplyBuilding('workshop-pottery', 18, 9, 2.0);
+        addSupplyBuilding('workshop-pottery', 17, 8, 2.0);
       } else {
-        drawWorkshop(18, 9);
+        drawWorkshop(17, 8);
       }
 
       // External-image public buildings: grander than housing (2+ tiles),
@@ -1793,7 +1686,7 @@ const game = new Phaser.Game({
         `${site.x},${site.y}`,
         '3,9',
         '7,2',
-        '18,9',
+        '17,8',
         '2,1',
         '9,1'
       ]);
@@ -2177,7 +2070,7 @@ const game = new Phaser.Game({
         // jump the city forward by the whole time away.
         const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
-        const nextZoom = Phaser.Math.Clamp(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp), 0.6, 2);
+        const nextZoom = clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
         if (nextZoom !== camera.zoom) {
           const worldBefore = camera.getWorldPoint(zoomAnchor.x, zoomAnchor.y);
           camera.zoom = nextZoom;

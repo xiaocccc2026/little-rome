@@ -1,6 +1,7 @@
 # 《羅馬小城》Little Rome
-成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.47
+成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.48
 ## 進度 2026-12-25
+- [x] #16 像素風1（v0.2.47）：格子48×24、地面/道路/河岸/橋換32色像素圖磚（assets/palette.json+assets/pixel/）、縮放整數倍吸附不平滑、色盤/尺寸/透明度測試、docs/design.md更新
 - [x] #4 畫面改用 src/ 模組：每月結算第納里會變、移民看糧食和工作、倉庫貨量用同一份規則
 - [x] #3 人口不再卡在 206：移民只搬進走得到路的住宅，沒接路的住宅標示「需要道路」，城市可以繼續自己長大
 ## 進度 2026-12-21
