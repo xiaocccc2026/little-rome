@@ -2877,6 +2877,7 @@ const game = new Phaser.Game({
       // is where it stood before, if anywhere.
       const showAgain = (things, tiles, oldTiles) => {
         select(null);
+        decorView.update();
         clearRubble(tiles);
         for (const { type, item } of things) {
           if (type === 'house') showHouse(item);
@@ -3060,7 +3061,7 @@ const game = new Phaser.Game({
       eventsView.update(0);
       // Animals and hearth smoke (#95), unless the player asked for calm.
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], people: () => walkers });
-      const festive = createFestiveView({ scene: this, city, cityIso, trees: standingTrees, calm, glow: SKY_DEPTH + 1 }); // (#102)
+      const festive = createFestiveView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], calm, glow: SKY_DEPTH + 1 }); // (#102)
       const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
       const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers });
       storiesView.update();

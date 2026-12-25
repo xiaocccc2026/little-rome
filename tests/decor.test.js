@@ -7,6 +7,7 @@ import { DECOR_COSTS, DECOR_KINDS, DECOR_LIMIT, decorOn, placeDecor, takeBackDec
 import { createDecorBar } from '../src/decor-bar.js';
 import { DECOR_ART, createDecorView, decorArt } from '../src/decor-view.js';
 import { createGameState } from '../src/game-state.js';
+import { moveBuilding, planMove } from '../src/move.js';
 import { adviceFor } from '../src/guidance.js';
 import { translations } from '../src/i18n.js';
 import { completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, takenTiles } from '../src/orders.js';
@@ -241,3 +242,19 @@ test('tap after tap until the player is done', () => {
 test('every reason has words', () => {
   for (const reason of ['inside', 'taken', 'tree', 'limit', 'noMoney']) assert.ok(translations['zh-TW'][`decorNo_${reason}`], reason);
 });
+
+test('a building that moves, or comes back, takes the ground from a flower bed', () => {
+  const city = createGameState();
+  city.denarii = 5000;
+  const home = city.residences.find((item) => planMoves(city, item).length);
+  const spot = planMoves(city, home)[0];
+  city.decor.push({ kind: 'flowers', x: spot.x, y: spot.y });
+  const before = city.denarii;
+  const done = moveBuilding(city, { building: home, ...spot });
+  assert.equal(done.reason, undefined);
+  assert.equal(city.decor.length, 0);
+  assert.equal(city.denarii, before - spot.cost + DECOR_COSTS.flowers);
+});
+const planMoves = (city, building) => city.roads
+  .flatMap(({ x, y }) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]])
+  .map(([x, y]) => planMove(city, building, x, y)).map(({ plan }) => plan).filter(Boolean);

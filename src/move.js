@@ -2,6 +2,7 @@
 // a new order, but the thing keeps all it holds and works at once. Only what
 // the player ordered may move, and houses, with the people in them. Pure
 // rules on the city state.
+import { decorGivesWay } from './decor.js';
 import { orderOf, staysPut, thingOn } from './demolish.js';
 import { ORDER_COSTS, ORDER_SPECS, groundAt, takenTiles, updateWater } from './orders.js';
 import { tilesOfBuilding } from './services.js';
@@ -67,6 +68,7 @@ function put(city, building, { x, y, access }) {
     }
   }
   Object.assign(building, { x, y });
+  decorGivesWay(city, tilesOf(building)); // (#111)
   if (access) building.access = [...access];
   else delete building.access;
   updateWater(city);
