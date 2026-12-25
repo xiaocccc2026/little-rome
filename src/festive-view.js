@@ -5,6 +5,7 @@
 import { festivalOn } from './events.js';
 import { MOST, crierFor, festiveStreets, plantFrame, plantsFor, playgroundFor } from './festive.js';
 import { facingFor, frameOf, walkFrame } from './people-art.js';
+import { pictureUrl } from './picture-url.js';
 import { dateOf } from './season.js';
 
 const STILL = { plants: [22, 16], garland: [34, 46], lamp: [12, 28] };
@@ -17,7 +18,7 @@ const CALL = { every: 7, up: 0.35, lasts: 2.6 }; // seconds
 
 export function loadFestive(load, calm) {
   for (const [name, [frameWidth, frameHeight]] of Object.entries(calm ? STILL : { ...STILL, ...LIVELY })) {
-    load.spritesheet(`critter-${name}`, `assets/critters/${name}.png`, { frameWidth, frameHeight });
+    load.spritesheet(`critter-${name}`, pictureUrl(`assets/critters/${name}.png`), { frameWidth, frameHeight });
   }
 }
 

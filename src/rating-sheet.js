@@ -2,6 +2,7 @@
 // it is made of and what to build. Plain DOM; the rules are in
 // src/city-rating.js.
 import { RATINGS, ratingsOf, stepFor } from './city-rating.js';
+import { pictureUrl } from './picture-url.js';
 
 export function createRatingSheet({ sheet, city, t, fill, nameOf, onOpen, onBuild }) {
   const element = (tag, parent, className) => {
@@ -21,7 +22,7 @@ export function createRatingSheet({ sheet, city, t, fill, nameOf, onOpen, onBuil
     const box = element('section', sheet, 'rating');
     box.dataset.rating = id;
     const head = element('button', box, 'rating-head');
-    Object.assign(element('img', head), { src: `assets/ui/icon-${id}.png`, alt: '', width: 22, height: 22 });
+    Object.assign(element('img', head), { src: pictureUrl(`assets/ui/icon-${id}.png`), alt: '', width: 22, height: 22 });
     const name = element('b', head);
     const bar = element('span', element('span', head, 'rating-bar'));
     const score = element('span', head, 'rating-score');

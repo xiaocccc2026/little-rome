@@ -375,3 +375,6 @@
 | `critters/lamp.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/plants.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/wares.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `app/icon-192.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
+| `app/icon-512.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
+| `app/icon-512-maskable.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
