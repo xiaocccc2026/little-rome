@@ -18,19 +18,23 @@ export const STROLLERS = [
 
 // Carts go out loaded along `out` and come back empty the same way:
 // pottery from the workshop to the warehouse, wheat from the farm
-// through the east gate to the granary.
+// through the east gate to the granary, wine from the vineyard side and
+// marble from the lane by the south gate to the warehouse (#42).
 export const CARTS = [
-  { look: 'cart-amphora', out: [[17, 6], [9, 6], [9, 9], [5, 9]] },
-  { look: 'cart-grain', out: [[19, 3], [19, 6], [5, 6], [5, 2]] }
+  { look: 'cart-amphora', good: 'pottery', out: [[17, 6], [9, 6], [9, 9], [5, 9]] },
+  { look: 'cart-grain', good: 'wheat', out: [[19, 3], [19, 6], [5, 6], [5, 2]] },
+  { look: 'cart-wine', good: 'wine', out: [[-2, 6], [5, 6], [5, 9]] },
+  { look: 'cart-marble', good: 'marble', out: [[10, 9], [5, 9]] }
 ];
 
 export function cartRoute({ out }) {
   return [...out, ...out.slice(1, -1).reverse()];
 }
 
-// `target` is the index of the corner the cart is heading for.
-export function cartLook({ look, out }, target) {
-  return target >= 1 && target < out.length ? look : 'cart-empty';
+// `target` is the index of the corner the cart is heading for. With
+// nothing to fetch the cart makes the trip empty (cartHasLoad, harbour.js).
+export function cartLook({ look, out }, target, hasLoad = true) {
+  return hasLoad && target >= 1 && target < out.length ? look : 'cart-empty';
 }
 
 // Every tile a closed route passes, corner to corner. Throws on a leg

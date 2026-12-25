@@ -76,6 +76,8 @@ export const PEOPLE = {
   soldier: person('soldier', 'R', 'T0', { belt: 'E1', carry: 'spear' }),
   'cart-amphora': { cart: 'amphora' },
   'cart-grain': { cart: 'grain' },
+  'cart-wine': { cart: 'wine' },
+  'cart-marble': { cart: 'marble' },
   'cart-empty': { cart: null }
 };
 
@@ -161,10 +163,14 @@ function drawCart(target, cx, cy, alongX, load, frame) {
   stamp(target, alongX ? cx - 5 : cx + 1, cy - 1, spokes.map((row) => row.replace(/\./g, (_, i) => (i > 0 && i < 4 ? '0' : '.'))),
     { 1: 'E0', 2: 'E2', 0: 'E1' });
   const topY = cy - lift - wall;
-  if (load === 'amphora') {
+  if (load === 'amphora' || load === 'wine') {
     const jar = ['.t.', 'T.T', 'TTt', 'TTt', '.T.'];
     const spots = alongX ? [[-4, -4], [0, -2], [4, 0]] : [[4, -4], [0, -2], [-4, 0]];
-    for (const [x, y] of spots) stamp(target, cx + x - 1, topY + y - 2, jar, { T: 'T3', t: 'T1' });
+    for (const [x, y] of spots) stamp(target, cx + x - 1, topY + y - 2, jar, load === 'wine' ? { T: 'V', t: 'K' } : { T: 'T3', t: 'T1' });
+  }
+  if (load === 'marble') {
+    const block = ['...44...', '.444444.', '44444444', '33444422', '33334222', '33332222', '.333222.', '...32...'];
+    stamp(target, cx - 4, topY - 6, block, { 4: 'S4', 3: 'S3', 2: 'S2' });
   }
   if (load === 'grain') {
     const heap = ['...YYy...', '..YYyYYy.', '.YYYYYyYy', 'YYyYYYYy.', '.yYYYyy..', '...yy....']

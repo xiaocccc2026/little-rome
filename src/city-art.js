@@ -48,7 +48,24 @@ export const CITY_ART = {
   'site-4x4-2': { tiles: [4, 4], size: [186, 106], anchor: [93, 107], height: 0 },
   'rubble-1': { tiles: [1, 1], size: [34, 19], anchor: [17, 23], height: 0 },
   'rubble-2': { tiles: [1, 1], size: [34, 22], anchor: [18, 25], height: 0 },
-  'rubble-2x2': { tiles: [2, 2], size: [70, 35], anchor: [36, 42], height: 0 }
+  'rubble-2x2': { tiles: [2, 2], size: [70, 35], anchor: [36, 42], height: 0 },
+  // The merchant ship and goods on the quay (#42).
+  'merchant-in-full': { tiles: [3, 1], size: [93, 89], anchor: [77, 92], height: 0 },
+  'merchant-in-empty': { tiles: [3, 1], size: [93, 89], anchor: [77, 92], height: 0 },
+  'merchant-out-full': { tiles: [3, 1], size: [80, 96], anchor: [64, 92], height: 0 },
+  'merchant-out-empty': { tiles: [3, 1], size: [80, 96], anchor: [64, 92], height: 0 },
+  'goods-jars-1': { tiles: [1, 1], size: [40, 22], anchor: [20, 24], height: 0 },
+  'goods-jars-2': { tiles: [1, 1], size: [40, 24], anchor: [20, 26], height: 0 },
+  'goods-jars-3': { tiles: [1, 1], size: [40, 32], anchor: [20, 34], height: 0 },
+  'goods-wine-1': { tiles: [1, 1], size: [40, 22], anchor: [20, 24], height: 0 },
+  'goods-wine-2': { tiles: [1, 1], size: [40, 24], anchor: [20, 26], height: 0 },
+  'goods-wine-3': { tiles: [1, 1], size: [40, 32], anchor: [20, 34], height: 0 },
+  'goods-sacks-1': { tiles: [1, 1], size: [40, 22], anchor: [20, 24], height: 0 },
+  'goods-sacks-2': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
+  'goods-sacks-3': { tiles: [1, 1], size: [40, 27], anchor: [20, 29], height: 0 },
+  'goods-marble-1': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
+  'goods-marble-2': { tiles: [1, 1], size: [40, 26], anchor: [20, 28], height: 0 },
+  'goods-marble-3': { tiles: [1, 1], size: [40, 34], anchor: [20, 36], height: 0 }
 };
 
 // Every image main.js preloads from assets/buildings/.
@@ -71,7 +88,8 @@ export const artHeight = (art) => (CITY_ART[art] ?? PENDING_ART[art]).height;
 export const hasArt = (art) => Object.hasOwn(CITY_ART, art) || Object.hasOwn(PENDING_ART, art);
 
 // Scenery the player does not own, so it is not part of the city state.
-export const SHIP = { x: 15, y: 17 };
+export const BERTH = { x: 10, y: 17 }; // the merchant ship's front tile at the dock (#42)
+export const QUAY = { pottery: [14, 14], wine: [13, 14], marble: [13, 13], wheat: [14, 13] };
 export const TREES = [
   ...[[20, 8], [21, 10], [-1, -1], [9, 0], [13, 1], [12, -1], [15, 10], [1, 11],
     [11, 10], [24, 4], [-7, 4], [17, 20], [8, 21], [15, 1], [4, 0]]
@@ -80,7 +98,7 @@ export const TREES = [
     .map(([x, y]) => ({ art: 'cypress', x, y }))
 ];
 
-// Soldiers stand here, and festivals set up here: nothing gets built on it.
+// Soldiers stand here, festivals set up here and goods wait on the QUAY: nothing gets built on it.
 export const GUARDS = [[16, 5], [17, 5], [16, 4]];
 export const FESTIVAL_SITES = [[1, 5], [13, 5], [9, 10]];
 

@@ -1,7 +1,7 @@
 // The player's orders (#5): the city picks the spot, the player says yes
 // or asks for another, builders walk over and the thing gets built.
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
-import { FESTIVAL_SITES, GUARDS, artFor, footprint } from './city-art.js';
+import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
 
@@ -63,6 +63,7 @@ export function takenTiles(city) {
   city.projects.forEach(({ tiles }) => tiles.forEach(add));
   GUARDS.forEach(add);
   FESTIVAL_SITES.forEach(add);
+  Object.values(QUAY).forEach(add);
   return taken;
 }
 

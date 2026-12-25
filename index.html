@@ -170,6 +170,37 @@
     #order-confirm { background: #ecc049; }
     #order-confirm:disabled, #order-another:disabled { opacity: 0.45; cursor: default; }
     #order-bar.refused #order-text { color: #8c3828; }
+    #trade-sheet {
+      z-index: 5;
+      left: 50%;
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      transform: translateX(-50%);
+      width: min(430px, calc(100vw - 20px));
+      max-height: calc(100vh - 160px);
+      max-height: calc(100dvh - 160px);
+      padding: 12px;
+      overflow: auto;
+    }
+    #trade-sheet[hidden] { display: none; }
+    #trade-sheet h2 { margin: 0; font-size: 1rem; }
+    #trade-sheet p { margin: 6px 0; font-size: 0.85rem; line-height: 1.4; }
+    .trade-row {
+      display: grid;
+      grid-template-columns: 76px auto 1fr;
+      align-items: center;
+      gap: 4px 8px;
+      padding: 7px 0;
+      border-top: 2px solid #dfc495;
+    }
+    .trade-row .trade-facts { grid-column: 2 / 4; color: #84644f; font-size: 0.78rem; text-align: right; }
+    .trade-stepper { display: flex; align-items: center; gap: 4px; }
+    .trade-stepper button { width: 38px; padding: 0; }
+    .trade-stepper button:disabled { opacity: 0.45; cursor: default; }
+    .trade-stepper output { min-width: 28px; font-weight: bold; text-align: center; }
+    .trade-result { font-size: 0.85rem; font-weight: bold; text-align: right; }
+    .trade-result.short { color: #8c3828; }
+    #trade-sheet .trade-total { padding-top: 8px; border-top: 2px solid #2a1c22; font-weight: bold; }
+    #trade-sheet .trade-last { margin-bottom: 0; color: #84644f; }
     #appreciation-exit {
       position: absolute;
       z-index: 5;
@@ -285,6 +316,7 @@
           <button type="button" id="order-well"></button>
         </div>
         <button id="demolish" type="button"></button>
+        <button id="trade" type="button"></button>
         <button id="appreciation" type="button"></button>
         <button id="ambient-sound" type="button" aria-pressed="false"></button>
         <h3 id="data-heading"></h3>
@@ -312,6 +344,7 @@
       <button id="order-another" type="button"></button>
       <button id="order-cancel" type="button"></button>
     </div>
+    <section id="trade-sheet" class="ui" role="dialog" aria-labelledby="trade-title" hidden></section>
     <button id="goal-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>
@@ -338,6 +371,10 @@
         "./src/save.js": "./src/save.js?v=0.2.60",
         "./src/public.js": "./src/public.js?v=0.2.60",
         "./src/demolish.js": "./src/demolish.js?v=0.2.60",
+        "./src/trade.js": "./src/trade.js?v=0.2.60",
+        "./src/harbour.js": "./src/harbour.js?v=0.2.60",
+        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.60",
+        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.60",
         "./src/i18n.js": "./src/i18n.js?v=0.2.60",
         "./src/sound.js": "./src/sound.js?v=0.2.60"
       }

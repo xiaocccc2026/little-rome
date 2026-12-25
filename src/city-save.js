@@ -3,6 +3,7 @@
 import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
 import { MAX_HOUSE_LEVEL, startingHouseLevel } from './housing.js';
+import { isHarbour, skipPastShips } from './harbour.js';
 import { ORDER_COSTS } from './orders.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
@@ -27,7 +28,7 @@ function upgradeOldState(old) {
   if (old.speed !== undefined) city.speedScale = old.speed;
   if (old.paused !== undefined) city.paused = old.paused;
   city.gameDay = old.gameDay ?? 1;
-  if (isAmount(old.warehouseStock)) city.warehouseStock = old.warehouseStock;
+  if (isAmount(old.warehouseStock)) city.stock.pottery = old.warehouseStock;
   if (isAmount(old.foodStock)) city.foodStock = old.foodStock;
   let difference = Math.round(old.population) - city.population;
   for (const home of city.residences) {
@@ -55,10 +56,18 @@ export function restoreCity(saved) {
   }
   // Saves from before year two (#1) have no counts for the new orders.
   state.built = { ...createGameState().built, ...state.built };
+  // Up to v0.2.60 the warehouse held one number, all of it pottery (#42).
+  if ('warehouseStock' in state) {
+    if (!isAmount(state.warehouseStock)) fail('stock');
+    if (!saved.stock) state.stock.pottery = state.warehouseStock;
+    delete state.warehouseStock;
+  }
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
-  if (!isAmount(state.warehouseStock) || !isAmount(state.foodStock)) fail('stock');
+  if (!state.stock || !Object.keys(createGameState().stock).every((good) => isAmount(state.stock[good]))
+    || !isAmount(state.foodStock)) fail('stock');
+  if (!isHarbour(state.harbour)) fail('harbour');
   for (const list of ['roads', 'residences', 'buildings', 'walls', 'projects']) {
     if (!Array.isArray(state[list]) || !state[list].every(isPlaced)) fail(list);
   }
@@ -79,5 +88,6 @@ export function restoreCity(saved) {
   if (Math.floor(state.elapsedGameSeconds / SECONDS_PER_DAY) + 1 !== state.gameDay) {
     state.elapsedGameSeconds = (state.gameDay - 1) * SECONDS_PER_DAY;
   }
+  if (!saved.harbour) skipPastShips(state);
   return state;
 }

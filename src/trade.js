@@ -1,3 +1,22 @@
+// What the merchant ship deals in (#42): the good, whether the city
+// sells or buys it, the price in denarii, the most one ship takes and
+// how much the city asks for until the player changes it. Wheat goes by
+// the sack of ten rations; everything else by the load.
+const GOODS = {
+  pottery: { way: 'sell', price: 2, quota: 30, amount: 25, on: true, step: 5 },
+  wine: { way: 'sell', price: 4, quota: 15, amount: 15, on: false, step: 5 },
+  wheat: { way: 'buy', price: 4, quota: 40, amount: 20, on: false, step: 10 },
+  marble: { way: 'buy', price: 15, quota: 10, amount: 5, on: false, step: 1 }
+};
+
+// The player's standing orders, and the month of the last ship that was
+// paid, so no ship is ever paid twice.
+const startingHarbour = () => ({
+  orders: Object.fromEntries(Object.entries(GOODS).map(([good, { on, amount }]) => [good, { on, amount }])),
+  paidMonth: -1,
+  last: null
+});
+
 function assertObject(value, name) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError(`${name} must be an object`);
@@ -87,6 +106,8 @@ function calculateMonthlyTradeNet(routes) {
 }
 
 export {
+  GOODS,
+  startingHarbour,
   calculateRouteOpeningCost,
   calculateTradeAmount,
   calculateTradeValue,

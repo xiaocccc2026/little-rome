@@ -10,6 +10,8 @@
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { startingHouseLevel } from './housing.js';
+import { startingHarbour } from './trade.js';
+import { startingStock } from './warehouse-stock.js';
 
 // The calendar (#8): one day lasts this long at 1x, so a month is a
 // minute and a season three. Walking speed is set apart, in main.js.
@@ -114,7 +116,8 @@ function createGameState() {
     paused: false,
     taxRatePercent: 7,
     deficitMonths: 0,
-    warehouseStock: 30,
+    stock: startingStock(), // the warehouse, good by good (src/warehouse-stock.js)
+    harbour: startingHarbour(), // the player's orders for the merchant ship (src/harbour.js)
     foodStock: 600,
     lastSettlement: null,
     roads: startingRoads(),

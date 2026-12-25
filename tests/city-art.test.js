@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  CITY_ART, CITY_ART_KEYS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
+  BERTH, CITY_ART, CITY_ART_KEYS, QUAY, TREES, artFor, footprint, footprintCentre, houseArt
 } from '../src/city-art.js';
 import { buildingOf, createGameState } from '../src/game-state.js';
 import {
@@ -39,22 +39,19 @@ test('the game loads no .webp art any more', () => {
   assert.doesNotMatch(read('../index.html').toString(), /\.webp/);
 });
 
-test('buildings, walls and ship stand where the city plan puts them', () => {
+test('buildings and walls stand where the city plan puts them', () => {
   const layout = readJson('../docs/art/pixel-sample/layout.json');
   const city = createGameState();
-  const placed = [
-    ...city.buildings.map((building) => {
-      // The plan shows the finished market and a half-full warehouse.
-      const art = artFor(
-        building.kind === 'market' ? { ...building, complete: true } : building,
-        { warehouseLevel: 2 }
-      );
-      return [art, building.x, building.y];
-    }),
-    ['ship', SHIP.x, SHIP.y]
-  ];
+  const placed = city.buildings.map((building) => {
+    // The plan shows the finished market and a half-full warehouse.
+    const art = artFor(
+      building.kind === 'market' ? { ...building, complete: true } : building,
+      { warehouseLevel: 2 }
+    );
+    return [art, building.x, building.y];
+  });
   const sort = (list) => list.map(String).sort();
-  assert.deepEqual(sort(placed), sort(layout.buildings));
+  assert.deepEqual(sort(placed), sort(layout.buildings.filter(([art]) => art !== 'ship'))); // ships come and go (#42)
   assert.deepEqual(sort(city.walls.map(({ kind, x, y }) => [kind, x, y])), sort(layout.walls));
 });
 
@@ -97,7 +94,11 @@ test('the wall is closed and its two gates lead somewhere', () => {
   assert.ok(quay.some(([x]) => x === south.x), 'the south gate faces the dock');
   assert.ok(quay.some(([x, y]) => isWater(x, y)) && quay.some(([x, y]) => !isWater(x, y)),
     'the dock spans the bank');
-  assert.ok(isWater(SHIP.x, SHIP.y));
+  // The merchant ship floats beside the dock and all the way upstream (#42).
+  const onDock = new Set(quay.map(String));
+  for (const tile of footprint('merchant-in-full', BERTH.x, BERTH.y)) assert.ok(!onDock.has(String(tile)));
+  for (let x = -30; x <= BERTH.x; x += 1) assert.ok(isWater(x, BERTH.y), `${x},${BERTH.y}`);
+  for (const [x, y] of Object.values(QUAY)) assert.ok(!isWater(x, y) && !onDock.has(`${x},${y}`));
 });
 
 test('builders can reach the market by road', () => {

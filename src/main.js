@@ -1,7 +1,7 @@
 import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
 import { GROW_DAYS, growHouses, homeNeeds } from './housing.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
-import { WAREHOUSE_CAPACITY, advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
+import { WAREHOUSE_CAPACITY, advanceWarehouseStock, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
@@ -10,7 +10,7 @@ import {
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, SHIP, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
+  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
 } from './city-art.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
@@ -18,6 +18,9 @@ import {
   ORDER_COSTS, ORDER_KINDS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf
 } from './orders.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
+import { cartHasLoad, settleShip } from './harbour.js';
+import { createHarbourView } from './harbour-view.js';
+import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { translations } from './i18n.js';
@@ -140,9 +143,13 @@ function showMessage(key, params = {}) {
   messageBar.textContent = fill(key, params);
 }
 
-// Small news must not push out something the player just did.
+// Small news must not push out something the player just did, but newer
+// news replaces older.
 function showNews(key, params) {
-  if (performance.now() - messageAt > 6000) showMessage(key, params);
+  const saidAt = messageAt;
+  if (performance.now() - saidAt <= 6000) return;
+  showMessage(key, params);
+  messageAt = saidAt;
 }
 
 // The goal strip and the advisor (#8, src/guidance.js).
@@ -174,6 +181,7 @@ function checkGoals() {
 
 function renderStats() {
   renderGuidance();
+  tradeSheet.render();
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
   document.getElementById('date-value').textContent = formatDate();
@@ -184,6 +192,17 @@ function renderStats() {
   document.getElementById('season-value').replaceChildren(seasonName, festival);
 }
 
+// What to sell to and buy from the merchant ship (#42).
+const tradeButton = document.getElementById('trade');
+const tradeSheet = createTradeSheet({
+  sheet: document.getElementById('trade-sheet'), city, t, fill, onChange: () => autosave()
+});
+function openTrade() {
+  clearTheView();
+  tradeSheet.open();
+}
+tradeButton.addEventListener('click', openTrade);
+
 function setPanelTab(tab) {
   const showingOrders = tab === 'orders';
   ordersSection.hidden = !showingOrders;
@@ -193,7 +212,10 @@ function setPanelTab(tab) {
 }
 
 function setAppreciationMode(enabled) {
-  if (enabled) endOrder();
+  if (enabled) {
+    endOrder();
+    tradeSheet.close();
+  }
   app.classList.toggle('appreciation', enabled);
   appreciationExit.classList.toggle('visible', enabled);
   appreciationExit.setAttribute('aria-hidden', String(!enabled));
@@ -229,6 +251,8 @@ function updateLanguage() {
     document.getElementById(`order-${kind}`).textContent = t(kind);
   }
   demolishButton.textContent = t('demolish');
+  tradeButton.textContent = t('trade');
+  tradeSheet.render();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -349,6 +373,7 @@ function suggestSpot(kind, turn) {
 
 // On a phone the panel covers the map, so step aside for the preview.
 function clearTheView() {
+  tradeSheet.close();
   if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
 }
 
@@ -893,7 +918,7 @@ const game = new Phaser.Game({
 
       // Shadows are part of the ground, not of the sprites: darken the
       // tiles by one palette step so every pixel stays in the 32
-      // colours. Water is left alone except under the ship.
+      // colours. Water is left alone.
       const paintGround = (area) => {
         const left = Math.max(0, Math.floor(area.left));
         const top = Math.max(0, Math.floor(area.top));
@@ -936,9 +961,6 @@ const game = new Phaser.Game({
           const round = { cx: p.x, cy: p.y, r: art === 'tree' ? 11 : 6 };
           shade(p.x - tw, p.y - th, tw * 2, th * 2, (px, py) => inRoundShadow(px, py, round));
         }
-        const shipFront = cityIso(SHIP.x, SHIP.y);
-        shade(shipFront.x - tw, shipFront.y - th, tw * 2, th * 2, (px, py) =>
-          inRoundShadow(px, py, { cx: shipFront.x - 2, cy: shipFront.y + 6, r: 24 }));
         // One read and one write: reading a canvas back is the slow part.
         const ground = groundCtx.getImageData(left, top, width, height);
         shadePixels(ground, (px, py) => shaded[py * width + px] === 1);
@@ -1004,7 +1026,6 @@ const game = new Phaser.Game({
         }
       };
       syncTrees();
-      placeArt('ship', SHIP.x, SHIP.y);
 
       // Bridge rails and piers over the pixel deck tiles stamped
       // into the ground. Deck cells are the road column where it
@@ -1077,7 +1098,7 @@ const game = new Phaser.Game({
       };
       city.residences.forEach(showHouse);
       for (const { kind, x, y } of city.walls) placeArt(kind, x, y);
-      let warehouseLevel = warehouseFillLevel(city.warehouseStock);
+      let warehouseLevel = warehouseFillLevel(totalStock(city.stock));
       const artOf = (building) => artFor(building, { warehouseLevel });
       const buildingSprites = new Map();
       // Swap in the picture that matches the building's state now, e.g.
@@ -1092,13 +1113,12 @@ const game = new Phaser.Game({
       };
       city.buildings.forEach(showBuilding);
 
-      // Live warehouse stock (src/warehouse-stock.js): pottery workshop
-      // produces in, market consumes out, export caravan drains a
-      // near-full warehouse. The picture follows fill thirds.
+      // Live warehouse stock (src/warehouse-stock.js): the workshop and the
+      // vineyard fill it, the market and the ship (#42) empty it. The
+      // picture follows fill thirds.
       const advanceWarehouse = (gameDeltaSeconds) => {
-        const advanced = advanceWarehouseStock(city.warehouseStock, gameDeltaSeconds / SECONDS_PER_DAY);
-        city.warehouseStock = advanced.stock;
-        warehouseLevel = advanced.fillLevel;
+        city.stock = advanceWarehouseStock(city.stock, gameDeltaSeconds / SECONDS_PER_DAY);
+        warehouseLevel = warehouseFillLevel(totalStock(city.stock));
         showBuilding(buildingOf(city, 'warehouse'));
       };
 
@@ -1183,6 +1203,10 @@ const game = new Phaser.Game({
           .flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
       ]);
       let buildingTiles = tilesInUse();
+      const harbour = createHarbourView({
+        city, placeArt, cityIso, isFree: (x, y) => !roadKeys.has(`${x},${y}`) && !buildingTiles.has(`${x},${y}`)
+      });
+      let shipPhase = harbour.update();
       const isWalkableRoad = ([x, y]) =>
         roadKeys.has(`${x},${y}`) && !buildingTiles.has(`${x},${y}`);
       const validateRoadRoute = (route) => {
@@ -1349,7 +1373,8 @@ const game = new Phaser.Game({
         if (thing === site && !site.complete) return `${t('construction')} · ${t('market')} · ${Math.floor(site.progress)}%`;
         const detail = {
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
-          warehouse: () => `${t('goods')} ${Math.round(city.warehouseStock)}/${WAREHOUSE_CAPACITY}`,
+          warehouse: () => `${t('goods')} ${Math.floor(totalStock(city.stock))}/${WAREHOUSE_CAPACITY}\n${
+            Object.entries(city.stock).map(([good, amount]) => `${t(`good_${good}`)} ${Math.floor(amount)}`).join(' · ')}`,
           'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
           'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
         }[thing.kind];
@@ -1389,6 +1414,11 @@ const game = new Phaser.Game({
         pictures.sort((a, b) => b[1].depth - a[1].depth);
         return pictures[0]?.[0] ?? null;
       }
+      const onShip = (x, y) => {
+        const sprite = harbour.shipSprite();
+        return Boolean(sprite?.texture) && textures.getPixelAlpha(
+          Math.floor(x - sprite.x), Math.floor(y - sprite.y), sprite.texture.key) > 0;
+      };
       // A tap: move the order or pick what to take down when the bar is
       // open (#41), else tell about what is there.
       const tapAt = (screenX, screenY) => {
@@ -1396,7 +1426,13 @@ const game = new Phaser.Game({
         const { x, y } = camera.getWorldPoint(screenX, screenY);
         const grid = gridAt(x, y);
         const type = thing && (thing.residents !== undefined ? 'house' : 'building');
-        if (!tapWithOrder({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, thing && { type, item: thing })) select(thing);
+        if (!tapWithOrder({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, thing && { type, item: thing })) {
+          // The ship and the dock open the trade sheet (#42).
+          if (thing?.kind === 'dock' || onShip(x, y)) {
+            select(null);
+            openTrade();
+          } else select(thing);
+        }
       };
       const recruitAtRoad = (recruiter, gridX, gridY) => {
         const facility = recruiter.facility;
@@ -1835,6 +1871,12 @@ const game = new Phaser.Game({
         showSeason();
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
         if (passed(30)) settleCityMonth(city);
+        const traded = settleShip(city);
+        if (traded) {
+          showNews('shipTraded', { net: traded.net > 0 ? `+${traded.net}` : traded.net });
+          renderStats();
+          autosave();
+        }
         if (passed(GROW_DAYS)) {
           const grown = growHouses(city);
           if (grown) {
@@ -1845,6 +1887,9 @@ const game = new Phaser.Game({
           }
         }
         if (festivalActive && !hadFestival) showNews(festivalActive.nameKey);
+        const phase = harbour.update();
+        if (phase === 'docked' && shipPhase !== phase) showNews('shipArrived');
+        shipPhase = phase;
         if (passed(1)) {
           clearRubble();
           checkGoals();
@@ -1915,7 +1960,11 @@ const game = new Phaser.Game({
           }
         }
         walkers.forEach((walker) => {
-          if (walker.cart) walker.look = cartLook(walker.cart, walker.index);
+          if (walker.cart) {
+            // Loaded or not is settled where the trip starts (#42).
+            if (walker.index === 0 || walker.hasLoad === undefined) walker.hasLoad = cartHasLoad(city, walker.cart);
+            walker.look = cartLook(walker.cart, walker.index, walker.hasLoad);
+          }
           if (movePerson(walker, step)) walker.index = 0;
         });
       };
