@@ -149,6 +149,11 @@
     .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0 0 7px; }
     .order-grid button { margin: 0; padding-inline: 7px; font-size: 0.85rem; }
     .order-grid[hidden] { display: none; }
+    /* The kinds built last, above the groups (#157). */
+    #recent-orders { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0 0 10px; }
+    #recent-orders[hidden], #recent-heading[hidden] { display: none; }
+    #recent-orders button { margin: 0; padding-inline: 7px; font-size: 0.85rem; }
+    #recent-orders small { display: block; font-size: 0.78rem; opacity: 0.8; }
     .order-grid[data-group="grow"] { grid-template-columns: 1fr; }
     .order-grid small { display: block; font-size: 0.78rem; opacity: 0.8; }
     #order-groups { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; margin: 0 0 8px; }
@@ -803,7 +808,7 @@
       #side-panel { z-index: 4; top: 10px; bottom: 10px; width: min(540px, calc(100vw - 90px)); }
       #orders-section:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; align-items: start; }
       #orders-section > * { margin: 0; }
-      #orders-section > h3, #order-groups, #orders-section > .order-grid, #orders-section > .panel-actions { grid-column: 1 / 3; }
+      #orders-section > h3, #recent-orders, #order-groups, #orders-section > .order-grid, #orders-section > .panel-actions { grid-column: 1 / 3; }
       #orders-section > .order-grid[data-group="public"], #orders-section > .order-grid[data-group="works"] { grid-template-columns: repeat(3, 1fr); }
       .panel-heading { margin-bottom: 6px; }
       #settings-sheet, #news-sheet { top: 10px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow: auto; }
@@ -901,6 +906,8 @@
         <button id="advisors-tab" type="button" role="tab" aria-controls="advisors-section" aria-selected="false"></button>
       </div>
       <section id="orders-section" class="panel-section" role="tabpanel">
+        <h3 id="recent-heading" hidden></h3>
+        <div id="recent-orders" role="group" hidden></div>
         <h3 id="orders-heading"></h3>
         <div id="order-groups" role="group" aria-labelledby="orders-heading">
           <button type="button" data-group="homes"></button>
@@ -1156,6 +1163,8 @@
         "./src/yearbook.js": "./src/yearbook.js?v=0.2.93",
         "./src/year-view.js": "./src/year-view.js?v=0.2.93",
         "./src/i18n-year.js": "./src/i18n-year.js?v=0.2.93",
+        "./src/recent.js": "./src/recent.js?v=0.2.93",
+        "./src/recent-view.js": "./src/recent-view.js?v=0.2.93",
         "./src/undo.js": "./src/undo.js?v=0.2.93",
         "./src/undo-view.js": "./src/undo-view.js?v=0.2.93",
         "./src/move.js": "./src/move.js?v=0.2.93",
