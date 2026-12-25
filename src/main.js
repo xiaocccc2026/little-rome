@@ -23,6 +23,7 @@ import {
 } from './city-art.js';
 import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
+import { createFestiveView, loadFestive } from './festive-view.js';
 import { promiseOf } from './petitions.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
@@ -1206,6 +1207,7 @@ const game = new Phaser.Game({
       }
       loadSky(this.load);
       if (!calm) loadCritters(this.load);
+      loadFestive(this.load, calm);
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png?v=${APP_VERSION}`);
       }
@@ -2753,6 +2755,7 @@ const game = new Phaser.Game({
       eventsView.update(0);
       // Animals and hearth smoke (#95), unless the player asked for calm.
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
+      const festive = createFestiveView({ scene: this, city, cityIso, trees: standingTrees, calm, glow: SKY_DEPTH + 1 }); // (#102)
       const tellEvents = (news) => {
         for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
@@ -2967,6 +2970,7 @@ const game = new Phaser.Game({
           advanceVisitors(city);
           advanceRecord(city);
           critters?.settle();
+          festive.settle();
           showSpecial();
           clearRubble();
           checkGoals();
@@ -2980,11 +2984,10 @@ const game = new Phaser.Game({
         advanceWarehouse(gameDelta);
         eventsView.update(this.time.now);
         // In real time, like the sky: nobody runs because the days go faster.
-        if (critters) {
-          perf.time('critters', () => critters.update(Math.min(delta, 250) / 1000, {
-            night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear'
-          }));
-        }
+        const seconds = Math.min(delta, 250) / 1000;
+        const outside = { night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear' };
+        if (critters) perf.time('critters', () => critters.update(seconds, outside));
+        perf.time('festive', () => festive.update(seconds, outside));
         const step = 38 * speed * delta / 1000;
         immigrationTimer -= gameDelta;
         if (immigrationTimer <= 0) {
