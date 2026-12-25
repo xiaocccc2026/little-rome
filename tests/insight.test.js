@@ -82,12 +82,18 @@ test('a house nobody can walk to asks for a road that reaches it', () => {
 test('a building short of staff, a full shelf, an empty workshop: each says its remedy', () => {
   const city = createGameState();
   const of = (kind) => city.buildings.find((building) => building.kind === kind);
-  assert.equal(detailsOf(city, of('temple')).lacks[0].key.startsWith('staff'), true);
+  assert.equal(detailsOf(city, of('temple')).lacks[0].key, 'staffClosed'); // people without work: the recruiter finds them
+  city.residences.forEach((home) => { home.workersRecruited = home.residents; });
+  assert.deepEqual(detailsOf(city, of('temple')).lacks[0].act, { order: 'housing' });
   of('workshop').raw = 0;
   of('workshop').batch = null;
   assert.deepEqual(detailsOf(city, of('workshop')).lacks[0].act, { order: 'clay-pit' });
   city.stock.pottery = 1000;
   assert.deepEqual(detailsOf(city, of('warehouse')).lacks[0].act, { trade: 'pottery' });
+  city.harbour.orders.pottery.on = true; // already for sale: nothing to press
+  assert.equal(detailsOf(city, of('warehouse')).lacks[0].act, null);
+  // Grapes nobody presses: said at once, not when the pile is full.
+  assert.deepEqual(detailsOf(city, of('vineyard')).lacks[0].act, { order: 'winery' });
   city.population = 5000;
   assert.equal(detailsOf(city, of('granary')).lacks[0].act.order, 'farm');
 });
