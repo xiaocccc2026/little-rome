@@ -1,5 +1,5 @@
 import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
-import { GROW_DAYS, growHouses, homeNeeds, missingServices, surveyHomes } from './housing.js';
+import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { WAREHOUSE_CAPACITY, advanceWarehouseStock, totalStock, warehouseFillLevel } from './warehouse-stock.js';
@@ -13,7 +13,7 @@ import {
 import {
   CITY_ART, CITY_ART_KEYS, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
 } from './city-art.js';
-import { advanceEvents, arrivalRate, festivalOn, growSteps } from './events.js';
+import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
@@ -1960,7 +1960,9 @@ const game = new Phaser.Game({
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused) return;
         const previousDay = city.gameDay;
-        const gameDelta = delta * city.speedScale / 1000;
+        // Slower for a while when a card needs reading (#44).
+        const speed = clockSpeed(city);
+        const gameDelta = delta * speed / 1000;
         city.elapsedGameSeconds += gameDelta;
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
         const hadFestival = Boolean(festivalOn(city));
@@ -1982,9 +1984,7 @@ const game = new Phaser.Game({
           autosave();
         }
         // A festival lets a second house grow at each step (#44).
-        for (let step = 0; passed(GROW_DAYS) && step < growSteps(city); step += 1) {
-          const grown = growHouses(city);
-          if (!grown) break;
+        for (const grown of passed(GROW_DAYS) ? growthStep(city, growSteps(city)) : []) {
           showHouse(grown.home);
           repaintAround([[grown.home.x, grown.home.y]]);
           markChange(grown.home, grown.change);
@@ -2007,7 +2007,7 @@ const game = new Phaser.Game({
         if (passed(10)) autosave();
         advanceWarehouse(gameDelta);
         eventsView.update(this.time.now);
-        const step = 38 * city.speedScale * delta / 1000;
+        const step = 38 * speed * delta / 1000;
         immigrationTimer -= gameDelta;
         if (immigrationTimer <= 0) {
           launchImmigrant();
