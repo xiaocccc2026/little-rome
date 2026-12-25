@@ -15,6 +15,7 @@ import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
 import { ORDER_COSTS, ORDER_SPECS, springFor, updateWater } from './orders.js';
 import { FIXED_ROUTE_TILES } from './street-life.js';
+import { isStories } from './stories.js';
 import { GOODS } from './trade.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
@@ -135,6 +136,8 @@ export function restoreCity(saved) {
   Object.assign(state.events, { held: state.events.held ?? [], fires: state.events.fires ?? [] });
   if (!isEvents(state.events)) fail('events');
   if (!isPetitions(state.petitions)) fail('petitions'); // none before v0.2.82 (#74): nobody has asked yet
+  state.stories = { ...fresh.stories, ...state.stories }; // none before #114: life begins today
+  if (!isStories(state.stories)) fail('stories');
   if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');

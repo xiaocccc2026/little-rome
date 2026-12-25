@@ -18,9 +18,9 @@ function mix(...numbers) {
 }
 const least = (list, score) => list.reduce((best, item) => (best === null || score(item) < score(best) ? item : best), null);
 
-const isWoman = (look) => /^(woman|elder-woman|child-green)/.test(look);
+export const isWoman = (look) => /^(woman|elder-woman|child-green)/.test(look);
 export const isChild = (look) => look.startsWith('child');
-const isElder = (look) => look.startsWith('elder');
+export const isElder = (look) => look.startsWith('elder');
 
 const nameTaken = { man: new Set(), woman: new Set() };
 function newName(sex, ...from) {
@@ -66,6 +66,9 @@ export function placeNear(city, x, y) {
 }
 
 function homeOf(city, { x, y, index }) {
+  // Married (#114): one of the two moved in with the other.
+  const couple = city.stories.families.couples.find(({ b }) => b === index);
+  if (couple) return homeOf(city, citizens()[couple.a]);
   const lived = city.residences.filter(({ residents }) => residents > 0);
   const first = lived.find((home) => home.x === x && home.y === y);
   if (first) return { home: first, moved: false };
@@ -76,8 +79,11 @@ function homeOf(city, { x, y, index }) {
 // Where someone from this home works: a building's kind, or null for
 // someone still looking. As many are looking as the city has out of work.
 function workOf(city, home, index) {
+  // Someone who changed jobs keeps the new one while that place is open (#114).
+  const chosen = city.stories.families.jobs[index];
   const pick = (places) => (places.length ? places[mix(home.x, home.y, index, 7) % places.length].kind : null);
   const open = city.buildings.filter(({ fire, complete }) => !fire && complete !== false);
+  if (open.some(({ kind, public: isPublic, workersAssigned }) => kind === chosen && (!isPublic || workersAssigned > 0))) return chosen;
   if (home.workersRecruited > 0 && index % 2 === 0) {
     const staffed = pick(open.filter(({ workersAssigned }) => workersAssigned > 0));
     if (staffed) return staffed;
@@ -96,6 +102,10 @@ export function citizenOf(city, index) {
   if (!home) return null;
   const job = () => {
     if (isElder(citizen.look)) return { is: 'elder' };
+    if (isChild(citizen.look) && city.stories.families.left[index] !== undefined) {
+      const at = workOf(city, home, index);
+      return at ? { is: 'work', at, learns: true } : { is: 'looking' };
+    }
     if (isChild(citizen.look)) {
       const inSchool = city.buildings.some((building) => building.kind === 'school' && isServing(building)
         && homesReached([home], 'school', tilesOfBuilding(building)).length);

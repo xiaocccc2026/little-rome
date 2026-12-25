@@ -11,7 +11,7 @@ const element = (tag, parent, className = '') => {
 };
 const onEscape = (sheet, close) => sheet.addEventListener('keydown', ({ key }) => { if (key === 'Escape') close(); });
 
-export function createNewsSheet({ sheet, button, city, t, fill, dateText, personName, read, onRead, onOpen }) {
+export function createNewsSheet({ sheet, button, city, t, fill, dateText, wordsFor, read, onRead, onOpen }) {
   const heading = element('div', sheet, 'panel-heading');
   const title = element('h2', heading);
   title.id = 'news-title';
@@ -46,7 +46,7 @@ export function createNewsSheet({ sheet, button, city, t, fill, dateText, person
     lines.replaceChildren(...issue.lines.map(({ key, variant, params }) => {
       const line = document.createElement('li');
       line.textContent = fill(`news_${key}_${variant}`, { ...params, ...(params.kinds ? { what: names(params.kinds) } : {}),
-        ...(params.person === undefined ? {} : { name: personName(params.person) }) });
+        ...wordsFor(params) });
       return line;
     }));
     older.disabled = back >= all.length - 1;

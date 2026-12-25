@@ -9,6 +9,7 @@ import { translations } from '../src/i18n.js';
 import { createSaveStore } from '../src/save.js';
 import { createSettings } from '../src/settings.js';
 import { citizens } from '../src/townspeople.js';
+import { storyParams } from '../src/families.js';
 import { playCity } from './play-city.mjs';
 
 const freshCity = () => {
@@ -18,7 +19,7 @@ const freshCity = () => {
 };
 const keys = ({ lines }) => lines.map(({ key }) => key);
 const said = ({ lines }, locale = 'en') => lines.map(({ key, variant, params }) => (
-  translations[locale][`news_${key}_${variant}`].replace(/\{(\w+)\}/g, (_, name) => ({ what: params.kinds, name: citizens()[params.person]?.name[locale] }[name] ?? params[name]))));
+  translations[locale][`news_${key}_${variant}`].replace(/\{(\w+)\}/g, (_, name) => ({ what: params.kinds, ...storyParams(params, { t: (word) => translations[locale][word], locale }) }[name] ?? params[name]))));
 
 test('the three lines are what changed in the month', () => {
   const city = freshCity();
@@ -65,7 +66,8 @@ test('two years of play: true every month, saved, readable in three languages', 
     months += 1;
     const [people] = issue.lines;
     const change = { came: people.params.count, left: -people.params.count, nobodyCame: 0 }[people.key];
-    assert.equal(change, city.population - population);
+    // Some months the first line is about a family (#114).
+    if (!people.key.startsWith('family_')) assert.equal(change, city.population - population);
     population = city.population;
     for (const locale of ['zh-TW', 'en', 'ja']) {
       for (const line of said(issue, locale)) assert.doesNotMatch(line, /undefined|NaN|\{/);

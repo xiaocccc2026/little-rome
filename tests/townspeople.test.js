@@ -71,7 +71,9 @@ test('guards and visitors never carry the name of one of the twelve', () => {
 
 test('growing the city moves nobody', () => {
   const start = createGameState();
-  const homes = (city) => everyone(city).map(({ home, moved, name }) => [home.x, home.y, moved, name.en]);
+  // Only marriage does (#114).
+  const wed = new Set(grown.stories.families.couples.map(({ b }) => b));
+  const homes = (city) => everyone(city).map(({ home, moved, name }) => [home.x, home.y, moved, name.en]).filter((_, index) => !wed.has(index));
   assert.deepEqual(homes(grown), homes(start));
 });
 

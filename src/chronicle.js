@@ -4,6 +4,7 @@
 import { foodPerMonth, unemploymentRate } from './game-state.js';
 import { goalsDone } from './guidance.js';
 import { missingServices, surveyHomes } from './housing.js';
+import { takeFamilyReport } from './families.js';
 import { rumourOf } from './visitors.js';
 
 export const ISSUES_KEPT = 12;
@@ -72,6 +73,11 @@ export function writeIssue(city) {
   if (report && !(rumour && urgent)) {
     facts[rumour || urgent ? 1 : 2] = [report.key, { person: report.person }];
     city.petitions.report = null;
+  }
+  // News of a family (#114), unless people are leaving.
+  if (facts[0][0] !== 'left') {
+    const { key, ...who } = takeFamilyReport(city) ?? {};
+    if (key) facts[0] = [key, who];
   }
   const lines = facts.map(([key, params], index) => {
     const before = last?.lines[index];

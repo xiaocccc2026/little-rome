@@ -27,6 +27,9 @@ import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { createFestiveView, loadFestive } from './festive-view.js';
 import { promiseOf } from './petitions.js';
 import { createEventsView } from './events-view.js';
+import { storyParams } from './families.js';
+import { helpLeft } from './guests.js';
+import { createStoriesView, startOf, wayOf } from './stories-view.js';
 import { dateOf } from './season.js';
 import { COVER_WIDTH, createAlbum, drawPhoto, photoArea, takePhoto } from './album.js';
 import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
@@ -54,7 +57,7 @@ import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolis
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
-import { VISITORS, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
+import { EVERYONE, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
 import { cartHasLoad, settleShip } from './harbour.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
@@ -175,11 +178,12 @@ const photoCaption = ({ day, population }) => fill('photoCaption', {
 });
 
 // The page of people the player has noticed (#56).
-const peopleMet = () => VISITORS.map((id) => {
+const peopleMet = () => EVERYONE.map((id) => {
   const day = city.visitors.met[id];
+  const left = helpLeft(city, id); // (#114)
   return day === undefined
     ? { picture: `assets/ui/portrait-${id}-unknown.png?v=${APP_VERSION}`, name: t('visitorUnknown'), words: '' }
-    : { picture: `assets/ui/portrait-${id}.png?v=${APP_VERSION}`, name: `${t(`visitor_${id}`)} · ${monthText(Math.floor((day - 1) / 30))}`, words: t(`visitorSays_${id}`) };
+    : { picture: `assets/ui/portrait-${id}.png?v=${APP_VERSION}`, name: `${t(`visitor_${id}`)} · ${monthText(Math.floor((day - 1) / 30))}`, words: `${t(`visitorSays_${id}`)}${left ? `\n${fill(`help_${id}`, { days: left })}` : ''}` };
 });
 
 const fill = (key, params) => counted(activeLocale, t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]));
@@ -310,7 +314,7 @@ ratingsButton.addEventListener('click', () => ratingSheet.open());
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
   sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
-  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView(),
+  city, t, fill, dateText: monthText, wordsFor: (params) => storyParams(params, { t, locale: activeLocale }), onOpen: () => clearTheView(),
   read: () => settings.get('newsRead'), onRead: (newsRead) => settings.set({ newsRead })
 });
 const albumButton = document.getElementById('album');
@@ -2679,11 +2683,11 @@ const game = new Phaser.Game({
 
       // Townspeople and carts circle their routes for ever.
       const walkers = [
-        ...STROLLERS.map(({ look, route }, index) => ({ look, route, who: { is: 'citizen', index } })),
+        ...STROLLERS.map(({ look }, index) => ({ look, route: wayOf(city, index), from: startOf(city, index), who: { is: 'citizen', index } })),
         ...CARTS.map((cart, index) => ({ look: cart.look, route: cartRoute(cart), cart, who: { is: 'cart', index } }))
-      ].map(({ look, route, cart, who }) => {
+      ].map(({ look, route, cart, who, from = route[0] }) => {
         routeTiles(route).forEach((tile) => validateRoadRoute([tile]));
-        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart, who });
+        return Object.assign(makePerson(...from, look), { route, cart, who });
       });
 
       // More people in the streets for a big festival, and a prefect with a
@@ -2759,8 +2763,13 @@ const game = new Phaser.Game({
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
       const festive = createFestiveView({ scene: this, city, cityIso, trees: standingTrees, calm, glow: SKY_DEPTH + 1 }); // (#102)
       const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
+      const storiesView = createStoriesView({ scene: this, city, cityIso, walkers: () => walkers });
       const tellEvents = (news) => {
-        for (const { type, item, person, count } of news) {
+        for (const { type, item, person, count, ...rest } of news) {
+          if (type === 'story') {
+            showNews(rest.what, storyParams({ person, ...rest }, { t, locale: activeLocale }));
+            storiesView.show({ person, ...rest });
+          }
           if (type === 'card') eventCard.render();
           if (type.startsWith('petition')) {
             showMessage(type, { name: citizenName(person), count });

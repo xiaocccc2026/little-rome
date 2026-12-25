@@ -16,6 +16,8 @@ import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
+import { helpOf } from './guests.js';
+import { startingStories } from './stories.js';
 import { startingHarbour } from './trade.js';
 import { startingRecord } from './record.js';
 import { startingVisitors } from './visitors.js';
@@ -137,6 +139,7 @@ function createGameState(scenario = 'road') {
     record: startingRecord(), // what badges look back on (src/codex.js)
     events: startingEvents(), // festivals, winter, fire (src/events.js)
     petitions: startingPetitions(), // what the people ask for (src/petitions.js)
+    stories: startingStories(), // what happens to people by itself (src/stories.js)
     goalsMet: [], // ids, src/guidance.js
     cheered: 0, // the mark all four ratings were celebrated at (src/city-rating.js)
     mostPeople: start.residents ?? 186, // ever, for the title (src/titles.js)
@@ -185,7 +188,7 @@ function settleCityMonth(city, overrides = {}) {
     deficitMonths: city.deficitMonths,
     taxRate: city.taxRatePercent,
     residences,
-    maintenance: { roadCount, publicBuildings }
+    maintenance: { roadCount, publicBuildings, share: helpOf(city, 'engineer') }
   });
   city.denarii = Math.round(result.balance);
   city.deficitMonths = result.deficitMonths;

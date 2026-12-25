@@ -6,8 +6,10 @@ import { SHIP_DAYS, MONTH_DAYS } from './harbour.js';
 import { artFor, footprint } from './city-art.js';
 import { dateOf } from './season.js';
 import { GOODS } from './trade.js';
+import { GUESTS, GUEST_ROUTES, guestIsComing, guestIsHere } from './guests.js';
 
 export const VISITORS = ['poet', 'trader', 'veteran'];
+export const EVERYONE = [...VISITORS, ...GUESTS]; // with those of #114
 // Midwinter, four days after the Saturnalia begin (src/season.js).
 const MIDWINTER = 289;
 const POET_DAYS = 5;
@@ -43,13 +45,15 @@ const HERE = {
     const day = city.gameDay - 1 - came * MONTH_DAYS;
     return day >= SHIP_DAYS.docked && day < MONTH_DAYS + SHIP_DAYS.out;
   },
+  architect: (city) => guestIsHere(city, 'architect'),
+  engineer: (city) => guestIsHere(city, 'engineer'),
   // Once met he stands guard and no longer walks.
   veteran: (city) => !isMet(city, 'veteran') && city.population >= VETERAN_CITY
     && dateOf(city.gameDay).yearDay >= AUTUMN_DAYS[0] && dateOf(city.gameDay).yearDay < AUTUMN_DAYS[1]
 };
 
 // Who walks the streets today.
-export const visitorsHere = (city) => VISITORS.filter((id) => HERE[id](city));
+export const visitorsHere = (city) => EVERYONE.filter((id) => HERE[id](city));
 
 // Call as days pass: the merchant steps off the first ship once the city
 // has sold enough, and off one a year later when nobody noticed him.
@@ -76,7 +80,8 @@ export const statueWaits = (city) => isMet(city, 'poet')
 // comes up from the bridge and in by the east gate.
 export const VISITOR_ROUTES = {
   trader: [[12, 13], [8, 13]],
-  veteran: [[19, 14], [19, 6], [16, 6]]
+  veteran: [[19, 14], [19, 6], [16, 6]],
+  ...GUEST_ROUTES
 };
 
 // Who the paper has heard of for the month that begins today, or null.
@@ -86,7 +91,7 @@ export function rumourOf(city) {
   if (!isMet(city, 'poet') && hasLibrary(city) && within(MIDWINTER - POET_DAYS)) return 'poet';
   if (comesInMonth(city, monthOf(city))) return 'trader';
   if (!isMet(city, 'veteran') && city.population >= VETERAN_CITY && within(AUTUMN_DAYS[0])) return 'veteran';
-  return null;
+  return GUESTS.find((id) => guestIsComing(city, id, MONTH_DAYS)) ?? null;
 }
 
 // Where the veteran stands: with the others at the gate, squeezed in
@@ -116,7 +121,7 @@ export function noteSales(city, amounts) {
 export function isVisitors(visitors) {
   const { met, sold, came, bonus } = visitors ?? {};
   return Boolean(met) && typeof met === 'object' && typeof bonus === 'boolean'
-    && Object.entries(met).every(([id, day]) => VISITORS.includes(id) && Number.isInteger(day))
+    && Object.entries(met).every(([id, day]) => EVERYONE.includes(id) && Number.isInteger(day))
     && Array.isArray(sold) && sold.every((good) => Object.hasOwn(GOODS, good))
     && (came === null || Number.isInteger(came));
 }
