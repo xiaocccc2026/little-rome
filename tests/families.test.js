@@ -5,13 +5,13 @@ import { restoreCity, serializeCity } from '../src/city-save.js';
 import { advanceEvents, arrivalRate } from '../src/events.js';
 import { APART, HAPPENINGS, MOST_CHILDREN, childName, childrenOf, familyLines, isFamilies, partnerOf, storyParams } from '../src/families.js';
 import { createGameState, populationOf, settleCityMonth } from '../src/game-state.js';
-import { GUESTS, HELP_DAYS, helpLeft } from '../src/guests.js';
+import { GUESTS, GUEST_ROUTES, HELP_DAYS, helpLeft } from '../src/guests.js';
 import { translations } from '../src/i18n.js';
 import { advanceProject } from '../src/orders.js';
 import { personText } from '../src/people-talk.js';
 import { startOf, wayOf } from '../src/stories-view.js';
 import { STORY_WORDS } from '../src/story-words.js';
-import { STROLLERS } from '../src/street-life.js';
+import { FIXED_ROUTE_TILES, STROLLERS, cartRoute, routeTiles } from '../src/street-life.js';
 import { citizenOf, citizens, isChild, isWoman } from '../src/townspeople.js';
 import { meetVisitor, rumourOf, visitorsHere } from '../src/visitors.js';
 import { playCity } from './play-city.mjs';
@@ -147,6 +147,19 @@ test('guests come from the second year on, when there is something to see, and t
     const told = Array.from({ length: 24 }, (_, month) => month * 30 + 1).filter((day) => { city.gameDay = day; return rumourOf(city) === id; });
     assert.equal(told.length, 1, id);
     assert.ok(days[0] - told[0] > 0 && days[0] - told[0] <= 30, `${id}: paper on ${told[0]}, here on ${days[0]}`);
+  }
+});
+
+test('guests walk on roads that stay, a way nobody else takes', () => {
+  const loop = (id) => routeTiles(cartRoute({ out: GUEST_ROUTES[id] })).map(String);
+  const turned = (tiles, by) => [...tiles.slice(by), ...tiles.slice(0, by)].join(' ');
+  for (const id of GUESTS) {
+    const own = loop(id);
+    assert.ok(own.every((tile) => FIXED_ROUTE_TILES.has(tile)), id);
+    const others = [...STROLLERS.map(({ route }) => routeTiles(route).map(String)), ...GUESTS.filter((other) => other !== id).map(loop)];
+    for (const other of others) for (const way of [other, [...other].reverse()]) {
+      assert.ok(!way.some((_, by) => turned(way, by) === own.join(' ')), id);
+    }
   }
 });
 

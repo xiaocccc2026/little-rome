@@ -23,8 +23,9 @@ const READY = {
   engineer: ({ buildings }) => buildings.some(({ kind, fire }) => WATER.includes(kind) && !fire)
 };
 
-// Main street, and down past the granary: roads that always stay.
-export const GUEST_ROUTES = { architect: [[14, 6], [5, 6]], engineer: [[5, 2], [5, 9], [10, 9]] };
+// Roads that always stay, and ways nobody else takes: two people in step
+// look like one, and only one of them can be tapped.
+export const GUEST_ROUTES = { architect: [[13, 6], [9, 6], [9, 8]], engineer: [[9, 4], [9, 9], [6, 9]] };
 
 const waits = (city, id) => city.visitors.met[id] === undefined && dateOf(city.gameDay).year >= SECOND_YEAR && READY[id](city);
 export function guestIsHere(city, id) {

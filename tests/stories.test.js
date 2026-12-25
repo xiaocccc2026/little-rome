@@ -10,6 +10,7 @@ import { personText } from '../src/people-talk.js';
 import { ASKS, CARD_DAYS, SEEN, TAKES, boatsAt, heldBack } from '../src/river-raids.js';
 import { SCENARIO_IDS } from '../src/scenarios.js';
 import { dateOf } from '../src/season.js';
+import { STORY_WORDS } from '../src/story-words.js';
 import { warningsOf } from '../src/stories.js';
 import { TOPICS, WAYS, sayingOf } from '../src/street-talk.js';
 import { citizenOf } from '../src/townspeople.js';
@@ -139,11 +140,31 @@ test('they take a small part, never everything; well guarded, nothing', () => {
   const before = { ...safe.stock };
   const card = cardOf(safe);
   assert.equal(card.options.at(-1).cost, 0);
+  assert.ok(card.percent < 100 && card.words === 'raid');
   const { cost } = answerCard(safe, 'hire');
   assert.equal(safe.denarii, 5000 - cost);
   assert.deepEqual(safe.stock, before);
   assert.ok(goTo(safe, 501).some(({ what }) => what === 'raid_held'));
   assert.ok(!goTo(safe, 502).some(({ what }) => what?.startsWith('raid')));
+});
+
+test('nobody is for hire when the city stops them all, also when that changes with the card open', () => {
+  const city = raided(stationed(createGameState(), 3)); // a small town, well looked after
+  assert.equal(heldBack(city), 1);
+  assert.deepEqual(cardOf(city).options.map(({ id }) => id), ['none']);
+  assert.equal(cardOf(city).words, 'raidSafe');
+  assert.equal(answerCard(city, 'hire'), null);
+  const { denarii, stock } = structuredClone(city);
+  answerCard(city, 'none');
+  assert.deepEqual([city.denarii, city.stock, city.stories.river.last.held], [denarii, stock, true]);
+  const open = raided(createGameState('frontier'));
+  assert.deepEqual(cardOf(open).options.map(({ id }) => id), ['hire', 'none']);
+});
+
+test('words about the bandits are true for a town without a wall', () => {
+  for (const [locale, wall] of [['zh-TW', /城牆|城門/], ['en', /\bwall|\bgate/i], ['ja', /城壁|城門/]]) {
+    for (const [key, text] of Object.entries(STORY_WORDS[locale]).filter(([key]) => /raid/i.test(key))) assert.doesNotMatch(text, wall, `${locale} ${key}`);
+  }
 });
 
 test('saved in the middle of everything, it goes on the same; an old save has none of it', () => {

@@ -50,7 +50,7 @@ import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { SIGNS, createInfoView } from './info-view.js';
 import { createDetailCard } from './details-view.js';
-import { startOf as orderFrom } from './details.js';
+import { wayToMend } from './details.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { recordMonth, startYearbook } from './yearbook.js';
 import { createYearView } from './year-view.js';
@@ -72,7 +72,7 @@ import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './ti
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
 import { EVERYONE, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
 import { cartHasLoad, settleShip } from './harbour.js';
-import { openRoute, settleRoutes, toggleRoute } from './neighbours.js';
+import { openRoute, paveRoute, settleRoutes, toggleRoute } from './neighbours.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
@@ -354,6 +354,11 @@ function renderStats() {
 const tradeButton = document.getElementById('trade');
 const tradeSheet = createTradeSheet({
   sheet: document.getElementById('trade-sheet'), city, t, fill, onChange: () => autosave(),
+  onPave: (id) => {
+    if (paveRoute(city, id)) showMessage('routePaved', { town: t(`town_${id}`) });
+    renderStats();
+    autosave();
+  },
   onRoute: (id) => {
     if (openRoute(city, id)) showMessage('routeOpened', { town: t(`town_${id}`) });
     else toggleRoute(city, id);
@@ -482,7 +487,7 @@ const detailCard = createDetailCard({
       openTrade();
       return;
     }
-    const { order: kind, turn, at, tooFar } = orderFrom(city, act);
+    const { order: kind, turn, at, tooFar } = wayToMend(city, act);
     if (at) startOrderAt(kind, at);
     else startOrder(kind, turn);
     if (tooFar && order) showMessage('detailTooFar');
@@ -2541,7 +2546,9 @@ const game = new Phaser.Game({
             ((at.x - x) * backX + (at.y - y + 9) * backY) / (backX ** 2 + backY ** 2 || 1), 0, 1);
           return Math.hypot(x + backX * along - at.x, y + backY * along - 9 - at.y) * camera.zoom;
         };
-        return peopleOut().filter((person) => !sky.isAway(person) && far(person) <= 20).sort((a, b) => far(a) - far(b))[0] ?? null;
+        // A guest among others on the same spot comes first: they are seldom here (#114).
+        const rank = (person) => far(person) - (EVERYONE.includes(person.who?.is) ? 6 : 0);
+        return peopleOut().filter((person) => !sky.isAway(person) && far(person) <= 20).sort((a, b) => rank(a) - rank(b))[0] ?? null;
       };
       const rememberSteps = () => {
         if (this.time.now - trailAt < 200) return;
@@ -3077,7 +3084,7 @@ const game = new Phaser.Game({
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], people: () => walkers });
       const festive = createFestiveView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], calm, glow: SKY_DEPTH + 1 }); // (#102)
       const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
-      const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers });
+      const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers, calm, top: LABEL_DEPTH - 1 });
       storiesView.update();
       if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {

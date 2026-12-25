@@ -312,6 +312,10 @@
     .trade-row .trade-facts { grid-column: 2 / 4; color: #5e4334; font-size: 0.78rem; text-align: right; }
     #trade-sheet h3 { margin: 12px 0 4px; padding-top: 8px; border-top: 2px solid #2a1c22; font-size: 0.95rem; }
     .trade-town { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 7px 0; border-top: 2px solid #dfc495; }
+    .trade-pave { grid-column: 1 / 3; }
+    .trade-pave[hidden] { display: none; }
+    .route-map { display: block; width: 100%; height: auto; margin: 6px 0; border: 2px solid #2a1c22; }
+    .route-map text { fill: #2a1c22; stroke: #f6e8c6; stroke-width: 3px; paint-order: stroke; font-size: 11px; font-weight: bold; text-anchor: middle; }
     .trade-town .trade-facts { color: #5e4334; font-size: 0.78rem; }
     .trade-stepper { display: flex; align-items: center; gap: 4px; }
     .trade-stepper button { width: max(38px, var(--tap)); padding: 0; }
@@ -1087,6 +1091,7 @@
         "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.92",
         "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.92",
         "./src/neighbours.js": "./src/neighbours.js?v=0.2.92",
+        "./src/route-map.js": "./src/route-map.js?v=0.2.92",
         "./src/education.js": "./src/education.js?v=0.2.92",
         "./src/health.js": "./src/health.js?v=0.2.92",
         "./src/water.js": "./src/water.js?v=0.2.92",
