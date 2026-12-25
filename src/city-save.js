@@ -8,6 +8,7 @@ import { eventsFromNow, isEvents } from './events.js';
 import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
+import { isRoutes, routesFromNow } from './neighbours.js';
 import { isPetitions } from './petitions.js';
 import { SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
@@ -94,6 +95,8 @@ export function restoreCity(saved) {
   if (!state.stock || !Object.keys(createGameState().stock).every((good) => isAmount(state.stock[good]))
     || !isAmount(state.foodStock)) fail('stock');
   if (!isHarbour(state.harbour)) fail('harbour');
+  if (!saved.routes) routesFromNow(state); // no neighbours before v0.2.90 (#106)
+  if (!isRoutes(state.routes)) fail('routes');
   for (const list of ['roads', 'residences', 'buildings', 'walls', 'projects']) {
     if (!Array.isArray(state[list]) || !state[list].every(isPlaced)) fail(list);
   }

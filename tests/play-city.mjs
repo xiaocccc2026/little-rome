@@ -30,6 +30,7 @@ import { adviceFor, advanceGoals, currentGoal, goalsDone } from '../src/guidance
 import { advanceEvents, answerCard, arrivalRate, cardOf, growSteps } from '../src/events.js';
 import { settleShip } from '../src/harbour.js';
 import { advanceWorkshops } from '../src/workshops.js';
+import { openRoute, settleRoutes, toggleRoute } from '../src/neighbours.js';
 import { growthStep } from '../src/housing.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
@@ -83,6 +84,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
       seen.monthlyUnemployment.push(unemploymentRate(city));
     }
     settleShip(city);
+    settleRoutes(city);
     if (day % every === 0 && act?.(city, day)) advanceGoals(city);
     else if (day % every === 0) {
       advanceGoals(city);
@@ -91,6 +93,9 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
         const { good, amount } = advice.trade;
         Object.assign(city.harbour.orders[good], { on: true, amount });
         seen.trades.push({ day, good, amount });
+      } else if (advice.route) {
+        if (!openRoute(city, advice.route)) toggleRoute(city, advice.route);
+        seen.trades.push({ day, route: advice.route });
       } else if (advice.demolish) {
         const done = demolish(city, advice.demolish.map(([x, y]) => thingOn(city, x, y)));
         if (done.reason) seen.unbuildableAdvice.push({ day, key: advice.key, reason: done.reason });

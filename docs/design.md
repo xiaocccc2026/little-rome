@@ -388,3 +388,11 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 - **加圖片之後：** 跑 `node tools/offline-list.mjs`，不然 `tests/offline.test.js` 不過。程式檔的清單直接讀 `index.html`，不用另外寫。
 - **圖示：** `tools/generate-app-icons.mjs` 用凱旋門放大，放在 `assets/app/`。
 - 驗收：`tests/offline.test.js`、`tools/offline-check.mjs`（`browser-check.mjs` 最後會跑）。截圖：`docs/screenshots/offline-update-desktop.jpg`、`offline-update-mobile.jpg`、`offline-install-iphone.jpg`。
+
+## 鄰城和貿易路線（#106）
+
+- 三座鄰城：糧鎮賣小麥、山城買陶器、石城賣大理石。付一次錢開通商路，之後車隊每月第 26 天來一次，隨時可以先停。
+- 跟鄰城買比船貴，賣給鄰城比船好。數字在 `balance.js` 的 `ROUTES`。
+- 車隊只拿城裡用不到的、只買付得起也放得下的，不會讓國庫變負。賣掉的貨也算進河港的目標。
+- 種田的地用完、船也載滿時，顧問先說糧食，不再叫人蓋房子。錢不夠開商路就說還差多少。
+- 地圖上還看不到車隊。

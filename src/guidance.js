@@ -18,6 +18,7 @@ import { ORDER_COSTS, ORDER_SPECS, lacks, openGround, orderChoices, planDistrict
 import { USED_FROM, nextWorks } from './workshops.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
 import { RATIONS_PER_SACK, soldInYear } from './harbour.js';
+import { ROUTES, foodByRoad, routeCost } from './neighbours.js';
 import { GOODS } from './trade.js';
 
 const YEAR = 360;
@@ -530,11 +531,26 @@ export function adviceFor(city) {
   return advice;
 }
 
+// No field left and the ship brings all it can: the grain town is the only
+// way to feed more people, so this comes before the next house (#106).
+const FOOD_MARGIN = 60; // rations a month, for 120 people
+function grainAdvice(city, noField, shortfall) {
+  const { on, amount } = city.harbour.orders.wheat;
+  const town = city.routes.towns.grain;
+  if (!noField || !on || (town.open && town.on) || shortfall <= -FOOD_MARGIN) return null;
+  if (amount < GOODS.wheat.quota) {
+    return { key: 'buyMoreWheat', params: { amount: GOODS.wheat.quota }, order: null, trade: { good: 'wheat', amount: GOODS.wheat.quota } };
+  }
+  const { cost, left } = routeCost(city, 'grain');
+  if (!town.open && left > 0) return { key: 'saveForRoute', params: { left }, order: null };
+  return { key: 'openRoute', params: { cost, amount: ROUTES.grain.quota }, order: null, route: 'grain' };
+}
+
 function mostUrgent(city, search) {
   const { produced, eaten } = foodPerMonth(city);
   const { on, amount } = city.harbour.orders.wheat;
   const noField = lacks(city, 'farm')?.reason === 'noField';
-  const shortfall = eaten - produced - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
+  const shortfall = eaten - produced - foodByRoad(city) - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
   const monthsLeft = shortfall > 0 ? city.foodStock / shortfall : Infinity;
   const farmAdvice = (key, params) => {
     const kinds = ['farm', 'vegetable-farm'];
@@ -551,6 +567,8 @@ function mostUrgent(city, search) {
     return order === 'road'
       ? { key: 'needRoad', params: {}, order, turn } : { key, params, order };
   };
+  const grain = grainAdvice(city, noField, shortfall);
+  if (grain) return grain;
   if (city.foodStock <= 0 && shortfall > 0) return farmAdvice('foodOut', {});
 
   const goalNow = currentGoal(city)?.id;

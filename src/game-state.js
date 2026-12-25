@@ -16,6 +16,7 @@ import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
+import { startingRoutes } from './neighbours.js';
 import { startingHarbour } from './trade.js';
 import { startingRecord } from './record.js';
 import { startingVisitors } from './visitors.js';
@@ -118,6 +119,7 @@ function createGameState(scenario = 'road') {
     deficitMonths: 0,
     stock: startingStock(), // the warehouse, good by good (src/warehouse-stock.js)
     harbour: startingHarbour(), // the player's orders for the merchant ship (src/harbour.js)
+    routes: startingRoutes(), // the towns down the road (src/neighbours.js)
     foodStock: start.food,
     lastSettlement: null,
     roads: startingRoads(),
