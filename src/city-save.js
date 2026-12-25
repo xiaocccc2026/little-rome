@@ -2,6 +2,7 @@
 // src/save.js; this file only knows what a valid city looks like.
 import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
+import { eventsFromNow, isEvents } from './events.js';
 import { goalsMetBefore } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
@@ -90,6 +91,10 @@ export function restoreCity(saved) {
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
     && isAmount(project.progress))) fail('projects');
   state.population = populationOf(state);
+  if (!saved.events) eventsFromNow(state);
+  if (!isEvents(state.events)) fail('events');
+  if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined
+    || (Number.isInteger(fire?.day) && Number.isInteger(fire.until)))) fail('fire');
   // The date is what counts: days were longer up to v0.2.54.
   if (Math.floor(state.elapsedGameSeconds / SECONDS_PER_DAY) + 1 !== state.gameDay) {
     state.elapsedGameSeconds = (state.gameDay - 1) * SECONDS_PER_DAY;

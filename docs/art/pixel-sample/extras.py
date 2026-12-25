@@ -21,9 +21,11 @@ def frames(name,n,w,h,fn):
 # ------------------------------------------------ choosing a spot, building sites, rubble
 def mark(ok):
     def f():
-        m=(gx>=X0)&(gx<X0+1)&(gy>=Y0)&(gy<Y0+1); u=np.minimum(np.minimum(gx-X0,X0+1-gx),np.minimum(gy-Y0,Y0+1-gy)); A,Bc=('G4','G3') if ok else ('T3','R')
-        s.a[m&(u<.07)]=IX[A]; s.a[m&(u>=.07)&(u<.13)]=IX[Bc]; s.a[m&(u>=.13)&((s.xx+s.yy)%4==0)]=IX[A]
-        if not ok: s.a[m&(u>=.13)&((np.abs((gx-X0)-(gy-Y0))<.07)|(np.abs((gx-X0)+(gy-Y0)-1)<.07))]=IX['R']
+        # The free mark wears a pale rim so it stands out on summer grass; the X runs along the tile's own axes.
+        U,V=gx-X0,gy-Y0; m=(U>=0)&(U<1)&(V>=0)&(V<1); u=np.minimum(np.minimum(U,1-U),np.minimum(V,1-V)); A,Bc=('S4','G1') if ok else ('T3','R')
+        s.a[m&(u<(.09 if ok else .07))]=IX[A]; s.a[m&(u>=(.09 if ok else .07))&(u<(.16 if ok else .12))]=IX[Bc]
+        if ok: s.a[m&(u>=.16)&((s.xx+s.yy)%2==0)]=IX['G4']
+        if not ok: s.a[m&(u>=.12)&((np.abs(U-.5)<.07)|(np.abs(V-.5)<.07))]=IX['R']
     return f
 def stake(o,x,y,h=9): a,b=o.P(x,y); o.rect(a-1,b-h,2,h,'E2'); o.rect(a,b-h,1,h,'E1')
 def rope(o,x1,y1,x2,y2,z=7): o.face((x1,y1,z),(x2-x1,y2-y1,0),(0,0,1),'P3')

@@ -130,7 +130,10 @@ test('the advisor asks for the service most homes wait for, where it reaches the
 
 test('five years with the advisor: past 1,500 people, work for most, never in debt', () => {
   let poorest = Infinity;
-  const { city, seen } = playCity({ years: 5, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); } });
+  const { city, seen } = playCity({
+    years: 5, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); },
+    answer: ({ options }) => options.find(({ affordable }) => affordable).id // events (#44): never the free way out
+  });
   assert.ok(city.population > 1500, `${city.population} people`);
   assert.ok(seen.maxUnemployment <= 0.2, `unemployment peaked at ${seen.maxUnemployment}`);
   assert.ok(poorest >= 0, `the treasury fell to ${poorest}`);

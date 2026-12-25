@@ -12,6 +12,8 @@
 //   arrived (three builders at BUILDER_RATE for a two-second day).
 // - Public buildings gain one worker a day up to their staff; the game
 //   sends a recruiter past houses, which can be slower far from homes.
+// - Cards (#44) are left unanswered unless `answer(card, city)` names an
+//   option.
 // - Houses grow every six days and the month settles every thirty,
 //   exactly as in the game.
 import { demolish, thingOn } from '../src/demolish.js';
@@ -19,18 +21,21 @@ import {
   buildingOf, createGameState, immigrationOutlook, populationOf, settleCityMonth, unemploymentRate
 } from '../src/game-state.js';
 import { adviceFor, advanceGoals, currentGoal, goalsDone } from '../src/guidance.js';
+import { advanceEvents, answerCard, arrivalRate, cardOf, growSteps } from '../src/events.js';
 import { growHouses } from '../src/housing.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
 
-export function playCity({ years = 3, city = createGameState(), onDay = () => {} } = {}) {
+export function playCity({ years = 3, city = createGameState(), onDay = () => {}, answer = () => null } = {}) {
   const start = city.gameDay - 1;
   const seen = {
     unbuildableAdvice: [], maxUnemployment: 0, monthlyUnemployment: [],
-    yearEnds: [], orders: {}, clearings: 0
+    yearEnds: [], orders: {}, clearings: 0, fires: []
   };
   for (let day = 1; day <= years * 360; day += 1) {
     city.gameDay = start + day;
+    advanceEvents(city).filter(({ type }) => type === 'fire').forEach(() => { seen.fires.push(day); });
+    if (cardOf(city)) answerCard(city, answer(cardOf(city), city));
     const market = buildingOf(city, 'market');
     if (!market.complete && city.immigrantsArrived >= 3) {
       market.progress = Math.min(100, market.progress + 2.4);
@@ -42,7 +47,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
     for (const building of city.buildings.filter(({ public: isPublic }) => isPublic)) {
       if (building.workersAssigned < building.workersRequired) building.workersAssigned += 1;
     }
-    if (day % 4 === 0) {
+    if (day % (4 / arrivalRate(city)) === 0) {
       const roads = reachableRoads(city);
       const besideRoad = (home) => [[1, 0], [-1, 0], [0, 1], [0, -1]]
         .some(([dx, dy]) => roads.has(`${home.x + dx},${home.y + dy}`));
@@ -59,7 +64,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
         }
       }
     }
-    if (day % 6 === 0) growHouses(city);
+    if (day % 6 === 0) for (let step = 0; step < growSteps(city); step += 1) growHouses(city);
     if (day % 30 === 0) {
       settleCityMonth(city);
       seen.monthlyUnemployment.push(unemploymentRate(city));

@@ -52,6 +52,7 @@ const CARRIED = {
   plank: { x: -4, y: 3, rows: ['22222222222222', '11111111111111'], palette: { 2: 'E2', 1: 'E1' } },
   scroll: { x: 5, y: 5, rows: ['P', 'P', 'p'], palette: { P: 'P3', p: 'P2' } },
   stick: { x: 7, y: 5, rows: ['E', 'E', 'E', 'E', 'E', 'E', 'E', 'E'], palette: { E: 'E1' } },
+  bucket: { x: 5, y: 6, rows: ['S..S', 'SWWS', '2221', '.21.'], palette: { S: 'S2', W: 'W2', 2: 'E2', 1: 'E1' } },
   spear: { x: 7, y: -3, rows: ['S', 'S', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E', 'E'], palette: { S: 'S3', E: 'E1' } }
 };
 
@@ -74,6 +75,7 @@ export const PEOPLE = {
   immigrant: person('man', 'G3', 'G1', { belt: 'E0', carry: 'bundle' }),
   builder: person('man', 'E3', 'E2', { belt: 'E0', carry: 'plank' }),
   soldier: person('soldier', 'R', 'T0', { belt: 'E1', carry: 'spear' }),
+  prefect: person('man', 'T2', 'T1', { belt: 'Y0', carry: 'bucket' }),
   'cart-amphora': { cart: 'amphora' },
   'cart-grain': { cart: 'grain' },
   'cart-wine': { cart: 'wine' },

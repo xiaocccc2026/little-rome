@@ -18,7 +18,7 @@ test('prices are the ones the design sets', () => {
   // docs/data-standards.md, via src/public.js for the public buildings.
   assert.deepEqual(ORDER_COSTS, {
     road: 4, housing: 10, farm: 40, 'vegetable-farm': 40,
-    school: 50, bathhouse: 50, library: 75, well: 5
+    school: 50, bathhouse: 50, library: 75, well: 5, prefecture: 30
   });
 });
 
