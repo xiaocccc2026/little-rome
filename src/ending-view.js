@@ -72,7 +72,7 @@ export function createEndingView({ card, screen, t, fill, onOpen, onClose, onRes
     if (!told) return;
     const number = (value) => value.toLocaleString(document.documentElement.lang);
     heading.textContent = t(`endingTitle_${told.start}`);
-    story.textContent = fill('endingStory', { title: t(`title_${told.title}`) });
+    story.textContent = `${fill('endingStory', { title: t(`title_${told.title}`) })}${t('endingGift')}`;
     time.label.textContent = t('endingTime');
     time.value.textContent = fill('endingYears', told);
     people.label.textContent = t('endingPeople');

@@ -5,7 +5,7 @@ import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY
 import { DRINKS, aqueductArt, aqueductSite, isBesideWater } from './aqueduct.js';
 import { createSkyView, loadSky } from './sky-view.js';
 import { createCrittersView, loadCritters } from './critters-view.js';
-import { hasWall, scenarioOf } from './scenarios.js';
+import { challengeDays, harvestOf, hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
 import { createWorkshopView } from './workshop-view.js';
@@ -34,6 +34,8 @@ import { COVER_WIDTH, createAlbum, drawPhoto, photoArea, takePhoto } from './alb
 import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
 import { takeCheer } from './city-rating.js';
 import { createRatingSheet } from './rating-sheet.js';
+import { createCityHallSheet, senateLine } from './cityhall-sheet.js';
+import { beginCity } from './difficulty.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
 import { createTitleView, freePlace } from './title-view.js';
@@ -84,7 +86,7 @@ let activeLocale = settings.get('locale');
 const loading = document.getElementById('loading');
 // Every new city gets dice of its own (#44); a saved one keeps them.
 const newCity = (start) => {
-  const fresh = createGameState(start);
+  const fresh = beginCity(start); // (#126)
   fresh.events.seed = Math.floor(Math.random() * 2 ** 31);
   startChronicle(fresh, Date.now());
   return fresh;
@@ -204,6 +206,7 @@ function showNews(key, params) {
 
 // The goal strip and the advisor (#8, src/guidance.js).
 const goalBar = document.getElementById('goal-bar');
+const romeBar = document.getElementById('rome-bar');
 const advisorOrder = document.getElementById('advisor-order');
 function renderGuidance() {
   const goal = currentGoal(city);
@@ -223,6 +226,16 @@ function renderGuidance() {
     goalBar.append(line);
   }
   for (const { key, days } of ahead) goalBar.append(Object.assign(document.createElement('small'), { textContent: fill(key, { days }) }));
+  // How long the badge of a challenge can still be won (#126).
+  const left = challengeDays(city);
+  if (left !== null) {
+    const line = document.createElement('small');
+    line.textContent = left >= 0 ? fill('challengeLeft', { days: left }) : t('challengeLate');
+    goalBar.append(line);
+  }
+  const rome = senateLine(city, { t, fill }); // (#116)
+  romeBar.hidden = !rome;
+  romeBar.textContent = rome ?? '';
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
     ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
@@ -253,6 +266,8 @@ function checkGoals() {
   if (mark) endingView.cheer(t(`cheer${mark}`), t(`cheerText${mark}`));
   const facts = takeEnding(city);
   if (!facts) return;
+  settings.set({ legacy: 'ready' }); // for the next city (#126)
+  checkBadges(); // a challenge is won with its ending, and the player may leave at once
   autosave(); // seen once, even if the page closes now
   endOrder();
   tradeSheet.close();
@@ -278,6 +293,8 @@ function showWholeCity(on) {
 function renderStats() {
   renderGuidance();
   tradeSheet.render();
+  cityHallSheet.render();
+  cityHallButton.classList.toggle('new', Boolean(city.senate.letter));
   eventCard.render();
   document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
@@ -311,6 +328,21 @@ const ratingSheet = createRatingSheet({
   onOpen: () => clearTheView(), onBuild: ({ order: kind, turn }) => startOrder(kind, turn)
 });
 ratingsButton.addEventListener('click', () => ratingSheet.open());
+
+// The Senate's letters and the three policies (#116).
+const cityHallButton = document.getElementById('cityhall');
+const cityHallSheet = createCityHallSheet({
+  sheet: document.getElementById('cityhall-sheet'), city, t, fill, onOpen: () => clearTheView(),
+  onChange: (key, params) => {
+    showMessage(key, params);
+    if (key === 'senateKept') sound.play('goal');
+    renderStats();
+    refreshSimulationLabels();
+    autosave();
+  }
+});
+cityHallButton.addEventListener('click', () => cityHallSheet.open());
+romeBar.addEventListener('click', () => cityHallSheet.open());
 
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
@@ -447,6 +479,7 @@ function updateLanguage() {
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
   tradeSheet.render();
+  cityHallButton.textContent = t('cityHall');
   ratingsButton.textContent = t('ratings');
   ratingSheet.render();
   document.getElementById('album-label').textContent = t('album');
@@ -619,6 +652,7 @@ function suggestSpot(kind, turn) {
 function closeSheets() {
   tradeSheet.close();
   ratingSheet.close();
+  cityHallSheet.close();
   newsSheet.close();
   albumSheet.close();
   codexSheet.close();
@@ -888,14 +922,17 @@ function disarmRestart() {
 // must not decide. Resolves to whether a new city was begun.
 // How a new city can begin (#58): the other starts open for good once an
 // arch stands in any of the player's cities.
-const startSheet = createStartSheet({ sheet: document.getElementById('start-sheet'), t });
+const startSheet = createStartSheet({ sheet: document.getElementById('start-sheet'), t, fill });
 async function askStart() {
-  if (!settings.get('starts')) {
-    const kept = await places.list().catch(() => []);
-    if ([city, ...kept.map((record) => record?.state)].some((state) => state?.built?.arch > 0)) settings.set({ starts: true });
+  if (!settings.get('starts') || settings.get('legacy') === null) {
+    const kept = [city, ...(await places.list().catch(() => [])).map((record) => record?.state)];
+    if (kept.some((state) => state?.built?.arch > 0)) settings.set({ starts: true });
+    // A city that ended before there were gifts leaves one too (#126).
+    if (settings.get('legacy') === null && kept.some((state) => Number.isInteger(state?.endingDay))) settings.set({ legacy: 'ready' });
   }
-  return startSheet.ask({ all: settings.get('starts') });
+  return startSheet.ask({ all: settings.get('starts'), gifts: settings.get('legacy') === 'ready' });
 }
+const giftGiven = (start) => { if (start?.gift) settings.set({ legacy: 'used' }); };
 async function startOver() {
   const start = await askStart();
   if (!start) return false;
@@ -903,6 +940,7 @@ async function startOver() {
   if (!old) return false;
   if (old === 'discard') await album.clear().catch((error) => console.warn('Could not empty the album:', error));
   Object.assign(city, newCity(start));
+  giftGiven(start);
   autosaveOn = true;
   showCity();
   autosave();
@@ -948,6 +986,7 @@ async function goTo(next, record, start) {
   elsewhere = false;
   autosaveOn = true;
   Object.assign(city, state);
+  giftGiven(start);
   if (!city.chronicle) startChronicle(city, Date.now());
   titleView?.close();
   showCity();
@@ -1096,9 +1135,10 @@ titleView = createTitleView({
   facts: () => (untouched() ? null : [city.name, fill('placeFacts', { year: dateOf(city.gameDay).year, population: city.population.toLocaleString(activeLocale) })].filter(Boolean).join(' · ')),
   // The first city: the road to Rome, unless the other starts are open.
   onBegin: async () => {
-    const start = settings.get('starts') ? await askStart() : 'road';
-    if (start && start !== 'road') {
+    const start = settings.get('starts') ? await askStart() : {};
+    if (start?.scenario) {
       Object.assign(city, newCity(start));
+      giftGiven(start);
       showCity();
     }
     return Boolean(start);
@@ -2135,8 +2175,8 @@ const game = new Phaser.Game({
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
           warehouse: () => `${t('goods')} ${Math.floor(totalStock(city.stock))}/${shelfRoom()}\n${
             Object.entries(city.stock).map(([good, amount]) => `${t(`good_${good}`)} ${Math.floor(amount)}`).join(' · ')}`,
-          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
-          'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
+          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM * harvestOf(city)}`,
+          'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM * harvestOf(city)}`
         }[thing.kind] ?? (chainOf(thing.kind) && (() => worksText(thing)));
         return detail ? `${name} · ${detail()}` : `${name}${serves}`;
       }
@@ -2726,6 +2766,11 @@ const game = new Phaser.Game({
           if (type.startsWith('petition')) {
             showMessage(type, { name: citizenName(person), count });
             if (type !== 'petitionLate') sound.play('goal');
+            renderStats();
+          }
+          if (type.startsWith('senate')) {
+            showMessage(type, { count });
+            if (type === 'senateKept') sound.play('goal');
             renderStats();
           }
           if (!item) continue;
