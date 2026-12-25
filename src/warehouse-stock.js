@@ -1,4 +1,3 @@
-'use strict';
 // Warehouse live stock: workshop production in, market consumption out,
 // periodic export caravan when nearly full. Pure functions; index.html
 // mirrors this logic inline (standalone page, no module imports).
@@ -33,7 +32,7 @@ function advanceWarehouseStock(stock, days, rates = {}) {
   return { stock: next, exported, fillLevel: warehouseFillLevel(next, capacity) };
 }
 
-module.exports = {
+export {
   WAREHOUSE_CAPACITY, WAREHOUSE_EXPORT_THRESHOLD, WAREHOUSE_EXPORT_AMOUNT,
   warehouseFillLevel, advanceWarehouseStock
 };

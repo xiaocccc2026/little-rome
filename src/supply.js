@@ -1,5 +1,3 @@
-'use strict';
-
 const FOOD_TYPES = Object.freeze([
   'wheat',
   'vegetables',
@@ -240,7 +238,7 @@ function transferAtDock(dock, from, to, resource, amount) {
   throw new TypeError('Dock transfers require one warehouse and one ship manifest');
 }
 
-module.exports = {
+export {
   FOOD_TYPES,
   GOODS_TYPES,
   GRANARY_CAPACITY,

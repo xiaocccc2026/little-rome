@@ -1,14 +1,12 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   DEFAULT_MARKET_RANGE,
   calculateMarketCoverage,
   getUncoveredHousing,
   gradeRationShortage,
   calculateMarketRations
-} = require('../src/market');
+} from '../src/market.js';
 
 function makeHouse(id, x, y, residents = 0, overrides = {}) {
   return { id, x, y, residents, ...overrides };

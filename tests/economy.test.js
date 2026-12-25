@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { settleMonth } = require('../src/economy');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { settleMonth } from '../src/economy.js';
 
 test('monthly settlement applies residential tax, trade and public maintenance', () => {
   const result = settleMonth({

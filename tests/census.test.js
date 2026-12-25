@@ -1,12 +1,10 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   AGE_GROUPS,
   GENDERS,
   analyzeCensus
-} = require('../src/census');
+} from '../src/census.js';
 
 test('census enums are frozen and have the expected values', () => {
   assert.deepEqual(AGE_GROUPS, ['child', 'adult', 'elder']);

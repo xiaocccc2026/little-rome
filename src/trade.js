@@ -1,5 +1,3 @@
-'use strict';
-
 function assertObject(value, name) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError(`${name} must be an object`);
@@ -88,7 +86,7 @@ function calculateMonthlyTradeNet(routes) {
   return { imports, exports, tradeBalance, routes: details };
 }
 
-module.exports = {
+export {
   calculateRouteOpeningCost,
   calculateTradeAmount,
   calculateTradeValue,

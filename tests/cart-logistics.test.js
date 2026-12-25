@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { CART_NODE_TYPES, analyzeCartLogistics } = require('../src/cart-logistics');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CART_NODE_TYPES, analyzeCartLogistics } from '../src/cart-logistics.js';
 
 test('exports frozen cart node types', () => {
   assert.deepEqual(CART_NODE_TYPES, [

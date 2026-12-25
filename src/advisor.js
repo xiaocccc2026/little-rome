@@ -1,5 +1,3 @@
-'use strict';
-
 const ALERT_SEVERITIES = Object.freeze(['watch', 'warning', 'critical']);
 const SEVERITY_ORDER = { critical: 0, warning: 1, watch: 2 };
 
@@ -102,4 +100,4 @@ function buildAdvisorAlerts(metrics = {}) {
   return { alerts, summary };
 }
 
-module.exports = { ALERT_SEVERITIES, buildAdvisorAlerts };
+export { ALERT_SEVERITIES, buildAdvisorAlerts };

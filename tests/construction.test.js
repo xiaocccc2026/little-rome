@@ -1,11 +1,9 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   CONSTRUCTION_STATUSES,
   analyzeConstructionQueue
-} = require('../src/construction');
+} from '../src/construction.js';
 
 function makeProject(id, overrides = {}) {
   return {

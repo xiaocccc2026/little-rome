@@ -1,5 +1,3 @@
-'use strict';
-
 const MILESTONE_METRICS = Object.freeze([
   'population',
   'culture',
@@ -91,4 +89,4 @@ function evaluateMilestones(goals, metrics = {}) {
   };
 }
 
-module.exports = { MILESTONE_METRICS, evaluateMilestones };
+export { MILESTONE_METRICS, evaluateMilestones };

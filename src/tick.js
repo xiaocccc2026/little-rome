@@ -1,9 +1,7 @@
-'use strict';
-
-const { settleMonth } = require('./economy');
-const { calculateMigration } = require('./migration');
-const { calculateSafetyCoverage } = require('./safety');
-const { calculateRatings } = require('./ratings');
+import { settleMonth } from './economy.js';
+import { calculateMigration } from './migration.js';
+import { calculateSafetyCoverage } from './safety.js';
+import { calculateRatings } from './ratings.js';
 
 function assertObject(value, name) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -61,4 +59,4 @@ function tick({
   };
 }
 
-module.exports = { tick };
+export { tick };

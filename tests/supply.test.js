@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   GRANARY_CAPACITY,
   WAREHOUSE_CAPACITY,
   WAREHOUSE_LOADS_PER_SLOT,
@@ -17,7 +15,7 @@ const {
   getStoragePileLevel,
   createCart,
   transferAtDock
-} = require('../src/supply');
+} from '../src/supply.js';
 
 test('granaries accept food only and enforce shared capacity immutably', () => {
   const granary = createGranary({ wheat: 1200, vegetables: 200 });

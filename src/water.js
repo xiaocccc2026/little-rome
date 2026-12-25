@@ -1,5 +1,3 @@
-'use strict';
-
 const WATER_SOURCE_TYPES = Object.freeze(['reservoir', 'fountain']);
 const DEFAULT_WATER_RANGE = Object.freeze({
   reservoir: 6,
@@ -314,7 +312,7 @@ function analyzeWaterSystem(input) {
   };
 }
 
-module.exports = {
+export {
   WATER_SOURCE_TYPES,
   DEFAULT_WATER_RANGE,
   AQUEDUCT_IMPACT_LEVELS,

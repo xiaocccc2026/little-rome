@@ -1,5 +1,3 @@
-'use strict';
-
 const ENGINEER_COVERAGE_RANGE = 4;
 const COLLAPSE_RISK_LEVELS = Object.freeze(['low', 'medium', 'high', 'critical']);
 
@@ -103,7 +101,7 @@ function analyzeEngineering(buildings, engineerPosts) {
   };
 }
 
-module.exports = {
+export {
   ENGINEER_COVERAGE_RANGE,
   COLLAPSE_RISK_LEVELS,
   analyzeEngineering

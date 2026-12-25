@@ -1,5 +1,3 @@
-'use strict';
-
 // 農場生產模組：作物、工人、肥沃度、離穀倉距離損耗
 // 純函式，不 mutate 輸入，回傳凍結物件
 
@@ -176,7 +174,7 @@ function analyzeFarmProduction(farms, options = {}) {
   });
 }
 
-module.exports = {
+export {
   CROP_BASE_YIELD,
   analyzeFarmProduction
 };

@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   createCity,
   gridToIsometric,
   isometricToGrid,
@@ -16,7 +14,7 @@ const {
   getBuildingEfficiency,
   evaluateHousingUpgrade,
   advanceMonth
-} = require('../src/city');
+} from '../src/city.js';
 
 test('isometric grid coordinates round-trip at tile centers', () => {
   const city = createCity({ width: 5, height: 4, tileWidth: 80, tileHeight: 40 });

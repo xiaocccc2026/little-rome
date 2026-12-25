@@ -1,5 +1,3 @@
-'use strict';
-
 const DESIRABILITY_RADIUS = 10;
 
 const BUILDING_DESIRABILITY = Object.freeze({
@@ -292,7 +290,7 @@ function calculateDesirability(city, buildings) {
   return { desirability: results };
 }
 
-module.exports = {
+export {
   DESIRABILITY_RADIUS,
   BUILDING_DESIRABILITY,
   calculateDesirability,

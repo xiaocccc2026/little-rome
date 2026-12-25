@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   HEALTH_SERVICES,
   DEFAULT_HEALTH_RANGES,
   EPIDEMIC_RISK_LEVELS,
@@ -10,7 +8,7 @@ const {
   getUncoveredHousing,
   gradeEpidemicRisk,
   analyzeHealthSystem
-} = require('../src/health');
+} from '../src/health.js';
 
 function makeInput(overrides = {}) {
   return {

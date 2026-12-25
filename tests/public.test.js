@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   GODS,
   createPublicBuilding,
   setPublicStaffing,
@@ -11,7 +9,7 @@ const {
   createServiceWalker,
   stepServiceWalker,
   getCoverageEffects
-} = require('../src/public.js');
+} from '../src/public.js';
 
 function makeCity(width, height) {
   return {

@@ -1,5 +1,3 @@
-'use strict';
-
 const CONSTRUCTION_STATUSES = Object.freeze(['queued', 'blocked', 'building', 'complete']);
 
 function assertFiniteNonNegative(value, name) {
@@ -141,7 +139,7 @@ function analyzeConstructionQueue(projects, options = {}) {
   };
 }
 
-module.exports = {
+export {
   CONSTRUCTION_STATUSES,
   analyzeConstructionQueue
 };

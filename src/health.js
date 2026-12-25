@@ -1,5 +1,3 @@
-'use strict';
-
 const HEALTH_SERVICES = Object.freeze(['doctor', 'bathhouse']);
 const DEFAULT_HEALTH_RANGES = Object.freeze({
   doctor: 4,
@@ -177,7 +175,7 @@ function analyzeHealthSystem(input) {
   };
 }
 
-module.exports = {
+export {
   HEALTH_SERVICES,
   DEFAULT_HEALTH_RANGES,
   EPIDEMIC_RISK_LEVELS,

@@ -1,5 +1,3 @@
-'use strict';
-
 const TILE_WIDTH = 64;
 const TILE_HEIGHT = 32;
 const ROAD_COST = 4;
@@ -334,7 +332,7 @@ function advanceMonth(city) {
   return { maintenance, balance: city.budget.balance };
 }
 
-module.exports = {
+export {
   BUILDING_TYPES,
   ROAD_COST,
   createCity,

@@ -1,5 +1,3 @@
-'use strict';
-
 const MAX_MIGRATION_CAP = 100;
 const BASE_MIGRATION_RATE = 15;
 const FOOD_TYPES = Object.freeze(['wheat', 'vegetables', 'fruit', 'olives', 'vines', 'meat']);
@@ -146,7 +144,7 @@ function chooseImmigrantHome(houses, pendingFor, isReachableHome) {
       (b.residents + pendingFor(b)) / b.capacity)[0];
 }
 
-module.exports = {
+export {
   calculateMigration,
   chooseImmigrantHome,
   MAX_MIGRATION_CAP,

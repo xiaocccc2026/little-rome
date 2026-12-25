@@ -1,5 +1,3 @@
-'use strict';
-
 const ROAD_MONTHLY_MAINTENANCE = 0.1;
 
 function assertObject(value, name) {
@@ -104,4 +102,4 @@ function settleMonth({
   };
 }
 
-module.exports = { ROAD_MONTHLY_MAINTENANCE, settleMonth };
+export { ROAD_MONTHLY_MAINTENANCE, settleMonth };

@@ -1,5 +1,3 @@
-'use strict';
-
 const COVERAGE_SERVICES = Object.freeze(['temple', 'theater', 'school']);
 
 function assertRatingsInput(input) {
@@ -105,4 +103,4 @@ function calculateRatings(input) {
   };
 }
 
-module.exports = { calculateRatings };
+export { calculateRatings };

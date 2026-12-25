@@ -1,5 +1,3 @@
-'use strict';
-
 // 穀倉糧食月結：穀倉只放食物（貨品放倉庫，見 supply.js 分工）。
 // 純函式，不 mutate 輸入。
 
@@ -110,4 +108,4 @@ function marketRationCoverage({ markets, households } = {}) {
   };
 }
 
-module.exports = { settleGranaryMonth, foodShortageWarning, marketRationCoverage };
+export { settleGranaryMonth, foodShortageWarning, marketRationCoverage };

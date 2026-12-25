@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   FESTIVALS,
   SEASONAL_COEFFICIENTS,
   getSeasonFromMonth,
@@ -12,7 +10,7 @@ const {
   getActiveFestival,
   getSeasonalCoefficients,
   getSeasonalCoefficientsByMonth
-} = require('../src/season');
+} from '../src/season.js';
 
 test('getSeasonFromMonth assigns all months across four season boundaries', () => {
   assert.deepEqual(

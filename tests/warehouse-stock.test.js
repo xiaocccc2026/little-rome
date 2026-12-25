@@ -1,7 +1,6 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { warehouseFillLevel, advanceWarehouseStock } = require('../src/warehouse-stock');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { warehouseFillLevel, advanceWarehouseStock } from '../src/warehouse-stock.js';
 
 test('fill level thresholds at thirds', () => {
   assert.equal(warehouseFillLevel(0), 1);

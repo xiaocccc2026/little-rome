@@ -1,12 +1,11 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
-const path = require('node:path');
-const { runInNewContext } = require('node:vm');
-
-const html = readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html'), 'utf8');
 const locales = ['zh-TW', 'en', 'ja'];
 
 function readTranslations() {

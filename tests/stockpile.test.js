@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { PILE_LEVELS, analyzeStockpile } = require('../src/stockpile');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PILE_LEVELS, analyzeStockpile } from '../src/stockpile.js';
 
 test('exports frozen pile levels in display order', () => {
   assert.deepEqual(PILE_LEVELS, ['empty', 'low', 'third', 'half', 'two-thirds', 'full']);
