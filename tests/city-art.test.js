@@ -146,3 +146,17 @@ test('shadows fall to the right and stay in the palette', () => {
   assert.deepEqual(validatePixels(png), []);
   assert.ok(PALETTE_HEX.size === 32);
 });
+
+test('pending pictures have footprints but no files to preload yet', async () => {
+  const { PENDING_ART, artTiles, hasArt } = await import('../src/city-art.js');
+  assert.deepEqual(Object.keys(PENDING_ART).sort(),
+    ['bathhouse', 'farm-vegetable', 'library', 'school', 'well']);
+  for (const [art, { tiles }] of Object.entries(PENDING_ART)) {
+    assert.ok(!Object.hasOwn(CITY_ART, art), `${art} is drawn: move it into CITY_ART`);
+    assert.ok(!CITY_ART_KEYS.includes(art), `${art} must not be preloaded before it exists`);
+    assert.deepEqual(artTiles(art), tiles);
+    assert.equal(footprint(art, 5, 5).length, tiles[0] * tiles[1]);
+    assert.ok(hasArt(art));
+  }
+  assert.equal(artFor({ kind: 'vegetable-farm' }), 'farm-vegetable');
+});

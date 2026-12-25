@@ -1,6 +1,6 @@
 // Turning the whole city into a save and back (#6). Storage itself is
 // src/save.js; this file only knows what a valid city looks like.
-import { CITY_ART, artFor } from './city-art.js';
+import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
 import { MAX_HOUSE_LEVEL, startingHouseLevel } from './housing.js';
 import { ORDER_COSTS } from './orders.js';
@@ -48,11 +48,13 @@ export function restoreCity(saved) {
     const start = createGameState();
     for (const home of state.residences) home.level = startingHouseLevel(home);
     state.built = {
-      road: 0,
+      ...start.built,
       housing: Math.max(0, state.residences.length - start.residences.length),
       farm: Math.max(0, state.buildings.length - start.buildings.length)
     };
   }
+  // Saves from before year two (#1) have no counts for the new orders.
+  state.built = { ...createGameState().built, ...state.built };
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
@@ -62,9 +64,11 @@ export function restoreCity(saved) {
   }
   if (!state.residences.every((home) => isAmount(home.residents) && isAmount(home.capacity)
     && Number.isInteger(home.level) && home.level >= 0 && home.level <= MAX_HOUSE_LEVEL)) fail('residents');
-  if (!['road', 'housing', 'farm'].every((kind) => isAmount(state.built[kind])) || !isAmount(state.goalsDone)) fail('goals');
+  if (!Object.keys(ORDER_COSTS).every((kind) => isAmount(state.built[kind])) || !isAmount(state.goalsDone)) fail('goals');
+  // Pending pictures (src/city-art.js) are known buildings too: a save
+  // with a school in it must load before the school picture arrives.
   if (![...state.buildings.map((building) => artFor(building)), ...state.walls.map(({ kind }) => kind)]
-    .every((art) => Object.hasOwn(CITY_ART, art))) fail('unknown building');
+    .every((art) => hasArt(art))) fail('unknown building');
   if (!state.buildings.some(({ kind }) => kind === 'market')
     || !state.buildings.some(({ kind }) => kind === 'warehouse')) fail('missing building');
   if (!state.projects.every((project) => Object.hasOwn(ORDER_COSTS, project.kind) && isTile(project.access)

@@ -39,6 +39,28 @@ export const CITY_ART = {
 // Every image main.js preloads from assets/buildings/.
 export const CITY_ART_KEYS = [...Object.keys(CITY_ART), 'tree', 'cypress'];
 
+// Buildings the player can already order whose pictures have not been
+// drawn yet (#1, year two). Only the footprint is known, so placement,
+// saving and the flat-patch fallback in main.js work today; preload
+// must not ask for files that do not exist. When a picture arrives,
+// move its entry into CITY_ART above (with size/anchor/height), add
+// the PNG to assets/buildings/, the same numbers to
+// docs/art/pixel-sample/buildings.json and a line to assets/CREDITS.md,
+// then delete it here. tests/city-art.test.js keeps CITY_ART, that
+// JSON and the PNG folder identical, so a half-added picture fails.
+export const PENDING_ART = {
+  'school': { tiles: [2, 2], height: 30 },
+  'bathhouse': { tiles: [2, 2], height: 30 },
+  'library': { tiles: [2, 2], height: 36 },
+  'well': { tiles: [1, 1], height: 12 },
+  'farm-vegetable': { tiles: [4, 4], height: 0 }
+};
+
+// Footprint and shadow height for any art key, drawn or pending.
+export const artTiles = (art) => (CITY_ART[art] ?? PENDING_ART[art]).tiles;
+export const artHeight = (art) => (CITY_ART[art] ?? PENDING_ART[art]).height;
+export const hasArt = (art) => Object.hasOwn(CITY_ART, art) || Object.hasOwn(PENDING_ART, art);
+
 // Scenery the player does not own, so it is not part of the city state.
 export const SHIP = { x: 15, y: 17 };
 export const TREES = [
@@ -56,6 +78,7 @@ export const FESTIVAL_SITES = [[1, 5], [13, 5], [9, 10]];
 const ART_BY_KIND = {
   workshop: 'workshop-pottery',
   'wheat-farm': 'farm-wheat',
+  'vegetable-farm': 'farm-vegetable',
   vineyard: 'farm-vineyard'
 };
 
@@ -72,7 +95,7 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
 export const houseArt = ({ level }) => `house-${level}`;
 
 export function footprint(art, x, y) {
-  const [w, d] = CITY_ART[art].tiles;
+  const [w, d] = artTiles(art);
   const tiles = [];
   for (let i = 0; i < w; i += 1) {
     for (let j = 0; j < d; j += 1) tiles.push([x - i, y - j]);
@@ -83,6 +106,6 @@ export function footprint(art, x, y) {
 // Sort by the middle of the footprint: a person in front of a 3x3
 // temple draws over it, one behind it draws under.
 export function footprintCentre(art, x, y) {
-  const [w, d] = CITY_ART[art].tiles;
+  const [w, d] = artTiles(art);
   return { x: x - (w - 1) / 2, y: y - (d - 1) / 2 };
 }

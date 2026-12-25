@@ -77,6 +77,19 @@ test('goals come one at a time and are ticked off in order', () => {
   assert.deepEqual(advanceGoals(city), [], 'winter in debt does not count');
   city.denarii = 5;
   assert.deepEqual(advanceGoals(city), ['firstWinter', 'people500']);
+  // Year two keeps going: the new buildings, then more people.
+  assert.equal(currentGoal(city).id, 'firstSchool');
+  city.built.school = 1;
+  city.built.bathhouse = 1;
+  city.population = 800;
+  assert.deepEqual(advanceGoals(city), ['firstSchool', 'firstBathhouse', 'people750']);
+  assert.equal(currentGoal(city).id, 'firstLibrary');
+  city.built.library = 2;
+  city.built.well = 1;
+  city.built['vegetable-farm'] = 1;
+  city.built.school = 2;
+  city.population = 1600;
+  advanceGoals(city);
   assert.equal(currentGoal(city), null);
   assert.equal(city.goalsDone, GOALS.length);
 });
