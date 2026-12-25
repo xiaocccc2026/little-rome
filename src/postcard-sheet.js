@@ -1,6 +1,7 @@
 // The sheet that makes a postcard (#76): what to show, a name, a preview,
 // and the finished picture to keep or to share. Rules in src/postcard.js.
 import { NAME_LENGTH, cardFrame, cardWords, cleanName, drawCard } from './postcard.js';
+import { pictureUrl } from './picture-url.js';
 
 const element = (tag, parent, className = '') => {
   const made = document.createElement(tag);
@@ -121,7 +122,7 @@ export function createPostcardSheet({ sheet, t, font, ink, game, name, rename, f
     const canvas = document.createElement('canvas');
     let photo = null;
     try {
-      const [frame, stamp] = await Promise.all([loadPicture(cardFrame(shape).art), loadPicture('assets/ui/postmark.png')]);
+      const [frame, stamp] = await Promise.all([loadPicture(pictureUrl(cardFrame(shape).art)), loadPicture(pictureUrl('assets/ui/postmark.png'))]);
       await nextFrame();
       if (wish !== asked) return;
       photo = shoot({ ...chosen });

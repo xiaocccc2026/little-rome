@@ -1,12 +1,13 @@
 // Draws the life on the river (#101); where it goes is in src/river-life.js.
 // `cityIso(x, y)`, `makePerson`, `movePerson` and `removePerson` belong to
 // main.js; `harbour` is what createHarbourView gave.
+import { pictureUrl } from './picture-url.js';
 import { RIVER_MOST, glintsFor, glitterFor, laneFor, pondFor } from './river-life.js';
 
 const SHEETS = { fisher: [60, 44], drake: [14, 10], duck: [14, 10], glint: [11, 5], wake: [132, 72] };
 const WATER = -0.45; // on the river, under everything that stands
 // From the quay over the planks to the ship; tiles.
-const GANGWAYS = [[[12, 14.2], [11.6, 14.9], [10.5, 15.2]], [[11.4, 13.6], [11, 14.8], [10.3, 15.8]]];
+const GANGWAYS = [[[12, 14.2], [11.6, 14.9], [10.8, 15.2]], [[11.4, 13.6], [11, 14.8], [10.8, 15.8]]];
 const LOADS = ['immigrant', 'man-blue'];
 const EMPTY = ['man-yellow', 'man-white'];
 const NET = [[4, 0.5], [5, 5], [6, 1], [7, 0.8]]; // frame, seconds
@@ -14,7 +15,7 @@ const between = (low, high) => low + Math.random() * (high - low);
 
 export function loadRiverLife(load) {
   for (const [name, [frameWidth, frameHeight]] of Object.entries(SHEETS)) {
-    load.spritesheet(`river-${name}`, `assets/critters/${name}.png`, { frameWidth, frameHeight });
+    load.spritesheet(`river-${name}`, pictureUrl(`assets/critters/${name}.png`), { frameWidth, frameHeight });
   }
 }
 
@@ -88,7 +89,7 @@ export function createRiverLifeView({ scene, city, cityIso, harbour, makePerson,
         if (!tile) return;
         const { x, y } = cityIso(...tile);
         one.placed = true;
-        one.age = between(-2.5, -0.2);
+        one.age = between(-1.5, -0.1);
         one.sprite.setPosition(Math.round(x + between(-14, 4)), Math.round(y + between(-6, 4)));
       }
       const on = one.age > 0 && index < most;
@@ -113,11 +114,18 @@ export function createRiverLifeView({ scene, city, cityIso, harbour, makePerson,
   }
 
   const porters = [];
+  // The dock is one picture that sorts by its middle: they walk on top of it.
+  const deck = cityIso(11.5, 15).y + 1;
+  const onDeck = (person) => {
+    person.sprite.setDepth(deck + person.y / 1e4);
+    person.shadow.setDepth(deck - 0.5);
+  };
   function carry(seconds, docked) {
     if (docked && !porters.length) {
       GANGWAYS.slice(0, RIVER_MOST.porters).forEach((way, index) => {
         const person = makePerson(...way[0], LOADS[index]);
         porters.push(Object.assign(person, { way, onBoard: false, wait: index * 2.5, loaded: index }));
+        onDeck(person);
       });
     }
     for (const person of [...porters]) {
@@ -126,7 +134,9 @@ export function createRiverLifeView({ scene, city, cityIso, harbour, makePerson,
         continue;
       }
       if (!person.route.length) Object.assign(person, { route: person.onBoard ? [...person.way].reverse() : person.way, index: 1 });
-      if (!movePerson(person, 20 * seconds)) continue;
+      const there = movePerson(person, 20 * seconds);
+      onDeck(person);
+      if (!there) continue;
       person.onBoard = !person.onBoard;
       Object.assign(person, { route: [], look: (person.onBoard ? EMPTY : LOADS)[person.loaded], wait: between(0.6, 1.6) });
       // The last load is on: they go once they are back on the quay.

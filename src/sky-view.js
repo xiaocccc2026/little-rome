@@ -3,6 +3,7 @@
 // or flakes from one picture. The ground is never painted again.
 import { CITY_ART, houseArt } from './city-art.js';
 import { SKY, darknessAt, litArt, litHomes, nextSky, staysOut, torchTiles, weatherOn } from './sky.js';
+import { pictureUrl } from './picture-url.js';
 
 const HOUSES = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((level) => (level < 2 ? [''] : ['', 'b', 'c']).map((look) => `house-${level}${look}`));
 const NIGHT = { colour: 0x1f3a5c, alpha: 0.54 };
@@ -14,9 +15,9 @@ const SHEET = [512, 1024]; // room for the light of some two hundred houses
 const AT_ONCE = 5; // lights worked out in one frame
 
 export function loadSky(load) {
-  for (const art of HOUSES) load.image(litArt(art), `assets/sky/${litArt(art)}.png`);
-  for (const art of [...WEATHER_ART, POOL.art]) load.image(`sky-${art}`, `assets/sky/${art}.png`);
-  load.spritesheet('sky-torch', 'assets/sky/torch.png', { frameWidth: TORCH.width, frameHeight: TORCH.height });
+  for (const art of HOUSES) load.image(litArt(art), pictureUrl(`assets/sky/${litArt(art)}.png`));
+  for (const art of [...WEATHER_ART, POOL.art]) load.image(`sky-${art}`, pictureUrl(`assets/sky/${art}.png`));
+  load.spritesheet('sky-torch', pictureUrl('assets/sky/torch.png'), { frameWidth: TORCH.width, frameHeight: TORCH.height });
 }
 
 // `hiders()` gives the pictures that can stand in front of a light;

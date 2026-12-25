@@ -7,7 +7,7 @@ import { tilesOfBuilding } from './services.js';
 export const RIVER_MOST = Object.freeze({ boats: 1, ducks: 3, glints: 12, porters: 2 });
 const SHORT = 5; // tiles; there is no point in rowing less
 const LANE = 15; // the row of the fishing boat: always water, two rows from the ships
-const [WEST, EAST] = [-14, 26]; // the stretch players look at
+const [WEST, EAST] = [-14, 24]; // the stretch players look at
 const HEART = 8;
 
 const keyOf = (x, y) => `${x},${y}`;
@@ -49,13 +49,13 @@ export function laneFor(city) {
 // The ducks keep to the water along the far bank, on a stretch without a step.
 export function pondFor(city) {
   const open = openWater(city);
-  for (const y of [17, 18, 19]) {
-    const run = nearest(runs((x) => riverKind(x + 4, y) === 'water-south' && open(x, y)));
-    if (!run) continue;
-    const west = Math.max(run[0], Math.min(run[1] - 7, HEART - 9)); // in sight of the dock
-    return { from: [west, y], to: [Math.min(run[1], west + 7), y] };
-  }
-  return null;
+  const middle = ([from, to]) => Math.abs((from + to) / 2 - HEART);
+  const best = [17, 18, 19].map((y) => ({ y, run: nearest(runs((x) => riverKind(x + 4, y) === 'water-south' && open(x, y))) }))
+    .filter(({ run }) => run).sort((a, b) => middle(a.run) - middle(b.run))[0];
+  if (!best) return null;
+  const { y, run } = best;
+  const west = Math.max(run[0], Math.min(run[1] - 7, HEART - 8)); // in sight of the dock
+  return { from: [west, y], to: [Math.min(run[1], west + 7), y] };
 }
 
 // Tiles the sun can glitter on.

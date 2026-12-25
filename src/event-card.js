@@ -3,6 +3,7 @@
 // and never stops the game.
 import { answerCard, cardOf, clockSpeed } from './events.js';
 import { LOAN, paysLater } from './petitions.js';
+import { pictureUrl } from './picture-url.js';
 
 export const FESTIVAL_NAMES = {
   ludi_romani: 'festivalLudiRomani', saturnalia: 'festivalSaturnalia', floralia: 'festivalFloralia',
@@ -66,7 +67,7 @@ export function createEventCard({ card: box, city, t, fill, onAnswer, onLook, pe
     face.hidden = !wish;
     if (wish) {
       const { look, width, height } = person;
-      Object.assign(face.style, { backgroundImage: `url("assets/people/${look}.png")`, width: `${width * 3}px`, height: `${height * 3}px`, backgroundSize: `${width * 12}px auto` });
+      Object.assign(face.style, { backgroundImage: `url("${pictureUrl(`assets/people/${look}.png`)}")`, width: `${width * 3}px`, height: `${height * 3}px`, backgroundSize: `${width * 12}px auto` });
     }
     title.textContent = fill(`card_${card.type}`, { what, name: person?.name });
     words.data = wish ? fill('cardText_petition', { home: person.home, words: fill(`petition_${wish}`, { cost: card.options[0].cost }) })

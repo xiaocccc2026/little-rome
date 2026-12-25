@@ -369,3 +369,11 @@
 | `critters/hearth.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/pigeon.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/sheep.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/drake.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/duck.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/fisher.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/glint.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/wake.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `app/icon-192.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
+| `app/icon-512.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
+| `app/icon-512-maskable.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
