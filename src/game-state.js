@@ -19,6 +19,7 @@ import { capacityOf, startingHouseLevel } from './housing.js';
 import { helpOf } from './guests.js';
 import { harvestFactor } from './harvests.js';
 import { startingStories } from './stories.js';
+import { startingRoutes } from './neighbours.js';
 import { startingHarbour } from './trade.js';
 import { policyOf, startingPolicies, turnPolicies } from './policies.js';
 import { startingRecord } from './record.js';
@@ -124,6 +125,7 @@ function createGameState(scenario = 'road') {
     deficitMonths: 0,
     stock: startingStock(), // the warehouse, good by good (src/warehouse-stock.js)
     harbour: startingHarbour(), // the player's orders for the merchant ship (src/harbour.js)
+    routes: startingRoutes(), // the towns down the road (src/neighbours.js)
     foodStock: start.food,
     lastSettlement: null,
     roads: startingRoads(),

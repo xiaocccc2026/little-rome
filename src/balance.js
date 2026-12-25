@@ -50,6 +50,15 @@ export const SHIP = Object.freeze({
 });
 export const RATIONS_PER_SACK = 10;
 
+// The neighbours (#106): what opening the way costs, what they deal in, the
+// price and the most their carts take or bring in a month. Dearer to buy from
+// than the ship, better to sell to. The grain town feeds 1,200 people.
+export const ROUTES = Object.freeze({
+  grain: { good: 'wheat', cost: 1500, price: 6, quota: 60 },
+  hills: { good: 'pottery', cost: 800, price: 3, quota: 20 },
+  quarry: { good: 'marble', cost: 2500, price: 20, quota: 5 }
+});
+
 // When the advisor speaks of a new district: free tiles left inside the
 // walls, money that stays after paying, and people out of work with no
 // plot left to give them any.

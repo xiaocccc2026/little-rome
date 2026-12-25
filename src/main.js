@@ -72,6 +72,7 @@ import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './ti
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
 import { EVERYONE, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
 import { cartHasLoad, settleShip } from './harbour.js';
+import { openRoute, settleRoutes, toggleRoute } from './neighbours.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
@@ -271,11 +272,12 @@ function renderGuidance() {
 // who is looking at it.
 function renderAdvice() {
   if (advisorsSection.hidden || app.classList.contains('panel-collapsed')) return;
-  const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
+  const { key, params, order: kind, turn, demolish: clearing, trade, route } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
     ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
   });
-  advisorOrder.hidden = !kind && !clearing && !trade;
+  advisorOrder.hidden = !kind && !clearing && !trade && !route;
+  advisorOrder.dataset.route = route ?? ''; // which neighbour (#106)
   advisorOrder.dataset.trade = trade ? JSON.stringify(trade) : ''; // what to buy (#45)
   // Which houses to clear for a building with no plot (#41).
   advisorOrder.dataset.clearing = clearing ? JSON.stringify(clearing) : '';
@@ -284,6 +286,7 @@ function renderAdvice() {
   advisorOrder.dataset.turn = turn ?? 0;
   if (kind) advisorOrder.textContent = fill('adviceOrder', { order: t(kind), cost: ORDER_COSTS[kind] });
   else if (clearing) advisorOrder.textContent = t('adviceClear');
+  else if (route) advisorOrder.textContent = t('adviceRoute');
   else if (trade) advisorOrder.textContent = fill(trade.sell ? 'adviceSell' : 'adviceTrade', { ...trade, good: t(`good_${trade.good}`) });
 }
 
@@ -349,13 +352,19 @@ function renderStats() {
 // What to sell to and buy from the merchant ship (#42).
 const tradeButton = document.getElementById('trade');
 const tradeSheet = createTradeSheet({
-  sheet: document.getElementById('trade-sheet'), city, t, fill, onChange: () => autosave()
+  sheet: document.getElementById('trade-sheet'), city, t, fill, onChange: () => autosave(),
+  onRoute: (id) => {
+    if (openRoute(city, id)) showMessage('routeOpened', { town: t(`town_${id}`) });
+    else toggleRoute(city, id);
+    renderStats();
+    autosave();
+  }
 });
-function openTrade() {
+function openTrade(route = null) {
   clearTheView();
-  tradeSheet.open();
+  tradeSheet.open(route);
 }
-tradeButton.addEventListener('click', openTrade);
+tradeButton.addEventListener('click', () => openTrade());
 
 // The four ratings (#72).
 const ratingsButton = document.getElementById('ratings');
@@ -857,7 +866,9 @@ for (const kind of ORDER_KINDS) {
 demolishButton.addEventListener('click', () => { startDemolish(); showMessage('demolishHint'); });
 moveButton.addEventListener('click', () => startMove());
 advisorOrder.addEventListener('click', () => {
-  const { kind, turn, clearing, trade } = advisorOrder.dataset;
+  const { kind, turn, clearing, trade, route } = advisorOrder.dataset;
+  // The player sees the price and presses there.
+  if (route) return openTrade(route);
   if (trade) {
     const { good, amount } = JSON.parse(trade);
     Object.assign(city.harbour.orders[good], { on: true, amount });
@@ -3272,6 +3283,12 @@ const game = new Phaser.Game({
         const traded = settleShip(city);
         if (traded) {
           showNews('shipTraded', { net: traded.net > 0 ? `+${traded.net}` : traded.net });
+          renderStats();
+          autosave();
+        }
+        const carts = settleRoutes(city);
+        if (carts) {
+          showNews('routesTraded', { net: carts.net > 0 ? `+${carts.net}` : carts.net });
           renderStats();
           autosave();
         }
