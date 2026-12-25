@@ -34,6 +34,22 @@ test('broken settings give the defaults', () => {
   assert.deepEqual(parseSettings('{"locale":"xx","sound":true,"other":1}'), { sound: true });
 });
 
+test('two pages do not undo each other (#108)', () => {
+  const storage = memory();
+  const open = () => createSettings({ storage: () => storage, languages: ['en'] });
+  const [one, two] = [open(), open()];
+  one.set({ badges: { well: 100 }, starts: true });
+  two.set({ badges: { arch: 300, well: 200 } });
+  one.set({ music: true });
+  assert.deepEqual(open().get('badges'), { well: 100, arch: 300 });
+  assert.deepEqual([open().get('starts'), open().get('music'), two.get('starts')], [true, true, true]);
+  // What could not be written is not lost to what lies there.
+  const full = createSettings({ storage: () => ({ getItem: () => '{"sound":false}', setItem: () => { throw new Error('full'); } }) });
+  full.set({ sound: true });
+  full.set({ music: true });
+  assert.deepEqual([full.get('sound'), full.get('music')], [true, true]);
+});
+
 test('a browser that refuses storage still opens the game', () => {
   const blocked = createSettings({ storage: () => { throw new Error('denied'); }, languages: ['en'] });
   assert.equal(blocked.get('locale'), 'en');
@@ -50,4 +66,14 @@ test('buttons are big enough for a thumb on a touch screen (#120)', async () => 
   assert.match(page, /:root\.touch \{ --tap: 44px; \}/);
   assert.match(page, /button, select \{\s*min-height: var\(--tap\);/);
   assert.match(page, /pointer: coarse/);
+});
+
+test('large text and the battery saver are kept, and off to begin with (#127)', () => {
+  const kept = {};
+  const storage = () => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
+  const first = createSettings({ storage });
+  assert.deepEqual([first.get('bigText'), first.get('saver')], [false, false]);
+  first.set({ bigText: true, saver: true });
+  const later = createSettings({ storage });
+  assert.deepEqual([later.get('bigText'), later.get('saver')], [true, true]);
 });

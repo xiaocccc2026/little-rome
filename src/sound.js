@@ -3,6 +3,8 @@
 // all the rest of the game needs. Without Web Audio everything here quietly does nothing.
 import { createMusicPlayer } from './music-player.js';
 import { EFFECTS, endOf } from './sound-kit.js';
+import { HISSES, VOICES, hissesAt } from './street-sounds.js';
+import { TAPS, tapOf } from './tap-sounds.js';
 
 export const LINES = ['ambience', 'effects', 'music'];
 const LOUDEST = { ambience: 0.6, effects: 0.6, music: 0.65 };
@@ -23,13 +25,16 @@ export function createSound({
   let hidden = false;
   let night = false;
   let festival = false;
+  let title = false; // is the opening screen up (#118)?
   let season = 'spring';
+  let weather = 'clear';
+  const around = () => ({ night, weather, season });
   let buses = null; // line -> gain
   let hiss = null; // two seconds of noise, made once
   const sounding = new Map(); // source -> { line, chain }
   const lastPlayed = new Map(); // name -> time
   let voices = []; // when each effect playing now ends
-  const ambience = { on: false, timers: new Set() };
+  const ambience = { on: false, timers: new Set(), hisses: {} };
   let music = null; // the player, once there is a context
   let musicOn = false;
 
@@ -89,7 +94,7 @@ export function createSound({
     begin(line, source, [gain], begins, ends + 0.02);
   }
 
-  // Birds, market calls, children, over a cricket and a low murmur.
+  // The street: src/street-sounds.js says who is heard when.
   function later(callback, delay) {
     const timer = timers.set(() => {
       ambience.timers.delete(timer);
@@ -97,46 +102,33 @@ export function createSound({
     }, delay);
     ambience.timers.add(timer);
   }
-  const AMBIENT = [
-    { first: [900, 1800], again: [1800, 4200], notes: () => {
-      const base = 1900 + random() * 1100;
-      return [{ wave: 'sine', from: base, to: base * 1.35, at: 0, length: 0.11, loud: 0.035 }, { wave: 'sine', from: base * 1.35, to: base * 0.9, at: 0.1, length: 0.14, loud: 0.03 }];
-    } },
-    { first: [3000, 5000], again: [6500, 9000], notes: () => [520, 660, 780]
-      .map((from, index) => ({ wave: 'triangle', from, to: from * 1.08, at: index * 0.13, length: 0.16, loud: 0.018 })) },
-    { first: [9000, 9000], again: [9000, 9000], notes: () => Array.from({ length: 2 + Math.floor(random() * 2) }, (_, index) => {
-      const from = 700 + random() * 450;
-      return { wave: 'triangle', from, to: Math.min(1150, from + 60 + random() * 120), at: index * 0.14, length: 0.09 + random() * 0.05, loud: 0.011 };
-    }) }
-  ];
   const between = ([least, more]) => least + random() * more;
   function startAmbience() {
     ambience.on = true;
-    const now = context.currentTime;
-    const drone = (source, type, frequency, Q, loud) => {
+    for (const [name, { frequency, Q }] of Object.entries(HISSES)) {
+      const source = context.createBufferSource();
       const filter = context.createBiquadFilter();
       const gain = context.createGain();
-      filter.type = type;
+      source.buffer = noise();
+      source.loop = true;
+      filter.type = 'bandpass';
       filter.frequency.value = frequency;
       filter.Q.value = Q;
-      gain.gain.value = loud;
-      begin('ambience', source, [filter, gain], now);
-    };
-    const cricket = context.createOscillator();
-    cricket.type = 'sine';
-    cricket.frequency.value = 4200 + random() * 500;
-    drone(cricket, 'lowpass', 5200, 1, 0.0017);
-    const murmur = context.createBufferSource();
-    murmur.buffer = noise();
-    murmur.loop = true;
-    drone(murmur, 'bandpass', 650, 0.7, 0.018);
-    for (const { first, again, notes } of AMBIENT) {
+      gain.gain.value = hissesAt(around())[name];
+      begin('ambience', source, [filter, gain], context.currentTime);
+      ambience.hisses[name] = gain;
+    }
+    for (const { first, again, when, notes } of VOICES) {
       const sing = () => {
-        notes().forEach((one) => sound('ambience', one, context.currentTime));
+        if (when(around())) notes(random).forEach((one) => sound('ambience', one, context.currentTime));
         later(sing, between(again));
       };
       later(sing, between(first));
     }
+  }
+  function changeSky() {
+    if (!ambience.on) return;
+    for (const [name, loud] of Object.entries(hissesAt(around()))) ambience.hisses[name].gain.setTargetAtTime(loud, context.currentTime, 1.5);
   }
   function stopAmbience() {
     ambience.on = false;
@@ -145,8 +137,8 @@ export function createSound({
     silence('ambience');
   }
 
-  // Feast days come first, then the night, then the season.
-  const pieceNow = () => (festival ? 'festival' : night ? 'night' : season);
+  // The opening screen has its own; then feast days, the night, the season.
+  const pieceNow = () => (title ? 'title' : festival ? 'festival' : night ? 'night' : season);
 
   // Bring what plays in line with the volumes and the page.
   function update() {
@@ -182,6 +174,24 @@ export function createSound({
     }
   }
 
+  function heard(name, notes) {
+    if (!context || broken || hidden || !(levels.effects > 0)) return false;
+    const now = context.currentTime;
+    if (now - (lastPlayed.get(name) ?? -Infinity) < SAME_AGAIN) return false;
+    voices = voices.filter((end) => end > now);
+    if (voices.length >= MOST_AT_ONCE) return false;
+    try {
+      notes.forEach((one) => sound('effects', one, now));
+    } catch (error) {
+      console.warn('Sound is unavailable:', error);
+      broken = true;
+      return false;
+    }
+    lastPlayed.set(name, now);
+    voices.push(now + endOf(notes));
+    return true;
+  }
+
   return {
     // The player touched the page: from now on it may be heard. Also wakes
     // a context the phone put to sleep.
@@ -193,24 +203,11 @@ export function createSound({
     // Says whether it is heard: not when off, hidden, the same one a moment
     // ago, or with too many already.
     play(name) {
-      const notes = EFFECTS[name];
-      if (!notes) throw new RangeError(`Unknown sound: ${name}`);
-      if (!context || broken || hidden || !(levels.effects > 0)) return false;
-      const now = context.currentTime;
-      if (now - (lastPlayed.get(name) ?? -Infinity) < SAME_AGAIN) return false;
-      voices = voices.filter((end) => end > now);
-      if (voices.length >= MOST_AT_ONCE) return false;
-      try {
-        notes.forEach((one) => sound('effects', one, now));
-      } catch (error) {
-        console.warn('Sound is unavailable:', error);
-        broken = true;
-        return false;
-      }
-      lastPlayed.set(name, now);
-      voices.push(now + endOf(notes));
-      return true;
+      if (!EFFECTS[name]) throw new RangeError(`Unknown sound: ${name}`);
+      return heard(name, EFFECTS[name]);
     },
+    // The player tapped a home or a building (#118).
+    tap: (thing) => heard(`tap ${tapOf(thing)}`, TAPS[tapOf(thing)]),
     setVolume(line, level) {
       levels[line] = level;
       update();
@@ -224,7 +221,20 @@ export function createSound({
       if (night === value) return;
       night = value;
       music?.want(pieceNow());
+      changeSky();
       update();
+    },
+    // 'clear', 'rain' or 'snow', as it is drawn (#118).
+    setWeather(value) {
+      if (weather === value) return;
+      weather = value;
+      changeSky();
+    },
+    // The opening screen; its tune ends the phrase before the city's begins.
+    setTitle(value) {
+      if (title === value) return;
+      title = value;
+      music?.want(pieceNow());
     },
     setMood(mood) {
       ({ season, festival } = mood);

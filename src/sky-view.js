@@ -236,6 +236,7 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
 
   let at = 0;
   let darkness = 0;
+  let falling = 'clear';
   const hidden = new Set(); // people who went home for the night
   const alphaOf = (person, alpha) => {
     person.sprite.setAlpha(alpha);
@@ -275,7 +276,8 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
       darkness = bright || !night ? 0 : darknessAt(at);
       if (night && at > SKY.day - 10 && !hold) prepare(now);
       if (darkness > 0 || before > 0) show(now);
-      moveWeather(paused ? 0 : seconds, now, weather && !bright ? weatherOn(city.gameDay) : 'clear');
+      falling = weather && !bright ? weatherOn(city.gameDay) : 'clear';
+      moveWeather(paused ? 0 : seconds, now, falling);
       if (bright) air.setVisible(false);
     },
     isAway: (person) => darkness > 0.5 && hidden.has(person),
@@ -289,6 +291,7 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
       }
     },
     get darkness() { return darkness; },
+    get weather() { return falling; },
     // The night for a postcard (#76): what shines, wherever it is dark or not.
     lightOf: (home) => textures.get(litArt(houseArt(home))).getSourceImage(),
     torchesFor() {

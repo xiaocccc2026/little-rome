@@ -24,7 +24,7 @@ export const JOBS = 10; // people a farm or a workshop employs
 // what one builder does in a second.
 export const WORK = Object.freeze({
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40, 'small-temple': 70, clinic: 40,
+  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40, 'small-temple': 70, clinic: 40, theater: 110,
   'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
   arena: 360, fountain: 25, aqueduct: 6,
   'district-north': 160, 'district-south': 220, 'city-wall': 260
@@ -40,6 +40,7 @@ export const FOOD = Object.freeze({ farm: 160, vegetableFarm: 80, person: 0.5 })
 export const ARRIVALS = Object.freeze({ usual: 4, north: 3, festival: 2, crowded: 0.15, grateful: 1.25 });
 
 export const GROW_DAYS = 6; // between two steps of a house
+export const GROW_SHARE = 14; // homes ready to grow for each that grows in one step (#105)
 export const HOUSE_CAPACITY = Object.freeze([28, 28, 28, 28, 28, 36, 44, 52]); // by level
 
 // The merchant ship, once a month: price for one, most it takes or brings.

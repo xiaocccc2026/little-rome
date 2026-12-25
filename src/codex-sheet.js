@@ -19,13 +19,13 @@ export function createCodexSheet({ sheet, buttons, city, t, fill, people, badges
 
   const DRAW = {
     buildings(list) {
-      for (const { kind, count, picture: src } of codexBuildings(city)) {
-        const card = element('figure', list, count ? '' : 'unknown');
+      for (const { kind, count, stands, picture: src } of codexBuildings(city)) {
+        const card = element('figure', list, count || stands ? '' : 'unknown');
         picture(element('div', card, 'codex-picture'), pictureUrl(src));
         const words = element('figcaption', card);
         element('b', words).textContent = t(`label_${kind}`);
         element('span', words).textContent = t(`about_${kind}`);
-        element('small', words).textContent = count ? fill('codexBuilt', { count }) : t('codexNever');
+        element('small', words).textContent = count ? fill('codexBuilt', { count }) : t(stands ? 'codexStands' : 'codexNever');
       }
     },
     people(list) {
