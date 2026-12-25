@@ -8,7 +8,7 @@ const VERSION = 1;
 export const MOST = Object.freeze({ code: 60_000, city: 2_000_000 }); // characters, bytes once unpacked
 // What stays with the first player: the people met, the news, the promises.
 // A new city field travels unless it is named here.
-export const LEFT_OUT = Object.freeze(['chronicle', 'stories', 'visitors', 'petitions', 'record', 'events', 'deliveries']);
+export const LEFT_OUT = Object.freeze(['chronicle', 'stories', 'diary', 'visitors', 'petitions', 'record', 'events', 'deliveries']);
 const WHOLE = ['scenario', 'gameDay', 'denarii', 'stock', 'foodStock', 'roads', 'residences', 'buildings', 'walls', 'projects', 'built', 'goalsMet'];
 
 export class CityCodeError extends Error {
