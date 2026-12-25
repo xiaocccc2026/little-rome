@@ -131,7 +131,10 @@ test('the advisor asks for the service most homes wait for, where it reaches the
 
 test('five years with the advisor: past 1,400 people and the arch, work for most, never in debt', () => {
   let poorest = Infinity;
-  const { city, seen } = playCity({ years: 5, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); } });
+  const { city, seen } = playCity({
+    years: 5, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); },
+    answer: ({ options }) => options.find(({ affordable }) => affordable).id // events (#44): never the free way out
+  });
   // The arch stands on ground that held two libraries (#45).
   assert.equal(city.built.arch, 1);
   assert.ok(city.population > 1400, `${city.population} people`);

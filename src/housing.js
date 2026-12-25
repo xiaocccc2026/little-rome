@@ -1,6 +1,7 @@
 // How houses grow (#8, #43): food and a road first, then one service
 // after another. Levels are the pictures house-0 (tent) to house-7
 // (palace); the screen shows them as 1 to 8. Pure rules.
+import { isCold } from './events.js';
 import { reachableRoads } from './orders.js';
 import { servicesOf } from './services.js';
 
@@ -40,10 +41,11 @@ export function missingServices(home, { served }) {
 // good as it gets, a service by name, null when it is ready to grow.
 export function homeNeeds(city, home, survey = surveyHomes(city)) {
   if (!besideRoad(home, survey.roads)) return 'road';
+  if (home.fire) return 'repair';
   if (home.level >= MAX_HOUSE_LEVEL) return 'best';
   if (home.residents < (home.level + 1) * 2) return 'people';
   if (city.foodStock <= 0) return 'food';
-  return missingServices(home, survey)[0] ?? null;
+  return missingServices(home, survey)[0] ?? (isCold(city) ? 'cold' : null);
 }
 
 const setLevel = (home, change) => {

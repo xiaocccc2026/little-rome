@@ -281,18 +281,36 @@ function clearingAdvice(city, search, kind) {
 // buy: the advisor's button writes it on the harbour's trade sheet.
 function marbleAdvice(city) {
   const goal = currentGoal(city)?.id;
+  return goal === 'marble' || goal === 'arch' ? marbleOrder(city) : null;
+}
+function marbleOrder(city) {
   const left = ARCH_MARBLE - Math.floor(city.stock.marble);
-  if ((goal !== 'marble' && goal !== 'arch') || left <= 0 || lacks(city, 'arch')?.reason === 'onlyOne') return null;
-  if (city.harbour.orders.marble.on) return null;
+  if (left <= 0 || lacks(city, 'arch')?.reason === 'onlyOne' || city.harbour.orders.marble.on) return null;
   return {
     key: 'buyMarble', order: null, trade: { good: 'marble', amount: GOODS.marble.quota },
     params: { left, amount: GOODS.marble.quota }
   };
 }
 
+// People without work and nowhere left to build, not even by clearing: say
+// so, and turn to what can be done now, which is the arch (#45).
+function cityFull(city, search, percent) {
+  const missing = lacks(city, 'arch');
+  if (missing?.reason === 'onlyOne') return { key: 'cityFull', params: { percent }, order: null };
+  const marble = marbleOrder(city);
+  if (marble) return { ...marble, key: 'cityFullMarble', params: { ...marble.params, percent } };
+  if (missing?.reason === 'noMoney') {
+    return { key: 'cityFullSave', params: { percent, left: ORDER_COSTS.arch - city.denarii }, order: null };
+  }
+  if (missing) return { key: 'marbleComing', params: { left: missing.marble - missing.have }, order: null };
+  return archPlace(city, search);
+}
+
 // Paid for and brought in: say where the arch goes, or what makes room.
 function archAdvice(city, search) {
-  if (goalOrder(city) !== 'arch' || lacks(city, 'arch')) return null;
+  return goalOrder(city) !== 'arch' || lacks(city, 'arch') ? null : archPlace(city, search);
+}
+function archPlace(city, search) {
   const { order, turn } = orRoad(city, search, ['arch']);
   if (order) return { key: 'archReady', params: {}, order, turn };
   return clearingAdvice(city, search, 'arch') ?? { key: 'archNoPlace', params: {}, order: null };
@@ -331,7 +349,7 @@ function jobAdvice(city, search, percent, urgent) {
   }
   const { order, turn } = job ? { order: job } : orRoad(city, search, JOB_ORDERS, urgent);
   if (order === 'road') return { key: 'unemployedRoad', params: { percent }, order, turn };
-  return { key: 'unemployed', params: { percent }, order };
+  return order ? { key: 'unemployed', params: { percent }, order } : cityFull(city, search, percent);
 }
 
 // The one most urgent thing, with real numbers and, where it helps, the

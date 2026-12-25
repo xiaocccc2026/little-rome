@@ -22,6 +22,7 @@ export const ORDER_SPECS = {
   school: publicOrder('school'),
   bathhouse: publicOrder('bathhouse'),
   library: publicOrder('library'),
+  prefecture: publicOrder('prefecture'),
   well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true },
   // The last goal (#45): the money of four years and three shiploads of
   // marble. A city has one, and it stays (src/demolish.js).
@@ -35,7 +36,7 @@ const ROAD_RUN = 3; // tiles per road order
 // Work needed, in the same unit the market site uses (100 = the market).
 const WORK = {
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15, arch: 220
+  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40, arch: 220
 };
 export const BUILDER_RATE = 0.4; // work per builder per game second
 

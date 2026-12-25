@@ -16,10 +16,10 @@ test('getSeasonFromMonth assigns all months across four season boundaries', () =
   assert.deepEqual(
     Array.from({ length: 12 }, (_, index) => getSeasonFromMonth(index + 1)),
     [
-      'winter', 'winter', 'spring',
-      'spring', 'spring', 'summer',
-      'summer', 'summer', 'autumn',
-      'autumn', 'autumn', 'winter'
+      'spring', 'spring', 'spring',
+      'summer', 'summer', 'summer',
+      'autumn', 'autumn', 'autumn',
+      'winter', 'winter', 'winter'
     ]
   );
 });
@@ -32,15 +32,15 @@ test('Roman festival calendar has at least four uniquely identified festivals', 
   ));
 });
 
-test('festival queries include dates crossing into the following month', () => {
-  assert.ok(getFestivalsByMonth(4).some(festival => festival.id === 'floralia'));
-  assert.ok(getFestivalsByMonth(5).some(festival => festival.id === 'floralia'));
-  assert.ok(getFestivalsBySeason('spring').some(festival => festival.id === 'floralia'));
-  assert.equal(isFestivalActive('floralia', 4, 28), true);
-  assert.equal(isFestivalActive('floralia', 5, 3), true);
-  assert.equal(isFestivalActive('floralia', 5, 4), false);
-  assert.equal(getActiveFestival(5, 3).id, 'floralia');
-  assert.equal(getActiveFestival(5, 4), null);
+test('festival queries follow the months of 30 days the game has', () => {
+  // The Ludi Romani run 12 days from 16 August-of-the-game to the 27th.
+  assert.ok(getFestivalsByMonth(8).some(festival => festival.id === 'ludi_romani'));
+  assert.ok(getFestivalsBySeason('autumn').some(festival => festival.id === 'ludi_romani'));
+  assert.equal(isFestivalActive('ludi_romani', 8, 16), true);
+  assert.equal(isFestivalActive('ludi_romani', 8, 27), true);
+  assert.equal(isFestivalActive('ludi_romani', 8, 28), false);
+  assert.equal(getActiveFestival(2, 6).id, 'floralia');
+  assert.equal(getActiveFestival(2, 7), null);
 });
 
 test('seasonal coefficients are finite, positive, and bounded', () => {
@@ -67,7 +67,7 @@ test('month and date inputs reject invalid ranges and non-integers', () => {
     assert.throws(() => getSeasonFromMonth(month), RangeError);
     assert.throws(() => getFestivalsByMonth(month), RangeError);
   }
-  for (const [month, day] of [[2, 30], [4, 31], [6, 0], [1, 1.5], [1, '1']]) {
+  for (const [month, day] of [[2, 31], [4, 31], [6, 0], [1, 1.5], [1, '1']]) {
     assert.throws(() => getActiveFestival(month, day), RangeError);
     assert.throws(() => isFestivalActive('floralia', month, day), RangeError);
   }

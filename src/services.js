@@ -10,9 +10,10 @@ import { calculateHealthCoverage } from './health.js';
 import { calculateWaterCoverage } from './water.js';
 
 // How far each building reaches, in tiles walked along the grid. The
-// temple, theater and market cannot be ordered, so they reach far.
+// temple, theater and market cannot be ordered, so they reach far. Prefects
+// keep fires away (#44, src/events.js); no house level needs them.
 export const SERVICE_RANGE = {
-  well: 6, market: 16, temple: 16, school: 8, bathhouse: 8, library: 9, theater: 16
+  well: 6, market: 16, temple: 16, school: 8, bathhouse: 8, library: 9, theater: 16, prefecture: 8
 };
 export const SERVICES = Object.keys(SERVICE_RANGE);
 const SHIFT = 40; // moves the whole map into positive numbers
@@ -32,7 +33,8 @@ const COVERAGE = {
   bathhouse: (homes, spots, range) =>
     calculateHealthCoverage(homes, spots.map((spot) => ({ ...spot, type: 'bathhouse', coverageRange: range }))).bathhouse,
   market: near,
-  temple: near
+  temple: near,
+  prefecture: near
 };
 
 // The homes a building of this kind reaches from these tiles.
@@ -58,8 +60,8 @@ export function tilesReached(kind, tiles) {
   return [...reached.values()];
 }
 
-// Open for visitors: finished, and at least half its staff has come.
-export const isServing = (building) => Object.hasOwn(SERVICE_RANGE, building.kind) && building.complete !== false
+// Open for visitors: finished, not burnt, and at least half its staff has come.
+export const isServing = (building) => Object.hasOwn(SERVICE_RANGE, building.kind) && building.complete !== false && !building.fire
   && (building.workersAssigned ?? 0) * 2 >= (building.workersRequired ?? 0);
 
 // Map of home -> Set of the services it gets. `planned` also counts

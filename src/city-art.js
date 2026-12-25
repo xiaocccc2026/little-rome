@@ -67,11 +67,41 @@ export const CITY_ART = {
   'goods-marble-1': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
   'goods-marble-2': { tiles: [1, 1], size: [40, 26], anchor: [20, 28], height: 0 },
   'goods-marble-3': { tiles: [1, 1], size: [40, 34], anchor: [20, 36], height: 0 },
+  // Festivals, firewood, prefects and what a fire leaves (#44).
+  'prefecture': { tiles: [1, 1], size: [44, 63], anchor: [22, 64], height: 20 },
+  'goods-firewood-1': { tiles: [1, 1], size: [27, 18], anchor: [14, 24], height: 0 },
+  'goods-firewood-2': { tiles: [1, 1], size: [31, 23], anchor: [16, 28], height: 0 },
+  'goods-firewood-3': { tiles: [1, 1], size: [31, 30], anchor: [16, 35], height: 0 },
+  'house-0-damaged': { tiles: [1, 1], size: [40, 33], anchor: [20, 33], height: 14 },
+  'house-1-damaged': { tiles: [1, 1], size: [48, 40], anchor: [24, 39], height: 18 },
+  'house-2-damaged': { tiles: [1, 1], size: [49, 37], anchor: [26, 38], height: 20 },
+  'house-3-damaged': { tiles: [1, 1], size: [49, 39], anchor: [26, 40], height: 22 },
+  'house-4-damaged': { tiles: [1, 1], size: [51, 44], anchor: [25, 45], height: 26 },
+  'house-5-damaged': { tiles: [1, 1], size: [50, 48], anchor: [25, 49], height: 30 },
+  'house-6-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 59], height: 40 },
+  'house-7-damaged': { tiles: [1, 1], size: [50, 65], anchor: [24, 65], height: 46 },
+  'market-damaged': { tiles: [2, 2], size: [92, 64], anchor: [46, 65], height: 24 },
+  'school-damaged': { tiles: [2, 2], size: [96, 75], anchor: [46, 76], height: 24 },
+  'bathhouse-damaged': { tiles: [2, 2], size: [92, 76], anchor: [46, 77], height: 32 },
+  'library-damaged': { tiles: [2, 2], size: [92, 90], anchor: [46, 91], height: 44 },
+  'festival-ludi': { tiles: [1, 1], size: [39, 42], anchor: [19, 54], height: 0 },
+  'festival-saturnalia': { tiles: [1, 1], size: [29, 52], anchor: [14, 53], height: 0 },
+  'festival-floralia': { tiles: [1, 1], size: [28, 53], anchor: [16, 59], height: 0 },
+  'festival-vestalia': { tiles: [1, 1], size: [30, 31], anchor: [15, 36], height: 0 },
+  'festival-ceres': { tiles: [1, 1], size: [38, 32], anchor: [18, 37], height: 0 },
   // The triumphal arch (#45).
   'arch-site-1': { tiles: [3, 3], size: [140, 72], anchor: [70, 73], height: 0 },
   'arch-site-2': { tiles: [3, 3], size: [140, 87], anchor: [70, 88], height: 16 },
   'arch-site-3': { tiles: [3, 3], size: [140, 111], anchor: [70, 112], height: 40 },
   'arch': { tiles: [3, 3], size: [140, 125], anchor: [70, 126], height: 56 }
+};
+
+// Moving pictures from assets/effects/: four frames in a row, `anchor` is
+// the middle of a frame's bottom edge (#44).
+export const EFFECT_ART = {
+  'fire-small': { frame: [20, 24], anchor: [10, 24] },
+  'fire-big': { frame: [32, 40], anchor: [16, 40] },
+  'smoke': { frame: [28, 48], anchor: [14, 48] }
 };
 
 // Every image main.js preloads from assets/buildings/.
@@ -117,6 +147,7 @@ const ART_BY_KIND = {
 
 // Which picture a building shows right now.
 export function artFor(building, { warehouseLevel = 1 } = {}) {
+  if (building.fire) return `${building.kind}-damaged`; // (#44)
   if (building.kind === 'warehouse') return `warehouse-${warehouseLevel}`;
   if (building.kind === 'market') {
     if (building.complete) return 'market';
@@ -130,7 +161,7 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
 export const siteArt = ([w], progress) => (w === 3 ? `arch-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
   : `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`);
 
-export const houseArt = ({ level }) => `house-${level}`;
+export const houseArt = ({ level, fire }) => `house-${level}${fire ? '-damaged' : ''}`;
 
 export function footprint(art, x, y) {
   const [w, d] = artTiles(art);

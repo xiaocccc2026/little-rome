@@ -7,6 +7,7 @@
 // there is a single copy of each rule. City coordinates throughout;
 // the screen's iso x is city x + 4.
 
+import { startingEvents } from './events.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
@@ -126,7 +127,8 @@ function createGameState() {
     walls: startingWalls(),
     projects: [], // building sites the player ordered (src/orders.js)
     immigrantsArrived: 0, // households, not people
-    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, arch: 0 }, // orders finished
+    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0, arch: 0 }, // orders finished
+    events: startingEvents(), // festivals, winter, fire (src/events.js)
     goalsMet: [], // ids, src/guidance.js
     endingDay: null // when the first game ended (src/titles.js)
   };

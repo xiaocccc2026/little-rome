@@ -32,6 +32,10 @@ const PUBLIC_BUILDINGS = Object.freeze({
   clinic: Object.freeze({
     category: 'health', tiles: [1, 1],
     cost: 30, monthlyMaintenance: 1, workersRequired: 5, coverageRange: 4
+  }),
+  prefecture: Object.freeze({
+    category: 'safety', tiles: [1, 1],
+    cost: 30, monthlyMaintenance: 1, workersRequired: 6, coverageRange: 8
   })
 });
 
