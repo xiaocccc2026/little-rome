@@ -1,0 +1,90 @@
+// Pixel-art sprites for buildings, walls and trees (#17, #19, #9).
+// Pure data and geometry (no Phaser, no DOM), shared by main.js and the
+// tests. The PNGs and the numbers come from docs/art/pixel-sample.
+//
+// A sprite's x, y is its front tile, the one nearest the viewer. It
+// covers x-w+1..x and y-d+1..y. `anchor` is the pixel, from the image's
+// top-left, that lands on the bottom corner of that front tile.
+// `height` (pixels) sets how long a shadow the map draws; 0 = none.
+export const CITY_ART = {
+  'house-0': { tiles: [1, 1], size: [40, 33], anchor: [20, 33], height: 14 },
+  'house-1': { tiles: [1, 1], size: [48, 40], anchor: [24, 39], height: 18 },
+  'house-2': { tiles: [1, 1], size: [49, 37], anchor: [26, 38], height: 20 },
+  'house-3': { tiles: [1, 1], size: [49, 39], anchor: [26, 40], height: 22 },
+  'house-4': { tiles: [1, 1], size: [51, 44], anchor: [25, 45], height: 26 },
+  'house-5': { tiles: [1, 1], size: [50, 48], anchor: [25, 49], height: 30 },
+  'house-6': { tiles: [1, 1], size: [50, 58], anchor: [25, 59], height: 40 },
+  'house-7': { tiles: [1, 1], size: [50, 65], anchor: [24, 65], height: 46 },
+  'temple': { tiles: [3, 3], size: [136, 110], anchor: [63, 114], height: 46 },
+  'theater': { tiles: [3, 3], size: [102, 87], anchor: [62, 91], height: 34 },
+  'granary': { tiles: [2, 2], size: [86, 85], anchor: [40, 87], height: 44 },
+  'warehouse-1': { tiles: [2, 2], size: [96, 81], anchor: [46, 82], height: 34 },
+  'warehouse-2': { tiles: [2, 2], size: [96, 81], anchor: [46, 82], height: 34 },
+  'warehouse-3': { tiles: [2, 2], size: [96, 81], anchor: [46, 82], height: 34 },
+  'market': { tiles: [2, 2], size: [92, 64], anchor: [46, 65], height: 24 },
+  'market-site-1': { tiles: [2, 2], size: [92, 48], anchor: [46, 49], height: 24 },
+  'market-site-2': { tiles: [2, 2], size: [92, 72], anchor: [46, 73], height: 24 },
+  'workshop-pottery': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
+  'dock': { tiles: [2, 3], size: [116, 94], anchor: [46, 92], height: 0 },
+  'ship': { tiles: [1, 1], size: [54, 58], anchor: [26, 51], height: 0 },
+  'farm-wheat': { tiles: [4, 4], size: [188, 111], anchor: [94, 112], height: 0 },
+  'farm-vineyard': { tiles: [4, 4], size: [186, 111], anchor: [93, 112], height: 0 },
+  'wall-x': { tiles: [1, 1], size: [37, 47], anchor: [19, 49], height: 28 },
+  'wall-y': { tiles: [1, 1], size: [37, 47], anchor: [18, 49], height: 28 },
+  'wall-tower': { tiles: [1, 1], size: [44, 63], anchor: [22, 64], height: 44 },
+  'wall-gate-x': { tiles: [1, 1], size: [46, 60], anchor: [23, 60], height: 40 },
+  'wall-gate-y': { tiles: [1, 1], size: [46, 60], anchor: [23, 60], height: 40 }
+};
+
+// Every image main.js preloads from assets/buildings/.
+export const CITY_ART_KEYS = [...Object.keys(CITY_ART), 'tree', 'cypress'];
+
+// Scenery the player does not own, so it is not part of the city state.
+export const SHIP = { x: 15, y: 17 };
+export const TREES = [
+  ...[[20, 8], [21, 10], [-1, -1], [9, 0], [13, 1], [12, -1], [15, 10], [1, 11],
+    [11, 10], [24, 4], [-7, 4], [17, 20], [8, 21], [15, 1], [4, 0]]
+    .map(([x, y]) => ({ art: 'tree', x, y })),
+  ...[[-2, 1], [3, 1], [9, 2], [17, 4], [14, 10], [20, 12]]
+    .map(([x, y]) => ({ art: 'cypress', x, y }))
+];
+
+const ART_BY_KIND = {
+  workshop: 'workshop-pottery',
+  'wheat-farm': 'farm-wheat',
+  vineyard: 'farm-vineyard'
+};
+
+// Which picture a building shows right now.
+export function artFor(building, { warehouseLevel = 1 } = {}) {
+  if (building.kind === 'warehouse') return `warehouse-${warehouseLevel}`;
+  if (building.kind === 'market') {
+    if (building.complete) return 'market';
+    return building.progress < 30 ? 'market-site-1' : 'market-site-2';
+  }
+  return ART_BY_KIND[building.kind] ?? building.kind;
+}
+
+// Housing level falls with distance from the centre, so the city reads
+// centre-out: palace in the middle, tents at the edge.
+export function houseArt({ x, y }) {
+  const distance = Math.hypot(x - 5.5, y - 6);
+  const level = distance < 1.2 ? 7 : Math.max(0, Math.min(6, Math.round(7 - distance * 1.15)));
+  return `house-${level}`;
+}
+
+export function footprint(art, x, y) {
+  const [w, d] = CITY_ART[art].tiles;
+  const tiles = [];
+  for (let i = 0; i < w; i += 1) {
+    for (let j = 0; j < d; j += 1) tiles.push([x - i, y - j]);
+  }
+  return tiles;
+}
+
+// Sort by the middle of the footprint: a person in front of a 3x3
+// temple draws over it, one behind it draws under.
+export function footprintCentre(art, x, y) {
+  const [w, d] = CITY_ART[art].tiles;
+  return { x: x - (w - 1) / 2, y: y - (d - 1) / 2 };
+}

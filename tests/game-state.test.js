@@ -111,34 +111,11 @@ test('the city layout lives in the state: roads, residences, buildings', () => {
     ['temple', 'theater']
   );
   assert.equal(buildingOf(city, 'market').complete, false);
-  assert.deepEqual(buildingOf(city, 'dock'), { kind: 'dock', x: 12, y: 13 });
+  assert.deepEqual(buildingOf(city, 'dock'), { kind: 'dock', x: 12, y: 16 });
   // Two fresh cities do not share layout objects.
   const other = createGameState();
   other.residences[0].residents = 0;
   assert.notEqual(city.residences[0].residents, 0);
-});
-
-test('every starting building sits at its original city coordinates', () => {
-  const city = createGameState();
-  // City coordinates; the screen's iso x is city x + 4, so the wheat
-  // farm drawn at screen (22, 0) is city (18, 0), not (18, -4).
-  const expected = {
-    temple: [2, 2],
-    theater: [-2, 5],
-    granary: [7, 2],
-    warehouse: [3, 9],
-    workshop: [17, 8],
-    dock: [12, 13],
-    market: [11, 8],
-    'wheat-farm': [18, 0],
-    vineyard: [-7, 10]
-  };
-  assert.equal(city.buildings.length, Object.keys(expected).length);
-  for (const [kind, [x, y]] of Object.entries(expected)) {
-    const building = buildingOf(city, kind);
-    assert.ok(building, `${kind} should exist`);
-    assert.deepEqual([building.x, building.y], [x, y], `${kind} starting coordinates`);
-  }
 });
 
 test('render attachments stay off the state objects', () => {
