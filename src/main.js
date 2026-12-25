@@ -3115,7 +3115,7 @@ const game = new Phaser.Game({
           checkGoals();
           if (passed(30)) {
             const year = recordMonth(city); // after the title and the smaller news of the day (#129)
-            if (year) showNews('yearClosed', { year: yearText(year.year) });
+            if (year) showMessage('yearClosed', { year: yearText(year.year) });
             yearView.render();
           }
           ratingSheet.render();
