@@ -89,6 +89,7 @@ test('a building short of staff, a full shelf, an empty workshop: each says its 
   of('workshop').batch = null;
   assert.deepEqual(detailsOf(city, of('workshop')).lacks[0].act, { order: 'clay-pit' });
   city.stock.pottery = 1000;
+  city.harbour.orders.pottery.on = false;
   assert.deepEqual(detailsOf(city, of('warehouse')).lacks[0].act, { trade: 'pottery' });
   city.harbour.orders.pottery.on = true; // already for sale: nothing to press
   assert.equal(detailsOf(city, of('warehouse')).lacks[0].act, null);
