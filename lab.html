@@ -19,6 +19,7 @@ async function boot(lang,extra={}){
   f.src='about:blank';await until(()=>!f.contentWindow.__littleRome&&f.contentWindow.location.href==='about:blank');await wait(200);
   f.src=base+'index.html?'+(q.get('title')?'':'title=0&')+'sw=off&'+(q.get('touch')==='0'?'':'touch=1&')+(q.get('perf')?'perf=1&':'')+'n='+Date.now();
   await until(()=>f.contentWindow.__littleRome&&!f.contentDocument.getElementById('loading')&&f.contentDocument.querySelector('#game canvas'));
+  for(const k of ['warn','error']){const c=f.contentWindow.console,o=c[k];c[k]=(...a)=>{say(k.toUpperCase()+' '+a.map(x=>x?.stack??String(x)).join(' ').slice(0,700));o.apply(c,a)}}
   f.contentWindow.addEventListener('error',(e)=>say('ERROR '+e.message));
   await wait(1200);
   if(!q.get('run')&&!q.get('perf')){const w=f.contentWindow;w.requestAnimationFrame=(cb)=>w.setTimeout(()=>cb(w.performance.now()),1500);}
