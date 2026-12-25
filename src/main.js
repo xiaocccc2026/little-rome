@@ -8,7 +8,7 @@ import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
 import { createWorkshopView } from './workshop-view.js';
 import { chainOf, isSite } from './chains.js';
-import { DISTRICT_KINDS, areasOf, gainOf, isDistrict, newWalls } from './districts.js';
+import { DISTRICTS, DISTRICT_KINDS, areasOf, gainOf, isDistrict, isOldWall, newWalls } from './districts.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
@@ -59,7 +59,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.79';
+const APP_VERSION = '0.2.80';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -1080,6 +1080,10 @@ const game = new Phaser.Game({
           frameCity();
           return;
         }
+        if (siteView) {
+          frameSite();
+          return;
+        }
         camera.scrollX += (previousWidth - size.width) / 2;
         camera.scrollY += (previousHeight - size.height) / 2;
         camera.setBounds(0, 0, worldWidth, worldHeight);
@@ -1100,23 +1104,62 @@ const game = new Phaser.Game({
       // The ending shows the whole city from wall to wall (#45): on whole
       // pixels where the screen is big enough, else smaller and smoothed.
       let wholeCity = null; // the camera to go back to
+      let farGrass = null; // the meadow past the edge of the map (#85)
       const smooth = (on) => Object.values(this.textures.list).forEach((texture) =>
         texture.setFilter(on ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST));
-      const frameCity = () => {
-        const corners = areasOf(city).flatMap(({ west: w, east: e, north: n, south: s }) => [cityIso(w, s), cityIso(e, n), cityIso(w, n), cityIso(e, s)]);
+      // Fit boxes of tiles into the part of the screen between two heights.
+      const frameAreas = (areas, { above = 0, below = camera.height } = {}) => {
+        const corners = areas.flatMap(({ west: w, east: e, north: n, south: s }) => [cityIso(w, s), cityIso(e, n), cityIso(w, n), cityIso(e, s)]);
         const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
         const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-        const box = document.querySelector('.ending-box').getBoundingClientRect();
-        // On a phone the box takes the whole width at the bottom.
-        const free = box.width > camera.width * 0.7 ? box.top : camera.height;
+        const free = below - above;
         const fit = Math.min(camera.width / (east - west + tw * 2), free / (south - north + th * 5));
         const zoom = fit >= 1 ? Math.min(3, Math.floor(fit)) : fit;
         smooth(zoom < 1);
         camera.setZoom(zoom);
-        camera.centerOn((west + east) / 2, (north + south) / 2 - th + (camera.height - free) / 2 / zoom);
+        camera.centerOn((west + east) / 2, (north + south) / 2 - th + (camera.height - above - below) / 2 / zoom);
+        spreadGrass();
+      };
+      const frameCity = () => {
+        const box = document.querySelector('.ending-box').getBoundingClientRect();
+        // On a phone the box takes the whole width at the bottom.
+        frameAreas(areasOf(city), { below: box.width > camera.width * 0.7 ? box.top : camera.height });
+      };
+      const rememberView = () => ({ zoom: camera.zoom, x: camera.scrollX, y: camera.scrollY });
+      const returnTo = ({ zoom, x, y }) => {
+        smooth(false);
+        mapLabels.forEach((label) => label.setAlpha(1));
+        farGrass?.images.forEach((image) => image.setVisible(false));
+        camera.setBounds(0, 0, worldWidth, worldHeight);
+        camera.setZoom(zoom);
+        camera.setScroll(x, y);
+        targetZoom = snapZoom(zoom);
+      };
+      // A new district is chosen from afar too (#85), then the camera goes
+      // back to where it was.
+      let siteView = null;
+      const frameSite = () => frameAreas([siteView.box], {
+        above: document.getElementById('topbar').getBoundingClientRect().bottom + 44,
+        // The bar with the buttons comes a moment later; keep its place free.
+        below: messageBar.getBoundingClientRect().top - (camera.width < 760 ? 92 : 68)
+      });
+      const showSite = (box) => {
+        siteView ??= rememberView();
+        siteView.box = box;
+        panTarget = null;
+        camera.removeBounds();
+        mapLabels.forEach((label) => label.setAlpha(0));
+        frameSite();
+      };
+      const leaveSite = () => {
+        if (!siteView) return;
+        const back = siteView;
+        siteView = null;
+        returnTo(back);
       };
       const showAll = () => {
-        wholeCity ??= { zoom: camera.zoom, x: camera.scrollX, y: camera.scrollY };
+        leaveSite();
+        wholeCity ??= rememberView();
         panTarget = null;
         camera.removeBounds();
         mapLabels.forEach((label) => label.setAlpha(0));
@@ -1124,14 +1167,9 @@ const game = new Phaser.Game({
       };
       const showAsBefore = () => {
         if (!wholeCity) return;
-        smooth(false);
-        mapLabels.forEach((label) => label.setAlpha(1));
-        const { zoom, x, y } = wholeCity;
+        const back = wholeCity;
         wholeCity = null;
-        camera.setBounds(0, 0, worldWidth, worldHeight);
-        camera.setZoom(zoom);
-        camera.setScroll(x, y);
-        targetZoom = snapZoom(zoom);
+        returnTo(back);
       };
 
       let targetZoom = camera.zoom;
@@ -1319,6 +1357,43 @@ const game = new Phaser.Game({
         }
       };
 
+      // From afar a phone sees past the edge of the map. One patch of meadow,
+      // made so that its sides meet, repeats there; it is painted the first
+      // time someone looks (#85). It lies on the same grid as the map.
+      const spreadGrass = () => {
+        const [across, down] = [20, 20]; // tiles
+        const [width, height] = [across * tw, down * th];
+        const whole = { left: 0, top: 0, right: width, bottom: height };
+        if (!farGrass) {
+          const texture = this.textures.exists('far-grass') ? this.textures.get('far-grass') : this.textures.createCanvas('far-grass', width, height);
+          farGrass = { images: [], season: null, texture, ground: createGround({ width, height, screen: groundScreen(texture, this.renderer) }) };
+          farGrass.ground.fill(whole, 'G2');
+          for (let row = 0; row <= down * 2; row += 1) {
+            for (let column = row % 2; column <= across * 2; column += 2) {
+              const tile = tilePixels(`grass-${terrainNoise(column % (across * 2), row % (down * 2), 7) % 8}`);
+              if (tile) farGrass.ground.stamp(whole, tile, (column - 1) * tw / 2, (row - 1) * th / 2);
+            }
+          }
+        }
+        if (farGrass.season !== currentSeason) {
+          farGrass.season = currentSeason;
+          farGrass.ground.setSeason(SEASON_GROUND[currentSeason]);
+          farGrass.ground.show(whole);
+        }
+        farGrass.images.forEach((image) => image.destroy());
+        farGrass.images = [];
+        // What the camera sees, and as much again for a drag.
+        const [seenX, seenY] = [camera.width / camera.zoom, camera.height / camera.zoom];
+        const [middleX, middleY] = [camera.scrollX + camera.width / 2, camera.scrollY + camera.height / 2];
+        const start = (at, origin, size) => origin + Math.floor((at - origin) / size) * size;
+        for (let y = start(middleY - seenY, oy, height); y < middleY + seenY; y += height) {
+          for (let x = start(middleX - seenX, ox, width); x < middleX + seenX; x += width) {
+            if (x >= 0 && y >= 0 && x + width <= worldWidth && y + height <= worldHeight) continue;
+            farGrass.images.push(this.add.image(x, y, 'far-grass').setOrigin(0, 0).setDepth(-2));
+          }
+        }
+      };
+
       // Everything standing on the map uses one placement rule (#15):
       // the sprite's anchor pixel lands on the bottom corner of its
       // front tile, at native size, sorted by the middle of its
@@ -1469,6 +1544,7 @@ const game = new Phaser.Game({
       const showSeason = () => {
         paintedSeason = currentSeason;
         ground.setSeason(SEASON_GROUND[currentSeason], { spread: true });
+        if (siteView) spreadGrass();
         treeSprites.forEach((sprite, { art }) => sprite.setTexture(treeArt(art)));
         showSnow();
         fetchWinter();
@@ -2276,6 +2352,36 @@ const game = new Phaser.Game({
         refreshSimulation();
       };
 
+      // A district (#85): its outline, the new wall and streets, and the old
+      // wall it takes down fading. The ground inside stays clear.
+      const showDistrict = (plan) => {
+        const { box } = DISTRICTS[plan.kind];
+        showSite(box);
+        const [w, e, n, s] = [box.west, box.east + 1, box.north, box.south + 1];
+        const outline = [[w, n], [e, n], [e, s], [w, s]].map(([x, y]) => {
+          const p = cityIso(x, y);
+          return { x: p.x, y: p.y - th / 2 };
+        });
+        const frame = this.add.graphics().setDepth(-0.3); // on the ground, behind the roofs
+        for (const [thick, colour] of [[5, 'K'], [2, plan.refused ? 'R' : 'T3']]) {
+          frame.lineStyle(thick / camera.zoom, paletteColor(colour), 1).strokePoints(outline, true, true);
+        }
+        preview = [frame];
+        if (plan.refused) return;
+        if (plan.kind === 'district-north') {
+          wallSprites.forEach((sprite, wall) => sprite.setAlpha(isOldWall(wall) ? 0.35 : 1));
+        }
+        const own = new Set([...plan.streets, plan.access].filter(Boolean).map(([x, y]) => `${x},${y}`));
+        const has = (a, b) => own.has(`${a},${b}`) || roadKeys.has(`${a},${b}`);
+        const streets = plan.streets.map(([x, y]) => {
+          const p = cityIso(x, y);
+          return this.add.image(p.x - tw / 2, p.y - th / 2, roadTile(x, y, has)).setOrigin(0, 0).setDepth(-0.4);
+        });
+        // Over the city, the ones in front last.
+        const walls = projectImages(plan).map((image) => image.setDepth(SKY_DEPTH + 2 + image.depth / 100));
+        preview.push(...[...streets, ...walls].map((image) => image.setAlpha(0.75)));
+      };
+
       // Order preview: a see-through picture on marked tiles, over
       // everything else so it cannot hide behind a roof.
       let preview = [];
@@ -2284,6 +2390,13 @@ const game = new Phaser.Game({
         preview = [];
         panTarget = null;
         showRange(null);
+        wallSprites.forEach((sprite) => sprite.setAlpha(1));
+        if (plan && isDistrict(plan.kind) && !plan.demolish) {
+          select(null);
+          showDistrict(plan);
+          return;
+        }
+        leaveSite();
         if (!plan) return;
         select(null);
         const bad = plan.refused || plan.demolish;
@@ -2492,9 +2605,9 @@ const game = new Phaser.Game({
         // jump the city forward by the whole time away.
         const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
-        let nextZoom = wholeCity ? camera.zoom : clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
+        let nextZoom = wholeCity || siteView ? camera.zoom : clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
         // Settle exactly on the level instead of creeping toward it.
-        if (!wholeCity && Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
+        if (!wholeCity && !siteView && Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
         if (nextZoom !== camera.zoom) {
           // Keep the world point under the cursor fixed with explicit
           // camera math; getWorldPoint here reads last frame's matrix
@@ -2521,7 +2634,7 @@ const game = new Phaser.Game({
           camera.scrollY += (aim.y - camera.scrollY) * ease;
           if (ease === 1) panTarget = null;
         }
-        if (!wholeCity && camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
+        if (!wholeCity && !siteView && camera.zoom === targetZoom && Number.isInteger(camera.zoom) && !panTarget) {
           // Resting on an integer level: put scroll on the 1/zoom grid
           // so every pixel is the same size on screen (#16). Dragging
           // then pans in exact screen-pixel steps.
@@ -2538,7 +2651,7 @@ const game = new Phaser.Game({
         }));
         sound.setNight(sky.darkness > 0.5);
         const arrow = preview.at(-1);
-        if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
+        if (arrow?.getData('top')) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused || wholeCity) return;
         const previousDay = city.gameDay;
         // Slower for a while when a card needs reading (#44).
