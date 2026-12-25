@@ -1,0 +1,200 @@
+// Things that happen to the city (#44): festivals, winter, fire. Each asks
+// one question on a card; the game never stops for it, and an unanswered
+// card takes the free answer. Pure rules.
+//
+// The calendar keeps any two events 30 days apart:
+//   card 11 days before each festival   days 19, 49, 89, 214, 274 of the year
+//   firewood for the winter             day 244
+//   a fire may break out                days 119-184 and 304-349, once each
+import { FESTIVALS, dateOf, festivalStart } from './season.js';
+import { homesReached, isServing, tilesOfBuilding } from './services.js';
+
+// The last days of every card run at normal speed: 22 real seconds to read
+// it, whatever speed the player chose. A paused game does not count down.
+export const READING_DAYS = 11;
+export const FESTIVAL_NOTICE = READING_DAYS;
+const FIREWOOD_DAY = 244;
+const WINTER_DAY = 270;
+export const FIRE_WINDOWS = [[119, 184], [304, 349]];
+const FIRST_FIRE_YEAR = 2;
+const FIRE_CARD_DAYS = READING_DAYS;
+export const BURNING_DAYS = 4;
+export const SMOKING_DAYS = 12;
+const REPAIR_DAYS = { fast: 3, slow: 40 };
+// How likely a building burns, 1 being a house nobody looks after.
+const WITH_WELL = 0.4;
+const WITH_PREFECTS = 0.25;
+const WORST_CHANCE = 0.85; // of a fire in one window, when nobody is looked after
+const BURNABLE = ['market', 'school', 'bathhouse', 'library'];
+// A big festival is still talked about for a while.
+const AFTERGLOW = { big: 12, small: 0 };
+
+export const startingEvents = () => ({
+  seed: 1, // the state of the dice: saved, so opening the game again rolls nothing new
+  day: 1, // the last day that was worked through
+  card: null, // { type, id?, x?, y?, until }
+  festival: null, // { id, size, from, until }
+  firewoodYear: 0, // the last year firewood was bought
+  fireDay: null // when the next fire breaks out, once a window has been rolled
+});
+
+// mulberry32, one number 0..1 at a time.
+function roll(events) {
+  events.seed = (events.seed + 0x6D2B79F5) | 0;
+  let t = Math.imul(events.seed ^ (events.seed >>> 15), 1 | events.seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+const atRisk = (city) => [
+  ...city.residences.filter(({ residents, fire }) => residents > 0 && !fire),
+  ...city.buildings.filter(({ kind, complete, fire }) => BURNABLE.includes(kind) && complete !== false && !fire)
+];
+
+// Map of every building that could burn -> its risk, 0..1.
+export function fireRisks(city) {
+  const items = atRisk(city);
+  const risks = new Map(items.map((item) => [item, 1]));
+  for (const [kind, factor] of [['well', WITH_WELL], ['prefecture', WITH_PREFECTS]]) {
+    const safe = new Set(city.buildings.filter((building) => building.kind === kind && isServing(building))
+      .flatMap((building) => homesReached(items, kind, tilesOfBuilding(building))));
+    safe.forEach((item) => risks.set(item, risks.get(item) * factor));
+  }
+  return risks;
+}
+
+const sum = (values) => [...values].reduce((total, value) => total + value, 0);
+
+function rollFireDay(city, [from, to], yearDay) {
+  const risks = fireRisks(city);
+  const chance = risks.size ? WORST_CHANCE * sum(risks.values()) / risks.size : 0;
+  const [luck, when] = [roll(city.events), roll(city.events)];
+  return luck < chance ? city.events.day - yearDay + from + Math.floor(when * (to - from + 1)) : null;
+}
+
+function breakOut(city) {
+  const risks = fireRisks(city);
+  if (!risks.size) return null;
+  let left = roll(city.events) * sum(risks.values());
+  const item = [...risks].find(([, risk]) => (left -= risk) < 0)?.[0] ?? [...risks.keys()].at(-1);
+  const { day } = city.events;
+  item.fire = { day, until: day + REPAIR_DAYS.slow };
+  city.events.card = { type: 'fire', x: item.x, y: item.y, until: day + FIRE_CARD_DAYS };
+  return item;
+}
+
+const burntAt = (city, { x, y }) => [...city.residences, ...city.buildings]
+  .find((item) => item.fire && item.x === x && item.y === y) ?? null;
+const isHome = (item) => item.residents !== undefined;
+
+// The open card with its answers, the free one last; null when there is none.
+export function cardOf(city) {
+  const { card } = city.events;
+  // What burnt may have been taken down since.
+  if (!card || (card.type === 'fire' && !burntAt(city, card))) return null;
+  const people = city.population;
+  const costs = {
+    festival: () => ({ big: 20 + Math.round(people * 0.15), small: 8 + Math.round(people * 0.05), none: 0 }),
+    firewood: () => ({ buy: 10 + Math.round(people * 0.05), none: 0 }),
+    fire: () => {
+      const item = burntAt(city, card);
+      return { fast: isHome(item) ? 20 + item.level * 15 : 60, slow: 0 };
+    }
+  }[card.type]();
+  return {
+    ...card, item: card.type === 'fire' ? burntAt(city, card) : null,
+    days: card.until - city.events.day,
+    options: Object.entries(costs).map(([id, cost]) => ({ id, cost, affordable: cost === 0 || cost <= city.denarii }))
+  };
+}
+
+// How fast the time runs: the player's speed, but 1x while a card is about to close.
+export function clockSpeed(city) {
+  const card = cardOf(city);
+  return card && card.days <= READING_DAYS ? Math.min(1, city.speedScale) : city.speedScale;
+}
+
+// Answer the card. Pays once: the card is gone afterwards. Returns
+// { type, id, cost } or null when that cannot be done.
+export function answerCard(city, id) {
+  const card = cardOf(city);
+  const option = card?.options.find((item) => item.id === id);
+  if (!option?.affordable) return null;
+  const { events } = city;
+  city.denarii -= option.cost;
+  events.card = null;
+  if (card.type === 'festival' && id !== 'none') {
+    const { duration } = FESTIVALS.find((festival) => festival.id === card.id);
+    events.festival = { id: card.id, size: id, from: card.until, until: card.until + duration };
+  }
+  if (card.type === 'firewood' && id === 'buy') events.firewoodYear = dateOf(events.day).year;
+  if (card.type === 'fire' && id === 'fast') card.item.fire.until = Math.min(card.item.fire.until, events.day + REPAIR_DAYS.fast);
+  return { type: card.type, id, cost: option.cost };
+}
+
+function workThroughDay(city, news) {
+  const { events } = city;
+  const { year, yearDay } = dateOf(events.day);
+  if (events.card && !cardOf(city)) events.card = null;
+  if (events.card && events.day >= events.card.until) answerCard(city, cardOf(city).options.at(-1).id);
+  if (events.festival && events.day >= events.festival.until + AFTERGLOW[events.festival.size]) events.festival = null;
+  for (const item of [...city.residences, ...city.buildings]) {
+    if (!item.fire || events.day < item.fire.until) continue;
+    delete item.fire;
+    news.push({ type: 'repaired', item });
+  }
+  const festival = FESTIVALS.find((item) => festivalStart(item) - FESTIVAL_NOTICE === yearDay);
+  if (festival) events.card = { type: 'festival', id: festival.id, until: events.day + FESTIVAL_NOTICE };
+  if (yearDay === FIREWOOD_DAY) events.card = { type: 'firewood', until: events.day + WINTER_DAY - FIREWOOD_DAY };
+  if (festival || yearDay === FIREWOOD_DAY) news.push({ type: 'card' });
+  const window = year >= FIRST_FIRE_YEAR && FIRE_WINDOWS.find(([from]) => from === yearDay);
+  if (window) events.fireDay = rollFireDay(city, window, yearDay);
+  if (events.fireDay !== null && events.day >= events.fireDay) {
+    events.fireDay = null;
+    const item = breakOut(city);
+    if (item) news.push({ type: 'fire', item }, { type: 'card' });
+  }
+}
+
+// Call as time passes; works through every day since the last call.
+export function advanceEvents(city) {
+  const news = [];
+  while (city.events.day < city.gameDay) {
+    city.events.day += 1;
+    workThroughDay(city, news);
+  }
+  return news;
+}
+
+// A save from before the events: they start from today.
+export function eventsFromNow(city) {
+  city.events = { ...startingEvents(), seed: city.gameDay * 7919 + city.population + 1, day: city.gameDay };
+}
+
+export function isEvents(events) {
+  const { card, festival } = events ?? {};
+  const isDay = Number.isInteger;
+  return Boolean(events) && isDay(events.seed) && isDay(events.day) && isDay(events.firewoodYear)
+    && (events.fireDay === null || isDay(events.fireDay))
+    && (card === null || (['festival', 'firewood', 'fire'].includes(card?.type) && isDay(card.until)
+      && (card.type !== 'festival' || FESTIVALS.some(({ id }) => id === card.id))))
+    && (festival === null || (FESTIVALS.some(({ id }) => id === festival?.id) && Object.hasOwn(AFTERGLOW, festival.size)
+      && isDay(festival.from) && isDay(festival.until)));
+}
+
+// --- What the events do to the city
+
+// The festival being held right now: { id, size } or null.
+export function festivalOn({ events: { festival }, gameDay }) {
+  return festival && gameDay >= festival.from && gameDay < festival.until ? festival : null;
+}
+const isTalkedAbout = ({ events: { festival }, gameDay }) =>
+  Boolean(festival) && gameDay >= festival.from && gameDay < festival.until + AFTERGLOW[festival.size];
+// Houses that may grow at each step (src/housing.js), and how much faster people come.
+export const growSteps = (city) => (isTalkedAbout(city) ? 2 : 1);
+export const arrivalRate = (city) => (isTalkedAbout(city) && city.events.festival.size === 'big' ? 2 : 1);
+
+export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;
+export const isCold = (city) => dateOf(city.gameDay).season === 'winter' && !hasFirewood(city);
+export const isBurning = ({ events }, { fire }) => Boolean(fire) && events.day - fire.day < BURNING_DAYS;
+export const isSmoking = ({ events }, { fire }) => Boolean(fire) && events.day - fire.day < SMOKING_DAYS;

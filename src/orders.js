@@ -1,7 +1,7 @@
 // The player's orders (#5): the city picks the spot, the player says yes
 // or asks for another, builders walk over and the thing gets built.
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
-import { FESTIVAL_SITES, GUARDS, artFor, footprint } from './city-art.js';
+import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
 
@@ -22,6 +22,7 @@ export const ORDER_SPECS = {
   school: publicOrder('school'),
   bathhouse: publicOrder('bathhouse'),
   library: publicOrder('library'),
+  prefecture: publicOrder('prefecture'),
   well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true }
 };
 export const ORDER_COSTS = Object.fromEntries(
@@ -32,7 +33,7 @@ const ROAD_RUN = 3; // tiles per road order
 // Work needed, in the same unit the market site uses (100 = the market).
 const WORK = {
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15
+  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40
 };
 export const BUILDER_RATE = 0.4; // work per builder per game second
 
@@ -63,6 +64,7 @@ export function takenTiles(city) {
   city.projects.forEach(({ tiles }) => tiles.forEach(add));
   GUARDS.forEach(add);
   FESTIVAL_SITES.forEach(add);
+  Object.values(QUAY).forEach(add);
   return taken;
 }
 
@@ -87,6 +89,7 @@ function wallBox(city) {
   return { west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...ys), south: Math.max(...ys) };
 }
 const inside = (box, x, y) => x > box.west && x < box.east && y > box.north && y < box.south;
+export const isInsideWalls = (city, x, y) => inside(wallBox(city), x, y);
 const touches = (box, x, y) => x >= box.west && x <= box.east && y >= box.north && y <= box.south;
 
 const roadBeside = (tiles, roads) => {
@@ -108,24 +111,6 @@ function roadHeads(city) {
   return heads;
 }
 
-function housingPlans(city) {
-  const taken = takenTiles(city);
-  const roads = reachableRoads(city);
-  const heads = roadHeads(city);
-  const box = wallBox(city);
-  const plans = [];
-  for (let x = box.west + 1; x < box.east; x += 1) {
-    for (let y = box.north + 1; y < box.south; y += 1) {
-      if (taken.has(keyOf(x, y)) || !isGrass(x, y)) continue;
-      const access = roadBeside([[x, y]], roads);
-      if (!access) continue;
-      const rank = fromCentre(x, y) + (heads.has(keyOf(x, y)) ? 100 : 0);
-      plans.push({ kind: 'housing', x, y, tiles: [[x, y]], access, rank });
-    }
-  }
-  return plans;
-}
-
 const tilesOf = (kind, x, y) => {
   const [w, d] = ORDER_SPECS[kind].tiles;
   const tiles = [];
@@ -135,43 +120,51 @@ const tilesOf = (kind, x, y) => {
   return tiles;
 };
 
-// Farms stay outside the walls, like the first two.
-function farmPlans(city, kind) {
-  const taken = takenTiles(city);
-  const roads = reachableRoads(city);
-  const box = wallBox(city);
-  const plans = [];
-  for (let x = BOUNDS.west + 3; x <= BOUNDS.east; x += 1) {
-    for (let y = BOUNDS.north + 3; y <= BOUNDS.south; y += 1) {
-      const tiles = tilesOf(kind, x, y);
-      if (tiles.some(([a, b]) => taken.has(keyOf(a, b)) || !isGrass(a, b) || touches(box, a, b))) continue;
-      const access = roadBeside(tiles, roads);
-      if (access) plans.push({ kind, x, y, tiles, access, rank: fromCentre(x - 1.5, y - 1.5) });
-    }
-  }
-  return plans;
+const surveyOf = (city) => ({
+  taken: takenTiles(city), roads: reachableRoads(city), heads: roadHeads(city), box: wallBox(city)
+});
+
+// The one test for "can this stand here?" (#41): the city's own search
+// and the player's finger both go through it. Returns { plan } or
+// { reason, tiles }: 'inside', 'outside', 'taken', 'water' or 'road'.
+// Houses, schools and the like go inside the walls, farms outside; every
+// tile on free grass, with a reachable road at the side.
+function checkSpot({ taken, roads, heads, box }, kind, x, y) {
+  const spec = ORDER_SPECS[kind];
+  const tiles = tilesOf(kind, x, y);
+  const refuse = (reason) => ({ reason, tiles });
+  if (spec.inside && tiles.some((tile) => !inside(box, ...tile))) return refuse('inside');
+  if (!spec.inside && tiles.some((tile) => touches(box, ...tile))) return refuse('outside');
+  if (tiles.some((tile) => taken.has(keyOf(...tile)))) return refuse('taken');
+  if (tiles.some((tile) => !isGrass(...tile))) return refuse('water');
+  if (tiles.some((tile) => !inBounds(...tile))) return refuse('road');
+  const access = roadBeside(tiles, roads);
+  if (!access) return refuse('road');
+  // Near the centre first; the tile ahead of a dead end stays free so
+  // the road can still grow.
+  const [w, d] = spec.tiles;
+  const rank = fromCentre(x - (w - 1) / 2, y - (d - 1) / 2)
+    + (spec.inside && tiles.some((tile) => heads.has(keyOf(...tile))) ? 100 : 0);
+  return { plan: { kind, x, y, tiles, access, rank } };
 }
 
-// Schools, bathhouses, libraries and wells go inside the walls, every
-// tile on free grass, with a reachable road at the side. Near the
-// centre first, like housing; the tile ahead of a dead end stays free
-// so the road can still grow.
-function insidePlans(city, kind) {
-  const taken = takenTiles(city);
-  const roads = reachableRoads(city);
-  const heads = roadHeads(city);
-  const box = wallBox(city);
+export function spotPlans(city, kind) {
+  const survey = surveyOf(city);
   const [w, d] = ORDER_SPECS[kind].tiles;
   const plans = [];
-  for (let x = box.west + w; x < box.east; x += 1) {
-    for (let y = box.north + d; y < box.south; y += 1) {
-      const tiles = tilesOf(kind, x, y);
-      if (tiles.some(([a, b]) => taken.has(keyOf(a, b)) || !isGrass(a, b))) continue;
-      const access = roadBeside(tiles, roads);
-      if (!access) continue;
-      const rank = fromCentre(x - (w - 1) / 2, y - (d - 1) / 2)
-        + (tiles.some(([a, b]) => heads.has(keyOf(a, b))) ? 100 : 0);
-      plans.push({ kind, x, y, tiles, access, rank });
+  const tried = new Set();
+  // Only ground beside a road can do, so look there and nowhere else.
+  for (const road of survey.roads) {
+    const [roadX, roadY] = road.split(',').map(Number);
+    for (const [a, b] of around(roadX, roadY)) {
+      if (survey.taken.has(keyOf(a, b))) continue;
+      for (const [x, y] of tilesOf(kind, a + w - 1, b + d - 1)) {
+        const key = keyOf(x, y);
+        if (tried.has(key)) continue;
+        tried.add(key);
+        const { plan } = checkSpot(survey, kind, x, y);
+        if (plan) plans.push(plan);
+      }
     }
   }
   return plans;
@@ -219,15 +212,9 @@ export function costOf(kind, tileCount = 1) {
   return kind === 'road' ? ORDER_COSTS.road * tileCount : ORDER_COSTS[kind];
 }
 
-// The spot the city suggests. `turn` counts how often the player asked
-// for another one. Returns { plan, choices } or { reason }.
-export function planOrder(city, kind, turn = 0) {
-  if (!Object.hasOwn(ORDER_COSTS, kind)) throw new RangeError(`Unknown order: ${kind}`);
-  if (city.denarii < ORDER_COSTS[kind]) return { reason: 'noMoney', cost: ORDER_COSTS[kind] };
-  const plans = kind === 'housing' ? housingPlans(city)
-    : kind === 'road' ? roadPlans(city, Math.floor(city.denarii / ORDER_COSTS.road))
-      : ORDER_SPECS[kind].inside ? insidePlans(city, kind) : farmPlans(city, kind);
-  if (!plans.length) return { reason: 'noSpot' };
+// Every spot the city would offer, best first.
+export function orderChoices(city, kind) {
+  const plans = kind === 'road' ? roadPlans(city, Math.floor(city.denarii / ORDER_COSTS.road)) : spotPlans(city, kind);
   plans.sort((a, b) => a.rank - b.rank || a.x - b.x || a.y - b.y);
   // Multi-tile building spots overlap a lot; "another spot" should
   // visibly move to ground that shares no tile with the spots already
@@ -240,8 +227,101 @@ export function planOrder(city, kind, turn = 0) {
       .some(([a, b]) => plan.tiles.some(([c, d]) => a === c && b === d)));
     if (kind === 'road' || plan.tiles.length === 1 || !overlaps) choices.push(plan);
   }
-  const { rank, ...plan } = choices[turn % choices.length];
-  return { plan: { ...plan, cost: costOf(kind, plan.tiles.length) }, choices: choices.length };
+  return choices.map(({ rank, ...plan }) => ({ ...plan, cost: costOf(kind, plan.tiles.length) }));
+}
+
+// The spot the city suggests. `turn` counts how often the player asked
+// for another one. Returns { plan, choices } or { reason }.
+export function planOrder(city, kind, turn = 0) {
+  if (!Object.hasOwn(ORDER_COSTS, kind)) throw new RangeError(`Unknown order: ${kind}`);
+  if (city.denarii < ORDER_COSTS[kind]) return { reason: 'noMoney', cost: ORDER_COSTS[kind] };
+  const choices = orderChoices(city, kind);
+  if (!choices.length) return { reason: 'noSpot' };
+  return { plan: choices[turn % choices.length], choices: choices.length };
+}
+
+// Free ground inside the walls that a road could still get to, as tile
+// keys. `extra` tiles count as built on.
+export function openGround(city, extra = []) {
+  const taken = takenTiles(city);
+  extra.forEach(([x, y]) => taken.add(keyOf(x, y)));
+  const open = new Set();
+  const box = wallBox(city);
+  // A road being laid counts as laid.
+  const queue = [...reachableRoads(city)].map((key) => key.split(',').map(Number))
+    .concat(city.projects.filter(({ kind }) => kind === 'road').flatMap(({ tiles }) => tiles));
+  while (queue.length) {
+    for (const [x, y] of around(...queue.pop())) {
+      const key = keyOf(x, y);
+      if (open.has(key) || taken.has(key) || !inside(box, x, y) || !isGrass(x, y)) continue;
+      open.add(key);
+      queue.push([x, y]);
+    }
+  }
+  return open;
+}
+
+// A road to the tile the player pointed at, the shortest way over free
+// grass from the nearest road, with as few bends as that allows.
+const ROAD_REACH = 24; // tiles in one order
+function roadTo(city, x, y) {
+  const taken = takenTiles(city);
+  const roads = reachableRoads(city);
+  const free = (a, b) => inBounds(a, b) && !taken.has(keyOf(a, b)) && isGrass(a, b);
+  const refuse = (reason) => ({ reason, tiles: [[x, y]] });
+  if (taken.has(keyOf(x, y))) return refuse('taken');
+  if (!isGrass(x, y)) return refuse('water');
+  if (!inBounds(x, y)) return refuse('road');
+  // Search outward from the tile. Steps cost 100, a bend 1.
+  const best = new Map([[`${x},${y}:`, 0]]);
+  let edge = [{ x, y, from: null, side: null, cost: 0, steps: 1 }];
+  let found = null;
+  while (edge.length && !found) {
+    const next = [];
+    for (const at of edge) {
+      for (const side of SIDES) {
+        const [a, b] = [at.x + side[0], at.y + side[1]];
+        const cost = at.cost + 100 + (at.side && at.side !== side ? 1 : 0);
+        if (roads.has(keyOf(a, b))) {
+          if (!found || cost < found.cost) found = { at, access: [a, b], cost };
+        } else if (free(a, b) && at.steps < ROAD_REACH) {
+          const key = `${a},${b}:${side}`;
+          if ((best.get(key) ?? Infinity) <= cost) continue;
+          best.set(key, cost);
+          next.push({ x: a, y: b, from: at, side, cost, steps: at.steps + 1 });
+        }
+      }
+    }
+    edge = next.sort((a, b) => a.cost - b.cost);
+  }
+  if (!found) return refuse('road');
+  const tiles = [];
+  for (let { at } = found; at; at = at.from) tiles.push([at.x, at.y]);
+  return { plan: { kind: 'road', x, y, tiles, access: found.access } };
+}
+
+// The player points at a tile (#41). Bigger buildings may stand any way
+// that covers it: take one that works, the most centred first. Returns
+// { plan } or { reason, tiles, cost? }.
+export function planAt(city, kind, x, y) {
+  if (!Object.hasOwn(ORDER_COSTS, kind)) throw new RangeError(`Unknown order: ${kind}`);
+  let result;
+  if (kind === 'road') {
+    result = roadTo(city, x, y);
+  } else {
+    const survey = surveyOf(city);
+    const [w, d] = ORDER_SPECS[kind].tiles;
+    const fronts = tilesOf(kind, x + w - 1, y + d - 1)
+      .sort((a, b) => Math.hypot(a[0] - x - (w - 1) / 2, a[1] - y - (d - 1) / 2)
+        - Math.hypot(b[0] - x - (w - 1) / 2, b[1] - y - (d - 1) / 2));
+    const tries = fronts.map((front) => checkSpot(survey, kind, ...front));
+    result = tries.find(({ plan }) => plan) ?? tries[0];
+  }
+  if (!result.plan) return result;
+  const { rank, ...plan } = result.plan;
+  const cost = costOf(kind, plan.tiles.length);
+  if (city.denarii < cost) return { reason: 'noMoney', tiles: plan.tiles, cost };
+  return { plan: { ...plan, cost } };
 }
 
 // Pay and open the building site. The city may have changed since the

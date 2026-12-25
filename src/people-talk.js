@@ -1,0 +1,47 @@
+// What the card over a person in the street says (#54). `who` is what
+// main.js knows about them: { is, ... }; the facts come from
+// src/townspeople.js, the words from src/i18n.js. Pure.
+import { FESTIVAL_NAMES } from './event-card.js';
+import { CARTS } from './street-life.js';
+import { citizenOf, nameOf, placeNear } from './townspeople.js';
+
+const CART_GOES_TO = { wheat: 'granary' };
+
+export function personText(city, who, { t, fill, locale }) {
+  const place = (kind) => t(`label_${kind}`) ?? t(kind);
+  const homeWords = (home) => fill('personHome', {
+    near: place(placeNear(city, home.x, home.y)), home: t(`homeKind_${home.level}`)
+  });
+  const says = {
+    citizen() {
+      const person = citizenOf(city, who.index);
+      if (!person) return t('person_stranger');
+      const { name, home, moved, job } = person;
+      const work = job.is === 'work' ? t(`job_${job.at}`) : t(`job_${job.is}`);
+      return [
+        name[locale],
+        fill(moved ? 'personMoved' : 'personLives', { home: homeWords(home) }),
+        work,
+        ...(who.to ? [fill('personGoing', { place: place(placeNear(city, ...who.to)) })] : [])
+      ].join('\n');
+    },
+    immigrant: () => `${t('person_immigrant')}\n${fill('personMovingIn', { home: homeWords(who.home) })}`,
+    recruiter() {
+      const { kind, x, y, workersRequired, workersAssigned } = who.facility;
+      const short = workersRequired - workersAssigned;
+      return `${nameOf('man', x, y)[locale]}\n${short > 0
+        ? fill('personRecruits', { place: place(kind), count: short }) : fill('personRecruited', { place: place(kind) })}`;
+    },
+    builder: () => `${t('person_builder')}\n${fill(who.arrived ? 'personBuilds' : 'personToBuild', { place: who.kind === 'housing' ? t('house') : who.kind === 'road' ? t('roadWord') : place(who.kind) })}`,
+    soldier: () => `${nameOf('man', ...who.at)[locale]}\n${t('personGuards')}`,
+    prefect: () => `${nameOf('man', who.index, 77)[locale]}\n${t('personPatrols')}`,
+    reveller: () => `${nameOf(who.look, who.index, 55)[locale]}\n${fill('personCelebrates', { festival: t(FESTIVAL_NAMES[who.festival]) })}`,
+    cart() {
+      const { good } = CARTS[who.index];
+      return `${t('person_cart')}\n${fill(who.loaded ? 'personHauls' : 'personFetches', {
+        good: t(`good_${good}`), place: place(CART_GOES_TO[good] ?? 'warehouse')
+      })}`;
+    }
+  };
+  return says[who.is]();
+}

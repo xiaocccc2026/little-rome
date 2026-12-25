@@ -117,6 +117,10 @@ class FakeObjectStore {
   delete(key) {
     return this.request(() => this.records.delete(key));
   }
+
+  clear() {
+    return this.request(() => this.records.clear());
+  }
 }
 
 class FakeTransaction {
@@ -172,13 +176,15 @@ class FakeDatabase {
 class FakeIndexedDB {
   constructor() {
     this.databases = new Map();
+    this.versions = new Map();
   }
 
-  open(name) {
+  open(name, version) {
     const request = new FakeRequest();
     queueMicrotask(() => {
       let database = this.databases.get(name);
-      const created = !database;
+      const created = (this.versions.get(name) ?? 0) < version;
+      this.versions.set(name, version);
       if (!database) {
         database = new FakeDatabase();
         this.databases.set(name, database);
@@ -401,4 +407,29 @@ test('new save messages exist in zh-TW, en, and ja and interpolate parameters', 
     assert.ok(migrated.includes('1'), `${locale} save.migrated should include from 1: ${migrated}`);
     assert.ok(migrated.includes('2'), `${locale} save.migrated should include to 2: ${migrated}`);
   }
+});
+
+test('a version 1 database gains the album and keeps every save (#55)', async () => {
+  // As the game made it up to v0.2.67: only the saves.
+  const indexedDB = new FakeIndexedDB();
+  const old = new FakeDatabase();
+  old.createObjectStore('saves');
+  indexedDB.databases.set('album-test', old);
+  indexedDB.versions.set('album-test', 1);
+  const envelope = (slot, state) => ({
+    id: `slot-${slot}`, slot, appVersion: '0.2.67', saveSchemaVersion: 3, locale: 'en',
+    createdAt: 1, updatedAt: 2, playTimeSeconds: 0, state, summary: { population: 1, budget: 1 }
+  });
+  old.records.get('saves').set('slot-0', envelope(0, { by: 'hand' }));
+  old.records.get('saves').set('slot-1', envelope(1, { by: 'itself' }));
+
+  const store = createSaveStore({ indexedDB, databaseName: 'album-test' });
+  assert.deepEqual((await store.list()).map(({ state }) => state), [{ by: 'hand' }, { by: 'itself' }]);
+  assert.deepEqual(await store.photos.all(), []);
+  await store.photos.put({ id: 'a', image: 'one' });
+  assert.equal((await store.photos.all()).length, 1);
+  assert.equal(store.photos.kept, true);
+  await store.photos.clear();
+  assert.equal((await store.photos.all()).length, 0);
+  assert.equal((await store.list()).length, 2);
 });

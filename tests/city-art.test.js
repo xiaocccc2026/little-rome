@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
-  CITY_ART, CITY_ART_KEYS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
+  BERTH, CITY_ART, CITY_ART_KEYS, QUAY, TREES, artFor, footprint, footprintCentre, houseArt, houseLook
 } from '../src/city-art.js';
 import { buildingOf, createGameState } from '../src/game-state.js';
 import {
@@ -15,7 +15,11 @@ const readJson = (path) => JSON.parse(read(path));
 const isWater = (x, y) => riverKind(x + 4, y).startsWith('water'); // city coordinates
 
 test('sprite sizes and anchors match the drawn art', () => {
-  const drawn = readJson('../docs/art/pixel-sample/buildings.json');
+  // Pictures from the second batch (extras) come in as tickets use them.
+  const extras = ['extras/extras', 'expansion/expansion']
+    .flatMap((name) => Object.entries(readJson(`../docs/art/pixel-sample/${name}.json`)))
+    .filter(([key]) => Object.hasOwn(CITY_ART, key));
+  const drawn = { ...readJson('../docs/art/pixel-sample/buildings.json'), ...Object.fromEntries(extras) };
   const inGame = Object.fromEntries(Object.entries(CITY_ART)
     .map(([key, { tiles, size, anchor }]) => [key, { tiles, size, anchor }]));
   assert.deepEqual(inGame, drawn);
@@ -36,22 +40,19 @@ test('the game loads no .webp art any more', () => {
   assert.doesNotMatch(read('../index.html').toString(), /\.webp/);
 });
 
-test('buildings, walls and ship stand where the city plan puts them', () => {
+test('buildings and walls stand where the city plan puts them', () => {
   const layout = readJson('../docs/art/pixel-sample/layout.json');
   const city = createGameState();
-  const placed = [
-    ...city.buildings.map((building) => {
-      // The plan shows the finished market and a half-full warehouse.
-      const art = artFor(
-        building.kind === 'market' ? { ...building, complete: true } : building,
-        { warehouseLevel: 2 }
-      );
-      return [art, building.x, building.y];
-    }),
-    ['ship', SHIP.x, SHIP.y]
-  ];
+  const placed = city.buildings.map((building) => {
+    // The plan shows the finished market and a half-full warehouse.
+    const art = artFor(
+      building.kind === 'market' ? { ...building, complete: true } : building,
+      { warehouseLevel: 2 }
+    );
+    return [art, building.x, building.y];
+  });
   const sort = (list) => list.map(String).sort();
-  assert.deepEqual(sort(placed), sort(layout.buildings));
+  assert.deepEqual(sort(placed), sort(layout.buildings.filter(([art]) => art !== 'ship'))); // ships come and go (#42)
   assert.deepEqual(sort(city.walls.map(({ kind, x, y }) => [kind, x, y])), sort(layout.walls));
 });
 
@@ -94,7 +95,11 @@ test('the wall is closed and its two gates lead somewhere', () => {
   assert.ok(quay.some(([x]) => x === south.x), 'the south gate faces the dock');
   assert.ok(quay.some(([x, y]) => isWater(x, y)) && quay.some(([x, y]) => !isWater(x, y)),
     'the dock spans the bank');
-  assert.ok(isWater(SHIP.x, SHIP.y));
+  // The merchant ship floats beside the dock and all the way upstream (#42).
+  const onDock = new Set(quay.map(String));
+  for (const tile of footprint('merchant-in-full', BERTH.x, BERTH.y)) assert.ok(!onDock.has(String(tile)));
+  for (let x = -30; x <= BERTH.x; x += 1) assert.ok(isWater(x, BERTH.y), `${x},${BERTH.y}`);
+  for (const [x, y] of Object.values(QUAY)) assert.ok(!isWater(x, y) && !onDock.has(`${x},${y}`));
 });
 
 test('builders can reach the market by road', () => {
@@ -160,4 +165,29 @@ test('pending pictures have footprints but no files to preload yet', async () =>
     assert.ok(Object.hasOwn(CITY_ART, artFor({ kind })), `${kind} is drawn`);
   }
   assert.equal(artFor({ kind: 'vegetable-farm' }), 'farm-vegetable');
+});
+
+test('houses of one level come in three looks, set by where they stand (#63)', () => {
+  const count = { '': 0, b: 0, c: 0 };
+  for (let x = -9; x <= 27; x += 1) {
+    for (let y = -9; y <= 24; y += 1) {
+      assert.equal(houseLook(x, y), houseLook(x, y));
+      count[houseLook(x, y)] += 1;
+      // The look stays while the house grows, burns and is repaired.
+      for (let level = 2; level < 8; level += 1) {
+        assert.equal(houseArt({ level, x, y }), `house-${level}${houseLook(x, y)}`);
+        assert.ok(CITY_ART[houseArt({ level, x, y })] && CITY_ART[houseArt({ level, x, y, fire: { day: 1, until: 2 } })]);
+      }
+      assert.equal(houseArt({ level: 1, x, y }), 'house-1');
+    }
+  }
+  const all = count[''] + count.b + count.c;
+  for (const [look, share] of [['', 0.5], ['b', 0.3], ['c', 0.2]]) {
+    assert.ok(Math.abs(count[look] / all - share) < 0.05, `${look || 'first'}: ${count[look]} of ${all}`);
+  }
+});
+
+test('the starting town shows all three looks', () => {
+  const seen = new Set(createGameState().residences.map(({ x, y }) => houseLook(x, y)));
+  assert.equal(seen.size, 3);
 });

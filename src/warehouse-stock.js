@@ -1,8 +1,22 @@
-// Warehouse live stock: workshop production in, market consumption out,
-// periodic export caravan when nearly full. Pure functions.
+// What lies in the warehouse, good by good (#42). The pottery workshop
+// brings jars in and the market uses some up; the vineyard sends wine;
+// marble only comes by ship (src/harbour.js). Nothing leaves by itself:
+// a full shelf just stops the workshop. Pure functions.
 const WAREHOUSE_CAPACITY = 100;
-const WAREHOUSE_EXPORT_THRESHOLD = 90;
-const WAREHOUSE_EXPORT_AMOUNT = 45;
+// Each good has its own shelf, so jars never crowd out the marble.
+const SHELVES = { pottery: 40, wine: 20, marble: 40 };
+const PER_DAY = { pottery: 8, wine: 0.7, marble: 0 };
+const USED_PER_DAY = { pottery: 5, wine: 0, marble: 0 };
+
+const startingStock = () => ({ pottery: 30, wine: 0, marble: 0 });
+
+const totalStock = (stock) => Object.keys(SHELVES).reduce((sum, good) => sum + (stock[good] ?? 0), 0);
+
+// Room left for one good. Old saves may hold more jars than the shelf
+// takes; they keep them, there is just no room for more.
+function roomFor(stock, good) {
+  return Math.max(0, Math.min(SHELVES[good] - stock[good], WAREHOUSE_CAPACITY - totalStock(stock)));
+}
 
 function warehouseFillLevel(stock, capacity = WAREHOUSE_CAPACITY) {
   if (!Number.isFinite(stock) || !Number.isFinite(capacity) || capacity <= 0) {
@@ -14,24 +28,18 @@ function warehouseFillLevel(stock, capacity = WAREHOUSE_CAPACITY) {
   return 3;
 }
 
-function advanceWarehouseStock(stock, days, rates = {}) {
-  const production = rates.productionPerDay ?? 8;
-  const consumption = rates.consumptionPerDay ?? 5;
-  const capacity = rates.capacity ?? WAREHOUSE_CAPACITY;
-  if (![stock, days, production, consumption].every(Number.isFinite) || days < 0) {
-    throw new RangeError('stock, days and rates must be finite, days >= 0');
+function advanceWarehouseStock(stock, days, { perDay = PER_DAY, usedPerDay = USED_PER_DAY } = {}) {
+  if (!Number.isFinite(days) || days < 0 || !Object.keys(SHELVES).every((good) => Number.isFinite(stock[good]))) {
+    throw new RangeError('stock and days must be finite, days >= 0');
   }
-  let next = stock + (production - consumption) * days;
-  let exported = 0;
-  if (next >= WAREHOUSE_EXPORT_THRESHOLD) {
-    exported = WAREHOUSE_EXPORT_AMOUNT;
-    next -= exported;
+  const next = { ...stock };
+  for (const good of Object.keys(SHELVES)) {
+    const change = (perDay[good] - usedPerDay[good]) * days;
+    next[good] = Math.max(0, next[good] + Math.min(change, roomFor(next, good)));
   }
-  next = Math.min(capacity, Math.max(0, next));
-  return { stock: next, exported, fillLevel: warehouseFillLevel(next, capacity) };
+  return next;
 }
 
 export {
-  WAREHOUSE_CAPACITY, WAREHOUSE_EXPORT_THRESHOLD, WAREHOUSE_EXPORT_AMOUNT,
-  warehouseFillLevel, advanceWarehouseStock
+  WAREHOUSE_CAPACITY, SHELVES, startingStock, totalStock, roomFor, warehouseFillLevel, advanceWarehouseStock
 };

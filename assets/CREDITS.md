@@ -4,7 +4,7 @@
 
 圖像素材以 CC BY 4.0 授權釋出（見根目錄 `LICENSE-ASSETS.md`）；程式碼為 MIT（見 `LICENSE`）。
 
-遊戲只載入 `buildings/`、`people/`、`pixel/` 的 PNG。
+遊戲只載入 `buildings/`、`people/`、`pixel/`、`effects/`、`ui/` 的 PNG。
 
 「日期」是放進 repo 的日期。Phaser 3.90 從 jsDelivr 載入，MIT 授權。沒有放字型檔和音檔，環境音由程式即時合成。
 
@@ -44,10 +44,86 @@
 | `buildings/warehouse-3.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/well.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/workshop-pottery.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/mark-ok.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/mark-no.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/mark-range.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/site-1x1-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/site-1x1-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/site-4x4-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/site-4x4-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/rubble-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/rubble-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/rubble-2x2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/merchant-in-full.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/merchant-in-empty.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/merchant-out-full.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/merchant-out-empty.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/prefecture.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-firewood-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-firewood-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-firewood-3.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-0-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-1-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-2-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-3-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-4-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-5-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-6-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-7-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/market-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/school-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/bathhouse-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/library-damaged.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/festival-ludi.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/festival-saturnalia.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/festival-floralia.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/festival-vestalia.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/festival-ceres.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `effects/fire-small.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `effects/fire-big.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `effects/smoke.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-2b.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-2b-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-2c.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-2c-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-3b.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-3b-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-3c.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-3c-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-4b.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-4b-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-4c.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-4c-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-5b.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-5b-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-5c.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-5c-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-6b.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-6b-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-6c.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-6c-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-7b.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-7b-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-7c.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/house-7c-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-jars-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-jars-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-jars-3.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-wine-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-wine-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-wine-3.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-sacks-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-sacks-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-sacks-3.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-marble-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-marble-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-marble-3.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/builder.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-amphora.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-empty.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-grain.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-marble.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-wine.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/child-green.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/child-orange.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/elder-man.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -114,3 +190,6 @@
 | `pixel/water-north-1.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `pixel/water-south-0.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `pixel/water-south-1.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/prefect.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/icon-album.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/icon-news.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

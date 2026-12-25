@@ -1,3 +1,5 @@
+import { WAREHOUSE_CAPACITY } from './warehouse-stock.js';
+
 const FOOD_TYPES = Object.freeze([
   'wheat',
   'vegetables',
@@ -20,9 +22,9 @@ const GOODS_TYPES = Object.freeze([
 ]);
 
 const GRANARY_CAPACITY = 2400;
-const WAREHOUSE_SLOTS = 8;
-const WAREHOUSE_LOADS_PER_SLOT = 4;
-const WAREHOUSE_CAPACITY = WAREHOUSE_SLOTS * WAREHOUSE_LOADS_PER_SLOT;
+// One warehouse size for the whole game: src/warehouse-stock.js (#42).
+const WAREHOUSE_SLOTS = 4;
+const WAREHOUSE_LOADS_PER_SLOT = WAREHOUSE_CAPACITY / WAREHOUSE_SLOTS;
 const PILE_LEVELS = Object.freeze({
   EMPTY: 'empty',
   ONE_THIRD: 'one-third',

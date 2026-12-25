@@ -69,7 +69,11 @@ async function waitFor(fn, timeoutMs, label) {
   }
 }
 
-const { server, url } = opt('--url') ? { server: null, url: opt('--url') } : await serveRepo();
+const { server, url: address } = opt('--url') ? { server: null, url: opt('--url') } : await serveRepo();
+// With the smoothness readout on (#46): its numbers are printed, never judged.
+const perfUrl = new URL(address);
+perfUrl.searchParams.set('perf', '1');
+const url = perfUrl.href;
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = mkdtempSync(join(tmpdir(), 'lr-chrome-'));
 const chrome = spawn(findChrome(), [
@@ -179,7 +183,14 @@ try {
       }
     }
 
+    // The desktop run ends with a stretch at 5x; give the phone a few seconds.
+    if (vp.name === 'mobile') await new Promise((r) => setTimeout(r, 3000));
+    const readout = await evaluate(`document.getElementById('perf-readout')?.textContent`);
+    console.log(`${vp.name}: ${readout?.replace(/\s*\n\s*/g, ' | ') ?? 'no smoothness readout on this page'}`);
+
     if (shotsDir) {
+      // Keep the readout out of the pictures.
+      await evaluate(`document.getElementById('perf-readout')?.remove()`);
       mkdirSync(shotsDir, { recursive: true });
       const shot = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 });
       writeFileSync(join(shotsDir, `${vp.name}.jpg`), Buffer.from(shot.result.data, 'base64'));

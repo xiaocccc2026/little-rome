@@ -7,70 +7,37 @@
 // Months are 1-12 (January = 1, December = 12)
 const MONTHS_PER_SEASON = 3;
 const SEASONS = Object.freeze(['spring', 'summer', 'autumn', 'winter']);
-const DAYS_PER_MONTH = Object.freeze([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
+// The game's own calendar (#44): twelve months of 30 days, and the year
+// starts with spring.
+const DAYS_PER_MONTH = Object.freeze(Array(12).fill(30));
 const DAYS_PER_YEAR = DAYS_PER_MONTH.reduce((total, days) => total + days, 0);
 
 /**
  * Roman festival calendar with at least 4 festivals.
  * Each festival has: id, name, month (1-12), day, duration (days), effectTags.
- * Based on historical Roman festivals.
+ * The only list: the screen, the cards and the rules all read this one
+ * (#44). Dates are months of the game, a card's month or more apart.
  */
 const FESTIVALS = Object.freeze([
   Object.freeze({
-    id: 'floralia',
-    name: 'Floralia',
-    month: 4,      // April
-    day: 28,       // April 28 - May 3 (Julian calendar)
-    duration: 6,
+    id: 'floralia', name: 'Floralia', month: 2, day: 1, duration: 6,
     effectTags: Object.freeze(['agriculture_bonus', 'joy_increase', 'foot_traffic_increase'])
   }),
   Object.freeze({
-    id: 'ludi_romani',
-    name: 'Ludi Romani',
-    month: 9,      // September
-    day: 4,        // September 4-19
-    duration: 16,
-    effectTags: Object.freeze(['foot_traffic_increase', 'joy_increase', 'commerce_bonus'])
-  }),
-  Object.freeze({
-    id: 'vestalia',
-    name: 'Vestalia',
-    month: 6,      // June
-    day: 9,        // June 9-15
-    duration: 7,
-    effectTags: Object.freeze(['religious_observance', 'foot_traffic_increase', 'temple_efficiency'])
-  }),
-  Object.freeze({
-    id: 'saturnalia',
-    name: 'Saturnalia',
-    month: 12,     // December
-    day: 17,       // December 17-23
-    duration: 7,
-    effectTags: Object.freeze(['joy_increase', 'foot_traffic_increase', 'commerce_bonus', 'work_reduction'])
-  }),
-  Object.freeze({
-    id: 'cerealia',
-    name: 'Cerealia',
-    month: 4,      // April
-    day: 12,       // April 12-19
-    duration: 8,
+    id: 'ceres', name: 'Cerealia', month: 3, day: 1, duration: 5,
     effectTags: Object.freeze(['agriculture_bonus', 'grain_production', 'foot_traffic_increase'])
   }),
   Object.freeze({
-    id: 'consualia',
-    name: 'Consualia',
-    month: 8,      // August
-    day: 21,       // August 21
-    duration: 1,
-    effectTags: Object.freeze(['horse_racing', 'joy_increase', 'foot_traffic_increase'])
+    id: 'vestalia', name: 'Vestalia', month: 4, day: 11, duration: 8,
+    effectTags: Object.freeze(['religious_observance', 'foot_traffic_increase', 'temple_efficiency'])
   }),
   Object.freeze({
-    id: 'vulcanalia',
-    name: 'Vulcanalia',
-    month: 8,      // August
-    day: 23,       // August 23
-    duration: 1,
-    effectTags: Object.freeze(['fire_protection', 'craft_bonus'])
+    id: 'ludi_romani', name: 'Ludi Romani', month: 8, day: 16, duration: 12,
+    effectTags: Object.freeze(['foot_traffic_increase', 'joy_increase', 'commerce_bonus'])
+  }),
+  Object.freeze({
+    id: 'saturnalia', name: 'Saturnalia', month: 10, day: 16, duration: 7,
+    effectTags: Object.freeze(['joy_increase', 'foot_traffic_increase', 'commerce_bonus', 'work_reduction'])
   })
 ]);
 
@@ -126,7 +93,6 @@ function validateDay(month, day) {
   }
 }
 
-// Festival dates have no year argument, so February 29 is supported.
 function getDayOfYear(month, day) {
   return DAYS_PER_MONTH.slice(0, month - 1).reduce((total, days) => total + days, day);
 }
@@ -147,8 +113,7 @@ function isFestivalInMonth(festival, month) {
 
 /**
  * Determine season from month (1-12).
- * Spring: 3-5 (Mar-May), Summer: 6-8 (Jun-Aug)
- * Autumn: 9-11 (Sep-Nov), Winter: 12,1,2 (Dec-Feb)
+ * Spring: 1-3, summer: 4-6, autumn: 7-9, winter: 10-12
  * @param {number} month - Month number (1-12)
  * @returns {string} Season name: 'spring', 'summer', 'autumn', or 'winter'
  * @throws {RangeError} If month is invalid
@@ -156,10 +121,7 @@ function isFestivalInMonth(festival, month) {
 function getSeasonFromMonth(month) {
   validateMonth(month);
 
-  if (month >= 3 && month <= 5) return 'spring';
-  if (month >= 6 && month <= 8) return 'summer';
-  if (month >= 9 && month <= 11) return 'autumn';
-  return 'winter'; // 12, 1, 2
+  return SEASONS[Math.floor((month - 1) / MONTHS_PER_SEASON)];
 }
 
 /**
@@ -197,10 +159,10 @@ function getFestivalsBySeason(season) {
 
   // Map season to months
   const seasonMonths = {
-    spring: [3, 4, 5],
-    summer: [6, 7, 8],
-    autumn: [9, 10, 11],
-    winter: [12, 1, 2]
+    spring: [1, 2, 3],
+    summer: [4, 5, 6],
+    autumn: [7, 8, 9],
+    winter: [10, 11, 12]
   };
 
   const months = seasonMonths[season];
@@ -299,10 +261,10 @@ function getSeasonMonthRange(season) {
   }
 
   const ranges = {
-    spring: { startMonth: 3, endMonth: 5 },
-    summer: { startMonth: 6, endMonth: 8 },
-    autumn: { startMonth: 9, endMonth: 11 },
-    winter: { startMonth: 12, endMonth: 2 }
+    spring: { startMonth: 1, endMonth: 3 },
+    summer: { startMonth: 4, endMonth: 6 },
+    autumn: { startMonth: 7, endMonth: 9 },
+    winter: { startMonth: 10, endMonth: 12 }
   };
 
   return ranges[season];
@@ -338,7 +300,22 @@ function getPreviousSeason(season) {
   return SEASONS[(index - 1 + SEASONS.length) % SEASONS.length];
 }
 
+/** The date of a game day (1 = the first day of year 1). `yearDay` runs 0-359. */
+function dateOf(gameDay) {
+  const yearDay = (gameDay - 1) % DAYS_PER_YEAR;
+  const month = Math.floor(yearDay / 30) + 1;
+  return {
+    year: Math.floor((gameDay - 1) / DAYS_PER_YEAR) + 1, yearDay, month, day: yearDay % 30 + 1,
+    season: getSeasonFromMonth(month)
+  };
+}
+
+/** The festival's first day as a yearDay (0-359). */
+const festivalStart = ({ month, day }) => getDayOfYear(month, day) - 1;
+
 export {
+  dateOf,
+  festivalStart,
   SEASONS,
   FESTIVALS,
   SEASONAL_COEFFICIENTS,

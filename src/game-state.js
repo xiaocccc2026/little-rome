@@ -7,9 +7,12 @@
 // there is a single copy of each rule. City coordinates throughout;
 // the screen's iso x is city x + 4.
 
+import { startingEvents } from './events.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
-import { startingHouseLevel } from './housing.js';
+import { capacityOf, startingHouseLevel } from './housing.js';
+import { startingHarbour } from './trade.js';
+import { startingStock } from './warehouse-stock.js';
 
 // The calendar (#8): one day lasts this long at 1x, so a month is a
 // minute and a season three. Walking speed is set apart, in main.js.
@@ -59,10 +62,10 @@ function startingResidences() {
     [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
     [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
     [7,11,0],[10,3,0],[11,3,0],[12,4,0],[14,8,0],[8,10,0]
-  ].map(([x, y, residents]) => ({
-    x, y, residents, capacity: 28, level: startingHouseLevel({ x, y }),
-    workersRecruited: 0, buildersAssigned: 0
-  }));
+  ].map(([x, y, residents]) => {
+    const level = startingHouseLevel({ x, y });
+    return { x, y, residents, capacity: capacityOf({ level }), level, workersRecruited: 0, buildersAssigned: 0 };
+  });
 }
 
 // Starting buildings. x, y is the front tile (see city-art.js). Public
@@ -114,7 +117,8 @@ function createGameState() {
     paused: false,
     taxRatePercent: 7,
     deficitMonths: 0,
-    warehouseStock: 30,
+    stock: startingStock(), // the warehouse, good by good (src/warehouse-stock.js)
+    harbour: startingHarbour(), // the player's orders for the merchant ship (src/harbour.js)
     foodStock: 600,
     lastSettlement: null,
     roads: startingRoads(),
@@ -123,8 +127,10 @@ function createGameState() {
     walls: startingWalls(),
     projects: [], // building sites the player ordered (src/orders.js)
     immigrantsArrived: 0, // households, not people
-    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0 }, // orders finished
-    goalsDone: 0 // src/guidance.js
+    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0 }, // orders finished
+    chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
+    events: startingEvents(), // festivals, winter, fire (src/events.js)
+    goalsMet: [] // ids, src/guidance.js
   };
 }
 
