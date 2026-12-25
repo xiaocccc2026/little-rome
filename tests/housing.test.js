@@ -90,6 +90,7 @@ test('goals come one at a time and are ticked off in order', () => {
   city.built['vegetable-farm'] = 1;
   city.built.school = 2;
   city.population = 1600;
+  city.built['district-north'] = 1;
   city.denarii = 30000;
   advanceGoals(city);
   assert.equal(currentGoal(city).id, 'marble');

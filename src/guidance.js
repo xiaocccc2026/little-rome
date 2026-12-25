@@ -48,7 +48,7 @@ export const GOALS = [
   { id: 'firstSchool', order: 'school', progress: built('school', 1) },
   { id: 'people400', order: 'housing', progress: people(400) },
   { id: 'firstBathhouse', order: 'bathhouse', progress: built('bathhouse', 1) },
-  { id: 'people500', order: 'housing', progress: people(500), title: 'village' },
+  { id: 'people500', order: 'housing', progress: people(500) },
   { id: 'firstWinter', progress: (city) => [city.denarii < 0 ? 0 : Math.min(city.gameDay - 1, YEAR), YEAR] },
   { id: 'firstLibrary', order: 'library', progress: built('library', 1) },
   { id: 'fineHomes', progress: homesAt(5, 5) },
@@ -58,17 +58,16 @@ export const GOALS = [
   { id: 'people850', order: 'housing', progress: people(850) },
   { id: 'secondSchool', order: 'school', progress: built('school', 2) },
   { id: 'people950', order: 'housing', progress: people(950) },
-  { id: 'people1000', order: 'housing', progress: people(1000), title: 'town' },
+  { id: 'people1000', order: 'housing', progress: people(1000) },
   { id: 'secondLibrary', order: 'library', progress: built('library', 2) },
-  { id: 'money7500', progress: treasury(7500) },
   // More ground before the last stretch (#52).
   { id: 'north', order: 'district-north', progress: (city) => [Math.min(1, city.built['district-north']), 1] },
   // The old walls alone hold this many however they were filled (#45), and
   // the north makes the next one certain. From there on it takes money.
-  { id: 'people1150', order: 'housing', progress: people(1150), title: 'roman' },
+  { id: 'people1150', order: 'housing', progress: people(1150) },
   { id: 'people1250', order: 'housing', progress: people(1250) },
-  { id: 'money6500', progress: treasury(6500) },
-  { id: 'money8000', progress: treasury(8000) },
+  { id: 'people1400', order: 'housing', progress: people(1400) },
+  { id: 'money7500', progress: treasury(7500) },
   { id: 'money9500', progress: treasury(9500) },
   { id: 'money11000', progress: treasury(11000) },
   { id: 'money12500', progress: treasury(12500) },
@@ -95,8 +94,9 @@ export const goalsMetBefore = (count) => GOALS_BEFORE.slice(0, count);
 // A save from before these goals: what the city already has, or once had
 // the people for, counts without any fuss (#45).
 const peopleIn = (id) => Number(/^people(\d+)$/.exec(id)?.[1] ?? 0);
+export const mostPeopleIn = ({ goalsMet }) => Math.max(0, ...goalsMet.map(peopleIn));
 export function fillGoals(city) {
-  const most = Math.max(0, ...city.goalsMet.map(peopleIn));
+  const most = mostPeopleIn(city);
   for (const { id, progress } of goalsLeft(city)) {
     const [now, target] = progress(city);
     if (now >= target || (peopleIn(id) > 0 && peopleIn(id) <= most)) city.goalsMet.push(id);
@@ -339,7 +339,8 @@ const ROOM_LEFT = 60; // free tiles inside the walls
 const TO_START = 300;
 function expansionAdvice(city, search) {
   const kind = DISTRICT_KINDS.find((district) => !(city.built[district] > 0));
-  if (!kind || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
+  // The far bank must not eat the savings for the arch.
+  if (!kind || (kind === 'district-south' && !city.built.arch) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
     || city.denarii < ORDER_COSTS[kind] + TO_START
     || (goalOrder(city) !== kind && search.room() >= ROOM_LEFT)) return null;
   const { plan, reason, things } = search.district(kind);
@@ -368,6 +369,9 @@ function marbleOrder(city) {
 // People without work and nowhere left to build, not even by clearing: say
 // so, and turn to what can be done now, which is the arch (#45).
 function cityFull(city, search, percent) {
+  // Not full yet when the goal still has a place (#45).
+  const { order, turn } = orRoad(city, search, [goalOrder(city)].filter((kind) => kind && kind !== 'arch'));
+  if (order) return { key: 'goalNext', params: { building: order === 'road' ? 'road' : goalOrder(city) }, order, turn };
   const missing = lacks(city, 'arch');
   if (missing?.reason === 'onlyOne') return { key: city.built.arch ? 'cityFull' : 'archRising', params: { percent }, order: null };
   const marble = marbleOrder(city);
@@ -402,7 +406,17 @@ function calm(city, surplus) {
   return { key: 'allWell', params: { surplus }, order: null };
 }
 
+// The goal's building gives no work, a well or a fire station: it still
+// has its turn when people lack work, or the goals stand still for good.
+function goalFirst(city, search) {
+  const kind = goalOrder(city);
+  if (!kind || JOB_ORDERS.includes(kind) || kind === 'housing' || kind === 'arch' || !search.choices(kind).length) return null;
+  return { key: 'goalNext', params: { building: kind }, order: kind };
+}
+
 function jobAdvice(city, search, percent, urgent) {
+  const next = goalFirst(city, search);
+  if (next) return next;
   const goal = goalOrder(city);
   const clearing = JOB_ORDERS.includes(goal) && clearingAdvice(city, search, goal);
   if (clearing) return clearing;

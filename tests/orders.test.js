@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState, immigrationOutlook, settleCityMonth } from '../src/game-state.js';
+import { isDistrict } from '../src/districts.js';
 import { riverKind } from '../src/pixel-art.js';
 import {
   ORDER_COSTS, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, takenTiles
 } from '../src/orders.js';
 
-const KINDS = Object.keys(ORDER_COSTS);
+// The districts have one place each: tests/districts.test.js.
+const KINDS = Object.keys(ORDER_COSTS).filter((kind) => !isDistrict(kind));
 // Enough for anything, the arch included.
 const rich = () => {
   const city = createGameState();
@@ -26,7 +28,8 @@ test('prices are the ones the design sets', () => {
   assert.deepEqual(ORDER_COSTS, {
     road: 4, housing: 10, farm: 40, 'vegetable-farm': 40,
     school: 50, bathhouse: 50, library: 75, well: 5, prefecture: 30,
-    'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45, arch: 20500
+    'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45, arch: 20500,
+    'district-north': 4000, 'district-south': 7000
   });
 });
 

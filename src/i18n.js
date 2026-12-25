@@ -2,6 +2,14 @@
 // the same keys (tests/i18n.test.js).
 export const translations = {
   'zh-TW': {
+    // Districts and the order groups (#52)
+    group_homes: '路和住宅', group_public: '公共', group_works: '生產', group_grow: '擴建',
+    'district-north': '擴建北區', 'district-south': '擴建對岸', 'label_district-north': '北區', 'label_district-south': '對岸',
+    districtOffer: '{cost} 第納里 · 多 {count} 格', districtOpen: '已經蓋好', districtOnce: '這一區已經擴建了。', districtNeedsNorth: '先把北區蓋好，再過河。',
+    'built_district-north': '北區打開了，舊的北牆拆掉了！', 'built_district-south': '對岸的新城區打開了！',
+    'orderNoSpot_district-north': '現在的路到不了北牆，先拆一段路或幾棟建築。', 'orderNoSpot_district-south': '現在還不能蓋到對岸。',
+    advice_expand: '城裡快沒空地了，{building}可以多出 {count} 格，擴建吧。', advice_districtFarm: '{building}的地上有 {count} 樣東西，先拆掉才能圍牆。', advice_districtWay: '往{building}的路被 {count} 間住宅擋住，拆掉就能擴建。',
+    goal_north: '擴建北區', goal_people1250: '人口到 1250', goal_people1400: '人口到 1400',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '河邊沒有接得到路的空地可以挖陶土，先往河岸鋪路。',
     'orderNoSpot_workshop': '沒有接得到路的 2×2 空地，先往外鋪路。',
@@ -195,6 +203,7 @@ export const translations = {
     shipTraded: '商船開走了，交易 {net} 第納里。',
     // Services and house levels (#43)
     home_lacks: '還缺{list}', listComma: '、', serves: '照顧 {count} 間住宅', closed: '人手不到一半，還沒開放',
+    advice_goalNext: '下一個目標現在就做得到：{order}。',
     advice_homesWaiting: '有 {count} 間住宅在等：{order}。蓋了房子會變好，住更多人。',
     // Titles, the arch and the ending (#45)
     title: '名分', title_hamlet: '小村', title_village: '村鎮', title_town: '城鎮', title_roman: '羅馬的城',
@@ -230,6 +239,14 @@ export const translations = {
     advice_cityFullSave: '城牆裡滿了，還有 {percent}% 的人沒工作。現在先存錢蓋凱旋門，還差 {left} 第納里。'
   },
   en: {
+    // Districts and the order groups (#52)
+    group_homes: 'Homes', group_public: 'Public', group_works: 'Work', group_grow: 'Grow',
+    'district-north': 'Expand north', 'district-south': 'Cross the river', 'label_district-north': 'the north', 'label_district-south': 'the far bank',
+    districtOffer: '{cost} denarii · {count} more tiles', districtOpen: 'Already built', districtOnce: 'The city already has this district.', districtNeedsNorth: 'Finish the north first, then cross the river.',
+    'built_district-north': 'The north is open and the old wall is gone!', 'built_district-south': 'The new district across the river is open!',
+    'orderNoSpot_district-north': 'No street can reach the north wall. Remove a road or a few buildings first.', 'orderNoSpot_district-south': 'The far bank cannot be built yet.',
+    advice_expand: 'The city is running out of room. Expanding into {building} adds {count} tiles.', advice_districtFarm: 'Clear {count} from {building} before the wall can go up.', advice_districtWay: '{count} homes block the street to {building}. Clear them to expand.',
+    goal_north: 'expand north', goal_people1250: 'reach 1250 people', goal_people1400: 'reach 1400 people',
     // Workshops (#53)
     'orderNoSpot_clay-pit': 'No free ground by the river that a road reaches. Lead a road to the bank first.',
     'orderNoSpot_workshop': 'No free 2x2 ground beside a road. Lead a road out first.',
@@ -423,6 +440,7 @@ export const translations = {
     shipTraded: 'The ship has left. Trade: {net} denarii.',
     // Services and house levels (#43)
     home_lacks: 'still needs: {list}', listComma: ', ', serves: 'serves {count} homes', closed: 'closed until half its staff arrives',
+    advice_goalNext: 'The next goal can be done now: {order}.',
     advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.',
     // Titles, the arch and the ending (#45)
     title: 'RANK', title_hamlet: 'Hamlet', title_village: 'Village', title_town: 'Town', title_roman: 'City',
@@ -458,6 +476,14 @@ export const translations = {
     advice_cityFullSave: 'The city is full and {percent}% have no work. Save for the triumphal arch: {left} denarii to go.'
   },
   ja: {
+    // Districts and the order groups (#52)
+    group_homes: '道と家', group_public: '公共', group_works: '生産', group_grow: '拡張',
+    'district-north': '北へ広げる', 'district-south': '対岸へ広げる', 'label_district-north': '北区', 'label_district-south': '対岸',
+    districtOffer: '{cost}デナリウス・{count}マス増', districtOpen: '完成済み', districtOnce: 'この地区はもうあります。', districtNeedsNorth: '先に北区を完成させましょう。',
+    'built_district-north': '北区が開き、古い北の壁がなくなりました！', 'built_district-south': '対岸の新しい地区が開きました！',
+    'orderNoSpot_district-north': '北の壁まで道が届きません。道か建物を少し取り壊しましょう。', 'orderNoSpot_district-south': 'まだ対岸には建てられません。',
+    advice_expand: '空き地が残りわずかです。{building}へ広げると{count}マス増えます。', advice_districtFarm: '{building}の土地にあるもの{count}つを取り壊すと、壁を建てられます。', advice_districtWay: '{building}への道を住宅{count}軒がふさいでいます。取り壊すと広げられます。',
+    goal_north: '北へ広げる', goal_people1250: '人口1250人', goal_people1400: '人口1400人',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '川のそばに道の届く空き地がありません。先に川岸へ道をのばしましょう。',
     'orderNoSpot_workshop': '道の届く2×2の空き地がありません。先に外へ道をのばしましょう。',
@@ -651,6 +677,7 @@ export const translations = {
     shipTraded: '商船が出港しました。取引は {net} デナリウスです。',
     // Services and house levels (#43)
     home_lacks: '足りないもの：{list}', listComma: '・', serves: '住宅{count}軒が利用', closed: '人手が半分になるまで休業',
+    advice_goalNext: '次の目標は今できます（{order}）。',
     advice_homesWaiting: '住宅{count}軒が待っています（{order}）。良い家には人が多く住めます。',
     // Titles, the arch and the ending (#45)
     title: '格', title_hamlet: '小村', title_village: '村', title_town: '町', title_roman: 'ローマの都市',

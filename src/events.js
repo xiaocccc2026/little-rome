@@ -192,7 +192,11 @@ const isTalkedAbout = ({ events: { festival }, gameDay }) =>
   Boolean(festival) && gameDay >= festival.from && gameDay < festival.until + AFTERGLOW[festival.size];
 // Houses that may grow at each step (src/housing.js), and how much faster people come.
 export const growSteps = (city) => (isTalkedAbout(city) ? 2 : 1);
-export const arrivalRate = (city) => (isTalkedAbout(city) && city.events.festival.size === 'big' ? 2 : 1);
+// A second gate, in the north, lets a household in every three days instead of four (#52).
+export const arrivalRate = (city) => {
+  if (isTalkedAbout(city) && city.events.festival.size === 'big') return 2;
+  return city.built['district-north'] > 0 ? 4 / 3 : 1;
+};
 
 export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;
 export const isCold = (city) => dateOf(city.gameDay).season === 'winter' && !hasFirewood(city);
