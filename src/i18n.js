@@ -4,6 +4,7 @@ export const translations = {
   'zh-TW': {
     prefecture: '建造消防隊', label_prefecture: '消防隊', built_prefecture: '消防隊蓋好了，招募員去找人手了。',
     orderNoSpot_prefecture: '城內沒有接得到路的空地，先鋪一段路吧。',
+    cardSlow: '時間先慢下來，選好就恢復原本的速度。',
     card_festival: '{what}快到了', cardText_festival: '再 {days} 天就是節慶，今年要怎麼辦？',
     answer_festival_big: '大辦', effect_festival_big: '到節慶後 12 天，移民快一倍，房子也長得快',
     answer_festival_small: '小辦', effect_festival_small: '節慶那幾天，房子長得快',
@@ -148,6 +149,7 @@ export const translations = {
   en: {
     prefecture: 'Build fire station', label_prefecture: 'Fire station', built_prefecture: 'The fire station is open; its recruiter is looking for staff.',
     orderNoSpot_prefecture: 'No free plot inside the walls touches a road. Build a road first.',
+    cardSlow: 'Time slows down until you answer.',
     card_festival: '{what} is coming', cardText_festival: 'The festival starts in {days} days. How shall we celebrate?',
     answer_festival_big: 'Go big', effect_festival_big: 'Until 12 days after it: twice the newcomers, homes improve faster',
     answer_festival_small: 'Keep it small', effect_festival_small: 'Homes improve faster while it lasts',
@@ -292,6 +294,7 @@ export const translations = {
   ja: {
     prefecture: '消防隊を建設', label_prefecture: '消防隊', built_prefecture: '消防隊ができました。採用係が人手を探しています。',
     orderNoSpot_prefecture: '城内に道路に面した空き地がありません。まず道路を延ばしましょう。',
+    cardSlow: '選ぶまで時間がゆっくり進みます。',
     card_festival: 'もうすぐ{what}', cardText_festival: 'あと{days}日でお祭りです。今年はどうしますか？',
     answer_festival_big: '盛大に祝う', effect_festival_big: '祭りの12日後まで、移住者が倍になり、家も早く良くなる',
     answer_festival_small: 'ささやかに祝う', effect_festival_small: '祭りの間、家が早く良くなる',

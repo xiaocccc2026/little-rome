@@ -1,7 +1,7 @@
 // The little card that asks about a festival, the winter or a fire (#44).
 // Plain DOM; the rules are in src/events.js. It never takes the keyboard
 // and never stops the game.
-import { answerCard, cardOf } from './events.js';
+import { answerCard, cardOf, clockSpeed } from './events.js';
 
 export const FESTIVAL_NAMES = {
   ludi_romani: 'festivalLudiRomani', saturnalia: 'festivalSaturnalia', floralia: 'festivalFloralia',
@@ -18,6 +18,7 @@ export function createEventCard({ card: box, city, t, fill, onAnswer, onLook }) 
   const title = element('strong', box, 'event-title');
   const text = element('p', box);
   const look = element('button', text);
+  const slow = element('small', box);
   const answers = element('div', box);
   answers.className = 'event-answers';
   const words = document.createTextNode('');
@@ -58,6 +59,8 @@ export function createEventCard({ card: box, city, t, fill, onAnswer, onLook }) 
       : card.type === 'fire' ? t(card.item.residents !== undefined ? 'house' : card.item.kind === 'market' ? 'market' : `label_${card.item.kind}`) : '';
     title.textContent = fill(`card_${card.type}`, { what });
     words.data = fill(`cardText_${card.type}`, { days: card.days });
+    slow.hidden = city.speedScale <= 1 || clockSpeed(city) === city.speedScale;
+    slow.textContent = t('cardSlow');
     look.hidden = card.type !== 'fire';
     look.textContent = t('cardLook');
     card.options.forEach(({ id, cost, affordable }, index) => {
