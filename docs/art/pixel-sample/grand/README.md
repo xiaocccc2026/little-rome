@@ -6,6 +6,7 @@
 
 ![白天](scene-day.png)
 ![夜晚](scene-night.png)
+![冬天](scene-winter.png)
 
 ## #68 設定
 
@@ -21,6 +22,13 @@
 | `rain`、`splash`、`snow`、`snow-big` | 雨絲、水花、兩種雪花 |
 
 示意圖的深藍色是 `#1f3a5c`，蓋 54%。
+
+### 冬天的屋頂和農田
+
+冬天地面是白的，屋頂卻沒有雪、小麥還是金黃色。這 40 張補上：名稱是原圖加 `-winter`，尺寸和對齊點跟原圖一樣，冬天直接換圖就好。
+
+- 有的：`house-0` 到 `-7`（含 `b`、`c`）、`temple`、`theater`、`granary`、`warehouse-1` 到 `-3`、`market`、`workshop-pottery`、`workshop-oil`、`workshop-wine`、`school`、`bathhouse`、`library`、`well`、`small-temple`、`clinic`、`farm-wheat`、`farm-vineyard`、`farm-vegetable`、`farm-olive`。
+- 沒有的照用原圖：城牆、競技場、水道橋、施工中、燒壞的。
 
 ## #72 城市評價
 

@@ -2,6 +2,7 @@
 import json, os
 import extras
 from extras import *
+import expansion
 DEST=extras.DEST='grand'; META=extras.META; META.clear()
 # ------------------------------------------------ arena, 5x5: an oval of arches with sand in the middle
 AN=5; AR=2.4; AI=1.02; AH=40
@@ -422,6 +423,46 @@ def appicon():
     big=C(86,86,0,0); appbg(big,1); t=C(86,86,0,0); appart(t,19,22); t.outline(); big.over(t)
     def out(n,a,k,size): im=RGB[a]; im=np.kron(im,np.ones((k,k,1),np.uint8)); q=(im.shape[0]-size)//2; Image.fromarray(im[q:q+size,q:q+size].astype(np.uint8)).save(f'{DEST}/{n}.png')
     out('app-icon-512',o.a,8,512); out('app-icon-192',o.a,3,192); out('app-icon-maskable-512',big.a,6,512)
+# ------------------------------------------------ winter: the same pictures with snow on the roofs, bare fields
+GROUND={'E3':'S4','E2':'S3','E1':'S2'}
+BARE=dict(wheat={**GROUND,'Y1':'S4'},vineyard={**GROUND,'G3':'S4','G2':'E1','G1':'E0','V':'E0'},vegetable={'E1':'S3','E0':'E1','G4':'S4','G3':'S4','G2':'E2','G1':'E1','T3':'E1','T4':'S4','T2':'E0','V':'E0'},olive={**GROUND,'G4':'S4','G3':'S3'})
+def winterfield(name,fn):
+    """bare rows under snow; the farmhouse keeps its colours and gets snow on the roof"""
+    s.a[:]=-1; c.objs.clear(); fn(); own=np.zeros(s.a.shape,bool)
+    own_draw=sorted(c.objs,key=lambda q:q[0]); 
+    for z,f in own_draw: before=s.a.copy(); f(); own[s.a!=before]=(z in(-.5,-.2)) or (name=='vegetable' and abs(z-(X0+2.0+Y0+2.38-10))<1e-9)
+    a=s.a.copy(); ys,xs=np.where(a>=0); cut=lambda q:q[ys.min():ys.max()+1,xs.min():xs.max()+1]; a=cut(a); own=cut(own); b=a.copy()
+    for f_,t_ in BARE[name].items(): b[(a==IX[f_])&~own]=IX[t_]
+    if name=='wheat': yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]]; m=(a==IX['Y0'])&~own; b[m]=np.where(hsh(xx,yy,3)>.45,IX['S3'],IX['E2'])[m]
+    h=np.where(own,b,-1); capped=snowcap(h,{IX[q] for q in (('T0','T1','T2','T3','T4') if name!='vegetable' else ('E0','E1','E2','E3'))},runs=1 if name=='vegetable' else 99); return np.where(own,capped,b)
+def snowcap(a,roof,flat=False,runs=99):
+    h,w=a.shape; b=a.copy(); K=IX['K']
+    for x in range(w):
+        y=0; seen=0
+        while y<h:
+            # each run of roof in this column gets a cap; the first under open sky the deepest
+            if a[y,x] in roof and (y==0 or a[y-1,x] not in roof):
+                y1=y
+                while y1<h and a[y1,x] in roof: y1+=1
+                n=y1-y; above=a[y-1,x] if y else -1
+                if (above in(K,-1) or flat) and n>=4 and seen<runs:
+                    d=int((.52 if seen==0 else .4)*n+2.5*hsh(x//3,seen,9)-1); d=max(2,min(d,n-1,11))
+                    for q in range(d):
+                        last=q>=d-1; lit=x<w*.5
+                        b[y+q,x]=IX['S4'] if not last and (lit or hsh(x//2,(y+q)//2,3)<.8) else IX['S3'] if not last else IX['S2']
+                    seen+=1
+                y=y1
+            else: y+=1
+    return b
+def winter(path,kind):
+    im=np.array(Image.open(path).convert('RGBA')); h,w=im.shape[:2]; a=np.full((h,w),-1)
+    for i,q in enumerate(RGB): a[(im[...,:3]==q).all(-1)&(im[...,3]>0)]=i
+    b=a.copy(); K=IX['K']; roof={IX[c] for c in (('T0','T1','T2','T3','T4','W0','W1','W2','W3') if kind!='thatch' else ('E0','E1','E2','E3'))}
+    if kind=='terrace': roof={IX[c] for c in ('T2','T3')}
+    if kind=='tent': roof={IX[c] for c in ('P2','P3','R')}
+    if kind=='stone': roof={IX[c] for c in ('S2','S3','S4')}
+    if kind=='market': roof={IX[c] for c in ('R','V','S4')}
+    return snowcap(a,roof,kind=='terrace')
 if __name__=='__main__':
     os.makedirs(DEST,exist_ok=True)
     for n in (1,2,3): save(f'arena-site-{n}',AN,AN,lambda:arena(n))
@@ -438,6 +479,12 @@ if __name__=='__main__':
     J=json.load(open('buildings.json')); E=json.load(open('expansion/expansion.json'))
     for n in [f'house-{k}' for k in range(8)]+[f'house-{k}{v}' for k in range(2,8) for v in 'bc']:
         q,p=(J[n],'buildings') if n in J else (E[n],'expansion'); write(f'lit-{n}',glow(int(n[-1]),q) if n in('house-0','house-1') else lights(f'{p}/{n}.png'),tiles=q['tiles'],anchor=q['anchor'])
+    H1=('house-1','house-2','house-2b','house-2c')
+    for n in [f'house-{k}' for k in range(8)]+[f'house-{k}{v}' for k in range(2,8) for v in 'bc']+['temple','theater','granary','warehouse-1','warehouse-2','warehouse-3','market','workshop-pottery','school','bathhouse','library','well','workshop-oil','workshop-wine','small-temple','clinic']:
+        q,p=(J[n],'buildings') if n in J else (E[n],'expansion') if n in E else (META[n],'grand'); write(n+'-winter',winter(f'{p}/{n}.png','tent' if n=='house-0' else 'thatch' if n in H1 else 'terrace' if n in('house-5c','house-6c') else 'market' if n=='market' else 'roof'),tiles=q['tiles'],anchor=q['anchor'])
+
+    for n,f in (('wheat',b_wheat),('vineyard',b_vineyard),('vegetable',b_vegetable),('olive',expansion.b_olives)):
+        q=J.get('farm-'+n) or E['farm-'+n]; a=winterfield(n,f); assert [a.shape[1],a.shape[0]]==q['size'],(n,a.shape,q); write(f'farm-{n}-winter',a,tiles=[4,4],anchor=q['anchor'])
     frames('torch',4,11,32,torch); pool(); weather()
     icon('icon-settings',i_settings); icon('icon-faith',i_faith); icon('icon-health',i_health); icon('icon-safety',i_safety); icon('icon-wealth',i_wealth)
     badge(True); badge(False); emblems(); postcard('postcard-wide',320,200,34); postcard('postcard-tall',216,270,56); stamp(); appicon()
