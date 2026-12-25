@@ -639,7 +639,7 @@
       }
       #event-card:not([hidden]) ~ #goal-bar small { display: none; }
       #app:not(.panel-collapsed) #goal-bar, #order-bar:not([hidden]) ~ #goal-bar { display: none; }
-      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 78px); width: auto; }
+      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 44px + var(--tap)); width: auto; }
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
       #app:not(.panel-collapsed) #version, #app:has(#order-bar:not([hidden])) #version { display: none; }
       /* One thing at a time: the goal and the card wait, their days go on. */
