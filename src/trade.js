@@ -1,10 +1,12 @@
 // What the merchant ship deals in (#42): the good, whether the city
 // sells or buys it, the price in denarii, the most one ship takes and
 // how much the city asks for until the player changes it. Wheat goes by
-// the sack of ten rations; everything else by the load.
+// the sack of ten rations; everything else by the load. `keep` is what
+// stays in the warehouse for the houses, also the player's to change (#53).
 const GOODS = {
-  pottery: { way: 'sell', price: 2, quota: 30, amount: 25, on: true, step: 5 },
-  wine: { way: 'sell', price: 4, quota: 15, amount: 15, on: false, step: 5 },
+  pottery: { way: 'sell', price: 2, quota: 30, amount: 25, on: true, step: 5, keep: 10 },
+  oil: { way: 'sell', price: 3, quota: 15, amount: 15, on: false, step: 5, keep: 5 },
+  wine: { way: 'sell', price: 4, quota: 15, amount: 15, on: false, step: 5, keep: 5 },
   wheat: { way: 'buy', price: 4, quota: 40, amount: 20, on: false, step: 10 },
   marble: { way: 'buy', price: 15, quota: 10, amount: 5, on: false, step: 1 }
 };
@@ -12,7 +14,7 @@ const GOODS = {
 // The player's standing orders, and the month of the last ship that was
 // paid, so no ship is ever paid twice.
 const startingHarbour = () => ({
-  orders: Object.fromEntries(Object.entries(GOODS).map(([good, { on, amount }]) => [good, { on, amount }])),
+  orders: Object.fromEntries(Object.entries(GOODS).map(([good, { on, amount, keep }]) => [good, { on, amount, ...(keep === undefined ? {} : { keep }) }])),
   paidMonth: -1,
   last: null
 });

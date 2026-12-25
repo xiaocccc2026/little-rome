@@ -4,7 +4,7 @@
 
 圖像素材以 CC BY 4.0 授權釋出（見根目錄 `LICENSE-ASSETS.md`）；程式碼為 MIT（見 `LICENSE`）。
 
-遊戲只載入 `buildings/`、`people/`、`pixel/` 的 PNG。
+遊戲只載入 `buildings/`、`people/`、`pixel/`、`effects/`、`ui/` 的 PNG。
 
 「日期」是放進 repo 的日期。Phaser 3.90 從 jsDelivr 載入，MIT 授權。沒有放字型檔和音檔，環境音由程式即時合成。
 
@@ -195,3 +195,18 @@
 | `pixel/water-south-0.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `pixel/water-south-1.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/prefect.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/icon-album.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/icon-news.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/clay-pit.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/farm-olive.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-oil.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-wine.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-oil-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/workshop-wine-damaged.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-oil-1.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-oil-2.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/goods-oil-3.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-clay.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-olives.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-grapes.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/cart-oil.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

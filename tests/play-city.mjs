@@ -27,10 +27,10 @@ import {
 import { adviceFor, advanceGoals, currentGoal, goalsDone } from '../src/guidance.js';
 import { advanceEvents, answerCard, arrivalRate, cardOf, growSteps } from '../src/events.js';
 import { settleShip } from '../src/harbour.js';
-import { growHouses } from '../src/housing.js';
+import { advanceWorkshops } from '../src/workshops.js';
+import { growthStep } from '../src/housing.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
-import { advanceWarehouseStock } from '../src/warehouse-stock.js';
 
 export function playCity({ years = 3, city = createGameState(), onDay = () => {}, answer = () => null, movingIn = 'newest' } = {}) {
   const start = city.gameDay - 1;
@@ -43,6 +43,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
     city.elapsedGameSeconds = (city.gameDay - 1) * SECONDS_PER_DAY;
     advanceEvents(city).filter(({ type }) => type === 'fire').forEach(() => { seen.fires.push(day); });
     if (cardOf(city)) answerCard(city, answer(cardOf(city), city));
+    for (let part = 0; part < 2; part += 1) advanceWorkshops(city, 0.5);
     const market = buildingOf(city, 'market');
     if (!market.complete && city.immigrantsArrived >= 3) {
       market.progress = Math.min(100, market.progress + 2.4);
@@ -71,12 +72,11 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
         }
       }
     }
-    if (day % 6 === 0) for (let step = 0; step < growSteps(city); step += 1) growHouses(city);
+    if (day % 6 === 0) growthStep(city, growSteps(city));
     if (day % 30 === 0) {
       settleCityMonth(city);
       seen.monthlyUnemployment.push(unemploymentRate(city));
     }
-    city.stock = advanceWarehouseStock(city.stock, 1);
     settleShip(city);
     if (day % 15 === 0) {
       advanceGoals(city);

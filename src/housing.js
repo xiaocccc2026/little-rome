@@ -4,13 +4,14 @@
 import { isCold } from './events.js';
 import { reachableRoads } from './orders.js';
 import { servicesOf } from './services.js';
+import { goodsAtHand } from './workshops.js';
 
 export const MAX_HOUSE_LEVEL = 7;
 // One house changes every few days, so the player can watch it happen.
 export const GROW_DAYS = 6;
 // What a house must have to reach each level, on top of all before it.
 export const LEVEL_SERVICES = [
-  [], [], [], ['well'], ['market'], ['temple', 'school'], ['bathhouse'], ['library', 'theater']
+  [], [], [], ['well'], ['market'], ['temple', 'school', 'pottery'], ['bathhouse', 'oil'], ['library', 'theater', 'wine']
 ];
 const CAPACITY = [28, 28, 28, 28, 28, 36, 44, 52];
 // Nobody is thrown out when a house falls back: it only takes no more in.
@@ -27,14 +28,14 @@ const besideRoad = ({ x, y }, roads) =>
   [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => roads.has(`${x + dx},${y + dy}`));
 
 // Everything homeNeeds has to look up, once for all homes.
-export const surveyHomes = (city, options) => ({ roads: reachableRoads(city), served: servicesOf(city, options) });
+export const surveyHomes = (city, options) => ({ roads: reachableRoads(city), served: servicesOf(city, options), goods: goodsAtHand(city) });
 
-// The services this home lacks for the next level. A house that already
+// The services and goods (#53) this home lacks for the next level. A house that already
 // stands higher than its services allow keeps its level, but must catch
 // up on all of them before it grows again.
-export function missingServices(home, { served }) {
+export function missingServices(home, { served, goods = new Set() }) {
   const has = served.get(home) ?? new Set();
-  return LEVEL_SERVICES.slice(0, home.level + 2).flat().filter((service) => !has.has(service));
+  return LEVEL_SERVICES.slice(0, home.level + 2).flat().filter((service) => !has.has(service) && !goods.has(service));
 }
 
 // What this home still needs for the next level: 'best' when it is as
@@ -56,6 +57,19 @@ const setLevel = (home, change) => {
 
 // One step: the lowest home that has all it needs moves up; with an empty
 // granary the best home falls back instead. Returns { home, change }.
+// One step of the city: up to `most` houses grow, or one gets worse. A
+// festival makes things better faster, never worse (#44). Returns the changes.
+export function growthStep(city, most = 1) {
+  const changes = [];
+  while (changes.length < most) {
+    const change = growHouses(city);
+    if (!change) break;
+    changes.push(change);
+    if (change.change < 0) break;
+  }
+  return changes;
+}
+
 export function growHouses(city) {
   const lived = city.residences.filter((home) => home.residents > 0);
   if (city.foodStock <= 0) {

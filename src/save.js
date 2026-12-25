@@ -1,6 +1,8 @@
 const DATABASE_NAME = 'little-rome';
-const DATABASE_VERSION = 1;
+// 2 = with the album's pictures (#55). The saves stay as they were.
+const DATABASE_VERSION = 2;
 const SAVE_STORE = 'saves';
+const PHOTO_STORE = 'photos';
 const EXPORT_FORMAT = 'little-rome-save';
 const EXPORT_VERSION = 1;
 // 3 = the whole city (src/city-save.js); older saves held a few numbers.
@@ -196,6 +198,9 @@ function openDatabase(indexedDB, name) {
       if (!store.indexNames.contains('updatedAt')) {
         store.createIndex('updatedAt', 'updatedAt');
       }
+      if (!database.objectStoreNames.contains(PHOTO_STORE)) {
+        database.createObjectStore(PHOTO_STORE, { keyPath: 'id' });
+      }
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
@@ -206,14 +211,14 @@ function openDatabase(indexedDB, name) {
   });
 }
 
-function transact(database, mode, operation) {
+function transact(database, mode, operation, storeName = SAVE_STORE) {
   return new Promise((resolve, reject) => {
     let transaction;
     let result;
     let failure;
     try {
-      transaction = database.transaction(SAVE_STORE, mode);
-      const store = transaction.objectStore(SAVE_STORE);
+      transaction = database.transaction(storeName, mode);
+      const store = transaction.objectStore(storeName);
       transaction.oncomplete = () => resolve(result);
       transaction.onabort = () => reject(
         failure || transaction.error || makeError('Save transaction was aborted')
@@ -524,7 +529,24 @@ function createSaveStore(options = {}) {
     return currentLocale;
   }
 
+  // The album's pictures (#55), each { id, image, ... }. `kept` is false when
+  // the browser stores nothing: they are gone once the page closes.
+  const photoMemory = new Map();
+  const withPhotos = (mode, inMemory, operation) => databasePromise.then((database) => (
+    database ? transact(database, mode, operation, PHOTO_STORE) : inMemory()));
+  const photos = {
+    get kept() { return backend === 'indexeddb'; },
+    all: () => withPhotos('readonly', () => [...photoMemory.values()], (store, setResult) => {
+      const request = store.getAll();
+      request.onsuccess = () => setResult(request.result);
+    }),
+    put: (photo) => withPhotos('readwrite', () => { photoMemory.set(photo.id, photo); }, (store) => { store.put(photo); }),
+    remove: (id) => withPhotos('readwrite', () => { photoMemory.delete(id); }, (store) => { store.delete(id); }),
+    clear: () => withPhotos('readwrite', () => photoMemory.clear(), (store) => { store.clear(); })
+  };
+
   return {
+    photos,
     get backend() { return backend; },
     get storageFallback() { return backend === 'memory' && !!indexedDB; },
     get fallbackReason() { return fallbackReason; },

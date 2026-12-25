@@ -3,18 +3,21 @@
 // card takes the free answer. Pure rules.
 //
 // The calendar keeps any two events 30 days apart:
-//   card 6 days before each festival    days 24, 54, 94, 219, 279 of the year
-//   firewood for the winter             day 249
-//   a fire may break out                days 124-189 and 309-354, once each
+//   card 11 days before each festival   days 19, 49, 89, 214, 274 of the year
+//   firewood for the winter             day 244
+//   a fire may break out                days 119-184 and 304-349, once each
 import { FESTIVALS, dateOf, festivalStart } from './season.js';
 import { homesReached, isServing, tilesOfBuilding } from './services.js';
 
-export const FESTIVAL_NOTICE = 6;
-const FIREWOOD_DAY = 249;
+// The last days of every card run at normal speed: 22 real seconds to read
+// it, whatever speed the player chose. A paused game does not count down.
+export const READING_DAYS = 11;
+export const FESTIVAL_NOTICE = READING_DAYS;
+const FIREWOOD_DAY = 244;
 const WINTER_DAY = 270;
-export const FIRE_WINDOWS = [[124, 189], [309, 354]];
+export const FIRE_WINDOWS = [[119, 184], [304, 349]];
 const FIRST_FIRE_YEAR = 2;
-const FIRE_CARD_DAYS = 8;
+const FIRE_CARD_DAYS = READING_DAYS;
 export const BURNING_DAYS = 4;
 export const SMOKING_DAYS = 12;
 const REPAIR_DAYS = { fast: 3, slow: 40 };
@@ -22,7 +25,7 @@ const REPAIR_DAYS = { fast: 3, slow: 40 };
 const WITH_WELL = 0.4;
 const WITH_PREFECTS = 0.25;
 const WORST_CHANCE = 0.85; // of a fire in one window, when nobody is looked after
-const BURNABLE = ['market', 'school', 'bathhouse', 'library'];
+const BURNABLE = ['market', 'school', 'bathhouse', 'library', 'oil-press', 'winery'];
 // A big festival is still talked about for a while.
 const AFTERGLOW = { big: 12, small: 0 };
 
@@ -105,6 +108,12 @@ export function cardOf(city) {
   };
 }
 
+// How fast the time runs: the player's speed, but 1x while a card is about to close.
+export function clockSpeed(city) {
+  const card = cardOf(city);
+  return card && card.days <= READING_DAYS ? Math.min(1, city.speedScale) : city.speedScale;
+}
+
 // Answer the card. Pays once: the card is gone afterwards. Returns
 // { type, id, cost } or null when that cannot be done.
 export function answerCard(city, id) {
@@ -181,7 +190,7 @@ export function festivalOn({ events: { festival }, gameDay }) {
 }
 const isTalkedAbout = ({ events: { festival }, gameDay }) =>
   Boolean(festival) && gameDay >= festival.from && gameDay < festival.until + AFTERGLOW[festival.size];
-// Houses that may grow at each step, and how much faster people come.
+// Houses that may grow at each step (src/housing.js), and how much faster people come.
 export const growSteps = (city) => (isTalkedAbout(city) ? 2 : 1);
 export const arrivalRate = (city) => (isTalkedAbout(city) && city.events.festival.size === 'big' ? 2 : 1);
 

@@ -8,7 +8,8 @@ import {
 import { takenTiles } from '../src/orders.js';
 import { QUAY } from '../src/city-art.js';
 import { GOODS } from '../src/trade.js';
-import { WAREHOUSE_CAPACITY, advanceWarehouseStock, totalStock } from '../src/warehouse-stock.js';
+import { WAREHOUSE_CAPACITY, totalStock } from '../src/warehouse-stock.js';
+import { advanceWorkshops } from '../src/workshops.js';
 import { playCity } from './play-city.mjs';
 
 const onDay = (city, day) => {
@@ -17,7 +18,7 @@ const onDay = (city, day) => {
   return city;
 };
 const order = (city, orders) => {
-  for (const [good, amount] of Object.entries(orders)) city.harbour.orders[good] = { on: amount > 0, amount };
+  for (const [good, amount] of Object.entries(orders)) city.harbour.orders[good] = { on: amount > 0, amount, keep: 0 };
   return city;
 };
 const row = (city, good) => tradePlan(city).rows.find((item) => item.good === good);
@@ -40,12 +41,12 @@ test('one ship a month: it sails in, lies at the dock for days and leaves', () =
 
 test('money and goods add up, and move once, when the ship leaves', () => {
   const city = order(createGameState(), { pottery: 20, wine: 10, wheat: 30, marble: 4 });
-  city.stock = { pottery: 32.5, wine: 6.8, marble: 2 };
+  city.stock = { oil: 0, pottery: 32.5, wine: 6.8, marble: 2 };
   onDay(city, SHIP_DAYS.out - 0.01);
   assert.equal(settleShip(city), null);
   const before = structuredClone(city);
   const done = settleShip(onDay(city, SHIP_DAYS.out));
-  assert.deepEqual(done.amounts, { pottery: 20, wine: 6, wheat: 30, marble: 4 });
+  assert.deepEqual(done.amounts, { pottery: 20, oil: 0, wine: 6, wheat: 30, marble: 4 });
   assert.equal(done.income, 20 * 2 + 6 * 4);
   assert.equal(done.spending, 30 * 4 + 4 * 15);
   assert.equal(city.denarii, before.denarii + done.income - done.spending);
@@ -62,14 +63,14 @@ test('money and goods add up, and move once, when the ship leaves', () => {
 
 test('nobody sells more than there is, or buys more than money and room allow', () => {
   const city = order(createGameState(), { pottery: 30, wheat: 40, marble: 10 });
-  city.stock = { pottery: 12.9, wine: 0, marble: 0 };
+  city.stock = { oil: 0, pottery: 12.9, wine: 0, marble: 0 };
   assert.deepEqual([row(city, 'pottery').amount, row(city, 'pottery').limit], [12, 'stock']);
   city.foodStock = GRANARY_CAPACITY - 55;
   assert.deepEqual([row(city, 'wheat').amount, row(city, 'wheat').limit], [5, 'granary']);
   city.stock.marble = 37;
   assert.deepEqual([row(city, 'marble').amount, row(city, 'marble').limit], [3, 'warehouse']);
 
-  Object.assign(city, { denarii: 40, foodStock: 0, stock: { pottery: 10, wine: 0, marble: 0 } });
+  Object.assign(city, { denarii: 40, foodStock: 0, stock: { oil: 0, pottery: 10, wine: 0, marble: 0 } });
   // 40 and the 20 from the jars buy fifteen sacks, and then no marble.
   assert.deepEqual([row(city, 'wheat').amount, row(city, 'wheat').limit], [15, 'money']);
   assert.deepEqual([row(city, 'marble').amount, row(city, 'marble').limit], [0, 'money']);
@@ -86,7 +87,7 @@ test('stock stays whole and within the warehouse over years of trade', () => {
   const city = order(createGameState(), { pottery: 30, wine: 15, wheat: 40, marble: 10 });
   for (let day = 1; day <= 720; day += 1) {
     onDay(city, day);
-    city.stock = advanceWarehouseStock(city.stock, 1);
+    advanceWorkshops(city, 1);
     city.denarii += 5;
     city.foodStock = Math.max(0, city.foodStock - 10);
     settleShip(city);
@@ -125,7 +126,7 @@ test('a save made with the ship at the dock opens the same, and pays once', () =
   assert.deepEqual(open, city);
   assert.deepEqual(shipAt(open), shipAt(city));
   assert.equal(shipAt(open).phase, 'docked');
-  assert.deepEqual(open.harbour.orders.marble, { on: true, amount: 3 });
+  assert.deepEqual(open.harbour.orders.marble, { on: true, amount: 3, keep: 0 });
   assert.equal(settleShip(open), null);
   assert.ok(settleShip(onDay(open, SHIP_DAYS.out)));
   const again = reopened(open);
@@ -139,7 +140,7 @@ test('older saves: the one stock number is pottery, and no ship is owed', () => 
   delete saved.harbour;
   saved.warehouseStock = 71.5;
   const open = restoreCity(saved);
-  assert.deepEqual(open.stock, { pottery: 71.5, wine: 0, marble: 0 });
+  assert.deepEqual(open.stock, { pottery: 71.5, oil: 0, wine: 0, marble: 0 });
   assert.ok(!('warehouseStock' in open));
   assert.deepEqual(open.harbour.orders, createGameState().harbour.orders);
   assert.equal(settleShip(open), null);
@@ -168,10 +169,10 @@ test('goods wait on the quay, are loaded, and what was bought comes ashore', () 
   const city = order(createGameState(), { pottery: 30, marble: 10 });
   city.stock.pottery = 40;
   const at = (day) => quayPiles(onDay(city, day));
-  assert.deepEqual(at(1), { pottery: 0, wine: 0, wheat: 0, marble: 0 });
-  assert.deepEqual(at(SHIP_DAYS.docked + 1), { pottery: 3, wine: 0, wheat: 0, marble: 0 });
+  assert.deepEqual(at(1), { pottery: 0, oil: 0, wine: 0, wheat: 0, marble: 0 });
+  assert.deepEqual(at(SHIP_DAYS.docked + 1), { pottery: 3, oil: 0, wine: 0, wheat: 0, marble: 0 });
   assert.ok(shipLoaded(city));
-  assert.deepEqual(at(SHIP_DAYS.out - 1), { pottery: 0, wine: 0, wheat: 0, marble: 3 });
+  assert.deepEqual(at(SHIP_DAYS.out - 1), { pottery: 0, oil: 0, wine: 0, wheat: 0, marble: 3 });
   settleShip(onDay(city, SHIP_DAYS.out));
   assert.equal(at(SHIP_DAYS.out + 1).marble, 3);
   assert.equal(at(SHIP_DAYS.away).marble, 0);
@@ -183,10 +184,9 @@ test('goods wait on the quay, are loaded, and what was bought comes ashore', () 
 
 test('carts carry something only when there is something to carry', () => {
   const city = createGameState();
-  const carts = () => ['pottery', 'wine', 'wheat', 'marble'].map((good) => cartHasLoad(city, { good }));
-  assert.deepEqual(carts(), [true, true, true, false]);
-  city.stock = { pottery: 40, wine: 20, marble: 5 };
+  const carts = () => ['wheat', 'marble'].map((good) => cartHasLoad(city, { good }));
+  assert.deepEqual(carts(), [true, false]);
   city.foodStock = GRANARY_CAPACITY;
   city.harbour.last = { amounts: { marble: 5 }, income: 0, spending: 75, net: -75 };
-  assert.deepEqual(carts(), [false, false, false, true]);
+  assert.deepEqual(carts(), [false, true]);
 });

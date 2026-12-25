@@ -2,6 +2,7 @@
 // or asks for another, builders walk over and the thing gets built.
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
+import { newWorks } from './chains.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
 
@@ -24,6 +25,14 @@ export const ORDER_SPECS = {
   library: publicOrder('library'),
   prefecture: publicOrder('prefecture'),
   well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true },
+  // Workshops and what they work with (#53). Workshops may stand on either
+  // side of the walls; clay is dug by the river.
+  'clay-pit': { cost: 40, tiles: [2, 2], jobs: 10, inside: false, shore: true },
+  workshop: { cost: 40, tiles: [2, 2], jobs: 10, inside: null },
+  'olive-farm': { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
+  'oil-press': { cost: 50, tiles: [2, 2], jobs: 10, inside: null },
+  vineyard: { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
+  winery: { cost: 45, tiles: [2, 2], jobs: 10, inside: null },
   // The last goal (#45): the money of four years and three shiploads of
   // marble. A city has one, and it stays (src/demolish.js).
   arch: { cost: 20500, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true }
@@ -36,7 +45,8 @@ const ROAD_RUN = 3; // tiles per road order
 // Work needed, in the same unit the market site uses (100 = the market).
 const WORK = {
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40, arch: 220
+  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40,
+  'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220
 };
 export const BUILDER_RATE = 0.4; // work per builder per game second
 
@@ -50,6 +60,8 @@ const keyOf = (x, y) => `${x},${y}`;
 const around = (x, y) => SIDES.map(([dx, dy]) => [x + dx, y + dy]);
 const isGrass = (x, y) => riverKind(x + 4, y) === 'grass';
 const inBounds = (x, y) => x >= BOUNDS.west && x <= BOUNDS.east && y >= BOUNDS.north && y <= BOUNDS.south;
+// Within two tiles of the river.
+const nearRiver = ([x, y]) => [-2, -1, 0, 1, 2].some((dx) => [-2, -1, 0, 1, 2].some((dy) => !isGrass(x + dx, y + dy)));
 const fromCentre = (x, y) => Math.hypot(x - CENTRE[0], y - CENTRE[1]);
 
 export function roadKeysOf(city) {
@@ -129,7 +141,7 @@ const surveyOf = (city) => ({
 
 // The one test for "can this stand here?" (#41): the city's own search
 // and the player's finger both go through it. Returns { plan } or
-// { reason, tiles }: 'inside', 'outside', 'taken', 'water' or 'road'.
+// { reason, tiles }: 'inside', 'outside', 'taken', 'water', 'shore' or 'road'.
 // Houses, schools and the like go inside the walls, farms outside; every
 // tile on free grass, with a reachable road at the side.
 function checkSpot({ taken, roads, heads, box }, kind, x, y) {
@@ -137,17 +149,20 @@ function checkSpot({ taken, roads, heads, box }, kind, x, y) {
   const tiles = tilesOf(kind, x, y);
   const refuse = (reason) => ({ reason, tiles });
   if (spec.inside && tiles.some((tile) => !inside(box, ...tile))) return refuse('inside');
-  if (!spec.inside && tiles.some((tile) => touches(box, ...tile))) return refuse('outside');
+  if (spec.inside === false && tiles.some((tile) => touches(box, ...tile))) return refuse('outside');
   if (tiles.some((tile) => taken.has(keyOf(...tile)))) return refuse('taken');
   if (tiles.some((tile) => !isGrass(...tile))) return refuse('water');
   if (tiles.some((tile) => !inBounds(...tile))) return refuse('road');
+  if (spec.shore && !tiles.some(nearRiver)) return refuse('shore');
   const access = roadBeside(tiles, roads);
   if (!access) return refuse('road');
   // Near the centre first; the tile ahead of a dead end stays free so
   // the road can still grow.
   const [w, d] = spec.tiles;
   const rank = fromCentre(x - (w - 1) / 2, y - (d - 1) / 2)
-    + (spec.inside && tiles.some((tile) => heads.has(keyOf(...tile))) ? 100 : 0);
+    + (spec.inside && tiles.some((tile) => heads.has(keyOf(...tile))) ? 100 : 0)
+    // The ground inside is for homes and what they need.
+    + (spec.inside === null && tiles.some((tile) => inside(box, ...tile)) ? 200 : 0);
   return { plan: { kind, x, y, tiles, access, rank } };
 }
 
@@ -403,6 +418,7 @@ export function completeProject(city, project) {
     building.monthlyMaintenance = spec.monthlyMaintenance;
   } else {
     building.jobs = spec.jobs;
+    Object.assign(building, newWorks(building.kind));
   }
   city.buildings.push(building);
   return building;

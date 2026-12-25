@@ -1,8 +1,11 @@
 import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
-import { GROW_DAYS, growHouses, homeNeeds, missingServices, surveyHomes } from './housing.js';
+import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
-import { WAREHOUSE_CAPACITY, advanceWarehouseStock, totalStock, warehouseFillLevel } from './warehouse-stock.js';
+import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
+import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
+import { createWorkshopView } from './workshop-view.js';
+import { chainOf, isSite } from './chains.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
@@ -13,10 +16,15 @@ import {
 import {
   CITY_ART, CITY_ART_KEYS, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
 } from './city-art.js';
-import { advanceEvents, arrivalRate, festivalOn, growSteps } from './events.js';
+import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
+import { createAlbum, photoArea, takePhoto } from './album.js';
+import { startChronicle, writeIssue } from './chronicle.js';
+import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
+import { personText } from './people-talk.js';
+import { citizenOf } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
@@ -37,7 +45,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.66';
+const APP_VERSION = '0.2.70';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
@@ -46,6 +54,7 @@ const loading = document.getElementById('loading');
 const newCity = () => {
   const fresh = createGameState();
   fresh.events.seed = Math.floor(Math.random() * 2 ** 31);
+  startChronicle(fresh, Date.now());
   return fresh;
 };
 const city = newCity();
@@ -106,6 +115,14 @@ function formatDate() {
   return `建城第 ${year - 752} 年 ${month}月 ${day}日`;
 }
 
+// "Year 1, month 3" for the paper: month 0 is the first.
+const monthText = (month) => fill('newsMonth', {
+  year: Math.floor(month / 12) + (activeLocale === 'zh-TW' ? 1 : 753), month: month % 12 + 1
+});
+const photoCaption = ({ day, population }) => fill('photoCaption', {
+  year: Math.floor((day - 1) / 360) + (activeLocale === 'zh-TW' ? 1 : 753), season: t(dateOf(day).season), population: population.toLocaleString('en-US')
+});
+
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
 let messageAt = 0;
 function showMessage(key, params = {}) {
@@ -135,7 +152,9 @@ function renderGuidance() {
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
   }
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
-  document.getElementById('advisor-message').textContent = fill(`advice_${key}`, { ...params, order: t(params.building) });
+  document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
+    ...params, order: t(params.building), building: t(`label_${params.building}`)
+  });
   advisorOrder.hidden = !kind && !clearing && !trade;
   advisorOrder.dataset.trade = trade ? JSON.stringify(trade) : ''; // what to buy (#45)
   // Which houses to clear for a building with no plot (#41).
@@ -205,6 +224,21 @@ function openTrade() {
 }
 tradeButton.addEventListener('click', openTrade);
 
+// "Rome Today" each month and a picture of the city each season (#55).
+const newsSheet = createNewsSheet({
+  sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
+  city, t, fill, dateText: monthText, onOpen: () => clearTheView()
+});
+const albumButton = document.getElementById('album');
+const saveStore = createSaveStore({ appVersion: APP_VERSION });
+const album = createAlbum(saveStore.photos);
+const albumSheet = createAlbumSheet({
+  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, onOpen: () => clearTheView()
+});
+albumButton.addEventListener('click', () => {
+  albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
+});
+
 // Festivals, firewood, fires: one question at a time (#44).
 const eventCard = createEventCard({
   card: document.getElementById('event-card'), city, t, fill,
@@ -227,7 +261,7 @@ function setPanelTab(tab) {
 function setAppreciationMode(enabled) {
   if (enabled) {
     endOrder();
-    tradeSheet.close();
+    closeSheets();
   }
   app.classList.toggle('appreciation', enabled);
   appreciationExit.classList.toggle('visible', enabled);
@@ -268,6 +302,9 @@ function updateLanguage() {
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
   tradeSheet.render();
+  document.getElementById('album-label').textContent = t('album');
+  newsSheet.render();
+  albumSheet.render();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -392,8 +429,13 @@ function suggestSpot(kind, turn) {
 }
 
 // On a phone the panel covers the map, so step aside for the preview.
-function clearTheView() {
+function closeSheets() {
   tradeSheet.close();
+  newsSheet.close();
+  albumSheet.close();
+}
+function clearTheView() {
+  closeSheets();
   if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
 }
 
@@ -513,7 +555,6 @@ const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
 // the page carries on from whichever of the two is newer.
 const MANUAL_SLOT = 0;
 const AUTO_SLOT = 1;
-const saveStore = createSaveStore({ appVersion: APP_VERSION });
 // Off when an existing save could not be read: never write over a city
 // the player might still get back.
 let autosaveOn = true;
@@ -533,6 +574,7 @@ function autosave() {
 function takeOver(record) {
   if (record.saveSchemaVersion > SAVE_SCHEMA_VERSION) throw new Error('The save is from a newer version');
   Object.assign(city, restoreCity(record.state));
+  if (!city.chronicle) startChronicle(city, Date.now());
 }
 
 // Redraw everything from the city state.
@@ -585,12 +627,18 @@ function disarmRestart() {
   restartTimer = null;
   restartButton.textContent = t('restart');
 }
-function startOver() {
+// Without an answer about the old photos the city stays; a broken album
+// must not decide. Resolves to whether a new city was begun.
+async function startOver() {
+  const old = await albumSheet.askAboutOld().catch(() => 'keep');
+  if (!old) return false;
+  if (old === 'discard') await album.clear().catch((error) => console.warn('Could not empty the album:', error));
   Object.assign(city, newCity());
   autosaveOn = true;
   showCity();
   autosave();
   showMessage('restarted');
+  return true;
 }
 restartButton.addEventListener('click', () => {
   if (!restartTimer) {
@@ -598,6 +646,7 @@ restartButton.addEventListener('click', () => {
     restartTimer = setTimeout(disarmRestart, 5000);
     return;
   }
+  disarmRestart();
   startOver();
 });
 
@@ -800,6 +849,7 @@ const game = new Phaser.Game({
           }
         }
       };
+      let touched = () => null; // who is under the finger, once there are people (#54)
       this.input.on('pointerdown', (pointer) => {
         if (pointer.pointerType === 'mouse' && pointer.button !== 0) return;
         activePointers.add(pointer.id);
@@ -815,6 +865,7 @@ const game = new Phaser.Game({
         panTarget = null;
         dragState = {
           pointerId: pointer.id,
+          person: touched(pointer.x, pointer.y),
           x: pointer.x,
           y: pointer.y,
           scrollX: camera.scrollX,
@@ -841,6 +892,8 @@ const game = new Phaser.Game({
           return;
         }
         if (!dragState || pointer.id !== dragState.pointerId || !pointer.isDown) return;
+        // Dragging the map lets go of the person it follows (#54).
+        if (followed && Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) >= 8) select(null);
         camera.scrollX = dragState.scrollX - (pointer.x - dragState.x) / camera.zoom;
         camera.scrollY = dragState.scrollY - (pointer.y - dragState.y) / camera.zoom;
       });
@@ -853,7 +906,7 @@ const game = new Phaser.Game({
         }
         // A press that hardly moved is a tap: tell about what is there.
         if (dragState && Math.hypot(pointer.x - pointer.downX, pointer.y - pointer.downY) < 8) {
-          tapAt(pointer.x, pointer.y);
+          tapAt(pointer.x, pointer.y, dragState.person);
         }
         stopDragging(pointer);
       });
@@ -1189,11 +1242,11 @@ const game = new Phaser.Game({
       };
       city.buildings.forEach(showBuilding);
 
-      // Live warehouse stock (src/warehouse-stock.js): the workshop and the
-      // vineyard fill it, the market and the ship (#42) empty it. The
-      // picture follows fill thirds.
+      // The workshops and their carts (#53) fill the warehouse, the houses
+      // and the ship (#42) empty it. The picture follows fill thirds.
       const advanceWarehouse = (gameDeltaSeconds) => {
-        city.stock = advanceWarehouseStock(city.stock, gameDeltaSeconds / SECONDS_PER_DAY);
+        advanceWorkshops(city, gameDeltaSeconds / SECONDS_PER_DAY);
+        workshopView.update();
         warehouseLevel = warehouseFillLevel(totalStock(city.stock));
         showBuilding(buildingOf(city, 'warehouse'));
       };
@@ -1244,9 +1297,12 @@ const game = new Phaser.Game({
         person.shadow.destroy();
       };
 
+      const workshopView = createWorkshopView({ city, cityIso, makePerson, removePerson, showPerson, facingFor });
+
       // The legion guards the gate on the road to Rome.
+      const guards = [];
       for (const [x, y] of GUARDS) {
-        makePerson(x, y, 'soldier', { ground: 'grass', standing: true });
+        guards.push(Object.assign(makePerson(x, y, 'soldier', { ground: 'grass', standing: true }), { who: { is: 'soldier', at: [x, y] } }));
       }
 
       landmarkLabels = [
@@ -1436,6 +1492,17 @@ const game = new Phaser.Game({
       };
       // Tap a building to read about it: one label at a time, on top (#7).
       const repairText = ({ fire }) => fill('repairing', { days: Math.max(1, fire.until - city.events.day) });
+      // "Clay 3 · pottery 1, next batch in 6 days", or why it stands still.
+      function worksText(works) {
+        const { good, raw } = chainOf(works.kind);
+        const hands = handsIn(city).get(works);
+        const state = worksState(city, works, hands);
+        if (isSite(works.kind)) {
+          return `${t(`good_${raw}`)} ${Math.floor(works.store)}/${PILE}\n${t(`site_${state}`)}`;
+        }
+        return `${t(`good_${raw}`)} ${works.raw} · ${t(`good_${good}`)} ${works.made}\n${state === 'working'
+          ? fill('works_working', { days: works.batch === null ? 6 : daysLeft(works, hands) }) : t(`works_${state}`)}`;
+      }
       function describe(thing) {
         if (thing.residents !== undefined) {
           const survey = surveyHomes(city);
@@ -1460,10 +1527,12 @@ const game = new Phaser.Game({
             Object.entries(city.stock).map(([good, amount]) => `${t(`good_${good}`)} ${Math.floor(amount)}`).join(' · ')}`,
           'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
           'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
-        }[thing.kind];
+        }[thing.kind] ?? (chainOf(thing.kind) && (() => worksText(thing)));
         return detail ? `${name} · ${detail()}` : `${name}${serves}`;
       }
       let selected = null;
+      let followed = null; // the person the card is about (#54)
+      let followedSaid = 0;
       const selectionLabel = this.add.text(0, 0, '', {
         fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
@@ -1480,6 +1549,7 @@ const game = new Phaser.Game({
       };
       function select(thing) {
         selected = thing;
+        followed = null;
         showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : []);
         selectionLabel.setVisible(Boolean(thing));
         if (!thing) return;
@@ -1513,7 +1583,75 @@ const game = new Phaser.Game({
       };
       // A tap: move the order or pick what to take down when the bar is
       // open (#41), else tell about what is there.
-      const tapAt = (screenX, screenY) => {
+      // Someone in the street (#54). Nobody stands still for a finger: it
+      // counts within 20 screen pixels of the body or of the last few steps,
+      // and at the moment it touches, not when it lifts.
+      let trailAt = 0;
+      const peopleOut = () => [
+        ...guards, ...workshopView.people(), ...walkers, ...recruiters, ...immigrants.map(({ sprite }) => sprite), ...[...crews.values()].flat()
+      ];
+      const personAt = (screenX, screenY) => {
+        const at = camera.getWorldPoint(screenX, screenY);
+        const far = (person) => {
+          const { x, y } = person;
+          const [backX, backY] = [(person.wasX ?? x) - x, (person.wasY ?? y) - y];
+          const along = Phaser.Math.Clamp(
+            ((at.x - x) * backX + (at.y - y + 9) * backY) / (backX ** 2 + backY ** 2 || 1), 0, 1);
+          return Math.hypot(x + backX * along - at.x, y + backY * along - 9 - at.y) * camera.zoom;
+        };
+        return peopleOut().filter((person) => far(person) <= 20).sort((a, b) => far(a) - far(b))[0] ?? null;
+      };
+      const rememberSteps = () => {
+        if (this.time.now - trailAt < 200) return;
+        trailAt = this.time.now;
+        peopleOut().forEach((person) => {
+          [person.wasX, person.wasY] = [person.atX ?? person.x, person.atY ?? person.y];
+          [person.atX, person.atY] = [person.x, person.y];
+        });
+      };
+      const whoIs = (person) => {
+        if (person.facility) return { is: 'recruiter', facility: person.facility };
+        const { who } = person;
+        if (who.is === 'citizen') return { ...who, to: person.route[person.index] ?? person.route[0] };
+        if (who.is === 'cart') return { ...who, loaded: who.loaded ?? person.look !== 'cart-empty' };
+        if (who.is === 'builder') return { ...who, arrived: person.arrived };
+        return who;
+      };
+      const sayWho = () => {
+        followedSaid = this.time.now;
+        const words = personText(city, whoIs(followed), { t, fill, locale: activeLocale });
+        if (selectionLabel.text !== words) selectionLabel.setText(words);
+      };
+      const showFollowed = () => {
+        if (!followed) return;
+        if (!followed.sprite.active) { // went in, or the work is done
+          select(null);
+          return;
+        }
+        if (this.time.now - followedSaid > 400) sayWho();
+        selectionLabel.setScale(1 / camera.zoom)
+          .setPosition(Math.round(followed.x), Math.round(followed.y) - 26);
+        if (!dragState && !pinchActive) panTarget = { x: followed.x, y: followed.y - 24 };
+      };
+      const follow = (person) => {
+        select(null);
+        followed = person;
+        sayWho();
+        selectionLabel.setVisible(true);
+        showFollowed();
+        // Their home lights up for a moment.
+        const { who } = person;
+        const home = who?.is === 'citizen' ? citizenOf(city, who.index)?.home : who?.home;
+        if (!home) return;
+        const light = placeArt('mark-ok', home.x, home.y).setDepth(LABEL_DEPTH - 1);
+        this.tweens.add({ targets: light, alpha: 0.2, duration: 350, yoyo: true, repeat: 3, onComplete: () => light.destroy() });
+      };
+      touched = (screenX, screenY) => (order ? null : personAt(screenX, screenY));
+      const tapAt = (screenX, screenY, person) => {
+        if (person && !order && person.sprite.active) {
+          follow(person);
+          return;
+        }
         const thing = thingAt(screenX, screenY);
         const { x, y } = camera.getWorldPoint(screenX, screenY);
         const grid = gridAt(x, y);
@@ -1581,7 +1719,7 @@ const game = new Phaser.Game({
         crews.set(job, paths.map((path, index) => Object.assign(
           makePerson(path[0][0], path[0][1], 'builder'),
           {
-            route: path, index: 1, arrived: false,
+            route: path, index: 1, arrived: false, who: { is: 'builder', kind: job.kind },
             place: [(index - 1) * (alongX ? 14 : -14), (index - 1) * 7],
             heading: [front[0] - roadX, front[1] - roadY]
           }
@@ -1612,6 +1750,7 @@ const game = new Phaser.Game({
         const immigrant = makePerson(CITY_ENTRY[0], CITY_ENTRY[1], 'immigrant');
         immigrant.route = path;
         immigrant.index = 1;
+        immigrant.who = { is: 'immigrant', home };
         immigrants.push({ sprite: immigrant, home });
       };
       const finishMarket = () => {
@@ -1802,11 +1941,11 @@ const game = new Phaser.Game({
 
       // Townspeople and carts circle their routes for ever.
       const walkers = [
-        ...STROLLERS.map(({ look, route }) => ({ look, route })),
-        ...CARTS.map((cart) => ({ look: cart.look, route: cartRoute(cart), cart }))
-      ].map(({ look, route, cart }) => {
+        ...STROLLERS.map(({ look, route }, index) => ({ look, route, who: { is: 'citizen', index } })),
+        ...CARTS.map((cart, index) => ({ look: cart.look, route: cartRoute(cart), cart, who: { is: 'cart', index } }))
+      ].map(({ look, route, cart, who }) => {
         routeTiles(route).forEach((tile) => validateRoadRoute([tile]));
-        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart });
+        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart, who });
       });
 
       // More people in the streets for a big festival, and a prefect with a
@@ -1821,7 +1960,9 @@ const game = new Phaser.Game({
         while (visitors[group].length < looks.length) {
           const index = visitors[group].length;
           const route = [...STROLLERS[index].route].reverse();
-          const walker = Object.assign(makePerson(route[0][0], route[0][1], looks[index]), { route });
+          const walker = Object.assign(makePerson(route[0][0], route[0][1], looks[index]), {
+            route, who: { is: group, index, look: looks[index], festival: festivalOn(city)?.id }
+          });
           visitors[group].push(walker);
           walkers.push(walker);
         }
@@ -1845,6 +1986,26 @@ const game = new Phaser.Game({
           showMessage(type === 'fire' ? 'fireStarted' : 'fireRepaired');
         }
         if (news.length) autosave();
+      };
+
+      // The whole city as it stands, wherever the player is looking (#55).
+      const photograph = () => {
+        const { gameDay: day, population, chronicle } = city;
+        const spots = [
+          ...city.walls, ...city.residences, ...city.buildings
+        ].map(({ x, y }) => cityIso(x, y));
+        const sprites = this.children.list
+          .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
+            && depth > -1 && depth < LABEL_DEPTH - 1 && texture.key !== 'needs-staff')
+          .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
+            x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
+          }));
+        takePhoto({
+          area: photoArea(spots, { width: groundWidth, height: groundHeight }),
+          ground: groundTexture.canvas, sprites, canvas: document.createElement('canvas')
+        }).then((image) => album.add({ city: chronicle.city, day, population, image }))
+          .then(() => albumSheet.refresh())
+          .catch((error) => console.warn('Could not take a picture:', error));
       };
 
       city.projects.forEach(showProject);
@@ -1886,6 +2047,8 @@ const game = new Phaser.Game({
           camera.scrollX = anchored.scrollX;
           camera.scrollY = anchored.scrollY;
         }
+        rememberSteps();
+        showFollowed();
         if (panTarget) {
           const aim = camera.getScroll(panTarget.x, panTarget.y);
           const far = Math.hypot(aim.x - camera.scrollX, aim.y - camera.scrollY);
@@ -1911,7 +2074,9 @@ const game = new Phaser.Game({
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused || wholeCity) return;
         const previousDay = city.gameDay;
-        const gameDelta = delta * city.speedScale / 1000;
+        // Slower for a while when a card needs reading (#44).
+        const speed = clockSpeed(city);
+        const gameDelta = delta * speed / 1000;
         city.elapsedGameSeconds += gameDelta;
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
         const hadFestival = Boolean(festivalOn(city));
@@ -1919,7 +2084,13 @@ const game = new Phaser.Game({
         updateSeasonState();
         if (paintedSeason !== currentSeason) perf.time('season', showSeason);
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
-        if (passed(30)) settleCityMonth(city);
+        if (passed(30)) {
+          settleCityMonth(city);
+          writeIssue(city);
+          newsSheet.render();
+        }
+        // The last day of a season (#55).
+        if (Math.floor(city.gameDay / 90) !== Math.floor(previousDay / 90)) perf.time('photo', photograph);
         const traded = settleShip(city);
         if (traded) {
           showNews('shipTraded', { net: traded.net > 0 ? `+${traded.net}` : traded.net });
@@ -1927,9 +2098,7 @@ const game = new Phaser.Game({
           autosave();
         }
         // A festival lets a second house grow at each step (#44).
-        for (let step = 0; passed(GROW_DAYS) && step < growSteps(city); step += 1) {
-          const grown = growHouses(city);
-          if (!grown) break;
+        for (const grown of passed(GROW_DAYS) ? growthStep(city, growSteps(city)) : []) {
           showHouse(grown.home);
           repaintAround([[grown.home.x, grown.home.y]]);
           markChange(grown.home, grown.change);
@@ -1952,7 +2121,7 @@ const game = new Phaser.Game({
         if (passed(10)) autosave();
         advanceWarehouse(gameDelta);
         eventsView.update(this.time.now);
-        const step = 38 * city.speedScale * delta / 1000;
+        const step = 38 * speed * delta / 1000;
         immigrationTimer -= gameDelta;
         if (immigrationTimer <= 0) {
           launchImmigrant();

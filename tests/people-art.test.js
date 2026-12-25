@@ -19,6 +19,7 @@ test('every people sheet on disk is up to date, palette only, alpha 0 or 255', (
     const { width, height } = frameOf(look);
     const png = decodePng(readFileSync(new URL(`${look}.png`, folder)));
     assert.deepEqual(validatePixels(png, { width: width * WALK_FRAMES, height: height * 2 }), [], look);
+    if (PEOPLE[look].drawn) continue;
     assert.ok(Buffer.from(png.data).equals(Buffer.from(sheetRgba(look).data)), `${look} needs regenerating`);
   }
 });
@@ -45,7 +46,7 @@ test('feet stay on the ground line in every frame and nobody is a giant', () => 
 });
 
 test('the four walk frames are all different', () => {
-  for (const look of looks) {
+  for (const look of looks.filter((item) => !PEOPLE[item].drawn)) {
     for (const facing of ['front', 'back']) {
       const frames = new Set([0, 1, 2, 3].map((frame) => JSON.stringify(personPixels(look, facing, frame))));
       // Carts and walkers: legs, arms or wheel change on each frame.
@@ -73,7 +74,7 @@ test('every step of every route is on a road', () => {
 });
 
 test('carts go out loaded and come back empty', () => {
-  const cart = CARTS[1];
+  const cart = CARTS.find(({ good }) => good === 'wheat');
   const route = cartRoute(cart);
   assert.equal(cartLook(cart, 1), 'cart-grain');
   assert.equal(cartLook(cart, cart.out.length - 1), 'cart-grain');
