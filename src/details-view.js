@@ -3,6 +3,7 @@
 import { detailsOf, isHome } from './details.js';
 import { levelOfMood } from './info-map.js';
 
+const FULL = ['shelfFull', 'shelfSelling'];
 const MOST = 4; // things to mend at once; the rest follows when these are done
 
 export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, canMove, onMove }) {
@@ -60,7 +61,8 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, 
     moveButton.hidden = !movable;
     moveButton.textContent = t('move');
     needs.replaceChildren();
-    if (lacks.length) element('h3', needs).textContent = t('detailNeeds');
+    // A full shelf is worth knowing, but nothing is missing.
+    if (lacks.length) element('h3', needs).textContent = t(lacks.every(({ key }) => FULL.includes(key)) ? 'detailNotice' : 'detailNeeds');
     for (const item of lacks.slice(0, MOST)) {
       const row = element('div', needs, 'detail-need');
       element('p', row).textContent = words('lack', item);

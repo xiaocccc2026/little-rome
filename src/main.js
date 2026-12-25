@@ -2469,7 +2469,7 @@ const game = new Phaser.Game({
         const card = document.getElementById('detail-card').getBoundingClientRect();
         const foot = cityIso(thing.x, thing.y);
         const [footX, footY] = [(foot.x - camera.worldView.x) * camera.zoom, (foot.y + th / 2 - camera.worldView.y) * camera.zoom];
-        if (footX > card.left && footY > card.top) {
+        if (card.top > camera.height / 3 && footX > card.left && footY > card.top) {
           panTarget = { x: card.width < camera.width * 0.7 ? camera.midPoint.x + (footX - card.left + 40) / camera.zoom : camera.midPoint.x, y: card.width < camera.width * 0.7 ? camera.midPoint.y : foot.y + (camera.height - card.top) / 2 / camera.zoom - 20 };
         }
       }
