@@ -196,7 +196,7 @@ function settleCityMonth(city, overrides = {}) {
     ?? city.residences.map((home) => ({ level: home.level + 1, population: home.residents }));
   const roadCount = overrides.roadCount ?? city.roads.length;
   const publicBuildings = overrides.publicBuildings
-    ?? city.buildings.filter((building) => building.public);
+    ?? city.buildings.filter((building) => building.public || building.monthlyMaintenance);
   const result = settleMonth({
     balance: city.denarii,
     deficitMonths: city.deficitMonths,

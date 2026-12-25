@@ -22,6 +22,7 @@ const WORDS = {
   arch: '大理石 勝利 marble triumph 大理石',
   statue: '詩 裝飾 poet decoration 飾り',
   arena: '玩 娛樂 格鬥 colosseum games fun 娯楽',
+  lighthouse: '燈塔 河 船 夜 光 lighthouse river ship night light 灯台 川 船 夜',
   fountain: '水 喝 water drink 水',
   aqueduct: '水 water 水',
   'city-wall': '圍牆 防守 軍團 wall defence legion 守り 軍団',

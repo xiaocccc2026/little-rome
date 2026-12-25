@@ -74,11 +74,12 @@ for (const [name, start, movingIn] of [
     assert.ok(ended.facts.people > 1200 && ended.facts.built > 20, JSON.stringify(ended.facts));
     assert.ok(poorest >= 0);
     assert.deepEqual(seen.unbuildableAdvice, []);
-    // The marble came by ship because the advisor said so, in good time.
+    // The marble came by ship because the advisor said so, in good time:
+    // once for the arch, and once more for the lighthouse after it (#173).
     // Wheat comes the same way once no field is left (#57).
-    assert.deepEqual(seen.trades.filter(({ good }) => good === 'marble').map(({ good, amount }) => [good, amount]), [['marble', 10]]);
+    assert.deepEqual(seen.trades.filter(({ good }) => good === 'marble').map(({ good, amount }) => [good, amount]), [['marble', 10], ['marble', 10]]);
     // Oil and wine once each, when the first jars are there (#58).
-    assert.ok(seen.trades.length <= 4 && new Set(seen.trades.map(({ good }) => good)).size === seen.trades.length);
+    assert.ok(seen.trades.length <= 5 && new Set(seen.trades.map(({ good }) => good)).size === seen.trades.length - 1);
     advanceTitle(city);
     assert.equal(titleOf(city), 'roman');
     assert.ok(city.population > 1200, 'the city goes on after the ending');

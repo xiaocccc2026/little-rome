@@ -134,6 +134,11 @@ export function restoreCity(saved) {
   if (!saved.spring) state.spring = springFor(state);
   if (!isTile(state.spring) || !Array.isArray(state.aqueducts) || !state.aqueducts.every(isPlaced)) fail('aqueduct');
   if (!isDecor(state.decor)) fail('decor'); // none before #111
+  // A lighthouse from the draft (#173) has no upkeep written on it yet.
+  for (const building of state.buildings) {
+    const upkeep = ORDER_SPECS[building.kind]?.monthlyMaintenance;
+    if (upkeep && building.monthlyMaintenance === undefined && !building.public) building.monthlyMaintenance = upkeep;
+  }
   updateWater(state);
   startWorks(state);
   if (!isWorksState(state)) fail('workshops');

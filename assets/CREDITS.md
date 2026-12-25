@@ -342,6 +342,8 @@
 | `winter/lighthouse-winter.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `effects/lighthouse-fire.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `effects/lighthouse-halo.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `sky/lit-lighthouse.png` | `docs/art/pixel-sample/monuments.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/emblem-lighthouse.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
 | `buildings/arena-site-1.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/arena-site-2.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/arena-site-3.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

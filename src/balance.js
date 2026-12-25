@@ -19,6 +19,9 @@ export const COSTS = Object.freeze({
   fountain: 15, aqueduct: 8 // a tile
 });
 export const ARCH_MARBLE = 30; // three shiploads
+// The lighthouse (#173): a big city's harbour work. The ship lies at
+// the dock a day longer at each end once it stands (src/harbour.js).
+export const LIGHTHOUSE = Object.freeze({ people: 1200, marble: 30, upkeep: 6 });
 export const JOBS = 10; // people a farm or a workshop employs
 
 // Work to build, in the unit the market site uses (100 = the market), and
