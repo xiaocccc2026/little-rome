@@ -2,6 +2,26 @@
 // the same keys (tests/i18n.test.js).
 export const translations = {
   'zh-TW': {
+    // The monthly paper and the album (#55)
+    newsTitle: '今日羅馬', newsMonth: '建城第 {year} 年 {month} 月', newsOlder: '前一個月', newsNewer: '後一個月',
+    album: '城市相簿', photoCaption: '建城第 {year} 年{season} · {population} 人', albumOlder: '前一張', albumNewer: '後一張',
+    albumLarger: '放大', albumSmaller: '縮小', albumDownload: '下載', albumCompare: '兩張並排', albumSingle: '只看一張',
+    albumEmpty: '還沒有照片。每季的最後一天會自動拍一張。', albumNotKept: '這個瀏覽器不能存照片，關掉網頁後相簿不會留下。',
+    albumAsk: '相簿裡有舊城市的 {count} 張照片，要留著嗎？', albumKeep: '留著', albumDiscard: '全部刪掉',
+    news_came_0: '這個月搬來 {count} 個人。', news_came_1: '城門很熱鬧，多了 {count} 個新鄰居。', news_came_2: '又有 {count} 個人決定在這裡住下。',
+    news_left_0: '這個月少了 {count} 個人。', news_left_1: '{count} 個人收拾行李離開了。', news_left_2: '街上安靜了一點，走了 {count} 個人。',
+    news_nobodyCame_0: '沒有人搬來，還是 {count} 個人。', news_nobodyCame_1: '人口和上個月一樣，{count} 個人。', news_nobodyCame_2: '城門沒有新面孔，城裡 {count} 個人。',
+    news_built_0: '蓋好了：{what}。', news_built_1: '工人收工了，新落成的有{what}。', news_built_2: '城裡多了{what}。',
+    news_homes_0: '多了 {count} 間住宅。', news_homes_1: '{count} 間新房子等人搬進來。', news_homes_2: '工人又蓋好 {count} 間住宅。',
+    news_improved_0: '有住宅翻新了，一共升了 {count} 級。', news_improved_1: '房子越蓋越好，這個月升了 {count} 級。', news_improved_2: '街坊的房子升了 {count} 級。',
+    news_roads_0: '鋪好 {count} 格新路。', news_roads_1: '石匠多鋪了 {count} 格路。', news_roads_2: '新的路通了，一共 {count} 格。',
+    news_goals_0: '又完成一個目標，累計 {count} 個。', news_goals_1: '元老院記下這座城的第 {count} 個目標。', news_goals_2: '目標完成了 {count} 個。',
+    news_nothingBuilt_0: '這個月沒有新工程。', news_nothingBuilt_1: '工人放了一個月的假。', news_nothingBuilt_2: '工地很安靜，什麼都沒蓋。',
+    news_fire_0: '有 {count} 處燒壞了，等著修。', news_fire_1: '{count} 處火災的痕跡還在，記得修。', news_fire_2: '焦味還沒散，{count} 處要修。',
+    news_food_0: '糧食吃得比種得快，最多再撐 {months} 個月。', news_food_1: '糧倉一直在變空，大約剩 {months} 個月。', news_food_2: '該多種田了，存糧只夠 {months} 個月。',
+    news_jobs_0: '有 {percent}% 的人找不到工作。', news_jobs_1: '廣場上都是找工作的人，失業 {percent}%。', news_jobs_2: '工作不夠，{percent}% 的人閒著。',
+    news_service_0: '{count} 間住宅還缺{what}。', news_service_1: '居民在問什麼時候有{what}，{count} 間等著。', news_service_2: '{what}照顧不到 {count} 間住宅。',
+    news_calm_0: '沒有什麼要擔心的。', news_calm_1: '一切都好，大家曬了一個月的太陽。', news_calm_2: '平安的一個月。',
     // People in the streets (#54)
     personHome: '{near}旁的{home}', personLives: '住在{home}', personMoved: '剛搬家，現在住在{home}',
     personGoing: '正往{place}那邊走', personMovingIn: '剛到城裡，要搬進{home}',
@@ -161,6 +181,26 @@ export const translations = {
     advice_homesWaiting: '有 {count} 間住宅在等：{order}。蓋了房子會變好，住更多人。'
   },
   en: {
+    // The monthly paper and the album (#55)
+    newsTitle: 'Rome Today', newsMonth: 'Month {month}, {year} AUC', newsOlder: 'Month before', newsNewer: 'Month after',
+    album: 'City album', photoCaption: '{season} {year} AUC · {population} people', albumOlder: 'Previous picture', albumNewer: 'Next picture',
+    albumLarger: 'Larger', albumSmaller: 'Smaller', albumDownload: 'Download', albumCompare: 'Two side by side', albumSingle: 'Only one',
+    albumEmpty: 'No pictures yet. One is taken on the last day of every season.', albumNotKept: 'This browser cannot store pictures. The album is gone once the page closes.',
+    albumAsk: 'The album holds {count} pictures of old cities. Keep them?', albumKeep: 'Keep', albumDiscard: 'Delete all',
+    news_came_0: 'New arrivals this month: {count}.', news_came_1: 'The gate was busy: {count} new neighbours.', news_came_2: '{count} more decided to settle here.',
+    news_left_0: 'The city lost {count} this month.', news_left_1: 'Packed up and gone: {count}.', news_left_2: 'Quieter streets: {count} moved away.',
+    news_nobodyCame_0: 'Nobody moved in. Population still {count}.', news_nobodyCame_1: 'Same as last month: {count} people.', news_nobodyCame_2: 'No new faces at the gate. Population {count}.',
+    news_built_0: 'Finished: {what}.', news_built_1: 'The builders put down their tools. New: {what}.', news_built_2: 'New in the city: {what}.',
+    news_homes_0: 'New homes: {count}.', news_homes_1: 'New homes waiting for families: {count}.', news_homes_2: 'The builders finished more homes: {count}.',
+    news_improved_0: 'Homes were improved, levels gained: {count}.', news_improved_1: 'Better houses every month, levels gained: {count}.', news_improved_2: 'The neighbours rebuilt. Levels gained: {count}.',
+    news_roads_0: 'New road tiles: {count}.', news_roads_1: 'The masons laid more road, tiles: {count}.', news_roads_2: 'A new road is open, tiles: {count}.',
+    news_goals_0: 'Another goal reached, {count} in all.', news_goals_1: 'The senate notes goal number {count}.', news_goals_2: 'Goals reached so far: {count}.',
+    news_nothingBuilt_0: 'No new building work this month.', news_nothingBuilt_1: 'The builders had a month off.', news_nothingBuilt_2: 'All quiet on the building sites.',
+    news_fire_0: 'Burnt and waiting for repair: {count}.', news_fire_1: 'Fire damage still to repair: {count}.', news_fire_2: 'The smell of smoke lingers. To repair: {count}.',
+    news_food_0: 'The city eats more than it grows. Stores last {months} more month(s) at most.', news_food_1: 'The granary is emptying, about {months} month(s) left.', news_food_2: 'Time for more farms: food for {months} month(s).',
+    news_jobs_0: '{percent}% cannot find work.', news_jobs_1: 'The forum is full of job seekers: {percent}%.', news_jobs_2: 'Too few jobs, {percent}% are idle.',
+    news_service_0: 'Homes still without {what}: {count}.', news_service_1: 'People ask about {what}. Homes waiting: {count}.', news_service_2: 'Out of reach of {what}: {count} homes.',
+    news_calm_0: 'Nothing to worry about.', news_calm_1: 'All is well. A month of sunshine.', news_calm_2: 'A peaceful month.',
     // People in the streets (#54)
     personHome: 'a {home} near the {near}', personLives: 'Lives in {home}', personMoved: 'Just moved, now lives in {home}',
     personGoing: 'Heading toward the {place}', personMovingIn: 'New in town, moving into {home}',
@@ -320,6 +360,26 @@ export const translations = {
     advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.'
   },
   ja: {
+    // The monthly paper and the album (#55)
+    newsTitle: '今日のローマ', newsMonth: '{year}年 {month}月', newsOlder: '前の月', newsNewer: '次の月',
+    album: '都市アルバム', photoCaption: '{year}年{season} · {population}人', albumOlder: '前の写真', albumNewer: '次の写真',
+    albumLarger: '拡大', albumSmaller: '縮小', albumDownload: 'ダウンロード', albumCompare: '2枚並べる', albumSingle: '1枚だけ',
+    albumEmpty: 'まだ写真がありません。季節の最後の日に1枚撮ります。', albumNotKept: 'このブラウザーは写真を保存できません。ページを閉じるとアルバムは消えます。',
+    albumAsk: 'アルバムに以前の都市の写真が{count}枚あります。残しますか？', albumKeep: '残す', albumDiscard: 'すべて削除',
+    news_came_0: '今月は{count}人が引っ越してきた。', news_came_1: '城門はにぎやか。新しい隣人が{count}人。', news_came_2: 'さらに{count}人がここに住むと決めた。',
+    news_left_0: '今月は{count}人減った。', news_left_1: '{count}人が荷物をまとめて去った。', news_left_2: '通りが少し静かに。{count}人が町を出た。',
+    news_nobodyCame_0: '引っ越してきた人はいない。人口は{count}人のまま。', news_nobodyCame_1: '人口は先月と同じ{count}人。', news_nobodyCame_2: '城門に新しい顔はなし。町には{count}人。',
+    news_built_0: '完成：{what}。', news_built_1: '大工の仕事が終わり、{what}ができた。', news_built_2: '町に{what}が増えた。',
+    news_homes_0: '住宅が{count}軒増えた。', news_homes_1: '新しい家{count}軒が住む人を待っている。', news_homes_2: '大工がまた住宅を{count}軒建てた。',
+    news_improved_0: '住宅が建て直され、合わせて{count}段階上がった。', news_improved_1: '家はますます立派に。今月は{count}段階。', news_improved_2: '近所の家が{count}段階よくなった。',
+    news_roads_0: '新しい道を{count}マス敷いた。', news_roads_1: '石工が道を{count}マスのばした。', news_roads_2: '新しい道が開通。{count}マス。',
+    news_goals_0: 'また目標を達成。これで{count}個。', news_goals_1: '元老院がこの町の{count}個目の目標を記録した。', news_goals_2: '達成した目標は{count}個。',
+    news_nothingBuilt_0: '今月は新しい工事なし。', news_nothingBuilt_1: '大工は一か月の休み。', news_nothingBuilt_2: '工事現場は静かで、何も建たなかった。',
+    news_fire_0: '焼けた場所が{count}か所、修理を待っている。', news_fire_1: '火事の跡がまだ{count}か所。修理を忘れずに。', news_fire_2: '焦げたにおいが残る。修理は{count}か所。',
+    news_food_0: '食べる量が収穫より多い。もってあと{months}か月。', news_food_1: '穀物庫が空になっていく。残り約{months}か月。', news_food_2: '畑を増やすとき。食料は{months}か月分。',
+    news_jobs_0: '{percent}%の人に仕事がない。', news_jobs_1: '広場は仕事を探す人でいっぱい。失業{percent}%。', news_jobs_2: '仕事が足りず、{percent}%が手持ちぶさた。',
+    news_service_0: '住宅{count}軒にまだ{what}がない。', news_service_1: '{what}はいつできるのかと住民。{count}軒が待つ。', news_service_2: '{what}が届かない住宅が{count}軒。',
+    news_calm_0: '心配なことは何もない。', news_calm_1: 'すべて順調。日なたぼっこの一か月。', news_calm_2: '平和な一か月。',
     // People in the streets (#54)
     personHome: '{near}の近くの{home}', personLives: '{home}に住んでいる', personMoved: '引っ越したばかり。今は{home}に住んでいる',
     personGoing: '{place}の方へ歩いている', personMovingIn: '町に着いたばかり。{home}に入る',

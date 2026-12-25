@@ -17,6 +17,9 @@ import { advanceEvents, arrivalRate, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
+import { createAlbum, photoArea, takePhoto } from './album.js';
+import { startChronicle, writeIssue } from './chronicle.js';
+import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { personText } from './people-talk.js';
 import { citizenOf } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
@@ -37,7 +40,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.67';
+const APP_VERSION = '0.2.68';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
@@ -46,6 +49,7 @@ const loading = document.getElementById('loading');
 const newCity = () => {
   const fresh = createGameState();
   fresh.events.seed = Math.floor(Math.random() * 2 ** 31);
+  startChronicle(fresh, Date.now());
   return fresh;
 };
 const city = newCity();
@@ -105,6 +109,14 @@ function formatDate() {
   if (activeLocale === 'ja') return `${year}年 ${month}月 ${day}日`;
   return `建城第 ${year - 752} 年 ${month}月 ${day}日`;
 }
+
+// "Year 1, month 3" for the paper: month 0 is the first.
+const monthText = (month) => fill('newsMonth', {
+  year: Math.floor(month / 12) + (activeLocale === 'zh-TW' ? 1 : 753), month: month % 12 + 1
+});
+const photoCaption = ({ day, population }) => fill('photoCaption', {
+  year: Math.floor((day - 1) / 360) + (activeLocale === 'zh-TW' ? 1 : 753), season: t(dateOf(day).season), population: population.toLocaleString('en-US')
+});
 
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
 let messageAt = 0;
@@ -175,6 +187,21 @@ function openTrade() {
 }
 tradeButton.addEventListener('click', openTrade);
 
+// "Rome Today" each month and a picture of the city each season (#55).
+const newsSheet = createNewsSheet({
+  sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
+  city, t, fill, dateText: monthText, onOpen: () => clearTheView()
+});
+const albumButton = document.getElementById('album');
+const saveStore = createSaveStore({ appVersion: APP_VERSION });
+const album = createAlbum(saveStore.photos);
+const albumSheet = createAlbumSheet({
+  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, onOpen: () => clearTheView()
+});
+albumButton.addEventListener('click', () => {
+  albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
+});
+
 // Festivals, firewood, fires: one question at a time (#44).
 const eventCard = createEventCard({
   card: document.getElementById('event-card'), city, t, fill,
@@ -197,7 +224,7 @@ function setPanelTab(tab) {
 function setAppreciationMode(enabled) {
   if (enabled) {
     endOrder();
-    tradeSheet.close();
+    closeSheets();
   }
   app.classList.toggle('appreciation', enabled);
   appreciationExit.classList.toggle('visible', enabled);
@@ -236,6 +263,9 @@ function updateLanguage() {
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
   tradeSheet.render();
+  document.getElementById('album-label').textContent = t('album');
+  newsSheet.render();
+  albumSheet.render();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -355,8 +385,13 @@ function suggestSpot(kind, turn) {
 }
 
 // On a phone the panel covers the map, so step aside for the preview.
-function clearTheView() {
+function closeSheets() {
   tradeSheet.close();
+  newsSheet.close();
+  albumSheet.close();
+}
+function clearTheView() {
+  closeSheets();
   if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
 }
 
@@ -464,7 +499,6 @@ const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
 // the page carries on from whichever of the two is newer.
 const MANUAL_SLOT = 0;
 const AUTO_SLOT = 1;
-const saveStore = createSaveStore({ appVersion: APP_VERSION });
 // Off when an existing save could not be read: never write over a city
 // the player might still get back.
 let autosaveOn = true;
@@ -484,6 +518,7 @@ function autosave() {
 function takeOver(record) {
   if (record.saveSchemaVersion > SAVE_SCHEMA_VERSION) throw new Error('The save is from a newer version');
   Object.assign(city, restoreCity(record.state));
+  if (!city.chronicle) startChronicle(city, Date.now());
 }
 
 // Redraw everything from the city state.
@@ -535,12 +570,17 @@ function disarmRestart() {
   restartTimer = null;
   restartButton.textContent = t('restart');
 }
-restartButton.addEventListener('click', () => {
+restartButton.addEventListener('click', async () => {
   if (!restartTimer) {
     restartButton.textContent = t('restartConfirm');
     restartTimer = setTimeout(disarmRestart, 5000);
     return;
   }
+  disarmRestart();
+  // Without an answer the city stays; a broken album must not decide.
+  const old = await albumSheet.askAboutOld().catch(() => 'keep');
+  if (!old) return;
+  if (old === 'discard') await album.clear().catch((error) => console.warn('Could not empty the album:', error));
   Object.assign(city, newCity());
   autosaveOn = true;
   showCity();
@@ -1835,6 +1875,26 @@ const game = new Phaser.Game({
         if (news.length) autosave();
       };
 
+      // The whole city as it stands, wherever the player is looking (#55).
+      const photograph = () => {
+        const { gameDay: day, population, chronicle } = city;
+        const spots = [
+          ...city.walls, ...city.residences, ...city.buildings
+        ].map(({ x, y }) => cityIso(x, y));
+        const sprites = this.children.list
+          .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
+            && depth > -1 && depth < LABEL_DEPTH - 1 && texture.key !== 'needs-staff')
+          .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
+            x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
+          }));
+        takePhoto({
+          area: photoArea(spots, { width: groundWidth, height: groundHeight }),
+          ground: groundTexture.canvas, sprites, canvas: document.createElement('canvas')
+        }).then((image) => album.add({ city: chronicle.city, day, population, image }))
+          .then(() => albumSheet.refresh())
+          .catch((error) => console.warn('Could not take a picture:', error));
+      };
+
       city.projects.forEach(showProject);
       sendMarketCrew();
       sceneView = {
@@ -1908,7 +1968,13 @@ const game = new Phaser.Game({
         updateSeasonState();
         if (paintedSeason !== currentSeason) perf.time('season', showSeason);
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
-        if (passed(30)) settleCityMonth(city);
+        if (passed(30)) {
+          settleCityMonth(city);
+          writeIssue(city);
+          newsSheet.render();
+        }
+        // The last day of a season (#55).
+        if (Math.floor(city.gameDay / 90) !== Math.floor(previousDay / 90)) perf.time('photo', photograph);
         const traded = settleShip(city);
         if (traded) {
           showNews('shipTraded', { net: traded.net > 0 ? `+${traded.net}` : traded.net });

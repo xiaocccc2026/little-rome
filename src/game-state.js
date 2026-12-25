@@ -128,6 +128,7 @@ function createGameState() {
     projects: [], // building sites the player ordered (src/orders.js)
     immigrantsArrived: 0, // households, not people
     built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0 }, // orders finished
+    chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
     events: startingEvents(), // festivals, winter, fire (src/events.js)
     goalsMet: [] // ids, src/guidance.js
   };
