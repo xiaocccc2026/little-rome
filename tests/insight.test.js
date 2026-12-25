@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detailsOf, startOf } from '../src/details.js';
+import { detailsOf, wayToMend } from '../src/details.js';
 import { createGameState } from '../src/game-state.js';
 import { SIGNS } from '../src/info-view.js';
 import { LEVELS, MAP_VIEWS, infoMap, stepForView } from '../src/info-map.js';
@@ -65,7 +65,7 @@ test('a house says what it lacks, and the button builds it within reach', () => 
   city.denarii = 5000;
   const home = lived(city).find((item) => detailsOf(city, item).lacks.some(({ act }) => act?.order === 'well'));
   const { act } = detailsOf(city, home).lacks.find((item) => item.act?.order === 'well');
-  build(city, startOf(city, act));
+  build(city, wayToMend(city, act));
   assert.ok(!detailsOf(city, home).lacks.some((item) => item.act?.order === 'well'));
 });
 

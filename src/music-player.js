@@ -1,0 +1,128 @@
+// Plays src/music.js on the instruments of src/instruments.js (#102), a bar
+// at a time and a little ahead. Another piece fades in while the last one
+// fades out. Works on the AudioContext of src/sound.js.
+import { INSTRUMENTS, RATE } from './instruments.js';
+import { musicBar } from './music.js';
+
+const LOOK_AHEAD = 0.6; // seconds of music written in advance
+const CHECK = 250; // ms
+export const FADE = 3; // seconds from one piece to the next
+const PHRASE = 2; // a piece ends after this many bars, not in between
+
+export function createMusicPlayer({ context, out, timers }) {
+  const buffers = new Map(); // instrument -> AudioBuffer, made when first heard
+  let timer = null;
+  let deck = null; // the piece that plays: { name, gain, sources, bar, next }
+  const leaving = new Set(); // decks that fade out
+  let wanted = null;
+  // One echo for all, as those consoles had: late, dull and soft.
+  let echo = null;
+
+  function bufferOf(voice) {
+    if (!buffers.has(voice)) {
+      const data = INSTRUMENTS[voice].make();
+      const buffer = context.createBuffer(1, data.length, RATE);
+      buffer.getChannelData(0).set(data);
+      buffers.set(voice, buffer);
+    }
+    return buffers.get(voice);
+  }
+  function openEcho() {
+    const [input, back] = [context.createGain(), context.createGain()];
+    const delay = context.createDelay(1);
+    const dull = context.createBiquadFilter();
+    input.gain.value = 0.3;
+    back.gain.value = 0.35;
+    delay.delayTime.value = 0.31;
+    dull.type = 'lowpass';
+    dull.frequency.value = 1800;
+    input.connect(delay);
+    delay.connect(dull);
+    dull.connect(back);
+    back.connect(delay);
+    dull.connect(out);
+    echo = { input, nodes: [input, back, delay, dull] };
+  }
+
+  function letGo(from, source) {
+    const gain = from.sources.get(source);
+    if (!gain) return;
+    from.sources.delete(source);
+    source.disconnect();
+    gain.disconnect();
+  }
+  function play(on, { voice, pitch, at, length, loud, attack, release }, start) {
+    const { base, loop } = INSTRUMENTS[voice];
+    const begins = start + at;
+    const ends = begins + length;
+    const source = context.createBufferSource();
+    source.buffer = bufferOf(voice);
+    source.playbackRate.value = pitch / base;
+    source.loop = Boolean(loop);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(attack ? 0 : loud, begins);
+    if (attack) gain.gain.linearRampToValueAtTime(loud, begins + Math.min(attack, length / 2));
+    gain.gain.setValueAtTime(loud, Math.max(begins + Math.min(attack, length / 2), ends - release));
+    gain.gain.linearRampToValueAtTime(0, ends);
+    source.connect(gain);
+    gain.connect(on.gain);
+    on.sources.set(source, gain);
+    source.onended = () => letGo(on, source);
+    source.start(begins);
+    source.stop(ends + 0.01);
+  }
+
+  function close(old) {
+    for (const source of [...old.sources.keys()]) {
+      try { source.stop(); } catch (error) { /* it had stopped */ }
+      letGo(old, source);
+    }
+    old.gain.disconnect();
+    leaving.delete(old);
+  }
+  function change(at) {
+    if (deck) {
+      deck.gain.gain.setValueAtTime(1, at);
+      deck.gain.gain.linearRampToValueAtTime(0, at + FADE);
+      deck.over = at + FADE;
+      leaving.add(deck);
+    }
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(deck ? 0 : 1, at);
+    if (deck) gain.gain.linearRampToValueAtTime(1, at + FADE / 2);
+    gain.connect(out);
+    gain.connect(echo.input);
+    deck = { name: wanted, gain, sources: new Map(), bar: 0, next: at };
+  }
+  function keepPlaying() {
+    const now = context.currentTime;
+    for (const old of [...leaving]) if (old.over < now) close(old);
+    if (deck && deck.next < now) deck.next = now + 0.05; // the page was busy
+    if (!deck) change(now + 0.05);
+    if (deck.next - now < LOOK_AHEAD) {
+      if (deck.name !== wanted && deck.bar % PHRASE === 0) change(deck.next);
+      const { notes, length } = musicBar(deck.name, deck.bar);
+      notes.forEach((one) => play(deck, one, deck.next));
+      deck.bar += 1;
+      deck.next += length;
+    }
+    timer = timers.set(keepPlaying, CHECK);
+  }
+
+  return {
+    // Which piece it should be, from the next phrase on.
+    want(name) { wanted = name; },
+    start() {
+      openEcho();
+      keepPlaying();
+    },
+    stop() {
+      timers.clear(timer);
+      [...leaving, deck].filter(Boolean).forEach(close);
+      deck = null;
+      echo?.nodes.forEach((node) => node.disconnect());
+      echo = null;
+    },
+    sounding: () => [...leaving, deck].filter(Boolean).reduce((sum, { sources }) => sum + sources.size, 0)
+  };
+}

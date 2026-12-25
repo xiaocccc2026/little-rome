@@ -20,17 +20,17 @@ const SQUARES = new Set(['market', 'temple', 'small-temple', 'library', 'theater
 
 const keyOf = (x, y) => `${x},${y}`;
 const around = (x, y) => [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]];
-const apart = ([a, b], [x, y]) => Math.abs(a - x) + Math.abs(b - y);
+export const apart = ([a, b], [x, y]) => Math.abs(a - x) + Math.abs(b - y);
 const block = (x, y) => [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => [x + i, y + j]));
 const HEART = [7, 5]; // the middle of the first town, where players look
-const away = (x, y) => Math.hypot(x - HEART[0], y - HEART[1]);
+export const away = (x, y) => Math.hypot(x - HEART[0], y - HEART[1]);
 // The same number for the same tile, always; 0 up to 1.
-function chance(x, y) {
+export function chance(x, y) {
   let hash = Math.imul(x + 211, 0x45d9f3b) ^ Math.imul(y + 83, 0x119de1f3);
   hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
 }
-const pick = (tiles, most, far, worth) => {
+export const pick = (tiles, most, far, worth) => {
   const found = [];
   for (const { tile } of tiles.map((tile) => ({ tile, at: worth(tile) })).sort((a, b) => a.at - b.at)) {
     if (found.length >= most) break;
@@ -42,18 +42,19 @@ const pick = (tiles, most, far, worth) => {
 // Grass that nothing stands on. `trees` are the ones still standing.
 export function openGround(city, trees) {
   const taken = new Set([
-    ...city.roads, ...city.residences, ...city.walls, ...trees
+    ...city.roads, ...city.residences, ...city.walls, ...city.aqueducts, ...trees
   ].map(({ x, y }) => keyOf(x, y)));
   for (const [x, y] of [
-    ...city.projects.flatMap(({ tiles }) => tiles), ...city.buildings.flatMap(tilesOfBuilding), ...FESTIVAL_SITES
+    ...city.projects.flatMap(({ tiles }) => tiles), ...city.buildings.flatMap(tilesOfBuilding), ...FESTIVAL_SITES, city.spring
   ]) taken.add(keyOf(x, y));
   return (x, y) => riverKind(x + 4, y) === 'grass' && !taken.has(keyOf(x, y));
 }
 // Of that, the tiles inside the walls that no roof hides: `at` is each one,
 // `has(x, y)` asks.
-function yards(city, trees) {
+export function yards(city, trees) {
   const open = openGround(city, trees);
   const roads = new Set(city.roads.map(({ x, y }) => keyOf(x, y)));
+  for (const { x, y } of city.aqueducts) roads.delete(keyOf(x, y)); // arches overhead
   const low = (x, y) => open(x, y) || roads.has(keyOf(x, y));
   const at = [];
   for (const { west, east, north, south } of areasOf(city)) {
