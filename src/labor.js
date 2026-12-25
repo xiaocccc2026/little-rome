@@ -1,5 +1,3 @@
-'use strict';
-
 const DEFAULT_PRIORITIES = Object.freeze([
   'water',
   'food',
@@ -110,7 +108,7 @@ function allocateLabor(totalLabor, buildings, priorities) {
   };
 }
 
-module.exports = {
+export {
   DEFAULT_PRIORITIES,
   allocateLabor
 };

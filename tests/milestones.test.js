@@ -1,11 +1,9 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   MILESTONE_METRICS,
   evaluateMilestones
-} = require('../src/milestones');
+} from '../src/milestones.js';
 
 test('exports a frozen list of supported milestone metrics', () => {
   assert.deepEqual(MILESTONE_METRICS, [

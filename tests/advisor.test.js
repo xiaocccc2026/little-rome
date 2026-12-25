@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { ALERT_SEVERITIES, buildAdvisorAlerts } = require('../src/advisor');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ALERT_SEVERITIES, buildAdvisorAlerts } from '../src/advisor.js';
 
 test('exports frozen alert severities in ascending urgency', () => {
   assert.deepEqual(ALERT_SEVERITIES, ['watch', 'warning', 'critical']);

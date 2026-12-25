@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   EDUCATION_TYPES,
   DEFAULT_EDUCATION_RANGE,
   DEFAULT_CULTURE_WEIGHTS,
@@ -11,7 +9,7 @@ const {
   calculateFacilityLoad,
   calculateCultureScore,
   analyzeEducationSystem
-} = require('../src/education');
+} from '../src/education.js';
 
 test('EDUCATION_TYPES exports school, library, and theater', () => {
   assert.deepEqual(EDUCATION_TYPES, ['school', 'library', 'theater']);

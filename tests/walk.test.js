@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   DIRECTIONS,
   DIRECTION_ANGLES,
   MIRROR_MAP,
@@ -15,7 +13,7 @@ const {
   allowDiagonalForRoadType,
   getAllDirections,
   getFrameLandmarks
-} = require('../src/walk');
+} from '../src/walk.js';
 
 test('DIRECTIONS has 8 directions in correct order', () => {
   assert.deepEqual(DIRECTIONS, ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE']);

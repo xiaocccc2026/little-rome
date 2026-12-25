@@ -1,5 +1,3 @@
-'use strict';
-
 const DEFAULT_MARKET_RANGE = 4;
 const RATION_SHORTAGE_LEVELS = Object.freeze(['none', 'watch', 'warning', 'critical']);
 
@@ -155,7 +153,7 @@ function calculateMarketRations(housing, markets, { rationPerResident = 1 } = {}
   };
 }
 
-module.exports = {
+export {
   DEFAULT_MARKET_RANGE,
   RATION_SHORTAGE_LEVELS,
   calculateMarketCoverage,

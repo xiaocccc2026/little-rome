@@ -1,5 +1,3 @@
-'use strict';
-
 const CART_NODE_TYPES = Object.freeze([
   'dock',
   'granary',
@@ -163,4 +161,4 @@ function analyzeCartLogistics(routes, options = {}) {
   };
 }
 
-module.exports = { CART_NODE_TYPES, analyzeCartLogistics };
+export { CART_NODE_TYPES, analyzeCartLogistics };

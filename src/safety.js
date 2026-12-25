@@ -1,6 +1,4 @@
-'use strict';
-
-const { allocateLabor } = require('./labor');
+import { allocateLabor } from './labor.js';
 
 const SAFETY_SERVICES = Object.freeze(['fire', 'security']);
 const DEFAULT_SAFETY_PRIORITIES = Object.freeze(['high', 'medium', 'low']);
@@ -115,7 +113,7 @@ function calculateSafetyCoverage(input) {
   };
 }
 
-module.exports = {
+export {
   SAFETY_SERVICES,
   DEFAULT_SAFETY_PRIORITIES,
   calculateSafetyCoverage

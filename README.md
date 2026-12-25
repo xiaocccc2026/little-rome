@@ -1,6 +1,7 @@
 # 《羅馬小城》Little Rome
-成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.45
+成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.46
 ## 進度 2026-12-25
+- [ ] #4 畫面改用 src/ 模組（PR 待 K.C. 看過再合）：每月結算第納里會變、移民看糧食和工作、倉庫貨量用同一份規則
 - [x] #3 人口不再卡在 206：移民只搬進走得到路的住宅，沒接路的住宅標示「需要道路」，城市可以繼續自己長大
 ## 進度 2026-12-21
 - [x] 倉庫貨量接線 src/warehouse-stock.js(工坊生產進倉/市場消耗/滿倉出口,fillRate三分切warehouse-1/2/3圖)+住宅底圖羽化融合地形;422測試全過,版號不跳
@@ -50,7 +51,7 @@
 PM小C派工審查,PR流程,免費額度優先,交付前截圖目視
 ## Tech Stack
 - Phaser 3.90 (jsDelivr CDN,不打包)
-- JavaScript ES modules, Node test(417項)
+- JavaScript ES modules（src/main.js 載入）, Node test
 - GitHub Actions CI, GitHub Pages CD
 - IndexedDB 存檔(schema v2), i18n zh-TW/en/ja
 - Copilot/Kilo/Aider/OCC寫程式,小C PM審查

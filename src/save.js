@@ -1,5 +1,3 @@
-'use strict';
-
 const DATABASE_NAME = 'little-rome';
 const DATABASE_VERSION = 1;
 const SAVE_STORE = 'saves';
@@ -545,7 +543,7 @@ function createSaveStore(options = {}) {
   };
 }
 
-module.exports = {
+export {
   DATABASE_NAME,
   SAVE_SCHEMA_VERSION,
   SUPPORTED_LOCALES,

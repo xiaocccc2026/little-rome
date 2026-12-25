@@ -1,5 +1,3 @@
-'use strict';
-
 const GODS = Object.freeze(['Ceres', 'Neptune', 'Mercury', 'Mars', 'Venus']);
 
 const PUBLIC_BUILDINGS = Object.freeze({
@@ -260,7 +258,7 @@ function getCoverageEffects(city, buildings, walkers) {
   return effects;
 }
 
-module.exports = {
+export {
   GODS,
   PUBLIC_BUILDINGS,
   createPublicBuilding,

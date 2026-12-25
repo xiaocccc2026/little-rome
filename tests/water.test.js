@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   WATER_SOURCE_TYPES,
   DEFAULT_WATER_RANGE,
   AQUEDUCT_IMPACT_LEVELS,
@@ -11,7 +9,7 @@ const {
   calculateSourceLoad,
   gradeAqueductFailureImpact,
   analyzeWaterSystem
-} = require('../src/water');
+} from '../src/water.js';
 
 test('WATER_SOURCE_TYPES exports reservoir and fountain', () => {
   assert.deepEqual(WATER_SOURCE_TYPES, ['reservoir', 'fountain']);

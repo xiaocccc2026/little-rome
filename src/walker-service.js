@@ -1,5 +1,3 @@
-'use strict';
-
 const DEFAULT_RANGE = 6;
 const DEFAULT_DECAY_PER_TILE = 0.1;
 
@@ -231,7 +229,7 @@ function analyzeWalkerService(buildings, walkers, options = {}) {
   };
 }
 
-module.exports = {
+export {
   analyzeWalkerService,
   DEFAULT_RANGE,
   DEFAULT_DECAY_PER_TILE

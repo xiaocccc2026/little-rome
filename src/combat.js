@@ -1,5 +1,3 @@
-'use strict';
-
 const UNIT_TYPES = Object.freeze({
   infantry: Object.freeze({ cost: 10, power: 3 }),
   cavalry: Object.freeze({ cost: 20, power: 5 }),
@@ -306,7 +304,7 @@ function getPeaceRating(combat) {
   return refreshPeaceRating(combat);
 }
 
-module.exports = {
+export {
   UNIT_TYPES,
   STRUCTURE_TYPES,
   DEFENSE_ORDERS,

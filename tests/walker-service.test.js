@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { analyzeWalkerService, DEFAULT_RANGE, DEFAULT_DECAY_PER_TILE } = require('../src/walker-service');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyzeWalkerService, DEFAULT_RANGE, DEFAULT_DECAY_PER_TILE } from '../src/walker-service.js';
 
 function makeBuilding(id, x, y) {
   return { id, x, y };

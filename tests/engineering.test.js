@@ -1,12 +1,10 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   ENGINEER_COVERAGE_RANGE,
   COLLAPSE_RISK_LEVELS,
   analyzeEngineering
-} = require('../src/engineering');
+} from '../src/engineering.js';
 
 test('engineer coverage uses the default and custom Manhattan ranges', () => {
   const result = analyzeEngineering([

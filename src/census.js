@@ -1,5 +1,3 @@
-'use strict';
-
 const AGE_GROUPS = Object.freeze(['child', 'adult', 'elder']);
 const GENDERS = Object.freeze(['female', 'male']);
 
@@ -89,7 +87,7 @@ function analyzeCensus(groups, options = {}) {
   };
 }
 
-module.exports = {
+export {
   AGE_GROUPS,
   GENDERS,
   analyzeCensus

@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   createCombat,
   buildStructure,
   recruitLegion,
@@ -12,7 +10,7 @@ const {
   resolveInvasion,
   repairStructure,
   getPeaceRating
-} = require('../src/combat');
+} from '../src/combat.js';
 
 test('construction and recruitment charge funds and enforce legion requirements', () => {
   const combat = createCombat({ funds: 1000 });

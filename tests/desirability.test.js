@@ -1,13 +1,11 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   DESIRABILITY_RADIUS,
   BUILDING_DESIRABILITY,
   calculateDesirability,
   getDesirabilityTier
-} = require('../src/desirability');
+} from '../src/desirability.js';
 
 function makeCity(width, height) {
   return {

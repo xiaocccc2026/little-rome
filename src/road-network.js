@@ -1,5 +1,3 @@
-'use strict';
-
 function assertCoordinate(value, name) {
   if (!Number.isInteger(value) || value < 0) {
     throw new RangeError(`${name} must be a non-negative integer`);
@@ -200,6 +198,6 @@ function analyzeRoadNetwork(roads, buildings, entryPoints) {
   };
 }
 
-module.exports = {
+export {
   analyzeRoadNetwork
 };

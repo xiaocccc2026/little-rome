@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { calculateRatings } = require('../src/ratings');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateRatings } from '../src/ratings.js';
 
 function makeInput(overrides = {}) {
   return {

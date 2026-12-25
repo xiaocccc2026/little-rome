@@ -1,13 +1,11 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   calculateMigration,
   chooseImmigrantHome,
   MAX_MIGRATION_CAP,
   BASE_MIGRATION_RATE
-} = require('../src/migration');
+} from '../src/migration.js';
 
 function createValidInput(overrides = {}) {
   return {

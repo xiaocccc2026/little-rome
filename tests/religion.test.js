@@ -1,12 +1,10 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { GODS } = require('../src/public');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GODS } from '../src/public.js';
+import {
   TEMPLE_COVERAGE_RANGE,
   calculateReligion
-} = require('../src/religion');
+} from '../src/religion.js';
 
 function makeCity(width, height) {
   return {

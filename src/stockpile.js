@@ -1,5 +1,3 @@
-'use strict';
-
 const PILE_LEVELS = Object.freeze([
   'empty',
   'low',
@@ -116,4 +114,4 @@ function analyzeStockpile(stock, options = {}) {
   };
 }
 
-module.exports = { PILE_LEVELS, analyzeStockpile };
+export { PILE_LEVELS, analyzeStockpile };

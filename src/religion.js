@@ -1,6 +1,4 @@
-'use strict';
-
-const { GODS, PUBLIC_BUILDINGS } = require('./public');
+import { GODS, PUBLIC_BUILDINGS } from './public.js';
 
 const TEMPLE_COVERAGE_RANGE = PUBLIC_BUILDINGS.temple.coverageRange;
 
@@ -86,7 +84,7 @@ function calculateReligion(city, temples) {
   return { coverageByGod, unworshippedGods, wrathRiskByGod };
 }
 
-module.exports = {
+export {
   TEMPLE_COVERAGE_RANGE,
   calculateReligion
 };

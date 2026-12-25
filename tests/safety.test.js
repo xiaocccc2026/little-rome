@@ -1,11 +1,9 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   DEFAULT_SAFETY_PRIORITIES,
   calculateSafetyCoverage
-} = require('../src/safety');
+} from '../src/safety.js';
 
 function makeInput(overrides = {}) {
   return {

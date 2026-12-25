@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { analyzeRoadNetwork } = require('../src/road-network');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyzeRoadNetwork } from '../src/road-network.js';
 
 function makeRoad(id, x, y) {
   return { id, x, y };

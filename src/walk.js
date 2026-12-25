@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Walk animation logic module for 8-direction 12-frame walk cycles.
  * This module handles direction determination, frame indexing, anti-phase,
@@ -208,7 +206,7 @@ function getFrameLandmarks() {
   };
 }
 
-module.exports = {
+export {
   DIRECTIONS,
   DIRECTION_ANGLES,
   MIRROR_MAP,

@@ -1,7 +1,6 @@
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { CROP_BASE_YIELD, analyzeFarmProduction } = require('../src/farm-production.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CROP_BASE_YIELD, analyzeFarmProduction } from '../src/farm-production.js';
 
 const farm = (over = {}) => ({ id: 'f1', crop: 'wheat', workers: 10, maxWorkers: 10, fertility: 1, distanceToGranary: 0, ...over });
 

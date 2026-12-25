@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { createSaveStore, getLocale, setLocale, t } = require('../src/save');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSaveStore, getLocale, setLocale, t } from '../src/save.js';
 
 test('translation resolves supported locale variants and interpolates parameters', () => {
   assert.equal(setLocale('zh-Hant-TW'), 'zh-TW');

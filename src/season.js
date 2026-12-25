@@ -1,5 +1,3 @@
-'use strict';
-
 /**
  * Season logic module for 《羅馬小城》.
  * Pure functions for season determination, festival calendar, and seasonal coefficients.
@@ -340,7 +338,7 @@ function getPreviousSeason(season) {
   return SEASONS[(index - 1 + SEASONS.length) % SEASONS.length];
 }
 
-module.exports = {
+export {
   SEASONS,
   FESTIVALS,
   SEASONAL_COEFFICIENTS,

@@ -1,11 +1,9 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
   DEFAULT_PRIORITIES,
   allocateLabor
-} = require('../src/labor');
+} from '../src/labor.js';
 
 test('DEFAULT_PRIORITIES has correct order', () => {
   assert.deepEqual(DEFAULT_PRIORITIES, [

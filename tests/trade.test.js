@@ -1,14 +1,12 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { settleMonth } = require('../src/economy');
-const {
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { settleMonth } from '../src/economy.js';
+import {
   calculateRouteOpeningCost,
   calculateTradeAmount,
   calculateTradeValue,
   calculateMonthlyTradeNet
-} = require('../src/trade');
+} from '../src/trade.js';
 
 test('route opening cost combines base and distance costs', () => {
   assert.equal(calculateRouteOpeningCost({

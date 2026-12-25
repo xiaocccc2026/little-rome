@@ -1,5 +1,3 @@
-'use strict';
-
 const EDUCATION_TYPES = Object.freeze(['school', 'library', 'theater']);
 const DEFAULT_EDUCATION_RANGE = Object.freeze({
   school: 4,
@@ -252,7 +250,7 @@ function analyzeEducationSystem(housing, facilities, weights) {
   };
 }
 
-module.exports = {
+export {
   EDUCATION_TYPES,
   DEFAULT_EDUCATION_RANGE,
   DEFAULT_CULTURE_WEIGHTS,
