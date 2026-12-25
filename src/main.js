@@ -70,7 +70,7 @@ import { createUndo } from './undo.js';
 import { createUndoView } from './undo-view.js';
 import { loadDecor, createDecorView, PAVING } from './decor-view.js';
 import { createDecorBar } from './decor-bar.js';
-import { noteBuilt, recentIsGoal, recentRow } from './recent.js';
+import { noteBuilt, recentIsGoal, recentRow, togglePin } from './recent.js';
 import { createFindOrderView } from './find-order-view.js';
 import { createRecentView } from './recent-view.js';
 import { createEndingView } from './ending-view.js';
@@ -98,7 +98,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.96';
+const APP_VERSION = '0.2.97';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -460,9 +460,16 @@ const yearView = createYearView({
 const undo = createUndo(city);
 const recentView = createRecentView({
   row: document.getElementById('recent-orders'), heading: document.getElementById('recent-heading'), t, fill,
-  kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS),
-  headingKey: () => (recentIsGoal(settings.get('recent'), ORDER_SPECS) ? 'goalBuilt' : 'recentBuilt'),
-  costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => startOrder(kind)
+  kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS, settings.get('pinned')),
+  pinned: () => settings.get('pinned'),
+  headingKey: () => (recentIsGoal(settings.get('recent'), ORDER_SPECS, settings.get('pinned')) ? 'goalBuilt' : 'recentBuilt'),
+  costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => startOrder(kind),
+  onPin: (kind) => {
+    const pinned = togglePin(settings.get('pinned'), kind, ORDER_SPECS);
+    settings.set({ pinned });
+    showMessage(pinned.includes(kind) ? 'pinnedOrder' : 'unpinnedOrder', { thing: t(`label_${kind}`) });
+    recentView.render(true);
+  }
 });
 const undoView = createUndoView({
   button: document.getElementById('undo'), undo, t, fill, nameOf, say: showMessage,

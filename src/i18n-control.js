@@ -4,6 +4,8 @@ export const controlWords = {
   'zh-TW': {
     undo: '復原',
     recentBuilt: '最近蓋過的', goalBuilt: '目標要蓋的',
+    pinHint: '長按釘住，不會被換掉', unpinHint: '已釘住，長按取消',
+    pinnedOrder: '{thing}釘住了，不會被換掉。', unpinnedOrder: '{thing}取消釘住。',
     findOrder: '打字找建築，例如：水', findNone: '沒有這種建築，最接近的是：',
     findShort: '還差 {left} 第納里', findPerTile: '每格 {cost} 第納里',
     undoneOrder: '已復原：{thing}不蓋了，退回 {refund} 第納里。',
@@ -27,6 +29,8 @@ export const controlWords = {
   en: {
     undo: 'Undo',
     recentBuilt: 'Built lately', goalBuilt: 'For the goal',
+    pinHint: 'Hold to pin it here', unpinHint: 'Pinned. Hold to unpin',
+    pinnedOrder: '{thing} is pinned here.', unpinnedOrder: '{thing} is unpinned.',
     findOrder: 'Type to find a building, e.g. water', findNone: 'No such building. The nearest are:',
     findShort: '{left} denarii short', findPerTile: '{cost} denarii a tile',
     undoneOrder: 'Undone: no {thing} here. {refund} denarii came back.',
@@ -50,6 +54,8 @@ export const controlWords = {
   ja: {
     undo: '元に戻す',
     recentBuilt: '最近建てたもの', goalBuilt: '目標の建物',
+    pinHint: '長押しで固定', unpinHint: '固定中。長押しで解除',
+    pinnedOrder: '{thing}を固定しました。', unpinnedOrder: '{thing}の固定を解除しました。',
     findOrder: '入力して建物を探す（例：水）', findNone: 'その建物はありません。近いのは：',
     findShort: 'あと {left} デナリウス', findPerTile: '1マス {cost} デナリウス',
     undoneOrder: '元に戻しました：{thing}の工事をやめ、{refund} デナリウスが戻りました。',
