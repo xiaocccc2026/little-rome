@@ -118,6 +118,7 @@ export const CITY_ART = {
   'arch-site-2': { tiles: [3, 3], size: [140, 87], anchor: [70, 88], height: 16 },
   'arch-site-3': { tiles: [3, 3], size: [140, 111], anchor: [70, 112], height: 40 },
   'arch': { tiles: [3, 3], size: [140, 125], anchor: [70, 126], height: 56 },
+  'statue-poet': { tiles: [1, 1], size: [36, 57], anchor: [18, 60], height: 45 },
   'clay-pit': { tiles: [2, 2], size: [87, 51], anchor: [44, 54], height: 0 },
   'farm-olive': { tiles: [4, 4], size: [188, 111], anchor: [94, 112], height: 0 },
   'workshop-oil': { tiles: [2, 2], size: [92, 74], anchor: [46, 75], height: 30 },
@@ -179,7 +180,8 @@ const ART_BY_KIND = {
   vineyard: 'farm-vineyard',
   'olive-farm': 'farm-olive',
   'oil-press': 'workshop-oil',
-  winery: 'workshop-wine'
+  winery: 'workshop-wine',
+  statue: 'statue-poet'
 };
 
 // Which picture a building shows right now.

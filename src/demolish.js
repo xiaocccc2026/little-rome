@@ -164,7 +164,7 @@ export function demolish(city, things) {
 // Returns things for planDemolish, or null.
 export function clearingFor(city, kind) {
   const spec = ORDER_SPECS[kind];
-  if (!spec?.inside || kind === 'housing') return null;
+  if (!spec?.inside || kind === 'housing' || spec.gift) return null;
   return cheapestClearing(city, kind, []) ?? (spec.once
     ? cheapestClearing(city, kind, city.buildings.filter((item) => item.access && ORDER_SPECS[orderOf(item)]?.inside)) : null);
 }

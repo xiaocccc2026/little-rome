@@ -4,6 +4,7 @@
 import { foodPerMonth, unemploymentRate } from './game-state.js';
 import { goalsDone } from './guidance.js';
 import { missingServices, surveyHomes } from './housing.js';
+import { rumourOf } from './visitors.js';
 
 export const ISSUES_KEPT = 12;
 export const VARIANTS = 3;
@@ -61,13 +62,16 @@ export function writeIssue(city) {
   const now = snapshot(city);
   const month = Math.floor((city.gameDay - 1) / MONTH) - 1; // the month that ended, from 0
   const last = chronicle.issues.at(-1);
-  const lines = [peopleLine(chronicle.from, now), builtLine(chronicle.from, now), careLine(city)]
-    .map(([key, params], index) => {
-      const before = last?.lines[index];
-      // Never the same sentence two months running.
-      const variant = before?.key === key ? (before.variant + 1) % VARIANTS : month % VARIANTS;
-      return { key, variant, params };
-    });
+  const facts = [peopleLine(chronicle.from, now), builtLine(chronicle.from, now), careLine(city)];
+  // Someone special is on the way (#56). Fire and hunger stay on the page.
+  const rumour = rumourOf(city);
+  if (rumour) facts[['fire', 'food'].includes(facts[2][0]) ? 1 : 2] = [rumour, {}];
+  const lines = facts.map(([key, params], index) => {
+    const before = last?.lines[index];
+    // Never the same sentence two months running.
+    const variant = before?.key === key ? (before.variant + 1) % VARIANTS : month % VARIANTS;
+    return { key, variant, params };
+  });
   const issue = { month, lines };
   chronicle.issues = [...chronicle.issues, issue].slice(-ISSUES_KEPT);
   chronicle.from = now;

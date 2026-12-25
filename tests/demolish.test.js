@@ -16,7 +16,12 @@ const build = (city, kind, turn) => {
   return completeProject(city, project);
 };
 const reopened = (city) => restoreCity(serializeCity(city));
-const roomy = () => Object.assign(createGameState(), { denarii: 5000 });
+// With the poet's statue in store (#56), so it can be ordered like the rest.
+const roomy = () => {
+  const city = Object.assign(createGameState(), { denarii: 5000 });
+  city.visitors.met.poet = 1;
+  return city;
+};
 
 test('the player may point anywhere the city itself would build', () => {
   const city = createGameState();

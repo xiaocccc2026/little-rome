@@ -4,6 +4,7 @@
 // src/harbour-view.js, the sheet src/trade-sheet.js.
 import { GRANARY_CAPACITY, SECONDS_PER_DAY } from './game-state.js';
 import { GOODS, calculateMonthlyTradeNet, calculateTradeValue } from './trade.js';
+import { noteSales } from './visitors.js';
 import { roomFor } from './warehouse-stock.js';
 
 export const MONTH_DAYS = 30;
@@ -11,6 +12,7 @@ export const MONTH_DAYS = 30;
 // made while it lies at the dock opens with it still there.
 export const SHIP_DAYS = { in: 4, docked: 12, out: 20, away: 28 };
 export const RATIONS_PER_SACK = 10;
+const BONUS = 0.2;
 
 const dayOf = (city) => city.elapsedGameSeconds / SECONDS_PER_DAY;
 
@@ -50,12 +52,17 @@ export function tradePlan(city) {
     if (good !== 'wheat') stock[good] += way === 'sell' ? -amount : amount;
     rows.push({ good, way, price, quota, on: order.on, wanted, amount, value, limit: amount < wanted ? limit : null });
   }
+  // The far merchant's word (#56): a fifth more for the good that brings most.
+  const dearest = city.visitors.bonus ? rows.filter(({ way, value }) => way === 'sell' && value > 0)
+    .sort((a, b) => b.value - a.value)[0] : null;
+  const bonus = dearest ? Math.max(1, Math.round(dearest.value * BONUS)) : 0;
+  if (dearest) dearest.value += bonus;
   const { imports, exports, tradeBalance } = calculateMonthlyTradeNet(rows.map((row) => ({
     id: row.good, direction: row.way === 'sell' ? 'export' : 'import',
     requestedAmount: row.wanted, quota: row.amount, unitPrice: row.price
   })));
   const sum = (values) => values.reduce((total, value) => total + value, 0);
-  return { rows, income: sum(exports), spending: sum(imports), net: tradeBalance };
+  return { rows, income: sum(exports) + bonus, spending: sum(imports), net: tradeBalance + bonus, bonus };
 }
 
 // The month of the newest ship that has already left.
@@ -73,7 +80,7 @@ export function skipPastShips(city) {
 export function settleShip(city) {
   const month = monthLeft(city);
   if (month <= city.harbour.paidMonth) return null;
-  const { rows, income, spending, net } = tradePlan(city);
+  const { rows, income, spending, net, bonus } = tradePlan(city);
   for (const { good, way, amount } of rows) {
     if (good === 'wheat') city.foodStock = Math.min(GRANARY_CAPACITY, city.foodStock + amount * RATIONS_PER_SACK);
     else city.stock[good] += way === 'sell' ? -amount : amount;
@@ -83,6 +90,8 @@ export function settleShip(city) {
   city.harbour.last = {
     amounts: Object.fromEntries(rows.map(({ good, amount }) => [good, amount])), income, spending, net
   };
+  noteSales(city, city.harbour.last.amounts);
+  if (bonus) city.visitors.bonus = false;
   return city.harbour.last;
 }
 

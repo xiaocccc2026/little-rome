@@ -2,6 +2,17 @@
 // the same keys (tests/i18n.test.js).
 export const translations = {
   'zh-TW': {
+    // The poet, the merchant and the veteran (#56)
+    visitor_poet: '詩人', visitorSays_poet: '「雪落在瓦上，沒有聲音。\n這座城還沒寫完，我只替它添一行。」',
+    visitor_trader: '遠方商人', visitorSays_trader: '「你們的東西，在海的那一邊很搶手。\n下一艘船，我會叫他們多付一點。」',
+    visitor_veteran: '老兵', visitorSays_veteran: '「我守過北邊的河，那裡的霧三個月不散。\n這裡看得到太陽，我想留下來。」',
+    visitorGuards: '跟衛兵一起守城門',
+    met_poet: '詩人送你一座小雕像。想放的時候，到面板裡選地方。', met_trader: '下一艘船會多付兩成，買你賣得最好的那種貨。', met_veteran: '老兵留下來了，城門多一位衛兵。',
+    statue: '放置詩人的雕像', label_statue: '詩人的雕像', built_statue: '詩人的雕像立好了。', orderNoSpot_statue: '現在沒有地方放，雕像先替你收著。',
+    visitorUnknown: '還沒遇過', albumPeople: '遇過的人', albumPhotos: '回到照片', albumPeopleNote: '偶爾會有不太一樣的人走進城裡。',
+    news_poet_0: '有人在圖書館外徘徊，嘴裡唸唸有詞。', news_poet_1: '圖書館員說，最近有個人一直在門口看天。', news_poet_2: '聽說冬天最冷的那幾天，圖書館外會有客人。',
+    news_trader_0: '水手說，下一艘船上有位遠方來的客人。', news_trader_1: '碼頭在傳，有個外地商人想看看我們的貨。', news_trader_2: '有人在打聽，這座城的貨是誰做的。',
+    news_veteran_0: '東門外的路上，有個走得很慢的老人。', news_veteran_1: '衛兵說，秋天會有一位老朋友來。', news_veteran_2: '有人看見一面舊盾牌，正往東門過來。',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '河邊沒有接得到路的空地可以挖陶土，先往河岸鋪路。',
     'orderNoSpot_workshop': '沒有接得到路的 2×2 空地，先往外鋪路。',
@@ -230,6 +241,17 @@ export const translations = {
     advice_cityFullSave: '城牆裡滿了，還有 {percent}% 的人沒工作。現在先存錢蓋凱旋門，還差 {left} 第納里。'
   },
   en: {
+    // The poet, the merchant and the veteran (#56)
+    visitor_poet: 'A poet', visitorSays_poet: '"Snow finds the rooftops and says nothing.\nThis city is unfinished; I add one line."',
+    visitor_trader: 'A merchant from far away', visitorSays_trader: '"Across the sea they ask for what you make.\nI will have the next ship pay you more."',
+    visitor_veteran: 'A veteran', visitorSays_veteran: '"I held a river in the north. The fog lasted three months.\nHere I can see the sun. I would like to stay."',
+    visitorGuards: 'Keeps the gate with the guards',
+    met_poet: 'The poet gives you a small statue. Place it from the panel whenever you like.', met_trader: 'The next ship pays a fifth more for the good you sell best.', met_veteran: 'The veteran stays. One more guard at the gate.',
+    statue: "Place the poet's statue", label_statue: "Poet's statue", built_statue: "The poet's statue is up.", orderNoSpot_statue: 'There is no room now. The statue is kept for you.',
+    visitorUnknown: 'Not met yet', albumPeople: 'People met', albumPhotos: 'Back to the pictures', albumPeopleNote: 'Now and then someone unusual walks into the city.',
+    news_poet_0: 'Someone lingers outside the library, murmuring.', news_poet_1: 'The librarian says a stranger keeps watching the sky by the door.', news_poet_2: 'They say the library has a guest on the coldest days.',
+    news_trader_0: 'Sailors say the next ship brings a guest from far away.', news_trader_1: 'Word at the dock: a foreign merchant wants to see our goods.', news_trader_2: 'Someone is asking who makes the goods of this city.',
+    news_veteran_0: 'An old man is walking slowly up the road to the east gate.', news_veteran_1: 'The guards expect an old friend in autumn.', news_veteran_2: 'A worn shield was seen on its way to the east gate.',
     // Workshops (#53)
     'orderNoSpot_clay-pit': 'No free ground by the river that a road reaches. Lead a road to the bank first.',
     'orderNoSpot_workshop': 'No free 2x2 ground beside a road. Lead a road out first.',
@@ -458,6 +480,17 @@ export const translations = {
     advice_cityFullSave: 'The city is full and {percent}% have no work. Save for the triumphal arch: {left} denarii to go.'
   },
   ja: {
+    // The poet, the merchant and the veteran (#56)
+    visitor_poet: '詩人', visitorSays_poet: '「雪は瓦に降り、音を立てない。\nまだ書きかけのこの町に、一行だけ足しておく。」',
+    visitor_trader: '遠くの商人', visitorSays_trader: '「海の向こうで、この町の品は評判だ。\n次の船には、少し高く買わせよう。」',
+    visitor_veteran: '古参兵', visitorSays_veteran: '「北の川を守っていた。霧が三か月晴れなかった。\nここは日が見える。残らせてくれ。」',
+    visitorGuards: '衛兵と一緒に門を守っている',
+    met_poet: '詩人が小さな像をくれました。好きなときにパネルから置けます。', met_trader: '次の船は、一番売れる品を二割高く買います。', met_veteran: '古参兵が残ります。門の衛兵が一人増えました。',
+    statue: '詩人の像を置く', label_statue: '詩人の像', built_statue: '詩人の像が立ちました。', orderNoSpot_statue: '今は置く場所がありません。像は預かっておきます。',
+    visitorUnknown: 'まだ会っていない', albumPeople: '出会った人', albumPhotos: '写真に戻る', albumPeopleNote: 'ときどき、少し変わった人が町にやって来ます。',
+    news_poet_0: '図書館の外で、何かつぶやく人がいます。', news_poet_1: '司書の話では、入口で空ばかり見ている人がいるそうです。', news_poet_2: '一番寒いころ、図書館の外に客が来るそうです。',
+    news_trader_0: '次の船に、遠くからの客が乗っているそうです。', news_trader_1: '異国の商人がこの町の品を見たがっていると、波止場で評判です。', news_trader_2: 'この町の品は誰が作るのかと、尋ねる人がいます。',
+    news_veteran_0: '東門への道を、ゆっくり歩く老人がいます。', news_veteran_1: '秋に古い友が来ると、衛兵が話しています。', news_veteran_2: '古い盾が東門へ向かっているのを見た人がいます。',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '川のそばに道の届く空き地がありません。先に川岸へ道をのばしましょう。',
     'orderNoSpot_workshop': '道の届く2×2の空き地がありません。先に外へ道をのばしましょう。',

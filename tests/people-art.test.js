@@ -10,7 +10,7 @@ import { validatePixels } from '../src/pixel-art.js';
 import { decodePng } from '../tools/png.mjs';
 
 const looks = Object.keys(PEOPLE);
-const people = looks.filter((look) => !look.startsWith('cart'));
+const people = looks.filter((look) => !look.startsWith('cart') && !PEOPLE[look].drawn);
 
 test('every people sheet on disk is up to date, palette only, alpha 0 or 255', () => {
   const folder = new URL('../assets/people/', import.meta.url);

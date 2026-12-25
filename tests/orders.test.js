@@ -12,6 +12,7 @@ const rich = () => {
   const city = createGameState();
   city.denarii = 50000;
   city.stock.marble = 40;
+  city.visitors.met.poet = 1; // the statue waits (#56)
   return city;
 };
 const key = ([x, y]) => `${x},${y}`;
@@ -26,7 +27,7 @@ test('prices are the ones the design sets', () => {
   assert.deepEqual(ORDER_COSTS, {
     road: 4, housing: 10, farm: 40, 'vegetable-farm': 40,
     school: 50, bathhouse: 50, library: 75, well: 5, prefecture: 30,
-    'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45, arch: 20500
+    'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45, arch: 20500, statue: 0
   });
 });
 
@@ -63,7 +64,7 @@ test('an order takes the price once and reserves the ground', () => {
     const { project } = placeOrder(city, plan);
     assert.equal(city.denarii, 50000 - plan.cost);
     assert.equal(city.projects[0], project);
-    assert.equal(placeOrder(city, plan).reason, kind === 'arch' ? 'onlyOne' : 'noSpot');
+    assert.equal(placeOrder(city, plan).reason, kind === 'arch' ? 'onlyOne' : kind === 'statue' ? 'noStatue' : 'noSpot');
     assert.equal(city.denarii, 50000 - plan.cost);
   }
 });

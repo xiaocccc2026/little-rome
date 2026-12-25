@@ -9,6 +9,7 @@ import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { ORDER_COSTS } from './orders.js';
 import { GOODS } from './trade.js';
+import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
@@ -109,6 +110,8 @@ export function restoreCity(saved) {
   if (state.endingDay !== null && !(Number.isInteger(state.endingDay) && state.endingDay >= 1)) fail('ending');
   if (!saved.events) eventsFromNow(state);
   if (!isEvents(state.events)) fail('events');
+  if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
+  if (!isVisitors(state.visitors)) fail('visitors');
   state.chronicle ??= null; // before v0.2.68 (#55)
   if (!isChronicle(state.chronicle)) fail('chronicle');
   if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined

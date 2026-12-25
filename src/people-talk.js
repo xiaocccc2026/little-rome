@@ -12,7 +12,12 @@ export function personText(city, who, { t, fill, locale }) {
   const homeWords = (home) => fill('personHome', {
     near: place(placeNear(city, home.x, home.y)), home: t(`homeKind_${home.level}`)
   });
+  // Someone special (#56): who they are and what they say.
+  const special = () => `${t(`visitor_${who.is}`)}\n${t(`visitorSays_${who.is}`)}`;
   const says = {
+    poet: special,
+    trader: special,
+    veteran: () => (who.guards ? `${t('visitor_veteran')}\n${t('visitorGuards')}` : special()),
     citizen() {
       const person = citizenOf(city, who.index);
       if (!person) return t('person_stranger');

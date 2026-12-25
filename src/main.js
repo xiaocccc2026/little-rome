@@ -33,6 +33,7 @@ import {
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { createEndingView } from './ending-view.js';
 import { nextRecord, nextTitleGoal, takeEnding, titleOf, titleReached } from './titles.js';
+import { VISITORS, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
 import { cartHasLoad, settleShip } from './harbour.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
@@ -45,7 +46,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.70';
+const APP_VERSION = '0.2.72';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
@@ -121,6 +122,14 @@ const monthText = (month) => fill('newsMonth', {
 });
 const photoCaption = ({ day, population }) => fill('photoCaption', {
   year: Math.floor((day - 1) / 360) + (activeLocale === 'zh-TW' ? 1 : 753), season: t(dateOf(day).season), population: population.toLocaleString('en-US')
+});
+
+// The page of people the player has noticed (#56).
+const peopleMet = () => VISITORS.map((id) => {
+  const day = city.visitors.met[id];
+  return day === undefined
+    ? { picture: `assets/ui/portrait-${id}-unknown.png`, name: t('visitorUnknown'), words: '' }
+    : { picture: `assets/ui/portrait-${id}.png`, name: `${t(`visitor_${id}`)} · ${monthText(Math.floor((day - 1) / 30))}`, words: t(`visitorSays_${id}`) };
 });
 
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
@@ -201,6 +210,7 @@ function renderStats() {
   renderGuidance();
   tradeSheet.render();
   eventCard.render();
+  document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
   document.getElementById('date-value').textContent = formatDate();
@@ -233,7 +243,7 @@ const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
 const album = createAlbum(saveStore.photos);
 const albumSheet = createAlbumSheet({
-  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, onOpen: () => clearTheView()
+  sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, people: peopleMet, onOpen: () => clearTheView()
 });
 albumButton.addEventListener('click', () => {
   albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
@@ -1633,8 +1643,17 @@ const game = new Phaser.Game({
           .setPosition(Math.round(followed.x), Math.round(followed.y) - 26);
         if (!dragState && !pinchActive) panTarget = { x: followed.x, y: followed.y - 24 };
       };
+      // The first time someone special is noticed they give their gift (#56).
+      const greet = (id) => {
+        if (!meetVisitor(city, id)) return;
+        showMessage(`met_${id}`);
+        renderStats();
+        albumSheet.render();
+        autosave();
+      };
       const follow = (person) => {
         select(null);
+        greet(person.who?.is);
         followed = person;
         sayWho();
         selectionLabel.setVisible(true);
@@ -1973,6 +1992,48 @@ const game = new Phaser.Game({
           .slice(0, 3).map(() => 'prefect'));
       };
       showVisitors();
+      // The poet about the library, the merchant by the dock, the veteran
+      // in by the east gate (#56). No label and no news of it.
+      const beforeLibrary = () => {
+        const roads = reachableRoads(city);
+        const library = city.buildings.find(({ kind }) => kind === 'library');
+        const beside = (x, y) => [[x, y + 1], [x + 1, y], [x - 1, y], [x, y - 1]].filter((tile) => roads.has(String(tile)));
+        const start = library && tilesOfBuilding(library).flatMap(([x, y]) => beside(x, y))[0];
+        if (!start) return null;
+        const way = [start];
+        while (way.length < 6) {
+          const next = beside(...way.at(-1)).find((tile) => !way.some((other) => String(other) === String(tile)));
+          if (!next) break;
+          way.push(next);
+        }
+        return [...way, ...way.slice(1, -1).reverse()];
+      };
+      const special = new Map();
+      let veteran = null;
+      const showSpecial = () => {
+        const here = visitorsHere(city);
+        for (const [id, person] of special) {
+          if (here.includes(id) || person === followed) continue;
+          special.delete(id);
+          walkers.splice(walkers.indexOf(person), 1);
+          removePerson(person);
+        }
+        for (const id of here) {
+          const route = !special.has(id) && (id === 'poet' ? beforeLibrary() : [...VISITOR_ROUTES[id], ...VISITOR_ROUTES[id].slice(1, -1).reverse()]);
+          if (!route) continue;
+          const person = Object.assign(makePerson(...route[0], id, { ground: id === 'trader' ? 'grass' : 'road' }), { route, who: { is: id } });
+          special.set(id, person);
+          walkers.push(person);
+        }
+        // Once his story is told he takes his post beside the guards.
+        const post = veteranPost(city);
+        if (post && !veteran && !special.has('veteran')) {
+          veteran = Object.assign(makePerson(...post, 'veteran', { ground: 'grass', standing: true }), { who: { is: 'veteran', guards: true } });
+          guards.push(veteran);
+        }
+      };
+      advanceVisitors(city);
+      showSpecial();
       const eventsView = createEventsView({ scene: this, city, placeArt, cityIso, isFree: (x, y) => !thingOn(city, x, y) });
       eventsView.update(0);
       const tellEvents = (news) => {
@@ -2111,6 +2172,8 @@ const game = new Phaser.Game({
         if (phase === 'docked' && shipPhase !== phase) showNews('shipArrived');
         shipPhase = phase;
         if (passed(1)) {
+          advanceVisitors(city);
+          showSpecial();
           clearRubble();
           checkGoals();
           showVisitors();

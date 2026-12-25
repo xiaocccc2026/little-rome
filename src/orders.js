@@ -2,6 +2,7 @@
 // or asks for another, builders walk over and the thing gets built.
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
+import { statueWaits, veteranPost } from './visitors.js';
 import { newWorks } from './chains.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
@@ -35,7 +36,9 @@ export const ORDER_SPECS = {
   winery: { cost: 45, tiles: [2, 2], jobs: 10, inside: null },
   // The last goal (#45): the money of four years and three shiploads of
   // marble. A city has one, and it stays (src/demolish.js).
-  arch: { cost: 20500, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true }
+  arch: { cost: 20500, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true },
+  // The poet's gift (#56): one, for nothing, and back in store when taken down.
+  statue: { cost: 0, tiles: [1, 1], jobs: 0, inside: true, gift: true }
 };
 export const ORDER_COSTS = Object.fromEntries(
   Object.entries(ORDER_SPECS).map(([kind, { cost }]) => [kind, cost]));
@@ -46,7 +49,7 @@ const ROAD_RUN = 3; // tiles per road order
 const WORK = {
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
   school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40,
-  'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220
+  'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5
 };
 export const BUILDER_RATE = 0.4; // work per builder per game second
 
@@ -78,6 +81,7 @@ export function takenTiles(city) {
   city.buildings.forEach((building) => footprint(artFor(building), building.x, building.y).forEach(add));
   city.projects.forEach(({ tiles }) => tiles.forEach(add));
   GUARDS.forEach(add);
+  if (veteranPost(city)) add(veteranPost(city)); // (#56)
   FESTIVAL_SITES.forEach(add);
   Object.values(QUAY).forEach(add);
   return taken;
@@ -233,7 +237,8 @@ export function costOf(kind, tileCount = 1) {
 // What keeps the city from ordering this at all, wherever it stands:
 // { reason, cost, ... }, or null when it can be paid for.
 export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
-  const { marble = 0, once } = ORDER_SPECS[kind];
+  const { marble = 0, once, gift } = ORDER_SPECS[kind];
+  if (gift && !statueWaits(city)) return { reason: 'noStatue', cost };
   if (once && (city.built[kind] > 0 || city.projects.some((project) => project.kind === kind))) return { reason: 'onlyOne', cost };
   if (city.denarii < cost) return { reason: 'noMoney', cost };
   const have = Math.floor(city.stock.marble);
