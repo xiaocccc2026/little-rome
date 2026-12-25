@@ -1,20 +1,24 @@
-// The little card that asks about a festival, the winter or a fire (#44).
+// The little card that asks about a festival, the winter, a fire (#44) or a wish (#74).
 // Plain DOM; the rules are in src/events.js. It never takes the keyboard
 // and never stops the game.
 import { answerCard, cardOf, clockSpeed } from './events.js';
+import { LOAN, paysLater } from './petitions.js';
+import { pictureUrl } from './picture-url.js';
 
 export const FESTIVAL_NAMES = {
   ludi_romani: 'festivalLudiRomani', saturnalia: 'festivalSaturnalia', floralia: 'festivalFloralia',
   vestalia: 'festivalVestalia', ceres: 'festivalCeres'
 };
 
-export function createEventCard({ card: box, city, t, fill, onAnswer, onLook }) {
+export function createEventCard({ card: box, city, t, fill, onAnswer, onLook, personOf }) {
   const element = (tag, parent, id) => {
     const made = document.createElement(tag);
     if (id) made.id = id;
     parent.append(made);
     return made;
   };
+  const face = element('span', box);
+  face.className = 'event-face';
   const title = element('strong', box, 'event-title');
   const text = element('p', box);
   const look = element('button', text);
@@ -57,16 +61,27 @@ export function createEventCard({ card: box, city, t, fill, onAnswer, onLook }) 
     }
     const what = card.type === 'festival' ? t(FESTIVAL_NAMES[card.id])
       : card.type === 'fire' ? t(card.item.residents !== undefined ? 'house' : card.item.kind === 'market' ? 'market' : `label_${card.item.kind}`) : '';
-    title.textContent = fill(`card_${card.type}`, { what });
-    words.data = fill(`cardText_${card.type}`, { days: card.days });
+    // Who has come (#74): the picture, name and home a tap on them shows.
+    const wish = card.type === 'petition' ? card.id : null;
+    const person = wish && personOf(card.person);
+    face.hidden = !wish;
+    if (wish) {
+      const { look, width, height } = person;
+      Object.assign(face.style, { backgroundImage: `url("${pictureUrl(`assets/people/${look}.png`)}")`, width: `${width * 3}px`, height: `${height * 3}px`, backgroundSize: `${width * 12}px auto` });
+    }
+    title.textContent = fill(`card_${card.type}`, { what, name: person?.name });
+    words.data = wish ? fill('cardText_petition', { home: person.home, words: fill(`petition_${wish}`, { cost: card.options[0].cost }) })
+      : fill(`cardText_${card.type}`, { days: card.days });
     slow.hidden = city.speedScale <= 1 || clockSpeed(city) === city.speedScale;
     slow.textContent = t('cardSlow');
-    look.hidden = card.type !== 'fire';
+    look.hidden = card.x === undefined;
     look.textContent = t('cardLook');
     card.options.forEach(({ id, cost, affordable }, index) => {
       const { button, name, effect } = buttons[index];
-      name.textContent = `${t(`answer_${card.type}_${id}`)} · ${cost ? fill('cardCost', { cost }) : t('cardFree')}`;
-      effect.textContent = t(`effect_${card.type}_${id}`);
+      const about = wish ? `petition_${id}_${wish}` : `${card.type}_${id}`;
+      const price = cost ? fill('cardCost', { cost }) : t(id === 'yes' && paysLater(wish) ? 'cardLater' : 'cardFree');
+      name.textContent = `${t(id === 'no' ? 'answer_petition_no' : `answer_${about}`)} · ${price}`;
+      effect.textContent = fill(`effect_${about}`, { back: LOAN.back });
       button.disabled = !affordable;
     });
   }

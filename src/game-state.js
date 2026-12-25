@@ -7,11 +7,16 @@
 // there is a single copy of each rule. City coordinates throughout;
 // the screen's iso x is city x + 4.
 
+import { FOOD } from './balance.js';
+import { startingWalls } from './districts.js';
+import { SCENARIOS, scenarioOf } from './scenarios.js';
 import { startingEvents } from './events.js';
+import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
 import { startingHarbour } from './trade.js';
+import { startingRecord } from './record.js';
 import { startingVisitors } from './visitors.js';
 import { startingStock } from './warehouse-stock.js';
 import { startWorks } from './workshops.js';
@@ -23,15 +28,15 @@ const SECONDS_PER_DAY = 2;
 // The starting city's fixed workplaces (farms, market, workshop, warehouse,
 // dock, construction) on top of the staffed public facilities. Buildings
 // the player adds (#5) carry their own `jobs`.
-const FIXED_JOBS = 236;
+const FIXED_JOBS = SCENARIOS.road.jobs;
 // Food, from docs/data-standards.md: a wheat farm brings in 19.2 loads of
 // 100 a year, a person eats half a unit a month, a granary holds 2400.
 // Vineyards make wine, which is not food.
-const MONTHLY_FOOD_PER_FARM = 160;
+const MONTHLY_FOOD_PER_FARM = FOOD.farm;
 // A vegetable farm brings in 9.6 loads a year where wheat brings 19.2
 // (docs/data-standards.md), so half the food for the same ten workers.
-const MONTHLY_FOOD_PER_VEGETABLE_FARM = 80;
-const FOOD_PER_RESIDENT_MONTH = 0.5;
+const MONTHLY_FOOD_PER_VEGETABLE_FARM = FOOD.vegetableFarm;
+const FOOD_PER_RESIDENT_MONTH = FOOD.person;
 const GRANARY_CAPACITY = 2400;
 
 // Starting road network, as segments. The x=19 column bridges the
@@ -54,8 +59,9 @@ function startingRoads() {
 
 // Starting residences: [x, y, residents]. Nine occupied houses hold
 // the starting 186 people; the rest are empty plots immigrants fill.
-function startingResidences() {
-  return [
+// `total` spreads that many people over the same nine houses instead.
+function startingResidences(total = null) {
+  const homes = [
     [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
     [4,8,20],[6,8,20],[7,7,20],[8,3,21],
     [2,5,0],[2,7,0],[4,3,0],[4,5,0],[4,7,0],
@@ -64,7 +70,10 @@ function startingResidences() {
     [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
     [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
     [7,11,0],[10,3,0],[11,3,0],[12,4,0],[14,8,0],[8,10,0]
-  ].map(([x, y, residents]) => {
+  ];
+  const lived = homes.filter(([, , residents]) => residents > 0).length;
+  return homes.map(([x, y, usual], index) => {
+    const residents = total === null || usual === 0 ? usual : Math.floor(total / lived) + (index < total % lived ? 1 : 0);
     const level = startingHouseLevel({ x, y });
     return { x, y, residents, capacity: capacityOf({ level }), level, workersRecruited: 0, buildersAssigned: 0 };
   });
@@ -91,54 +100,45 @@ function startingBuildings() {
   ];
 }
 
-// City wall, one piece per tile (#9). It stays on the north bank and
-// leaves the farms outside. Two gates: the road to Rome passes the east
-// one, the south one faces the dock.
-function startingWalls() {
-  const [west, east, north, south] = [-4, 18, -4, 12];
-  const special = new Map([
-    [`${west},${north}`, 'wall-tower'], [`${east},${north}`, 'wall-tower'],
-    [`${west},${south}`, 'wall-tower'], [`${east},${south}`, 'wall-tower'],
-    ['4,12', 'wall-tower'], ['11,12', 'wall-tower'], ['12,12', 'wall-gate-x'], ['13,12', 'wall-tower'],
-    ['18,5', 'wall-tower'], ['18,6', 'wall-gate-y'], ['18,7', 'wall-tower']
-  ]);
-  const walls = [];
-  const add = (x, y, straight) => walls.push({ kind: special.get(`${x},${y}`) ?? straight, x, y });
-  for (let x = west; x <= east; x += 1) { add(x, north, 'wall-x'); add(x, south, 'wall-x'); }
-  for (let y = north + 1; y < south; y += 1) { add(west, y, 'wall-y'); add(east, y, 'wall-y'); }
-  return walls;
-}
-
-function createGameState() {
+// `scenario` is how the city begins (#58, src/scenarios.js).
+function createGameState(scenario = 'road') {
+  const start = SCENARIOS[scenario];
+  if (!start) throw new RangeError(`Unknown start: ${scenario}`);
   const city = {
-    denarii: 2450,
-    population: 186,
+    scenario,
+    name: '', // what the player calls it (#76)
+    denarii: start.denarii,
+    population: start.residents ?? 186,
     gameDay: 1,
     elapsedGameSeconds: 0,
     speedScale: 1,
     paused: false,
-    taxRatePercent: 7,
+    taxRatePercent: start.taxRatePercent,
     deficitMonths: 0,
     stock: startingStock(), // the warehouse, good by good (src/warehouse-stock.js)
     harbour: startingHarbour(), // the player's orders for the merchant ship (src/harbour.js)
-    foodStock: 600,
+    foodStock: start.food,
     lastSettlement: null,
     roads: startingRoads(),
-    residences: startingResidences(),
-    buildings: startingBuildings(),
-    walls: startingWalls(),
+    residences: startingResidences(start.residents),
+    buildings: startingBuildings().filter(({ kind }) => start.theater || kind !== 'theater'),
+    walls: start.walls ? startingWalls() : [],
     projects: [], // building sites the player ordered (src/orders.js)
     immigrantsArrived: 0, // households, not people
-    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0,
-      'clay-pit': 0, workshop: 0, 'olive-farm': 0, 'oil-press': 0, vineyard: 0, winery: 0, arch: 0, 'district-north': 0, 'district-south': 0, statue: 0 }, // orders finished
+    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0, 'small-temple': 0, clinic: 0,
+      'clay-pit': 0, workshop: 0, 'olive-farm': 0, 'oil-press': 0, vineyard: 0, winery: 0, arch: 0, 'district-north': 0, 'district-south': 0, 'city-wall': 0, statue: 0 }, // orders finished
     deliveries: [], // carts on the road (src/workshops.js)
     chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
     visitors: startingVisitors(), // the poet, the merchant, the veteran (src/visitors.js)
+    record: startingRecord(), // what badges look back on (src/codex.js)
     events: startingEvents(), // festivals, winter, fire (src/events.js)
+    petitions: startingPetitions(), // what the people ask for (src/petitions.js)
     goalsMet: [], // ids, src/guidance.js
-    mostPeople: 186, // ever, for the title (src/titles.js)
+    cheered: 0, // the mark all four ratings were celebrated at (src/city-rating.js)
+    mostPeople: start.residents ?? 186, // ever, for the title (src/titles.js)
     endingDay: null // when the first game ended (src/titles.js)
   };
+  if (start.ships > 1) city.harbour.sales = []; // what the last goal counts
   startWorks(city);
   return city;
 }
@@ -164,7 +164,7 @@ function unemploymentRate(city, facilityJobs = city.buildings
   .reduce((sum, building) => sum + (building.workersRequired ?? 0), 0)) {
   const workingPopulation = Math.max(1, Math.floor(city.population / 2));
   const addedJobs = city.buildings.reduce((sum, building) => sum + (building.jobs ?? 0), 0);
-  return Math.min(1, Math.max(0, 1 - (FIXED_JOBS + facilityJobs + addedJobs) / workingPopulation));
+  return Math.min(1, Math.max(0, 1 - (scenarioOf(city).jobs + facilityJobs + addedJobs) / workingPopulation));
 }
 
 // Monthly settlement: residential tax in, road/public maintenance out,

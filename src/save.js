@@ -479,12 +479,13 @@ function createSaveStore(options = {}) {
     return saved;
   }
 
-  async function importSave(input, { slot, overwrite = false } = {}) {
+  async function importSave(input, { slot, overwrite = false, check = () => {} } = {}) {
     const source = parseImport(input);
     const targetSlot = slot === undefined ? source.slot : slot;
     assertSlot(targetSlot);
     if (typeof overwrite !== 'boolean') throw new TypeError('overwrite must be a boolean');
     const state = validateAndCopyState(source.state);
+    check(state); // throws when this is no city to play (#69)
     const migrated = source.saveSchemaVersion < SAVE_SCHEMA_VERSION;
     const importedVersion = migrated ? SAVE_SCHEMA_VERSION : source.saveSchemaVersion;
     const imported = {
@@ -541,8 +542,7 @@ function createSaveStore(options = {}) {
       request.onsuccess = () => setResult(request.result);
     }),
     put: (photo) => withPhotos('readwrite', () => { photoMemory.set(photo.id, photo); }, (store) => { store.put(photo); }),
-    remove: (id) => withPhotos('readwrite', () => { photoMemory.delete(id); }, (store) => { store.delete(id); }),
-    clear: () => withPhotos('readwrite', () => photoMemory.clear(), (store) => { store.clear(); })
+    remove: (id) => withPhotos('readwrite', () => { photoMemory.delete(id); }, (store) => { store.delete(id); })
   };
 
   return {

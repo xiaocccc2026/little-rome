@@ -67,6 +67,11 @@ export const CITY_ART = {
   'goods-marble-1': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
   'goods-marble-2': { tiles: [1, 1], size: [40, 26], anchor: [20, 28], height: 0 },
   'goods-marble-3': { tiles: [1, 1], size: [40, 34], anchor: [20, 36], height: 0 },
+  // The city rating (#72).
+  'small-temple': { tiles: [2, 2], size: [95, 92], anchor: [45, 96], height: 40 },
+  'small-temple-damaged': { tiles: [2, 2], size: [95, 92], anchor: [45, 96], height: 40 },
+  'clinic': { tiles: [1, 1], size: [44, 47], anchor: [22, 49], height: 22 },
+  'clinic-damaged': { tiles: [1, 1], size: [44, 47], anchor: [22, 49], height: 22 },
   // Festivals, firewood, prefects and what a fire leaves (#44).
   'prefecture': { tiles: [1, 1], size: [44, 63], anchor: [22, 64], height: 20 },
   'goods-firewood-1': { tiles: [1, 1], size: [27, 18], anchor: [14, 24], height: 0 },
@@ -144,6 +149,17 @@ export const EFFECT_ART = {
   'fire-big': { frame: [32, 40], anchor: [16, 40] },
   'smoke': { frame: [28, 48], anchor: [14, 48] }
 };
+
+// Pictures that have a second one with snow on the roof (#70), in
+// assets/winter/. The rest look the same all year.
+export const WINTER_ART = new Set([
+  'clinic', 'small-temple',
+  'bathhouse', 'farm-olive', 'farm-vegetable', 'farm-vineyard', 'farm-wheat', 'granary', 'house-0',
+  'house-1', 'house-2', 'house-2b', 'house-2c', 'house-3', 'house-3b', 'house-3c', 'house-4', 'house-4b',
+  'house-4c', 'house-5', 'house-5b', 'house-5c', 'house-6', 'house-6b', 'house-6c', 'house-7', 'house-7b',
+  'house-7c', 'library', 'market', 'school', 'temple', 'theater', 'warehouse-1', 'warehouse-2',
+  'warehouse-3', 'well', 'workshop-oil', 'workshop-pottery', 'workshop-wine'
+]);
 
 // Every image main.js preloads from assets/buildings/.
 export const CITY_ART_KEYS = [...Object.keys(CITY_ART), 'tree', 'cypress'];

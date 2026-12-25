@@ -1,6 +1,7 @@
 // How houses grow (#8, #43): food and a road first, then one service
 // after another. Levels are the pictures house-0 (tent) to house-7
 // (palace); the screen shows them as 1 to 8. Pure rules.
+import { GROW_DAYS, HOUSE_CAPACITY } from './balance.js';
 import { isCold } from './events.js';
 import { reachableRoads } from './orders.js';
 import { servicesOf } from './services.js';
@@ -8,12 +9,12 @@ import { goodsAtHand } from './workshops.js';
 
 export const MAX_HOUSE_LEVEL = 7;
 // One house changes every few days, so the player can watch it happen.
-export const GROW_DAYS = 6;
+export { GROW_DAYS };
 // What a house must have to reach each level, on top of all before it.
 export const LEVEL_SERVICES = [
   [], [], [], ['well'], ['market'], ['temple', 'school', 'pottery'], ['bathhouse', 'oil'], ['library', 'theater', 'wine']
 ];
-const CAPACITY = [28, 28, 28, 28, 28, 36, 44, 52];
+const CAPACITY = HOUSE_CAPACITY;
 // Nobody is thrown out when a house falls back: it only takes no more in.
 export const capacityOf = ({ level, residents = 0 }) => Math.max(CAPACITY[level], residents);
 

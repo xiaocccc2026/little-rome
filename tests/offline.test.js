@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { isApple, isNewer, keepForOffline, offerInstall, versionIn, watchForUpdate } from '../src/offline.js';
+import { pictureUrl } from '../src/picture-url.js';
 import { decodePng } from '../tools/png.mjs';
 import { pictures } from '../tools/offline-list.mjs';
 
@@ -73,6 +74,22 @@ test('every picture is asked for with the version, so new code never meets an ol
       assert.match(address, file === 'index.html' ? new RegExp(`\\.png\\?v=${VERSION.replaceAll('.', '\\.')}$`) : /\.png\?v=\$\{APP_VERSION\}$/, address);
     }
   }
+});
+
+// Any other script asks through pictureUrl(). These two only name files;
+// their sheets do the asking.
+const NAMES_ONLY = ['codex.js', 'postcard.js'];
+test('no script forgets the version of a picture', () => {
+  for (const file of readdirSync(new URL('../src/', import.meta.url)).filter((name) => name.endsWith('.js') && !NAMES_ONLY.includes(name))) {
+    read(`src/${file}`).split('\n').forEach((line, index) => {
+      if (/^\s*\/\//.test(line)) return;
+      const asked = [...line.matchAll(/[`'"]assets\/(?!app\/)/g)].length;
+      const versioned = [...line.matchAll(/pictureUrl\([`'"]assets\/|\.png\?v=\$\{APP_VERSION\}/g)].length;
+      assert.ok(versioned >= asked, `src/${file}:${index + 1}`);
+    });
+  }
+  // On the site the module has the version in its own address.
+  assert.equal(pictureUrl('assets/ui/a.png'), 'assets/ui/a.png');
 });
 
 test('without a network the kept game opens, whatever is in the address', async () => {

@@ -2,35 +2,36 @@
 // in src/harbour.js. `placeArt(art, x, y)` and `cityIso(x, y)` belong to
 // the scene in main.js; `isFree(x, y)` says a quay tile is not in use.
 import { BERTH, QUAY } from './city-art.js';
-import { quayPiles, shipAt, shipLoaded } from './harbour.js';
+import { quayPiles, shipLoaded, shipsAt } from './harbour.js';
 
 const PILE_ART = { pottery: 'jars', oil: 'oil', wine: 'wine', wheat: 'sacks', marble: 'marble' };
 const UPSTREAM = 38; // tiles from the berth to beyond the edge of the map
 
 export function createHarbourView({ city, placeArt, cityIso, isFree }) {
   const berth = cityIso(BERTH.x, BERTH.y);
-  let ship = null; // { art, sprite, left, top, depth }
+  const ships = []; // { art, sprite, left, top, depth } or null; the river port has two (#58)
   const piles = new Map(); // good -> { level, sprite }
 
-  function showShip() {
-    const { phase, at } = shipAt(city);
+  function showShip(state, index) {
+    const { phase, at } = state;
+    let ship = ships[index];
     if (phase === 'away') {
       ship?.sprite.destroy();
-      ship = null;
-      return phase;
+      ships[index] = null;
+      return;
     }
-    const art = `merchant-${phase === 'out' ? 'out' : 'in'}-${shipLoaded(city) ? 'full' : 'empty'}`;
+    const art = `merchant-${phase === 'out' ? 'out' : 'in'}-${shipLoaded(city, state) ? 'full' : 'empty'}`;
     if (ship?.art !== art) {
       ship?.sprite.destroy();
       const sprite = placeArt(art, BERTH.x, BERTH.y);
       ship = { art, sprite, left: sprite.x, top: sprite.y, depth: sprite.depth };
+      ships[index] = ship;
     }
     // It slows down into the berth and gathers way as it leaves.
     const away = { in: (1 - at) ** 2, docked: 0, out: at ** 2 }[phase] * UPSTREAM;
     const here = cityIso(BERTH.x - away, BERTH.y);
     const [dx, dy] = [Math.round(here.x - berth.x), Math.round(here.y - berth.y)];
     ship.sprite.setPosition(ship.left + dx, ship.top + dy).setDepth(ship.depth + dy);
-    return phase;
   }
 
   function showPiles() {
@@ -44,12 +45,14 @@ export function createHarbourView({ city, placeArt, cityIso, isFree }) {
   }
 
   return {
-    // Returns the phase the ship is in.
+    // Returns the phase each ship is in.
     update() {
       showPiles();
-      return showShip();
+      const now = shipsAt(city);
+      now.forEach(showShip);
+      return now.map(({ phase }) => phase);
     },
-    // The ship's picture, for finding what was tapped.
-    shipSprite: () => ship?.sprite ?? null
+    // The ships' pictures, for finding what was tapped.
+    shipSprites: () => ships.filter(Boolean).map(({ sprite }) => sprite)
   };
 }

@@ -2,13 +2,18 @@
 // src/save.js; this file only knows what a valid city looks like.
 import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
+import { CHEERS } from './city-rating.js';
 import { isChronicle } from './chronicle.js';
 import { eventsFromNow, isEvents } from './events.js';
 import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
+import { isPetitions } from './petitions.js';
+import { SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
+import { cleanName } from './postcard.js';
+import { isRecord, startingRecord } from './record.js';
 import { GOODS } from './trade.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
@@ -82,6 +87,7 @@ export function restoreCity(saved) {
       }
     }
   }
+  if (!SCENARIO_IDS.includes(state.scenario)) fail('scenario'); // none before v0.2.76: the first start
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
@@ -115,9 +121,16 @@ export function restoreCity(saved) {
   if (!isAmount(state.mostPeople)) fail('title');
   if (state.endingDay !== null && !(Number.isInteger(state.endingDay) && state.endingDay >= 1)) fail('ending');
   if (!saved.events) eventsFromNow(state);
+  // Before v0.2.79 nobody kept the festivals and fires of the year (#72).
+  Object.assign(state.events, { held: state.events.held ?? [], fires: state.events.fires ?? [] });
   if (!isEvents(state.events)) fail('events');
+  if (!isPetitions(state.petitions)) fail('petitions'); // none before v0.2.82 (#74): nobody has asked yet
+  if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');
+  if (!saved.record) state.record = startingRecord(state.gameDay); // before v0.2.81 (#75)
+  if (!isRecord(state.record)) fail('record');
+  state.name = cleanName(state.name); // none before v0.2.83 (#76)
   state.chronicle ??= null; // before v0.2.68 (#55)
   if (!isChronicle(state.chronicle)) fail('chronicle');
   if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined

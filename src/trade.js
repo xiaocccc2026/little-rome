@@ -3,12 +3,13 @@
 // how much the city asks for until the player changes it. Wheat goes by
 // the sack of ten rations; everything else by the load. `keep` is what
 // stays in the warehouse for the houses, also the player's to change (#53).
+import { SHIP } from './balance.js';
 const GOODS = {
-  pottery: { way: 'sell', price: 2, quota: 30, amount: 25, on: true, step: 5, keep: 10 },
-  oil: { way: 'sell', price: 3, quota: 15, amount: 15, on: false, step: 5, keep: 5 },
-  wine: { way: 'sell', price: 4, quota: 15, amount: 15, on: false, step: 5, keep: 5 },
-  wheat: { way: 'buy', price: 4, quota: 40, amount: 20, on: false, step: 10 },
-  marble: { way: 'buy', price: 15, quota: 10, amount: 5, on: false, step: 1 }
+  pottery: { way: 'sell', ...SHIP.pottery, amount: 25, on: true, step: 5, keep: 10 },
+  oil: { way: 'sell', ...SHIP.oil, amount: 15, on: false, step: 5, keep: 5 },
+  wine: { way: 'sell', ...SHIP.wine, amount: 15, on: false, step: 5, keep: 5 },
+  wheat: { way: 'buy', ...SHIP.wheat, amount: 20, on: false, step: 10 },
+  marble: { way: 'buy', ...SHIP.marble, amount: 5, on: false, step: 1 }
 };
 
 // The player's standing orders, and the month of the last ship that was

@@ -350,3 +350,42 @@ Run browser tests in Chromium and at least one WebKit or Firefox build. In manua
 - Autosave, manual save, reload, migration, and failure states are verified.
 - Missing locale keys fall back to English instead of leaking internal keys.
 - Browser use remains functional offline when the static app bundle is already available.
+
+## 三語對照表（#68）
+
+一樣東西一個名字。加新的字之前先查這裡，改名字也要改這裡。
+
+| 中文 | English | 日本語 | 說明 |
+| --- | --- | --- | --- |
+| 住宅 | home | 住宅 | 房子的等級名稱（帳篷、茅草屋…）另外算 |
+| 道路 | road | 道路 | 日文動詞用「敷く」「延ばす」 |
+| 麥田 | wheat farm | 麦畑 | 種小麥的；「農場／farm／農場」是麥田和蔬菜農場的總稱 |
+| 蔬菜農場 | vegetable farm | 野菜農場 |  |
+| 陶器工坊 | pottery workshop | 陶器工房 | 做出來的貨是「陶器／pottery／陶器」 |
+| 橄欖園、榨油坊 | olive farm, oil press | オリーブ園、搾油所 |  |
+| 葡萄園、釀酒坊 | vineyard, winery | ぶどう園、ワイン醸造所 |  |
+| 浴場 | bathhouse | 浴場 | 英文不寫 baths |
+| 劇場 | theatre | 劇場 | 英文用英式拼法（theatre、neighbour、storey） |
+| 消防隊 | fire station | 消防隊 |  |
+| 小神殿 | small temple | 小神殿 | 開城的大神殿仍叫神殿 |
+| 診所 | clinic | 診療所 |  |
+| 城市評價 | city rating | 都市の評価 | 四項：信仰 faith 信仰、醫療 health 医療、治安 safety 治安、繁榮 wealth 繁栄 |
+| 糧倉、倉庫 | granary, warehouse | 穀物庫、倉庫 |  |
+| 碼頭 | dock | 埠頭 | 不寫 harbour、港、波止場 |
+| 碼頭交易 | dock trade | 埠頭の取引 |  |
+| 城牆 | walls | 城壁 |  |
+| 凱旋門 | triumphal arch | 凱旋門 | 按鈕和短句可以只寫 arch |
+| 第納里 | denarii | デナリウス | 不縮寫成「デナリ」 |
+| 顧問 | advisor | 顧問 |  |
+| 下令 | orders | 命令 | 面板的分頁 |
+| 確定、換一塊、取消 | Build here, Another spot, Cancel | ここに建てる、別の場所、やめる | 文章提到按鈕要一字不差，測試會檢查 |
+| 儲存、讀取、存檔 | save, load, save | セーブ、ロード、セーブデータ |  |
+| 招募員 | recruiter | 採用係 |  |
+| 名分 | rank | 格 | 小村、村鎮、城鎮、羅馬的城 |
+| 設定 | settings | 設定 |  |
+| 新手引導 | first steps | 最初の手引き |  |
+| 環境音 | street sounds | 環境音 |  |
+| 音效、配樂 | effects, music | 効果音、音楽 |  |
+| 地圖標籤 | map labels | 地図のラベル |  |
+
+語言存在 `localStorage`（`src/settings.js`），城市的存檔照舊在 IndexedDB。

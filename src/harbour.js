@@ -2,6 +2,8 @@
 // one moment it pays. Money and goods move together when the ship casts
 // off, never at the end of the month as well. Pure rules; the picture is
 // src/harbour-view.js, the sheet src/trade-sheet.js.
+import { RATIONS_PER_SACK } from './balance.js';
+import { scenarioOf } from './scenarios.js';
 import { GRANARY_CAPACITY, SECONDS_PER_DAY } from './game-state.js';
 import { GOODS, calculateMonthlyTradeNet, calculateTradeValue } from './trade.js';
 import { noteSales } from './visitors.js';
@@ -11,15 +13,21 @@ export const MONTH_DAYS = 30;
 // Days into the month. The ship is a matter of the date alone, so a save
 // made while it lies at the dock opens with it still there.
 export const SHIP_DAYS = { in: 4, docked: 12, out: 20, away: 28 };
-export const RATIONS_PER_SACK = 10;
+export { RATIONS_PER_SACK };
 const BONUS = 0.2;
+const YEAR = 360;
 
 const dayOf = (city) => city.elapsedGameSeconds / SECONDS_PER_DAY;
 
-// Where the ship is: `at` runs 0..1 through the phase, `days` is how long
+// The river port has two ships, half a month apart (#58).
+const shipsOf = (city) => scenarioOf(city).ships;
+const cycleOf = (city) => MONTH_DAYS / shipsOf(city);
+
+// Where a ship is: `at` runs 0..1 through the phase, `days` is how long
 // until it docks (or, when docked, until it leaves).
-export function shipAt(city) {
-  const day = dayOf(city) % MONTH_DAYS;
+function whereIs(started, index, cycle) {
+  // The second ship has not come before its first half month.
+  const day = started < index * cycle ? 0 : (started - index * cycle) % MONTH_DAYS;
   const phase = day < SHIP_DAYS.in || day >= SHIP_DAYS.away ? 'away'
     : day < SHIP_DAYS.docked ? 'in'
       : day < SHIP_DAYS.out ? 'docked' : 'out';
@@ -28,6 +36,10 @@ export function shipAt(city) {
   const next = phase === 'docked' ? SHIP_DAYS.out : SHIP_DAYS.docked;
   return { phase, at, days: Math.max(1, Math.ceil(next - day + (next > day ? 0 : MONTH_DAYS))) };
 }
+export const shipsAt = (city) => Array.from({ length: shipsOf(city) }, (_, index) => whereIs(dayOf(city), index, cycleOf(city)));
+// The one that matters now: at the dock, or else the next to arrive.
+export const shipAt = (city) => shipsAt(city)
+  .sort((a, b) => (b.phase === 'docked') - (a.phase === 'docked') || a.days - b.days)[0];
 
 // What a ship leaving now would do, good by good: `amount` is what really
 // changes hands and `limit` why it is less than asked. Sales come first,
@@ -42,7 +54,7 @@ export function tradePlan(city) {
     const limits = way === 'sell' ? { stock: Math.max(0, Math.floor(stock[good] - (order.keep ?? 0))) } : {
       ...(good === 'wheat'
         ? { granary: Math.floor((GRANARY_CAPACITY - city.foodStock) / RATIONS_PER_SACK) }
-        : { warehouse: Math.floor(roomFor(stock, good)) }),
+        : { warehouse: Math.floor(roomFor(stock, good, scenarioOf(city).shelves)) }),
       money: Math.floor(money / price)
     };
     const [limit, most] = Object.entries(limits).sort((a, b) => a[1] - b[1])[0];
@@ -65,11 +77,13 @@ export function tradePlan(city) {
   return { rows, income: sum(exports) + bonus, spending: sum(imports), net: tradeBalance + bonus, bonus };
 }
 
-// The month of the newest ship that has already left.
-const monthLeft = (city) => {
-  const day = dayOf(city);
-  return Math.floor(day / MONTH_DAYS) - (day % MONTH_DAYS < SHIP_DAYS.out ? 1 : 0);
-};
+// The number of the newest ship that has already left, from 0. With one
+// ship that is its month.
+const monthLeft = (city) => Math.floor((dayOf(city) - SHIP_DAYS.out) / cycleOf(city));
+
+// Loads sold in the last twelve months, for cities that live by it (#58).
+export const soldInYear = ({ harbour, gameDay }) => (harbour.sales ?? [])
+  .reduce((sum, { day, amount }) => sum + (day > gameDay - YEAR ? amount : 0), 0);
 
 // A city from before the ships owes nothing for the months behind it.
 export function skipPastShips(city) {
@@ -90,6 +104,11 @@ export function settleShip(city) {
   city.harbour.last = {
     amounts: Object.fromEntries(rows.map(({ good, amount }) => [good, amount])), income, spending, net
   };
+  const amount = rows.reduce((sum, row) => sum + (row.way === 'sell' ? row.amount : 0), 0);
+  if (city.record) city.record.sold += amount; // for a badge (#75)
+  if (city.harbour.sales) {
+    city.harbour.sales = [...city.harbour.sales.filter(({ day }) => day > city.gameDay - YEAR), { day: city.gameDay, amount }];
+  }
   noteSales(city, city.harbour.last.amounts);
   if (bonus) city.visitors.bonus = false;
   return city.harbour.last;
@@ -115,8 +134,7 @@ export function quayPiles(city) {
 
 // Does the ship carry anything right now? It comes full when the city
 // buys, and leaves full when the city sold.
-export function shipLoaded(city) {
-  const { phase, at } = shipAt(city);
+export function shipLoaded(city, { phase, at } = shipAt(city)) {
   if (phase === 'out') return (city.harbour.last?.income ?? 0) > 0;
   const { income, spending } = tradePlan(city);
   return phase === 'docked' && at >= 0.5 ? income > 0 : spending > 0;
@@ -136,4 +154,6 @@ const isOrder = (order, { quota, way }) => order && typeof order.on === 'boolean
 
 export const isHarbour = (harbour) => Boolean(harbour) && Number.isInteger(harbour.paidMonth)
   && Object.entries(GOODS).every(([good, rules]) => isOrder(harbour.orders?.[good], rules))
+  && (harbour.sales === undefined || (Array.isArray(harbour.sales)
+    && harbour.sales.every((sale) => Number.isFinite(sale?.day) && Number.isFinite(sale.amount) && sale.amount >= 0)))
   && (harbour.last === null || (Number.isFinite(harbour.last?.net) && Boolean(harbour.last.amounts)));

@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { demolish, thingOn } from '../src/demolish.js';
-import { DISTRICTS, DISTRICT_KINDS, areasOf, gainOf, inside, newWalls } from '../src/districts.js';
+import { DISTRICTS, DISTRICT_KINDS, GROWTH, areasOf, gainOf, inside, newWalls } from '../src/districts.js';
 import { createGameState } from '../src/game-state.js';
 import { arrivalRate } from '../src/events.js';
+import { welcome } from '../src/city-rating.js';
 import { translations } from '../src/i18n.js';
 import { riverKind } from '../src/pixel-art.js';
 import {
@@ -26,7 +27,7 @@ const key = ([x, y]) => `${x},${y}`;
 
 test('a district costs its price once and gives the tiles it promises', () => {
   const city = rich();
-  for (const kind of DISTRICT_KINDS) {
+  for (const kind of GROWTH) {
     const tiles = () => {
       let count = 0;
       for (let x = -30; x <= 40; x += 1) for (let y = -30; y <= 50; y += 1) if (areasOf(city).some((box) => inside(box, x, y))) count += 1;
@@ -66,13 +67,13 @@ test('the old north wall goes, the rings are closed, and every street can be rea
   assert.equal(city.walls.some(({ x, y }) => y === -4 && x > -4 && x < 18), false);
   const standing = new Set(city.walls.map(({ x, y }) => key([x, y])));
   assert.equal(standing.size, city.walls.length, 'no wall twice');
-  for (const kind of DISTRICT_KINDS) {
+  for (const kind of GROWTH) {
     for (const { x, y } of newWalls(kind)) assert.ok(standing.has(key([x, y])));
     assert.equal(newWalls(kind).filter((wall) => wall.kind === 'wall-gate-y').length, 1);
   }
   const reached = reachableRoads(city);
   for (const { x, y } of city.roads) assert.ok(reached.has(key([x, y])), `street ${x},${y}`);
-  for (const kind of DISTRICT_KINDS) {
+  for (const kind of GROWTH) {
     for (const tile of DISTRICTS[kind].street) assert.ok(reached.has(key(tile)));
   }
 });
@@ -111,7 +112,7 @@ test('a farm where the wall must go: refused, named, and fine once it is gone', 
 
 test('saved half way and afterwards, walls and sites come back the same', () => {
   let city = rich();
-  for (const kind of DISTRICT_KINDS) {
+  for (const kind of GROWTH) {
     const { project } = placeOrder(city, planOrder(city, kind).plan);
     for (let part = 0; part < 20; part += 1) advanceProject(project, 3, 1);
     city = reopened(city);
@@ -127,9 +128,9 @@ test('saved half way and afterwards, walls and sites come back the same', () => 
 
 test('a save from before the districts loads with none', () => {
   const old = serializeCity(createGameState());
-  for (const kind of DISTRICT_KINDS) delete old.built[kind];
+  for (const kind of GROWTH) delete old.built[kind];
   const city = restoreCity(old);
-  assert.deepEqual(DISTRICT_KINDS.map((kind) => city.built[kind]), [0, 0]);
+  assert.deepEqual(GROWTH.map((kind) => city.built[kind]), [0, 0]);
   assert.ok(planOrder(Object.assign(city, { denarii: 9000 }), 'district-north').plan);
 });
 
@@ -150,8 +151,9 @@ test('every word for the districts is there in three languages', () => {
 
 test('the north gate lets households in more often, and a card never slows that', () => {
   const city = rich();
-  assert.equal(arrivalRate(city), 1);
-  assert.equal(4 / arrivalRate(open(city, 'district-north')), 3);
+  assert.equal(arrivalRate(city), welcome(city));
+  open(city, 'district-north');
+  assert.ok(Math.abs(4 * welcome(city) / arrivalRate(city) - 3) < 1e-9);
 });
 
 // Acceptance for #52: five years on the advisor's word, with and without

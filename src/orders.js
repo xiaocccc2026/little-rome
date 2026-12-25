@@ -3,8 +3,10 @@
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
+import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, WORK } from './balance.js';
 import { newWorks } from './chains.js';
-import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
+import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, onRing, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
+import { hasWall, scenarioOf } from './scenarios.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
 
@@ -18,44 +20,39 @@ const publicOrder = (kind) => {
   return { cost, tiles, workersRequired, monthlyMaintenance, inside: true };
 };
 export const ORDER_SPECS = {
-  road: { cost: 4 },
-  housing: { cost: 10, tiles: [1, 1], inside: true },
-  farm: { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
-  'vegetable-farm': { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
+  road: { cost: COSTS.road },
+  housing: { cost: COSTS.housing, tiles: [1, 1], inside: true },
+  farm: { cost: COSTS.farm, tiles: [4, 4], jobs: JOBS, inside: false },
+  'vegetable-farm': { cost: COSTS['vegetable-farm'], tiles: [4, 4], jobs: JOBS, inside: false },
   school: publicOrder('school'),
   bathhouse: publicOrder('bathhouse'),
   library: publicOrder('library'),
   prefecture: publicOrder('prefecture'),
-  well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true },
+  'small-temple': publicOrder('temple'), // (#72)
+  clinic: publicOrder('clinic'),
+  well: { cost: COSTS.well, tiles: [1, 1], jobs: 0, inside: true },
   // Workshops and what they work with (#53). Workshops may stand on either
   // side of the walls; clay is dug by the river.
-  'clay-pit': { cost: 40, tiles: [2, 2], jobs: 10, inside: false, shore: true },
-  workshop: { cost: 40, tiles: [2, 2], jobs: 10, inside: null },
-  'olive-farm': { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
-  'oil-press': { cost: 50, tiles: [2, 2], jobs: 10, inside: null },
-  vineyard: { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
-  winery: { cost: 45, tiles: [2, 2], jobs: 10, inside: null },
+  'clay-pit': { cost: COSTS['clay-pit'], tiles: [2, 2], jobs: JOBS, inside: false, shore: true },
+  workshop: { cost: COSTS.workshop, tiles: [2, 2], jobs: JOBS, inside: null },
+  'olive-farm': { cost: COSTS['olive-farm'], tiles: [4, 4], jobs: JOBS, inside: false },
+  'oil-press': { cost: COSTS['oil-press'], tiles: [2, 2], jobs: JOBS, inside: null },
+  vineyard: { cost: COSTS.vineyard, tiles: [4, 4], jobs: JOBS, inside: false },
+  winery: { cost: COSTS.winery, tiles: [2, 2], jobs: JOBS, inside: null },
   // The last goal (#45): the money of four years and three shiploads of
   // marble. A city has one, and it stays (src/demolish.js).
-  arch: { cost: 20500, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true },
+  arch: { cost: COSTS.arch, marble: ARCH_MARBLE, tiles: [3, 3], jobs: 0, inside: true, once: true },
   // The poet's gift (#56): one, for nothing, and back in store when taken down.
-  statue: { cost: 0, tiles: [1, 1], jobs: 0, inside: true, gift: true },
+  statue: { cost: COSTS.statue, tiles: [1, 1], jobs: 0, inside: true, gift: true },
   // More city (#52), see src/districts.js.
-  ...Object.fromEntries(DISTRICT_KINDS.map((kind) => [kind, { cost: DISTRICTS[kind].cost, jobs: 0, once: true }]))
+  ...Object.fromEntries(DISTRICT_KINDS.map((kind) => [kind, { cost: COSTS[kind], jobs: 0, once: true }]))
 };
 export const ORDER_COSTS = Object.fromEntries(
   Object.entries(ORDER_SPECS).map(([kind, { cost }]) => [kind, cost]));
 export const ORDER_KINDS = Object.keys(ORDER_SPECS);
 export const FARM_KIND = 'wheat-farm';
 const ROAD_RUN = 3; // tiles per road order
-// Work needed, in the same unit the market site uses (100 = the market).
-const WORK = {
-  road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40,
-  'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
-  'district-north': 160, 'district-south': 220
-};
-export const BUILDER_RATE = 0.4; // work per builder per game second
+export { BUILDER_RATE };
 
 // Newcomers and carts arrive here; a road counts only if it leads here.
 export const CITY_ENTRY = [19, 9];
@@ -145,7 +142,7 @@ const tilesOf = (kind, x, y) => {
 
 const surveyOf = (city) => ({
   taken: takenTiles(city), roads: reachableRoads(city), heads: roadHeads(city), areas: areasOf(city),
-  north: northOf(city), planned: (x, y) => plannedFor(city, x, y)
+  north: northOf(city), ring: (x, y) => onRing(city, x, y), planned: (x, y) => plannedFor(city, x, y)
 });
 
 // The one test for "can this stand here?" (#41): the city's own search
@@ -153,13 +150,14 @@ const surveyOf = (city) => ({
 // { reason, tiles }: 'inside', 'outside', 'taken', 'water', 'shore' or 'road'.
 // Houses, schools and the like go inside the walls, farms outside; every
 // tile on free grass, with a reachable road at the side.
-function checkSpot({ taken, roads, heads, areas, north, planned }, kind, x, y) {
+function checkSpot({ taken, roads, heads, areas, north, ring, planned }, kind, x, y) {
   const spec = ORDER_SPECS[kind];
   const tiles = tilesOf(kind, x, y);
   const refuse = (reason) => ({ reason, tiles });
   if (spec.inside && tiles.some((tile) => !inside(areas, ...tile))) return refuse('inside');
   if (spec.inside === false && tiles.some((tile) => touches(areas, ...tile))) return refuse('outside');
   if (tiles.some((tile) => taken.has(keyOf(...tile)))) return refuse('taken');
+  if (tiles.some((tile) => ring(...tile))) return refuse('wallLine'); // a wall will stand here (#58)
   if (tiles.some((tile) => !isGrass(...tile))) return refuse('water');
   if (tiles.some((tile) => !inBounds(...tile, north))) return refuse('road');
   if (spec.shore && !tiles.some(nearRiver)) return refuse('shore');
@@ -242,12 +240,20 @@ export function costOf(kind, tileCount = 1) {
   return kind === 'road' ? ORDER_COSTS.road * tileCount : ORDER_COSTS[kind];
 }
 
+// Fields for food: the river port has ground for one only (#58).
+const isField = (kind) => kind === 'farm' || kind === 'vegetable-farm';
+const fieldsOf = (city) => city.buildings.filter(({ kind }) => kind === FARM_KIND || kind === 'vegetable-farm').length
+  + city.projects.filter(({ kind }) => isField(kind)).length;
+
 // What keeps the city from ordering this at all, wherever it stands:
 // { reason, cost, ... }, or null when it can be paid for.
 export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
   const { marble = 0, once, gift } = ORDER_SPECS[kind];
   if (gift && !statueWaits(city)) return { reason: 'noStatue', cost };
   if (once && (city.built[kind] > 0 || city.projects.some((project) => project.kind === kind))) return { reason: 'onlyOne', cost };
+  if (kind === 'city-wall' && hasWall(city)) return { reason: 'onlyOne', cost };
+  if (isDistrict(kind) && kind !== 'city-wall' && !hasWall(city)) return { reason: 'needsWall', cost };
+  if (isField(kind) && fieldsOf(city) >= scenarioOf(city).fields) return { reason: 'noField', cost };
   if (DISTRICTS[kind]?.after && !(city.built[DISTRICTS[kind].after] > 0)) return { reason: 'needsNorth', cost };
   if (city.denarii < cost) return { reason: 'noMoney', cost };
   const have = Math.floor(city.stock.marble);

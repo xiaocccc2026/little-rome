@@ -16,7 +16,7 @@ const isWater = (x, y) => riverKind(x + 4, y).startsWith('water'); // city coord
 
 test('sprite sizes and anchors match the drawn art', () => {
   // Pictures from the second batch (extras) come in as tickets use them.
-  const extras = ['extras/extras', 'expansion/expansion']
+  const extras = ['extras/extras', 'expansion/expansion', 'grand/grand']
     .flatMap((name) => Object.entries(readJson(`../docs/art/pixel-sample/${name}.json`)))
     .filter(([key]) => Object.hasOwn(CITY_ART, key));
   const drawn = { ...readJson('../docs/art/pixel-sample/buildings.json'), ...Object.fromEntries(extras) };

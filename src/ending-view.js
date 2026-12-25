@@ -18,11 +18,20 @@ export function createEndingView({ card, screen, t, fill, onOpen, onClose, onRes
     card.hidden = true;
   }
   // `next` is the name of the goal that brings the title after this one.
-  function celebrate(title, next) {
+  // Without one, `last` says what is still to do.
+  function celebrate(title, next, last) {
     hideCard();
     card.hidden = false;
     cardTitle.textContent = fill('titleReached', { title: t(`title_${title}`) });
-    cardNext.textContent = next ? fill('titleNext', { goal: next }) : t('titleTop');
+    cardNext.textContent = next ? fill('titleNext', { goal: next }) : last;
+    cardTimer = setTimeout(hideCard, CARD_TIME);
+  }
+  // Any other good news on the same card (#72).
+  function cheer(what, line) {
+    hideCard();
+    card.hidden = false;
+    cardTitle.textContent = what;
+    cardNext.textContent = line;
     cardTimer = setTimeout(hideCard, CARD_TIME);
   }
   card.addEventListener('click', hideCard);
@@ -58,11 +67,11 @@ export function createEndingView({ card, screen, t, fill, onOpen, onClose, onRes
     onRestart();
   });
 
-  let told = null; // { title, years, months, people, built } while open
+  let told = null; // { start, title, years, months, people, built } while open
   function render() {
     if (!told) return;
     const number = (value) => value.toLocaleString(document.documentElement.lang);
-    heading.textContent = t('endingTitle');
+    heading.textContent = t(`endingTitle_${told.start}`);
     story.textContent = fill('endingStory', { title: t(`title_${told.title}`) });
     time.label.textContent = t('endingTime');
     time.value.textContent = fill('endingYears', told);
@@ -88,5 +97,5 @@ export function createEndingView({ card, screen, t, fill, onOpen, onClose, onRes
     screen.hidden = true;
     onClose();
   }
-  return { celebrate, hideCard, open, close, render };
+  return { celebrate, cheer, hideCard, open, close, render };
 }

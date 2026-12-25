@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { welcome } from '../src/city-rating.js';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import {
   FESTIVAL_NOTICE, advanceEvents, answerCard, arrivalRate, cardOf, clockSpeed, festivalOn, fireRisks, growSteps, isCold
@@ -102,7 +103,7 @@ test('a festival is paid once and saving halfway changes nothing', () => {
     const again = reopened(answered);
     assert.deepEqual(again.events, answered.events);
     assert.equal(again.denarii, denarii - cost);
-    assert.equal(arrivalRate(again), day >= start && day < start + 6 + 12 ? 2 : 1, `day ${day}`);
+    assert.equal(arrivalRate(again), welcome(again) * (day >= start && day < start + 6 + 12 ? 2 : 1), `day ${day}`);
     assert.equal(Boolean(festivalOn(again)), day >= start && day < start + 6);
   }
 });
@@ -115,7 +116,7 @@ test('a big festival decorates every site, a small one the first; both let two h
     goTo(city, cardDay('floralia') + FESTIVAL_NOTICE);
     assert.equal(siteArtToday(city).filter(Boolean).length, decorated);
     assert.equal(growSteps(city), 2);
-    assert.equal(arrivalRate(city), size === 'big' ? 2 : 1);
+    assert.equal(arrivalRate(city), welcome(city) * (size === 'big' ? 2 : 1));
   }
 });
 
