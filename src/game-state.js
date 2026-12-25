@@ -133,6 +133,7 @@ function createGameState(scenario = 'road') {
       arena: 0, fountain: 0, aqueduct: 0 }, // orders finished
     deliveries: [], // carts on the road (src/workshops.js)
     chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
+    yearbook: null, // the year report (src/yearbook.js), begun by main.js (#103)
     visitors: startingVisitors(), // the poet, the merchant, the veteran (src/visitors.js)
     record: startingRecord(), // what badges look back on (src/codex.js)
     events: startingEvents(), // festivals, winter, fire (src/events.js)

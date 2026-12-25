@@ -1,4 +1,6 @@
 import { insightWords } from './i18n-insight.js';
+import { yearWords } from './i18n-year.js';
+
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js).
 export const translations = {
@@ -1187,3 +1189,6 @@ const UNWALLED = {
 export const unwalled = (locale, text) => UNWALLED[locale]
   .reduce((words, [from, to]) => words.replaceAll(from, to), text);
 for (const locale of Object.keys(insightWords)) Object.assign(translations[locale], insightWords[locale]);
+
+// The year report (#103) keeps its words in a file of its own.
+for (const locale of Object.keys(yearWords)) Object.assign(translations[locale], yearWords[locale]);
