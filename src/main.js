@@ -1635,9 +1635,10 @@ const game = new Phaser.Game({
         if (!plan) return;
         select(null);
         const bad = plan.refused || plan.demolish;
-        const marks = plan.tiles.map(([x, y]) => placeArt(bad ? 'mark-no' : 'mark-ok', x, y).setDepth(LABEL_DEPTH - 2));
+        // The marks lie over the picture, or it would hide the green.
+        const marks = plan.tiles.map(([x, y]) => placeArt(bad ? 'mark-no' : 'mark-ok', x, y).setDepth(LABEL_DEPTH - 1));
         const pictures = bad ? [] : projectImages(plan)
-          .map((image) => image.setAlpha(0.75).setDepth(LABEL_DEPTH - 1));
+          .map((image) => image.setAlpha(0.75).setDepth(LABEL_DEPTH - 2));
         preview = [...marks, ...pictures];
         const spots = plan.tiles.map(([x, y]) => cityIso(x, y));
         // A bobbing arrow, so the spot is easy to find among the roofs.
