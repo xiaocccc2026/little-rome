@@ -1,6 +1,7 @@
 # 《羅馬小城》Little Rome
-成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.49
+成品: https://xiaocccc2026.github.io/little-rome/?v=0.2.50
 ## 進度 2026-12-25
+- [ ] #4 道路、住宅、建築進 game-state.js（v0.2.50，PR 等 KCTW 回「通過」再合）：畫面、月結讀同一份城市狀態
 - [x] #16 像素風1修正（v0.2.49）：河沿格子方向走、岸線直；滾輪一格換一級、縮放不跑掉；2倍像素一樣大（WebGL）；拿掉季節色調固定春天；草地小點減密、橋欄杆橋墩像素化
 - [x] #16 像素風1（v0.2.47）：格子48×24、地面/道路/河岸/橋換32色像素圖磚（assets/palette.json+assets/pixel/）、縮放整數倍吸附不平滑、色盤/尺寸/透明度測試、docs/design.md更新
 - [x] #4 畫面改用 src/ 模組：每月結算第納里會變、移民看糧食和工作、倉庫貨量用同一份規則

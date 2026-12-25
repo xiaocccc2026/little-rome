@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createGameState, settleCityMonth, immigrationOutlook } from '../src/game-state.js';
+import { buildingOf, createGameState, settleCityMonth, immigrationOutlook } from '../src/game-state.js';
 import { settleMonth } from '../src/economy.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -92,4 +92,77 @@ test('immigration outlook is positive for the starting city and stops with no va
   full.population = 840;
   full.foodStock = 0;
   assert.ok(immigrationOutlook(full, { vacantHousing: 0, facilityJobs: 14 }).migration <= 0);
+});
+
+test('the city layout lives in the state: roads, residences, buildings', () => {
+  const city = createGameState();
+  // Road network: town grid plus the bridge column to Rome.
+  assert.equal(city.roads.length, 59);
+  const roadKeys = new Set(city.roads.map(({ x, y }) => `${x},${y}`));
+  assert.equal(roadKeys.size, city.roads.length, 'no duplicate road tiles');
+  for (let y = 3; y <= 22; y += 1) assert.ok(roadKeys.has(`19,${y}`), `bridge road 19,${y}`);
+  // Residences: 40 plots, nine occupied.
+  assert.equal(city.residences.length, 40);
+  assert.equal(city.residences.filter((home) => home.residents > 0).length, 9);
+  assert.ok(city.residences.every((home) => home.capacity === 28 && home.level === 1));
+  // Buildings: two public, market still a construction site, dock by the river.
+  assert.deepEqual(
+    city.buildings.filter((b) => b.public).map((b) => b.kind),
+    ['temple', 'theater']
+  );
+  assert.equal(buildingOf(city, 'market').complete, false);
+  assert.deepEqual(buildingOf(city, 'dock'), { kind: 'dock', x: 12, y: 13 });
+  // Two fresh cities do not share layout objects.
+  const other = createGameState();
+  other.residences[0].residents = 0;
+  assert.notEqual(city.residences[0].residents, 0);
+});
+
+test('every starting building sits at its original city coordinates', () => {
+  const city = createGameState();
+  // City coordinates; the screen's iso x is city x + 4, so the wheat
+  // farm drawn at screen (22, 0) is city (18, 0), not (18, -4).
+  const expected = {
+    temple: [2, 2],
+    theater: [-2, 5],
+    granary: [7, 2],
+    warehouse: [3, 9],
+    workshop: [17, 8],
+    dock: [12, 13],
+    market: [11, 8],
+    'wheat-farm': [18, 0],
+    vineyard: [-7, 10]
+  };
+  assert.equal(city.buildings.length, Object.keys(expected).length);
+  for (const [kind, [x, y]] of Object.entries(expected)) {
+    const building = buildingOf(city, kind);
+    assert.ok(building, `${kind} should exist`);
+    assert.deepEqual([building.x, building.y], [x, y], `${kind} starting coordinates`);
+  }
+});
+
+test('render attachments stay off the state objects', () => {
+  // Labels/artwork/routes are Phaser-side; main.js keeps them in its
+  // own Maps so the state stays plain, saveable data.
+  const main = readFileSync(path.join(here, '..', 'src', 'main.js'), 'utf8');
+  assert.doesNotMatch(main, /\b(?:house|facility)\.(?:label|artwork|route)\s*=/);
+  const city = createGameState();
+  assert.deepEqual(JSON.parse(JSON.stringify(city)), city);
+});
+
+test('settlement defaults read the city itself', () => {
+  const city = createGameState();
+  const expected = settleMonth({
+    balance: city.denarii,
+    deficitMonths: 0,
+    taxRate: city.taxRatePercent,
+    residences: city.residences.map((home) => ({ level: home.level, population: home.residents })),
+    maintenance: {
+      roadCount: city.roads.length,
+      publicBuildings: city.buildings.filter((b) => b.public)
+    }
+  });
+  const result = settleCityMonth(city);
+  assert.equal(result.netIncome, expected.netIncome);
+  assert.equal(city.denarii, Math.round(expected.balance));
 });

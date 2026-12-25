@@ -1,4 +1,4 @@
-import { createGameState, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { buildingOf, createGameState, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
@@ -9,7 +9,7 @@ import {
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.49';
+const APP_VERSION = '0.2.50';
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
@@ -967,20 +967,10 @@ const game = new Phaser.Game({
         }
       });
 
-      // Roads first: the ground pass below needs them to pick road
-      // and bridge tiles. City coordinates; iso x = city x + 4.
-      const roadKeys = new Set();
-      const addRoad = (x, y) => roadKeys.add(`${x},${y}`);
-      for (let x = -2; x <= 1; x++) addRoad(x, 6);
-      for (let x = 2; x <= 9; x++) addRoad(x, 6);
-      for (let y = 2; y <= 9; y++) addRoad(5, y);
-      for (let y = 5; y <= 8; y++) addRoad(9, y);
-      for (let x = 5; x <= 10; x++) addRoad(x, 9);
-      for (let x = 9; x <= 14; x++) addRoad(x, 6);
-      for (let x = 15; x <= 19; x++) addRoad(x, 6);
-      for (let x = 8; x <= 9; x++) addRoad(x, 4);
-      for (let y = 3; y <= 22; y += 1) addRoad(19, y);
-      addRoad(11, 9);
+      // Roads come from the city state (#4); the ground pass below
+      // needs them to pick road and bridge tiles. City coordinates;
+      // iso x = city x + 4.
+      const roadKeys = new Set(city.roads.map(({ x, y }) => `${x},${y}`));
 
       // Pixel ground (#16): grass, banks, river, roads and the
       // bridge deck are 48x24 palette tiles stamped once onto a
@@ -1079,25 +1069,16 @@ const game = new Phaser.Game({
           .setDisplaySize(width, width * source.height / source.width)
           .setDepth(position.y + th * 2);
       };
-      addFarmPlot('farm-wheat', 22, 0);
-      addFarmPlot('farm-vineyard', -3, 10);
+      for (const [key, kind] of [['farm-wheat', 'wheat-farm'], ['farm-vineyard', 'vineyard']]) {
+        const farm = buildingOf(city, kind);
+        addFarmPlot(key, farm.x + 4, farm.y);
+      }
       [[-4,9,0.62],[-2,11,0.68],[1,12,0.62],[-6,11,0.67],[15,-4,0.65],[-10,22,0.7]]
         .forEach(([x, y, scale]) => {
           const p = iso(x, y);
           drawTree(g, p.x, p.y + 15, scale);
         });
-      const housingPlots = [
-        [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
-        [4,8,20],[6,8,20],[7,7,20],[8,3,21],
-        [2,5,0],[2,7,0],[4,3,0],[4,5,0],[4,7,0],
-        [6,4,0],[6,7,0],[4,2,0],[8,8,0],[8,5,0],
-        [8,7,0],[10,5,0],[10,8,0],[6,10,0],[7,10,0],
-        [7,8,0],[10,7,0],[11,7,0],[12,7,0],[13,7,0],
-        [0,4,0],[1,3,0],[0,8,0],[2,10,0],[4,10,0],
-        [7,11,0],[10,3,0],[11,3,0],[12,4,0],[14,8,0],[8,10,0]
-      ].map(([x, y, residents]) => ({
-        x, y, residents, capacity: 28, workersRecruited: 0, buildersAssigned: 0
-      }));
+      const housingPlots = city.residences;
 
       // Bridge rails and piers over the pixel deck tiles stamped
       // into the ground. Deck cells are the road column where it
@@ -1230,9 +1211,9 @@ const game = new Phaser.Game({
         }
       };
       if (this.textures.exists('supply-granary')) {
-        addSupplyBuilding('supply-granary', 7, 2, 2.0);
+        addSupplyBuilding('supply-granary', buildingOf(city, 'granary').x, buildingOf(city, 'granary').y, 2.0);
       } else {
-        drawGranary(7, 2);
+        drawGranary(buildingOf(city, 'granary').x, buildingOf(city, 'granary').y);
       }
 
       const drawWarehouse = (x, y) => {
@@ -1252,9 +1233,9 @@ const game = new Phaser.Game({
       let warehouseLevel = warehouseFillLevel(city.warehouseStock);
       let warehouseArtwork = null;
       if (this.textures.exists('supply-warehouse-1')) {
-        warehouseArtwork = addSupplyBuilding('supply-warehouse-1', 3, 9, 2.0);
+        warehouseArtwork = addSupplyBuilding('supply-warehouse-1', buildingOf(city, 'warehouse').x, buildingOf(city, 'warehouse').y, 2.0);
       } else {
-        drawWarehouse(3, 9);
+        drawWarehouse(buildingOf(city, 'warehouse').x, buildingOf(city, 'warehouse').y);
       }
       const advanceWarehouse = (gameDeltaSeconds) => {
         if (!warehouseArtwork) return;
@@ -1286,9 +1267,9 @@ const game = new Phaser.Game({
         g.fillStyle(0xb06a42).fillCircle(p.x + 27, base - 3, 5);
       };
       if (this.textures.exists('workshop-pottery')) {
-        addSupplyBuilding('workshop-pottery', 17, 8, 2.0);
+        addSupplyBuilding('workshop-pottery', buildingOf(city, 'workshop').x, buildingOf(city, 'workshop').y, 2.0);
       } else {
-        drawWorkshop(17, 8);
+        drawWorkshop(buildingOf(city, 'workshop').x, buildingOf(city, 'workshop').y);
       }
 
       // External-image public buildings: grander than housing (2+ tiles),
@@ -1327,10 +1308,10 @@ const game = new Phaser.Game({
         graphics.lineStyle(1, 0x9c8056, 0.55).lineBetween(p.x - 22, base - 17, p.x + 22, base - 17);
       };
       if (this.textures.exists('public-temple')) {
-        templeArtwork = addPublicBuilding('public-temple', 2, 2, 2.0);
+        templeArtwork = addPublicBuilding('public-temple', buildingOf(city, 'temple').x, buildingOf(city, 'temple').y, 2.0);
       } else {
-        templeArtwork = this.add.graphics().setDepth(cityIso(2, 2).y + 14);
-        drawTemple(2, 2, templeArtwork);
+        templeArtwork = this.add.graphics().setDepth(cityIso(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y).y + 14);
+        drawTemple(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y, templeArtwork);
       }
 
       let theaterArtwork;
@@ -1385,10 +1366,10 @@ const game = new Phaser.Game({
         graphics.fillStyle(0xa77b4e).fillRect(p.x - 7, base - 13, 14, 2);
       };
       if (this.textures.exists('public-theater')) {
-        theaterArtwork = addPublicBuilding('public-theater', -2, 5, 2.3);
+        theaterArtwork = addPublicBuilding('public-theater', buildingOf(city, 'theater').x, buildingOf(city, 'theater').y, 2.3);
       } else {
-        theaterArtwork = this.add.graphics().setDepth(cityIso(-2, 5).y + 14);
-        drawTheater(-2, 5, theaterArtwork);
+        theaterArtwork = this.add.graphics().setDepth(cityIso(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y).y + 14);
+        drawTheater(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y, theaterArtwork);
       }
 
       const wallHeight = 38;
@@ -1532,7 +1513,7 @@ const game = new Phaser.Game({
       // only (docks transfer goods, they do not store them). Anchored
       // like other supply buildings; program dock/ship stays fallback.
       if (this.textures.exists('supply-dock')) {
-        addSupplyBuilding('supply-dock', 12, 13, 3.4);
+        addSupplyBuilding('supply-dock', buildingOf(city, 'dock').x, buildingOf(city, 'dock').y, 3.4);
       } else {
         drawDock(11, 12);
 
@@ -1565,36 +1546,49 @@ const game = new Phaser.Game({
       }
 
       landmarkLabels = [
-        { key: 'temple', text: this.add.text(cityIso(2, 2).x, cityIso(2, 2).y - 122, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-        { key: 'theater', text: this.add.text(cityIso(-2, 5).x, cityIso(-2, 5).y - 120, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+        { key: 'temple', text: this.add.text(cityIso(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y).x, cityIso(buildingOf(city, 'temple').x, buildingOf(city, 'temple').y).y - 122, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+        { key: 'theater', text: this.add.text(cityIso(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y).x, cityIso(buildingOf(city, 'theater').x, buildingOf(city, 'theater').y).y - 120, t('theater'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
         { key: 'walls', text: this.add.text(cityIso(6, 1).x, cityIso(6, 1).y - 38, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
         { key: 'legion', text: this.add.text(cityIso(1, 6).x + 20, cityIso(1, 6).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
       ];
 
-      const houses = housingPlots.map((plot) => ({
-        ...plot,
-        label: this.add.text(cityIso(plot.x, plot.y).x, cityIso(plot.x, plot.y).y - 38, '', {
+      // Houses and facilities are the state objects themselves, so
+      // residents/workers the simulation updates are the city's own
+      // numbers. Render attachments (labels, artwork, routes) live in
+      // these Maps, never on the state objects: the state stays plain
+      // data so saving it (#6) cannot drag Phaser objects along.
+      const houses = city.residences;
+      const houseLabels = new Map();
+      houses.forEach((house) => {
+        houseLabels.set(house, this.add.text(cityIso(house.x, house.y).x, cityIso(house.x, house.y).y - 38, '', {
           fontSize: '10px',
           color: '#493625',
           backgroundColor: '#f3dfad',
           padding: { x: 3, y: 1 }
-        }).setOrigin(0.5)
-      }));
-      const facilities = [
-        { name: 'temple', x: 2, y: 2, workersRequired: 6, workersAssigned: 0, artwork: templeArtwork, route: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]] },
-        { name: 'theater', x: -2, y: 5, workersRequired: 8, workersAssigned: 0, artwork: theaterArtwork, route: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]] }
-      ].map((facility) => ({
-        ...facility,
-        label: this.add.text(cityIso(facility.x, facility.y).x,
-          cityIso(facility.x, facility.y).y - (facility.name === 'temple' ? 124 : 122), '', {
-          fontSize: '11px',
-          color: '#493625',
-          backgroundColor: '#f3dfad',
-          padding: { x: 4, y: 2 }
-        }).setOrigin(0.5)
-      }));
+        }).setOrigin(0.5));
+      });
+      const facilityRoutes = {
+        temple: [[5,2],[5,3],[5,4],[5,5],[5,6],[4,6],[3,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[9,4],[8,4],[9,4],[9,5],[9,6],[8,6],[7,6],[6,6],[5,6],[5,5],[5,4],[5,3],[5,2]],
+        theater: [[-2,6],[-1,6],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,7],[9,8],[9,7],[9,6],[8,6],[7,6],[6,6],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[-1,6]]
+      };
+      const facilityArtwork = { temple: templeArtwork, theater: theaterArtwork };
+      const facilities = city.buildings.filter((building) => building.public);
+      const facilityViews = new Map();
+      facilities.forEach((facility) => {
+        facilityViews.set(facility, {
+          artwork: facilityArtwork[facility.kind],
+          route: facilityRoutes[facility.kind],
+          label: this.add.text(cityIso(facility.x, facility.y).x,
+            cityIso(facility.x, facility.y).y - (facility.kind === 'temple' ? 124 : 122), '', {
+            fontSize: '11px',
+            color: '#493625',
+            backgroundColor: '#f3dfad',
+            padding: { x: 4, y: 2 }
+          }).setOrigin(0.5)
+        });
+      });
 
-      const site = { x: 11, y: 8, access: [11,9], progress: 0, complete: false };
+      const site = buildingOf(city, 'market');
       const sitePosition = cityIso(site.x, site.y);
       const siteArtwork = this.add.graphics().setDepth(sitePosition.y + 14);
       const siteLabel = this.add.text(sitePosition.x, sitePosition.y - 42, '', {
@@ -1693,18 +1687,14 @@ const game = new Phaser.Game({
         return { container, route: [], index: 1, phase: 0 };
       };
       const buildingTiles = new Set([
-        ...housingPlots.map(({ x, y }) => `${x},${y}`),
-        ...facilities.map(({ x, y }) => `${x},${y}`),
-        `${site.x},${site.y}`,
-        '3,9',
-        '7,2',
-        '17,8',
+        ...city.residences.map(({ x, y }) => `${x},${y}`),
+        ...city.buildings.map(({ x, y }) => `${x},${y}`),
         '2,1',
         '9,1'
       ]);
-      for (const [farmX, farmY] of [[22,0],[-1,13]]) {
-        for (let x = farmX - 2; x < farmX + 2; x += 1) {
-          for (let y = farmY - 2; y < farmY + 2; y += 1) {
+      for (const farm of city.buildings.filter((b) => b.kind.endsWith('farm') || b.kind === 'vineyard')) {
+        for (let x = farm.x - 2; x < farm.x + 2; x += 1) {
+          for (let y = farm.y - 2; y < farm.y + 2; y += 1) {
             buildingTiles.add(`${x},${y}`);
           }
         }
@@ -1758,8 +1748,9 @@ const game = new Phaser.Game({
       const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
       const builders = [];
       const recruiters = facilities.map((facility, index) => {
-        const sprite = makePerson(facility.route[0][0], facility.route[0][1], 0x76518d);
-        sprite.route = validateRoadRoute(facility.route);
+        const route = facilityViews.get(facility).route;
+        const sprite = makePerson(route[0][0], route[0][1], 0x76518d);
+        sprite.route = validateRoadRoute(route);
         sprite.index = 1;
         sprite.facility = facility;
         sprite.phase = index * 0.8;
@@ -1777,13 +1768,14 @@ const game = new Phaser.Game({
       const refreshSimulation = () => {
         houses.forEach((house) => {
           const roadNote = accessRoadFor(house) ? '' : ` · ${t('needsRoad')}`;
-          house.label.setText(`${t('residents')} ${house.residents}/${house.capacity}${roadNote}`);
+          houseLabels.get(house).setText(`${t('residents')} ${house.residents}/${house.capacity}${roadNote}`);
         });
         facilities.forEach((facility) => {
+          const view = facilityViews.get(facility);
           const ratio = facility.workersAssigned / facility.workersRequired;
-          facility.artwork.setAlpha(0.35 + ratio * 0.65);
+          view.artwork.setAlpha(0.35 + ratio * 0.65);
           const status = ratio < 1 ? ` · ${t('idle')}` : '';
-          facility.label.setText(`${t(facility.name)} · ${t('staffing')} ${facility.workersAssigned}/${facility.workersRequired} · ${t('efficiency')} ${Math.round(ratio * 100)}%${status}`);
+          view.label.setText(`${t(facility.kind)} · ${t('staffing')} ${facility.workersAssigned}/${facility.workersRequired} · ${t('efficiency')} ${Math.round(ratio * 100)}%${status}`);
         });
         recruiters.forEach((recruiter) => recruiter.marker.setText(t('recruiter')));
         roadLabel.setText(t('roadToRome'));
@@ -1896,8 +1888,8 @@ const game = new Phaser.Game({
         builders.forEach((builder) => builder.container.setVisible(false));
       };
       detailLabels = [
-        ...houses.map((house) => house.label),
-        ...facilities.map((facility) => facility.label),
+        ...houses.map((house) => houseLabels.get(house)),
+        ...facilities.map((facility) => facilityViews.get(facility).label),
         siteLabel,
         ...recruiters.map((recruiter) => recruiter.marker)
       ];
@@ -2106,11 +2098,7 @@ const game = new Phaser.Game({
         city.gameDay = Math.floor(city.elapsedGameSeconds / 60) + 1;
         updateSeasonState(delta);
         if (Math.floor((city.gameDay - 1) / 30) !== Math.floor((previousDay - 1) / 30)) {
-          settleCityMonth(city, {
-            residences: houses.map((house) => ({ level: 1, population: house.residents })),
-            roadCount: roadKeys.size,
-            publicBuildings: facilities.map(() => ({ monthlyMaintenance: 2 }))
-          });
+          settleCityMonth(city);
         }
         if (city.gameDay !== previousDay) renderStats();
         advanceWarehouse(gameDelta);
