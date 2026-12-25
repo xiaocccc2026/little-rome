@@ -132,6 +132,7 @@ const labelSize = () => (settings.get('bigText') ? '18px' : '14px');
 const applyTextSize = () => document.documentElement.classList.toggle('big-text', settings.get('bigText'));
 applyTextSize();
 let landmarkLabels = [];
+let roadSign = null; // "Road to Rome", always there except when admiring the city
 let detailLabels = [];
 let detailLabelsVisible = settings.get('labels');
 const detailLabelsButton = document.getElementById('detail-labels');
@@ -139,6 +140,7 @@ function applyLabelVisibility() {
   const appreciating = app.classList.contains('appreciation') || app.classList.contains('ending');
   detailLabels.forEach((label) => label.setVisible(detailLabelsVisible && !appreciating));
   landmarkLabels.forEach(({ text }) => text.setVisible(detailLabelsVisible && !appreciating && hasWall(city)));
+  roadSign?.setVisible(!appreciating);
   if (appreciating) sceneView?.select(null);
   detailLabelsButton.textContent = t(detailLabelsVisible ? 'labelsOn' : 'labelsOff');
   detailLabelsButton.setAttribute('aria-pressed', String(detailLabelsVisible));
@@ -2090,6 +2092,7 @@ const game = new Phaser.Game({
         backgroundColor: PALETTE.P3,
         padding: { x: 4, y: 2 }
       }).setOrigin(0.5);
+      roadSign = roadLabel;
 
       // Newcomers walk in from the road to Rome, through the east gate.
       let reachableRoadKeys = reachableRoads(city);
