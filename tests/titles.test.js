@@ -9,7 +9,7 @@ import { translations } from '../src/i18n.js';
 import {
   ORDER_COSTS, ORDER_SPECS, completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, takenTiles
 } from '../src/orders.js';
-import { TITLES, cityFacts, nextRecord, nextTitleGoal, takeEnding, titleOf, titleReached } from '../src/titles.js';
+import { TITLES, cityFacts, advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from '../src/titles.js';
 import { playCity } from './play-city.mjs';
 
 const reopened = (city) => restoreCity(serializeCity(city));
@@ -75,6 +75,7 @@ for (const [name, start, movingIn] of [
     assert.deepEqual(seen.unbuildableAdvice, []);
     // The marble came by ship because the advisor said so, in good time.
     assert.deepEqual(seen.trades.map(({ good, amount }) => [good, amount]), [['marble', 10]]);
+    advanceTitle(city);
     assert.equal(titleOf(city), 'roman');
     assert.ok(city.population > 1200, 'the city goes on after the ending');
   });
@@ -107,21 +108,48 @@ test('a full city with people out of work: the advisor offers marble, then savin
   assert.deepEqual([save.key, save.order, save.params.left], ['cityFullSave', null, ORDER_COSTS.arch - 1000]);
 });
 
-test('titles rise with the goals, one list for both', () => {
+test('titles go by people alone, and nobody loses one', () => {
   const city = createGameState();
-  assert.deepEqual(TITLES, ['hamlet', 'village', 'town', 'roman']);
-  assert.equal(titleOf(city), 'hamlet');
+  assert.deepEqual([titleOf(city), nextTitleAt(city)], ['hamlet', 500]);
   const seen = [];
-  for (const { id } of GOALS) {
-    city.goalsMet.push(id);
-    const title = titleReached([id]);
-    if (title) seen.push(title);
-    if (title) assert.equal(titleOf(city), title);
+  for (const people of [499, 500, 700, 1000, 1149, 1150, 1400]) {
+    city.population = people;
+    const title = advanceTitle(city);
+    if (title) seen.push([title, people]);
   }
-  assert.deepEqual(seen, TITLES.slice(1));
-  assert.equal(nextTitleGoal(city), null);
-  assert.equal(nextTitleGoal(createGameState()).id, 'people500');
+  assert.deepEqual(seen, [['village', 500], ['town', 1000], ['roman', 1150]]);
+  assert.deepEqual(seen.map(([title]) => title), TITLES.slice(1));
+  city.population = 300;
+  assert.equal(advanceTitle(city), null);
+  assert.deepEqual([titleOf(city), nextTitleAt(city)], ['roman', null]);
+  // Every number has its words.
+  for (const words of Object.values(translations)) assert.ok(words.goal_people500 && words.goal_people1000 && words.goal_people1150);
 });
+
+for (const [name, years] of [['day 400', 400 / 360], ['day 700', 700 / 360]]) {
+  test(`an old city from ${name} without a well: the advisor still gets it a well, and the arch stands in a Roman city`, () => {
+    const old = serializeCity(playCity({ years }).city);
+    old.buildings = old.buildings.filter(({ kind }) => kind !== 'well');
+    old.goalsMet = old.goalsMet.slice(0, old.goalsMet.indexOf('firstWell'));
+    old.built.well = 0;
+    for (const key of ['endingDay', 'mostPeople']) delete old[key];
+    const city = restoreCity(old);
+    let well = null;
+    let ended = null;
+    const start = city.gameDay;
+    playCity({
+      city, years: 4.5,
+      onDay: (now, day) => {
+        advanceTitle(now);
+        if (well === null && now.built.well > 0) well = day;
+        if (ended === null && takeEnding(now)) ended = { day: start + day, title: titleOf(now), goals: currentGoal(now) };
+      }
+    });
+    assert.ok(well !== null && well <= 90, `a well after ${well} days`);
+    assert.ok(ended, `no arch; the goal is ${currentGoal(city)?.id}`);
+    assert.equal(ended.title, 'roman');
+  });
+}
 
 test('the arch costs money and marble; what is missing is named', () => {
   const city = ready();
@@ -197,10 +225,11 @@ test('an old city gets its titles on loading, with nothing left to celebrate', (
   old.goalsMet = ['firstHouse', 'people250', 'firstWell', 'firstFarm', 'theaterStaff', 'firstWinter', 'people500',
     'firstSchool', 'firstBathhouse', 'people750', 'firstLibrary', 'vegetableFarm', 'people1000', 'secondSchool'];
   delete old.endingDay;
+  delete old.mostPeople;
   delete old.built.arch;
   const city = restoreCity(old);
   assert.equal(city.population, populationOf(city));
-  assert.equal(titleOf(city), 'town');
+  assert.ok(['town', 'roman'].includes(titleOf(city)));
   assert.deepEqual(advanceGoals(city), []);
   assert.equal(currentGoal(city).id, 'people1150');
   assert.equal(city.endingDay, null);

@@ -134,6 +134,7 @@ function createGameState() {
     chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
     events: startingEvents(), // festivals, winter, fire (src/events.js)
     goalsMet: [], // ids, src/guidance.js
+    mostPeople: 186, // ever, for the title (src/titles.js)
     endingDay: null // when the first game ended (src/titles.js)
   };
   startWorks(city);

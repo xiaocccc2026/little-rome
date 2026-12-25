@@ -195,6 +195,7 @@ export const translations = {
     shipTraded: '商船開走了，交易 {net} 第納里。',
     // Services and house levels (#43)
     home_lacks: '還缺{list}', listComma: '、', serves: '照顧 {count} 間住宅', closed: '人手不到一半，還沒開放',
+    advice_goalNext: '下一個目標現在就做得到：{order}。',
     advice_homesWaiting: '有 {count} 間住宅在等：{order}。蓋了房子會變好，住更多人。',
     // Titles, the arch and the ending (#45)
     title: '名分', title_hamlet: '小村', title_village: '村鎮', title_town: '城鎮', title_roman: '羅馬的城',
@@ -423,6 +424,7 @@ export const translations = {
     shipTraded: 'The ship has left. Trade: {net} denarii.',
     // Services and house levels (#43)
     home_lacks: 'still needs: {list}', listComma: ', ', serves: 'serves {count} homes', closed: 'closed until half its staff arrives',
+    advice_goalNext: 'The next goal can be done now: {order}.',
     advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.',
     // Titles, the arch and the ending (#45)
     title: 'RANK', title_hamlet: 'Hamlet', title_village: 'Village', title_town: 'Town', title_roman: 'City',
@@ -651,6 +653,7 @@ export const translations = {
     shipTraded: '商船が出港しました。取引は {net} デナリウスです。',
     // Services and house levels (#43)
     home_lacks: '足りないもの：{list}', listComma: '・', serves: '住宅{count}軒が利用', closed: '人手が半分になるまで休業',
+    advice_goalNext: '次の目標は今できます（{order}）。',
     advice_homesWaiting: '住宅{count}軒が待っています（{order}）。良い家には人が多く住めます。',
     // Titles, the arch and the ending (#45)
     title: '格', title_hamlet: '小村', title_village: '村', title_town: '町', title_roman: 'ローマの都市',

@@ -32,7 +32,7 @@ import {
 } from './orders.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { createEndingView } from './ending-view.js';
-import { nextRecord, nextTitleGoal, takeEnding, titleOf, titleReached } from './titles.js';
+import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
 import { cartHasLoad, settleShip } from './harbour.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
@@ -170,9 +170,9 @@ function renderGuidance() {
 function checkGoals() {
   const reached = advanceGoals(city);
   if (reached.length) showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
-  const title = titleReached(reached);
-  const next = nextTitleGoal(city);
-  if (title) endingView.celebrate(title, next && t(`goal_${next.id}`));
+  const title = advanceTitle(city);
+  const next = nextTitleAt(city);
+  if (title) endingView.celebrate(title, next && t(`goal_people${next}`));
   const facts = takeEnding(city);
   if (!facts) return;
   autosave(); // seen once, even if the page closes now

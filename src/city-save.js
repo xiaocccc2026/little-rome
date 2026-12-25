@@ -4,7 +4,7 @@ import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
 import { isChronicle } from './chronicle.js';
 import { eventsFromNow, isEvents } from './events.js';
-import { fillGoals, goalsMetBefore } from './guidance.js';
+import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { ORDER_COSTS } from './orders.js';
@@ -106,6 +106,9 @@ export function restoreCity(saved) {
   startWorks(state);
   if (!isWorksState(state)) fail('workshops');
   state.population = populationOf(state);
+  // Up to v0.2.69 nobody counted how many people there ever were.
+  state.mostPeople = saved.mostPeople ?? Math.max(mostPeopleIn(state), state.population);
+  if (!isAmount(state.mostPeople)) fail('title');
   if (state.endingDay !== null && !(Number.isInteger(state.endingDay) && state.endingDay >= 1)) fail('ending');
   if (!saved.events) eventsFromNow(state);
   if (!isEvents(state.events)) fail('events');
