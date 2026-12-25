@@ -535,7 +535,7 @@ function arenaAdvice(city, search) {
 // arch stands; the other starts have no arch to save for. The marble
 // only comes by ship, so the advisor starts buying it in good time, but
 // only once there is ground by the river, or a road that would open it.
-const LIGHTHOUSE_SAVINGS = 1800; // twice the price of all three parts
+const LIGHTHOUSE_SAVINGS = 3600; // four times the price of all three parts
 function lighthouseAdvice(city, search) {
   const missing = lacks(city, 'lighthouse');
   if (city.denarii <= LIGHTHOUSE_SAVINGS || missing?.reason === 'oneLighthouse'
