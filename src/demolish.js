@@ -4,7 +4,7 @@
 // every road the city needs stays in place.
 import { artFor, footprint } from './city-art.js';
 import { populationOf } from './game-state.js';
-import { FARM_KIND, ORDER_COSTS, ORDER_SPECS, reachableRoads, spotPlans } from './orders.js';
+import { FARM_KIND, ORDER_COSTS, ORDER_SPECS, reachableRoads, spotPlans, updateWater } from './orders.js';
 import { FIXED_ROUTE_TILES } from './street-life.js';
 
 const keyOf = (x, y) => `${x},${y}`;
@@ -18,7 +18,8 @@ const tilesOfBuilding = (building) => footprint(artFor(building), building.x, bu
 // The road to Rome and its bridge: x = 19, from the city entry down.
 const toRome = ({ x, y }) => x === 19 && y >= 9;
 
-// What stands on a tile: { type: 'site' | 'house' | 'building' | 'road' | 'wall', item } or null.
+// What stands on a tile: { type: 'site' | 'house' |
+// 'building' | 'aqueduct' | 'road' | 'wall', item } or null.
 export function thingOn(city, x, y) {
   const at = (item) => item.x === x && item.y === y;
   const covers = (tiles) => tiles.some(([a, b]) => a === x && b === y);
@@ -28,6 +29,8 @@ export function thingOn(city, x, y) {
   if (house) return { type: 'house', item: house };
   const building = city.buildings.find((item) => covers(tilesOfBuilding(item)));
   if (building) return { type: 'building', item: building };
+  const piece = city.aqueducts.find(at); // over a street or a wall (#73)
+  if (piece) return { type: 'aqueduct', item: piece };
   if (city.walls.some(at)) return { type: 'wall', item: city.walls.find(at) };
   const road = city.roads.find(at);
   return road ? { type: 'road', item: road } : null;
@@ -81,16 +84,17 @@ export function planDemolish(city, picked) {
   let refund = 0;
   let jobs = 0;
   let marble = 0;
-  const standing = [city.projects, city.residences, city.buildings, city.roads, city.walls];
+  const standing = [city.projects, city.residences, city.buildings, city.roads, city.walls, city.aqueducts];
   for (const { type, item } of things) {
     // It may be finished, or gone, since the player picked it.
     if (!standing.some((list) => list.includes(item))) return { reason: 'nothing', tiles };
     if (type === 'wall') return { reason: 'wall', tiles };
     if (type === 'site') {
-      refund += item.cost;
+      refund += item.paid ? half(item.cost) : item.cost; // built in parts: half of what was paid (#73)
       marble += item.marble ?? 0;
     }
     if (type === 'house') refund += half(ORDER_COSTS.housing);
+    if (type === 'aqueduct') refund += half(ORDER_COSTS.aqueduct);
     if (type === 'road') {
       const reason = roadProblem(city, item);
       if (reason) return { reason, tiles };
@@ -102,7 +106,7 @@ export function planDemolish(city, picked) {
       // kept no access, but only ordered ones have jobs of their own.
       if ((!item.access && !item.jobs) || !ORDER_SPECS[orderOf(item)]) return { reason: 'original', tiles };
       if (ORDER_SPECS[orderOf(item)].once) return { reason: 'forever', tiles };
-      refund += half(ORDER_COSTS[orderOf(item)]);
+      refund += half(ORDER_COSTS[orderOf(item)] * (ORDER_SPECS[orderOf(item)].stages ?? 1));
       jobs += item.jobs ?? item.workersRequired ?? 0;
     }
   }
@@ -141,6 +145,10 @@ export function demolish(city, picked) {
   for (const { type, item } of things) {
     if (type === 'site') drop(city.projects, item);
     if (type === 'house') drop(city.residences, item);
+    if (type === 'aqueduct') {
+      drop(city.aqueducts, item);
+      city.built.aqueduct = Math.max(0, city.built.aqueduct - 1);
+    }
     if (type === 'road') {
       drop(city.roads, item);
       const roads = reachableRoads(city);
@@ -157,6 +165,7 @@ export function demolish(city, picked) {
       if (item.workersAssigned) release(city.residences, 'workersRecruited', item.workersAssigned);
     }
   }
+  updateWater(city);
   city.denarii += plan.refund;
   city.stock.marble += plan.marble;
   city.population = populationOf(city);
@@ -169,7 +178,7 @@ export function demolish(city, picked) {
 // Returns things for planDemolish, or null.
 export function clearingFor(city, kind) {
   const spec = ORDER_SPECS[kind];
-  if (!spec?.inside || kind === 'housing' || spec.gift) return null;
+  if (!spec?.inside || kind === 'housing' || spec.gift || spec.single) return null;
   return cheapestClearing(city, kind, []) ?? (spec.once
     ? cheapestClearing(city, kind, city.buildings.filter((item) => item.access && ORDER_SPECS[orderOf(item)]?.inside)) : null);
 }

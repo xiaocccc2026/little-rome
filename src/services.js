@@ -4,6 +4,7 @@
 // while the city starts at -4 and its farms lie lower still. A building
 // hands in every tile it stands on, so distance counts from the nearest
 // one, not from a corner. Pure rules.
+import { isBesideWater } from './aqueduct.js';
 import { artFor, footprint } from './city-art.js';
 import { calculateEducationCoverage } from './education.js';
 import { calculateHealthCoverage } from './health.js';
@@ -14,8 +15,11 @@ import { calculateWaterCoverage } from './water.js';
 // keep fires away (#44, src/events.js); no house level needs them.
 export const SERVICE_RANGE = {
   well: 6, market: 16, temple: 16, school: 8, bathhouse: 8, library: 9, theater: 16, prefecture: 8,
-  'small-temple': 8, clinic: 8 // (#72)
+  'small-temple': 8, clinic: 8, // (#72)
+  fountain: 10 // water like a well, once the aqueduct reaches it (#73)
 };
+const WET_BATHHOUSE = 12; // with running water
+export const rangeOf = ({ kind, wet }) => (kind === 'bathhouse' && wet ? WET_BATHHOUSE : SERVICE_RANGE[kind]);
 export const SERVICES = Object.keys(SERVICE_RANGE);
 const SHIFT = 40; // moves the whole map into positive numbers
 
@@ -25,9 +29,10 @@ const near = (homes, spots, range) => ({
 });
 const education = (type) => (homes, spots, range) =>
   calculateEducationCoverage(homes, spots.map((spot) => ({ ...spot, type, range })));
+const water = (homes, spots, range) => calculateWaterCoverage(homes, spots.map((spot) => ({ ...spot, type: 'fountain', range })));
 const COVERAGE = {
-  // A well is a small fountain with its own reach.
-  well: (homes, spots, range) => calculateWaterCoverage(homes, spots.map((spot) => ({ ...spot, type: 'fountain', range }))),
+  well: water, // a small fountain with its own reach
+  fountain: water,
   school: education('school'),
   library: education('library'),
   theater: education('theater'),
@@ -42,18 +47,17 @@ const COVERAGE = {
 };
 
 // The homes a building of this kind reaches from these tiles.
-export function homesReached(homes, kind, tiles) {
+export function homesReached(homes, kind, tiles, range = SERVICE_RANGE[kind]) {
   const housing = homes.map(({ x, y }, index) => ({ id: `home-${index}`, x: x + SHIFT, y: y + SHIFT }));
   const spots = tiles.map(([x, y], index) => ({ id: `tile-${index}`, x: x + SHIFT, y: y + SHIFT }));
-  const { coveredHousing } = COVERAGE[kind](housing, spots, SERVICE_RANGE[kind]);
+  const { coveredHousing } = COVERAGE[kind](housing, spots, range);
   return coveredHousing.map((id) => homes[Number((id.id ?? id).slice(5))]);
 }
 
 export const tilesOfBuilding = (building) => footprint(artFor(building), building.x, building.y);
 
 // Every tile a building of this kind reaches, for the map.
-export function tilesReached(kind, tiles) {
-  const range = SERVICE_RANGE[kind];
+export function tilesReached(kind, tiles, range = SERVICE_RANGE[kind]) {
   const reached = new Map();
   for (const [x, y] of tiles) {
     for (let dx = -range; dx <= range; dx += 1) {
@@ -64,22 +68,27 @@ export function tilesReached(kind, tiles) {
   return [...reached.values()];
 }
 
-// Open for visitors: finished, not burnt, and at least half its staff has come.
+// Open for visitors: finished, not burnt, and at least half its staff has
+// come. A fountain needs its water as well.
 export const isServing = (building) => Object.hasOwn(SERVICE_RANGE, building.kind) && building.complete !== false && !building.fire
+  && (building.kind !== 'fountain' || building.wet === true)
   && (building.workersAssigned ?? 0) * 2 >= (building.workersRequired ?? 0);
 
 // Map of home -> Set of the services it gets. `planned` also counts
 // what is still being built or looking for staff.
 export function servicesOf(city, { planned = false } = {}) {
   const served = new Map(city.residences.map((home) => [home, new Set()]));
-  const add = (kind, tiles) => homesReached(city.residences, kind, tiles)
+  const add = (kind, tiles, range) => homesReached(city.residences, kind, tiles, range)
     .forEach((home) => {
       served.get(home).add(kind);
+      if (kind === 'fountain') served.get(home).add('well');
       if (kind === 'small-temple') served.get(home).add('temple'); // as good as the great one for a house (#72)
     });
   for (const building of city.buildings) {
-    if (planned ? Object.hasOwn(SERVICE_RANGE, building.kind) : isServing(building)) add(building.kind, tilesOfBuilding(building));
+    const there = planned ? Object.hasOwn(SERVICE_RANGE, building.kind) && (building.kind !== 'fountain' || building.wet) : isServing(building);
+    if (there) add(building.kind, tilesOfBuilding(building), rangeOf(building));
   }
-  if (planned) city.projects.filter(({ kind }) => Object.hasOwn(SERVICE_RANGE, kind)).forEach(({ kind, tiles }) => add(kind, tiles));
+  if (planned) city.projects.filter(({ kind, tiles }) => Object.hasOwn(SERVICE_RANGE, kind) && (kind !== 'fountain' || isBesideWater(city, tiles)))
+    .forEach(({ kind, tiles }) => add(kind, tiles));
   return served;
 }

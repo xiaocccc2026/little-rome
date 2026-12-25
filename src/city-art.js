@@ -118,6 +118,41 @@ export const CITY_ART = {
   'house-7b': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
   'house-7b-damaged': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
   'house-7c': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 },
+  // The arena, the aqueduct and its fountains (#73).
+  'arena-site-1': { tiles: [5, 5], size: [216, 89], anchor: [110, 106], height: 0 },
+  'arena-site-2': { tiles: [5, 5], size: [216, 105], anchor: [110, 122], height: 16 },
+  'arena-site-3': { tiles: [5, 5], size: [216, 118], anchor: [110, 135], height: 30 },
+  'arena': { tiles: [5, 5], size: [170, 133], anchor: [85, 150], height: 44 },
+  'arena-festival': { tiles: [5, 5], size: [170, 130], anchor: [85, 147], height: 44 },
+  'arena-damaged': { tiles: [5, 5], size: [170, 130], anchor: [85, 142], height: 44 },
+  'aqueduct-x-site-1': { tiles: [1, 1], size: [36, 22], anchor: [18, 25], height: 0 },
+  'aqueduct-x-site-2': { tiles: [1, 1], size: [36, 42], anchor: [18, 45], height: 0 },
+  'aqueduct-x-site-3': { tiles: [1, 1], size: [36, 55], anchor: [18, 58], height: 0 },
+  'aqueduct-x': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-x-end': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-x-wall': { tiles: [1, 1], size: [36, 65], anchor: [18, 67], height: 0 },
+  'aqueduct-x-dry': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-x-end-dry': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-x-wall-dry': { tiles: [1, 1], size: [36, 65], anchor: [18, 67], height: 0 },
+  'aqueduct-y-site-1': { tiles: [1, 1], size: [36, 22], anchor: [18, 25], height: 0 },
+  'aqueduct-y-site-2': { tiles: [1, 1], size: [36, 42], anchor: [18, 45], height: 0 },
+  'aqueduct-y-site-3': { tiles: [1, 1], size: [36, 55], anchor: [18, 58], height: 0 },
+  'aqueduct-y': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-y-end': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-y-wall': { tiles: [1, 1], size: [37, 65], anchor: [19, 67], height: 0 },
+  'aqueduct-y-dry': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-y-end-dry': { tiles: [1, 1], size: [36, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-y-wall-dry': { tiles: [1, 1], size: [37, 65], anchor: [19, 67], height: 0 },
+  'aqueduct-corner-en': { tiles: [1, 1], size: [28, 64], anchor: [11, 67], height: 0 },
+  'aqueduct-corner-en-dry': { tiles: [1, 1], size: [28, 64], anchor: [11, 67], height: 0 },
+  'aqueduct-corner-es': { tiles: [1, 1], size: [36, 61], anchor: [18, 64], height: 0 },
+  'aqueduct-corner-es-dry': { tiles: [1, 1], size: [36, 61], anchor: [18, 64], height: 0 },
+  'aqueduct-corner-wn': { tiles: [1, 1], size: [36, 61], anchor: [18, 67], height: 0 },
+  'aqueduct-corner-wn-dry': { tiles: [1, 1], size: [36, 61], anchor: [18, 67], height: 0 },
+  'aqueduct-corner-ws': { tiles: [1, 1], size: [29, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-corner-ws-dry': { tiles: [1, 1], size: [29, 64], anchor: [18, 67], height: 0 },
+  'aqueduct-source': { tiles: [1, 1], size: [53, 72], anchor: [27, 71], height: 30 },
+  'fountain-dry': { tiles: [1, 1], size: [40, 45], anchor: [20, 47], height: 14 },
   // The triumphal arch (#45).
   'arch-site-1': { tiles: [3, 3], size: [140, 72], anchor: [70, 73], height: 0 },
   'arch-site-2': { tiles: [3, 3], size: [140, 87], anchor: [70, 88], height: 16 },
@@ -147,7 +182,8 @@ export const CITY_ART = {
 export const EFFECT_ART = {
   'fire-small': { frame: [20, 24], anchor: [10, 24] },
   'fire-big': { frame: [32, 40], anchor: [16, 40] },
-  'smoke': { frame: [28, 48], anchor: [14, 48] }
+  'smoke': { frame: [28, 48], anchor: [14, 48] },
+  'fountain': { frame: [40, 50], anchor: [20, 50] } // running water, over the dry one (#73)
 };
 
 // Pictures that have a second one with snow on the roof (#70), in
@@ -203,12 +239,14 @@ const ART_BY_KIND = {
   'olive-farm': 'farm-olive',
   'oil-press': 'workshop-oil',
   winery: 'workshop-wine',
-  statue: 'statue-poet'
+  statue: 'statue-poet',
+  fountain: 'fountain-dry'
 };
 
 // Which picture a building shows right now.
-export function artFor(building, { warehouseLevel = 1 } = {}) {
+export function artFor(building, { warehouseLevel = 1, crowded = false } = {}) {
   if (building.fire) return `${ART_BY_KIND[building.kind] ?? building.kind}-damaged`; // (#44)
+  if (building.kind === 'arena' && crowded) return 'arena-festival'; // (#73)
   if (building.kind === 'warehouse') return `warehouse-${warehouseLevel}`;
   if (building.kind === 'market') {
     if (building.complete) return 'market';
@@ -218,8 +256,8 @@ export function artFor(building, { warehouseLevel = 1 } = {}) {
 }
 
 // A building site by its footprint and how far along it is.
-// Only the arch is 3x3, and it rises in three steps (#45).
-export const siteArt = ([w], progress) => (w === 3 ? `arch-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
+// Only the arch is 3x3 and the arena 5x5; both rise in three steps (#45, #73).
+export const siteArt = ([w], progress) => (w === 3 || w === 5 ? `${w === 3 ? 'arch' : 'arena'}-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
   : `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`);
 
 // Which of the three looks a plot has, from where it is: '' for about half

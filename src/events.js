@@ -13,7 +13,7 @@ import { inLastYear, welcome } from './city-rating.js';
 import { FESTIVALS, dateOf, festivalStart } from './season.js';
 import { unemploymentRate } from './game-state.js';
 import { answerPetition, isPetitionCard, petitionCosts, petitionDay } from './petitions.js';
-import { homesReached, isServing, tilesOfBuilding } from './services.js';
+import { homesReached, isServing, rangeOf, tilesOfBuilding } from './services.js';
 
 // The last days of every card run at normal speed: 22 real seconds to read
 // it, whatever speed the player chose. A paused game does not count down.
@@ -31,7 +31,7 @@ const REPAIR_DAYS = { fast: 3, slow: 40 };
 const WITH_WELL = 0.4;
 const WITH_PREFECTS = 0.25;
 const WORST_CHANCE = 0.85; // of a fire in one window, when nobody is looked after
-const BURNABLE = ['market', 'school', 'bathhouse', 'library', 'oil-press', 'winery', 'small-temple', 'clinic'];
+const BURNABLE = ['market', 'school', 'bathhouse', 'library', 'oil-press', 'winery', 'small-temple', 'clinic', 'arena'];
 // A big festival is still talked about for a while.
 const AFTERGLOW = { big: 12, small: 0 };
 
@@ -65,8 +65,8 @@ export function fireRisks(city) {
   const items = atRisk(city);
   const risks = new Map(items.map((item) => [item, 1]));
   for (const [kind, factor] of [['well', WITH_WELL], ['prefecture', WITH_PREFECTS]]) {
-    const safe = new Set(city.buildings.filter((building) => building.kind === kind && isServing(building))
-      .flatMap((building) => homesReached(items, kind, tilesOfBuilding(building))));
+    const safe = new Set(city.buildings.filter((building) => (building.kind === kind || (kind === 'well' && building.kind === 'fountain')) && isServing(building))
+      .flatMap((building) => homesReached(items, kind, tilesOfBuilding(building), rangeOf(building))));
     safe.forEach((item) => risks.set(item, risks.get(item) * factor));
   }
   return risks;

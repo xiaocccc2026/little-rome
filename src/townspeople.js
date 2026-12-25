@@ -54,7 +54,7 @@ export const nameOf = (look, ...from) => {
 };
 
 const centreOf = (building) => footprintCentre(artFor(building), building.x, building.y);
-const LANDMARKS = ['temple', 'theater', 'granary', 'warehouse', 'market', 'workshop', 'oil-press', 'winery', 'school', 'bathhouse', 'library', 'well', 'prefecture', 'small-temple', 'clinic'];
+const LANDMARKS = ['temple', 'theater', 'granary', 'warehouse', 'market', 'workshop', 'oil-press', 'winery', 'school', 'bathhouse', 'library', 'well', 'prefecture', 'small-temple', 'clinic', 'arena', 'fountain'];
 
 // The building nearest to a tile, to say where something is.
 export function placeNear(city, x, y) {
