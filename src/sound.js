@@ -1,15 +1,15 @@
-// All sound of the game (#71): one AudioContext, three volumes. What is
-// played is in src/sound-kit.js; `play(name)` is all the rest of the game
-// needs. Without Web Audio everything here quietly does nothing.
-import { EFFECTS, endOf, musicBar } from './sound-kit.js';
+// All sound of the game (#71): one AudioContext, three volumes. The effects
+// are in src/sound-kit.js, the music in src/music.js (#102); `play(name)` is
+// all the rest of the game needs. Without Web Audio everything here quietly does nothing.
+import { createMusicPlayer } from './music-player.js';
+import { EFFECTS, endOf } from './sound-kit.js';
 
 export const LINES = ['ambience', 'effects', 'music'];
-const LOUDEST = { ambience: 0.17, effects: 0.6, music: 0.2 };
+const LOUDEST = { ambience: 0.6, effects: 0.6, music: 0.65 };
 export const SAME_AGAIN = 0.3; // seconds before the same effect sounds again
 export const MOST_AT_ONCE = 6;
-const NIGHT_MUSIC = 0.45;
-const LOOK_AHEAD = 0.6; // seconds of music written in advance
-const MUSIC_CHECK = 250; // ms
+const NIGHT_MUSIC = 0.7;
+const SETTLE = { ambience: 0.3, effects: 0.01, music: 0.8 }; // how softly a volume changes
 
 // `volumes` is 0..1 for each line. `timers` and `random` are for the tests.
 export function createSound({
@@ -30,7 +30,8 @@ export function createSound({
   const lastPlayed = new Map(); // name -> time
   let voices = []; // when each effect playing now ends
   const ambience = { on: false, timers: new Set() };
-  const music = { on: false, timer: null, bar: 0, next: 0 };
+  let music = null; // the player, once there is a context
+  let musicOn = false;
 
   const levelOf = (line) => LOUDEST[line] * levels[line] * (line === 'music' && night ? NIGHT_MUSIC : 1);
 
@@ -124,7 +125,7 @@ export function createSound({
     const cricket = context.createOscillator();
     cricket.type = 'sine';
     cricket.frequency.value = 4200 + random() * 500;
-    drone(cricket, 'lowpass', 5200, 1, 0.006);
+    drone(cricket, 'lowpass', 5200, 1, 0.0017);
     const murmur = context.createBufferSource();
     murmur.buffer = noise();
     murmur.loop = true;
@@ -144,26 +145,8 @@ export function createSound({
     silence('ambience');
   }
 
-  // One bar at a time, a little ahead, so a new season or a festival is
-  // heard from the next bar on.
-  function keepPlaying() {
-    const now = context.currentTime;
-    if (music.next < now) music.next = now + 0.05; // it slept
-    if (music.next - now < LOOK_AHEAD) {
-      const { notes, length } = musicBar(music.bar, { season, festival });
-      notes.forEach((one) => sound('music', one, music.next));
-      music.bar += 1;
-      music.next += length;
-    }
-    music.timer = timers.set(keepPlaying, MUSIC_CHECK);
-  }
-  function stopMusic() {
-    music.on = false;
-    timers.clear(music.timer);
-    music.bar = 0;
-    music.next = 0;
-    silence('music');
-  }
+  // Feast days come first, then the night, then the season.
+  const pieceNow = () => (festival ? 'festival' : night ? 'night' : season);
 
   // Bring what plays in line with the volumes and the page.
   function update() {
@@ -178,16 +161,16 @@ export function createSound({
           gain.connect(context.destination);
           return [line, gain];
         }));
+        music = createMusicPlayer({ context, out: buses.music, timers });
+        music.want(pieceNow());
       }
-      for (const line of LINES) buses[line].gain.setTargetAtTime(levelOf(line), context.currentTime, line === 'effects' ? 0.01 : 0.3);
+      for (const line of LINES) buses[line].gain.setTargetAtTime(levelOf(line), context.currentTime, SETTLE[line]);
       const wanted = (line) => !hidden && levels[line] > 0;
       if (wanted('ambience') !== ambience.on) (ambience.on ? stopAmbience : startAmbience)();
-      if (wanted('music') !== music.on) {
-        if (music.on) stopMusic();
-        else {
-          music.on = true;
-          keepPlaying();
-        }
+      if (wanted('music') !== musicOn) {
+        musicOn = !musicOn;
+        if (musicOn) music.start();
+        else music.stop();
       }
       if (!levels.effects || hidden) silence('effects');
       const run = !hidden && LINES.some((line) => levels[line] > 0);
@@ -236,14 +219,18 @@ export function createSound({
       hidden = value;
       update();
     },
-    // At night the music is softer (#70 calls this).
+    // At night there is another piece, and softer (#70 calls this).
     setNight(value) {
       if (night === value) return;
       night = value;
+      music?.want(pieceNow());
       update();
     },
-    setMood(mood) { ({ season, festival } = mood); },
+    setMood(mood) {
+      ({ season, festival } = mood);
+      music?.want(pieceNow());
+    },
     // Sources not yet let go, for tests and ?perf=1 questions.
-    sounding: () => sounding.size
+    sounding: () => sounding.size + (music?.sounding() ?? 0)
   };
 }
