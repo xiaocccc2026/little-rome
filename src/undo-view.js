@@ -17,7 +17,7 @@ export function createUndoView({ button, undo, t, fill, nameOf, say, onUndone })
     else {
       onUndone(done);
       const { things, count, marble } = done.params;
-      const key = { order: marble ? 'undoneOrderMarble' : 'undoneOrder', move: 'undoneMove', demolish: count > 1 ? 'undoneDemolishMany' : 'undoneDemolish' }[done.kind];
+      const key = { order: count > 1 ? 'undoneOrders' : marble ? 'undoneOrderMarble' : 'undoneOrder', move: 'undoneMove', demolish: count > 1 ? 'undoneDemolishMany' : 'undoneDemolish' }[done.kind];
       say(key, { ...done.params, thing: nameOf(things[0]) });
     }
     render();

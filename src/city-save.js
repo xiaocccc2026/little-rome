@@ -15,6 +15,7 @@ import { isPolicies } from './policies.js';
 import { DIFFICULTY_IDS, SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
 import { isDecor } from './decor.js';
+import { isBlueprint, keepFitting } from './blueprint.js';
 import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
 import { ORDER_COSTS, ORDER_SPECS, springFor, updateWater } from './orders.js';
@@ -134,6 +135,7 @@ export function restoreCity(saved) {
   if (!saved.spring) state.spring = springFor(state);
   if (!isTile(state.spring) || !Array.isArray(state.aqueducts) || !state.aqueducts.every(isPlaced)) fail('aqueduct');
   if (!isDecor(state.decor)) fail('decor'); // none before #111
+  if (!isBlueprint(state.blueprint)) fail('blueprint'); // none before #156: the empty list
   // A lighthouse from the draft (#173) has no upkeep written on it yet.
   for (const building of state.buildings) {
     const upkeep = ORDER_SPECS[building.kind]?.monthlyMaintenance;
@@ -142,6 +144,7 @@ export function restoreCity(saved) {
   updateWater(state);
   startWorks(state);
   if (!isWorksState(state)) fail('workshops');
+  state.blueprint = keepFitting(state, state.blueprint); // what no longer fits is dropped (#156)
   state.population = populationOf(state);
   // Up to v0.2.69 nobody counted how many people there ever were.
   state.mostPeople = saved.mostPeople ?? Math.max(mostPeopleIn(state), state.population);

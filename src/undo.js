@@ -88,10 +88,14 @@ export function createUndo(city) {
   function available() {
     if (!last) return null;
     if (last.kind === 'order') {
-      const { project } = last;
-      if (!city.projects.includes(project)) return null; // finished, or called off
-      const refund = isUntouched(project) ? project.cost : planDemolish(city, siteOf(project)).refund;
-      return { kind: 'order', params: { things: siteOf(project), count: 1, refund, marble: project.marble ?? 0 } };
+      // One order, or a whole blueprint ordered at once (#156): what is
+      // still a site comes back together, for all its money.
+      const projects = last.projects.filter((project) => city.projects.includes(project));
+      if (!projects.length) return null; // finished, or called off
+      const refund = projects.reduce((sum, project) => sum
+        + (isUntouched(project) ? project.cost : planDemolish(city, siteOf(project)).refund), 0);
+      const marble = projects.reduce((sum, project) => sum + (project.marble ?? 0), 0);
+      return { kind: 'order', params: { things: projects.flatMap(siteOf), count: projects.length, refund, marble } };
     }
     if (city.gameDay - last.day > UNDO_DAYS) return null;
     if (last.kind === 'move') {
@@ -111,22 +115,31 @@ export function createUndo(city) {
   function undo() {
     const now = available();
     if (!now || now.reason) return now;
-    const { project, moved, things } = last;
+    const { projects, moved, things } = last;
     if (now.kind === 'order') {
-      const { refund } = demolish(city, siteOf(project));
+      const sites = now.params.things;
+      const { refund } = demolish(city, sites);
       city.denarii += now.params.refund - refund;
     }
     if (now.kind === 'move') moveBack(city, moved);
     if (now.kind === 'demolish') putBack(last);
     last = null;
     return {
-      ...now, tiles: project?.tiles ?? moved?.oldTiles ?? things.flatMap(({ tiles }) => tiles),
+      ...now, tiles: projects ? now.params.things.flatMap(({ item }) => item.tiles) : moved?.oldTiles ?? things.flatMap(({ tiles }) => tiles),
       ...(moved ? { oldTiles: moved.tiles } : {})
     };
   }
 
   return {
-    noteOrder(project) { last = { kind: 'order', project }; },
+    noteOrder(project) { last = { kind: 'order', projects: [project] }; },
+    // A blueprint ordered all at once comes back all at once (#156).
+    noteOrders(projects) { if (projects.length) last = { kind: 'order', projects: [...projects] }; },
+    // What waited for its street joins the same taking-back (#156).
+    addOrders(projects) {
+      if (!projects.length) return;
+      if (last?.kind === 'order') last.projects.push(...projects);
+      else last = { kind: 'order', projects: [...projects] };
+    },
     // What moveBuilding returned.
     noteMove(moved) { last = { kind: 'move', moved, day: city.gameDay }; },
     // Take things down and remember them. Returns what demolish returns.

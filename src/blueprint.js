@@ -90,13 +90,14 @@ export function sumUp(city, pieces) {
 }
 
 // Order it all, in the order drawn, until the money runs out. Changes the
-// city. Returns { projects, left, dropped, stopped }: the sites that opened,
+// city. Returns { projects, left, waiting, dropped, stopped }: the sites that opened,
 // the pieces still on paper, those that no longer fit with the reason, and
 // 'noMoney' when that is why it ended. What waits for a street stays on
 // paper until the street is there; call again when a street is finished.
 export function orderBlueprint(city, pieces) {
   const projects = [];
   const left = [];
+  const waiting = []; // left only because their street is not there yet
   const dropped = [];
   let stopped = null;
   for (const [index, piece] of pieces.entries()) {
@@ -117,10 +118,10 @@ export function orderBlueprint(city, pieces) {
     }
     // With the streets that are on their way, drawn or being laid?
     const later = now.reason === 'road' && fit(withStreets(city, left), piece).plan;
-    if (later) left.push(piece);
+    if (later) { left.push(piece); waiting.push(piece); }
     else dropped.push({ piece, reason: now.reason });
   }
-  return { projects, left, dropped, stopped };
+  return { projects, left, waiting, dropped, stopped };
 }
 function withStreets(city, waiting) {
   const sheet = laid(city);
