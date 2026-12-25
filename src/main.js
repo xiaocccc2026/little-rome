@@ -6,6 +6,7 @@ import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
 import { createWorkshopView } from './workshop-view.js';
 import { chainOf, isSite } from './chains.js';
+import { DISTRICT_KINDS, areasOf, gainOf, isDistrict, newWalls } from './districts.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, SEASON_GROUND, SEASON_LEAVES, TILE_W, TILE_H, recolourPixels,
@@ -32,7 +33,7 @@ import {
 } from './orders.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { createEndingView } from './ending-view.js';
-import { nextRecord, nextTitleGoal, takeEnding, titleOf, titleReached } from './titles.js';
+import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
 import { VISITORS, VISITOR_ROUTES, advanceVisitors, meetVisitor, statueWaits, veteranPost, visitorsHere } from './visitors.js';
 import { cartHasLoad, settleShip } from './harbour.js';
 import { createHarbourView } from './harbour-view.js';
@@ -179,9 +180,9 @@ function renderGuidance() {
 function checkGoals() {
   const reached = advanceGoals(city);
   if (reached.length) showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
-  const title = titleReached(reached);
-  const next = nextTitleGoal(city);
-  if (title) endingView.celebrate(title, next && t(`goal_${next.id}`));
+  const title = advanceTitle(city);
+  const next = nextTitleAt(city);
+  if (title) endingView.celebrate(title, next && t(`goal_people${next}`));
   const facts = takeEnding(city);
   if (!facts) return;
   autosave(); // seen once, even if the page closes now
@@ -309,6 +310,12 @@ function updateLanguage() {
   for (const kind of ORDER_KINDS) {
     document.getElementById(`order-${kind}`).textContent = t(kind);
   }
+  for (const kind of DISTRICT_KINDS) {
+    const more = document.createElement('small');
+    more.textContent = districtLine(kind);
+    document.getElementById(`order-${kind}`).append(more);
+  }
+  orderGroups.forEach((button) => { button.textContent = t(`group_${button.dataset.group}`); });
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
   tradeSheet.render();
@@ -353,6 +360,14 @@ advisorsTab.addEventListener('click', () => setPanelTab('advisors'));
 
 // Orders (#5): the city suggests a spot, the player accepts it, asks for
 // another or walks away. The scene draws the preview and the work.
+// The orders in four groups, one shown at a time (#52).
+const orderGroups = [...document.querySelectorAll('#order-groups button')];
+function showGroup(name) {
+  orderGroups.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.group === name)));
+  document.querySelectorAll('.order-grid').forEach((grid) => { grid.hidden = grid.dataset.group !== name; });
+}
+const districtLine = (kind) => (city.built[kind] > 0 ? t('districtOpen')
+  : fill('districtOffer', { cost: ORDER_COSTS[kind], count: gainOf(kind) }));
 const orderBar = document.getElementById('order-bar');
 const orderText = document.getElementById('order-text');
 const orderConfirm = document.getElementById('order-confirm');
@@ -389,6 +404,7 @@ function orderLine({ kind, plan, reason, ...lacking }) {
   if (reason) return `${t(kind)} · ${fill(`spot_${reason}`, lacking)}`;
   const length = kind === 'road' ? ` · ${fill('roadLength', { count: plan.tiles.length })}` : '';
   const serves = SERVICE_RANGE[kind] ? ` · ${fill('serves', { count: homesReached(city.residences, kind, plan.tiles).length })}` : '';
+  if (isDistrict(kind)) return `${t(kind)} · ${districtLine(kind)}`;
   return `${t(kind)}${length} · ${fill('cost', { cost: plan.cost })}${marbleFor(kind)}${serves}`;
 }
 
@@ -412,8 +428,16 @@ function endOrder() {
   renderOrderBar();
 }
 
-function refuseOrder(kind, { reason, ...lacking }) {
+function refuseOrder(kind, { reason, things, ...lacking }) {
   endOrder();
+  if (isDistrict(kind) && reason !== 'noMoney') {
+    // Something stands where the wall or the street has to go (#52).
+    if (things?.length) startDemolish(things.map(([x, y]) => thingOn(city, x, y)).filter(Boolean));
+    if (reason === 'onlyOne') showMessage('districtOnce');
+    else if (reason === 'needsNorth') showMessage('districtNeedsNorth');
+    else showMessage(things?.length ? `advice_${reason}` : `orderNoSpot_${kind}`, { building: t(`label_${kind}`), count: things?.length });
+    return;
+  }
   // No plot left: show which houses would have to go (#41).
   const clearing = reason === 'noSpot' && clearingFor(city, kind);
   if (clearing) startDemolish(clearing);
@@ -435,7 +459,7 @@ function suggestSpot(kind, turn) {
   order = { kind, turn, ...suggestion };
   sceneView.showPreview(order.plan);
   renderOrderBar();
-  showMessage('spotHint');
+  showMessage(isDistrict(order.kind) ? 'districtHint' : 'spotHint');
 }
 
 // On a phone the panel covers the map, so step aside for the preview.
@@ -484,6 +508,8 @@ function tapWithOrder({ x, y }, thing) {
   return true;
 }
 
+orderGroups.forEach((button) => button.addEventListener('click', () => showGroup(button.dataset.group)));
+showGroup('homes');
 for (const kind of ORDER_KINDS) {
   document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
 }
@@ -794,7 +820,9 @@ const game = new Phaser.Game({
       const smooth = (on) => Object.values(this.textures.list).forEach((texture) =>
         texture.setFilter(on ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST));
       const frameCity = () => {
-        const [west, east, north, south] = [cityIso(-4, 12).x, cityIso(18, -4).x, cityIso(-4, -4).y, cityIso(18, 12).y];
+        const corners = areasOf(city).flatMap(({ west: w, east: e, north: n, south: s }) => [cityIso(w, s), cityIso(e, n), cityIso(w, n), cityIso(e, s)]);
+        const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
+        const [west, east, north, south] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
         const box = document.querySelector('.ending-box').getBoundingClientRect();
         // On a phone the box takes the whole width at the bottom.
         const free = box.width > camera.width * 0.7 ? box.top : camera.height;
@@ -1236,7 +1264,19 @@ const game = new Phaser.Game({
         this.time.delayedCall(2500, () => mark.destroy());
       };
       city.residences.forEach(showHouse);
-      for (const { kind, x, y } of city.walls) placeArt(kind, x, y);
+      const wallSprites = new Map();
+      const showWalls = () => {
+        wallSprites.forEach((sprite, wall) => {
+          if (city.walls.includes(wall)) return;
+          sprite.destroy();
+          wallSprites.delete(wall);
+        });
+        for (const wall of city.walls) if (!wallSprites.has(wall)) wallSprites.set(wall, placeArt(wall.kind, wall.x, wall.y));
+        const sign = landmarkLabels.find(({ key }) => key === 'walls');
+        const top = cityIso(7, areasOf(city)[0].north);
+        sign?.text.setPosition(top.x, top.y - 46);
+      };
+      showWalls();
       let warehouseLevel = warehouseFillLevel(totalStock(city.stock));
       const artOf = (building) => artFor(building, { warehouseLevel });
       const buildingSprites = new Map();
@@ -1316,7 +1356,7 @@ const game = new Phaser.Game({
       }
 
       landmarkLabels = [
-        { key: 'walls', text: this.add.text(cityIso(7, -4).x, cityIso(7, -4).y - 46, t('walls'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+        { key: 'walls', text: this.add.text(cityIso(7, areasOf(city)[0].north).x, cityIso(7, areasOf(city)[0].north).y - 46, t('walls'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) },
         { key: 'legion', text: this.add.text(cityIso(16, 4).x, cityIso(16, 4).y - 24, t('legion'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) }
       ];
 
@@ -1795,6 +1835,7 @@ const game = new Phaser.Game({
       const projectArt = ({ kind }) => (kind === 'housing' ? houseArt({ level: 0 })
         : artFor({ kind: kind === 'farm' ? FARM_KIND : kind }));
       const projectImages = (plan) => {
+        if (isDistrict(plan.kind)) return newWalls(plan.kind).map(({ kind, x, y }) => placeArt(kind, x, y));
         if (plan.kind !== 'road') return [placeArt(projectArt(plan), plan.x, plan.y)];
         const own = new Set([...plan.tiles, plan.access].map(([x, y]) => `${x},${y}`));
         return plan.tiles.map(([x, y]) => {
@@ -1809,13 +1850,23 @@ const game = new Phaser.Game({
           view.images.forEach((image, index) => image.setVisible(project.progress / 100 * view.images.length >= index + 1));
           return;
         }
+        if (isDistrict(project.kind)) {
+          // Foundations first, then the wall goes up in two steps.
+          const stage = Math.min(2, Math.floor(project.progress / 30));
+          if (view.art === stage) return;
+          view.images.forEach((image) => image.destroy());
+          Object.assign(view, { art: stage, images: stage === 0 ? [] : newWalls(project.kind).map(({ kind, x, y }) => placeArt(
+            kind === 'wall-tower' ? 'wall-new-tower-site' : kind === 'wall-gate-y' ? 'wall-new-gate-site-y'
+              : `wall-new-site-${kind.at(-1)}-${stage}`, x, y)) });
+          return;
+        }
         const art = siteArt(artTiles(projectArt(project)), project.progress);
         if (view.art === art) return;
         view.images.forEach((image) => image.destroy());
         Object.assign(view, { art, images: [placeArt(art, project.x, project.y)] });
       };
       const showProject = (project) => {
-        projectViews.set(project, { patch: earthPatch(project.tiles), images: project.kind === 'road' ? projectImages(project) : [] });
+        projectViews.set(project, { patch: earthPatch(isDistrict(project.kind) ? [...newWalls(project.kind).map(({ x, y }) => [x, y]), ...project.streets] : project.tiles), images: project.kind === 'road' ? projectImages(project) : [] });
         showProgress(project);
         sendCrew(project, project.tiles[0]);
       };
@@ -1828,7 +1879,12 @@ const game = new Phaser.Game({
       const finishProject = (project) => {
         const added = completeProject(city, project);
         hideProject(project);
-        if (project.kind === 'road') {
+        if (isDistrict(project.kind)) {
+          roadKeys = roadKeysOf(city);
+          showWalls();
+          syncTrees();
+          updateLanguage();
+        } else if (project.kind === 'road') {
           roadKeys = roadKeysOf(city);
         } else if (project.kind === 'housing') {
           showHouse(added);
@@ -1838,7 +1894,7 @@ const game = new Phaser.Game({
         }
         buildingTiles = tilesInUse();
         reachableRoadKeys = reachableRoads(city);
-        repaintAround(project.tiles);
+        repaintAround([...project.tiles, ...(project.streets ?? [])]);
         refreshSimulation();
         showMessage(`built_${project.kind}`);
         autosave();

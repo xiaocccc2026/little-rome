@@ -220,3 +220,9 @@
 | `ui/portrait-veteran.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-veteran-unknown.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/statue-poet.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/wall-new-site-x-1.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/wall-new-site-x-2.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/wall-new-site-y-1.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/wall-new-site-y-2.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/wall-new-gate-site-y.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/wall-new-tower-site.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

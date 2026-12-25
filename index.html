@@ -123,6 +123,12 @@
        without pushing save and language off the bottom. */
     .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 0 0 7px; }
     .order-grid button { margin: 0; }
+    .order-grid[hidden] { display: none; }
+    .order-grid[data-group="grow"] { grid-template-columns: 1fr; }
+    .order-grid small { display: block; font-size: 0.78rem; opacity: 0.8; }
+    #order-groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 0 8px; }
+    #order-groups button { margin: 0; padding-inline: 2px; text-align: center; font-size: 0.82rem; }
+    #order-groups button[aria-pressed="true"] { background: #ecc049; }
     .panel-actions button { width: auto; flex: 1; text-align: center; }
     .field-label { display: block; margin: 8px 0 4px; font-weight: bold; }
     #language { width: 100%; }
@@ -417,24 +423,38 @@
       </div>
       <section id="orders-section" class="panel-section" role="tabpanel">
         <h3 id="orders-heading"></h3>
-        <div class="order-grid">
+        <div id="order-groups" role="group" aria-labelledby="orders-heading">
+          <button type="button" data-group="homes"></button>
+          <button type="button" data-group="public"></button>
+          <button type="button" data-group="works"></button>
+          <button type="button" data-group="grow"></button>
+        </div>
+        <div class="order-grid" data-group="homes">
           <button type="button" id="order-road"></button>
           <button type="button" id="order-housing"></button>
-          <button type="button" id="order-farm"></button>
-          <button type="button" id="order-vegetable-farm"></button>
+        </div>
+        <div class="order-grid" data-group="public" hidden>
           <button type="button" id="order-school"></button>
           <button type="button" id="order-bathhouse"></button>
           <button type="button" id="order-library"></button>
           <button type="button" id="order-well"></button>
           <button type="button" id="order-prefecture"></button>
+          <button type="button" id="order-arch"></button>
+          <button type="button" id="order-statue" hidden></button>
+        </div>
+        <div class="order-grid" data-group="works" hidden>
+          <button type="button" id="order-farm"></button>
+          <button type="button" id="order-vegetable-farm"></button>
           <button type="button" id="order-clay-pit"></button>
           <button type="button" id="order-workshop"></button>
           <button type="button" id="order-olive-farm"></button>
           <button type="button" id="order-oil-press"></button>
           <button type="button" id="order-vineyard"></button>
           <button type="button" id="order-winery"></button>
-          <button type="button" id="order-arch"></button>
-          <button type="button" id="order-statue" hidden></button>
+        </div>
+        <div class="order-grid" data-group="grow" hidden>
+          <button type="button" id="order-district-north"></button>
+          <button type="button" id="order-district-south"></button>
         </div>
         <button id="demolish" type="button"></button>
         <button id="trade" type="button"></button>
@@ -521,9 +541,10 @@
         "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.72",
         "./src/album.js": "./src/album.js?v=0.2.72",
         "./src/chains.js": "./src/chains.js?v=0.2.72",
+        "./src/districts.js": "./src/districts.js?v=0.2.72",
+        "./src/visitors.js": "./src/visitors.js?v=0.2.72",
         "./src/workshops.js": "./src/workshops.js?v=0.2.72",
         "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.72",
-        "./src/visitors.js": "./src/visitors.js?v=0.2.72",
         "./src/titles.js": "./src/titles.js?v=0.2.72",
         "./src/ending-view.js": "./src/ending-view.js?v=0.2.72"
       }

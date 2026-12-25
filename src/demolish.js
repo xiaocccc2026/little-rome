@@ -69,9 +69,13 @@ function newHomes(city, houses) {
   return { moves, leaving: left };
 }
 
+// Two tiles of one building are still one building.
+const once = (things) => things.filter(({ item }, index) => things.findIndex((other) => other.item === item) === index);
+
 // What would happen, before anything does. `things` come from thingOn.
 // Returns { tiles, refund, moving, leaving, jobs } or { reason, tiles }.
-export function planDemolish(city, things) {
+export function planDemolish(city, picked) {
+  const things = once(picked);
   const tiles = things.flatMap(({ type, item }) => (type === 'site' ? item.tiles
     : type === 'building' ? tilesOfBuilding(item) : [[item.x, item.y]]));
   let refund = 0;
@@ -120,7 +124,8 @@ function release(list, field, count) {
 }
 
 // Take the things down. Returns the plan that was carried out, or { reason }.
-export function demolish(city, things) {
+export function demolish(city, picked) {
+  const things = once(picked);
   const plan = planDemolish(city, things);
   if (plan.reason) return plan;
   const houses = things.filter(({ type }) => type === 'house').map(({ item }) => item);

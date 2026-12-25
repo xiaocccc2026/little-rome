@@ -128,6 +128,12 @@ export const CITY_ART = {
   'goods-oil-1': { tiles: [1, 1], size: [40, 27], anchor: [20, 29], height: 0 },
   'goods-oil-2': { tiles: [1, 1], size: [40, 31], anchor: [20, 33], height: 0 },
   'goods-oil-3': { tiles: [1, 1], size: [40, 41], anchor: [20, 43], height: 0 },
+  'wall-new-site-x-1': { tiles: [1, 1], size: [38, 26], anchor: [19, 28], height: 0 },
+  'wall-new-site-x-2': { tiles: [1, 1], size: [41, 34], anchor: [22, 36], height: 0 },
+  'wall-new-site-y-1': { tiles: [1, 1], size: [38, 26], anchor: [19, 28], height: 0 },
+  'wall-new-site-y-2': { tiles: [1, 1], size: [41, 34], anchor: [19, 36], height: 0 },
+  'wall-new-gate-site-y': { tiles: [1, 1], size: [46, 38], anchor: [23, 38], height: 0 },
+  'wall-new-tower-site': { tiles: [1, 1], size: [52, 45], anchor: [26, 44], height: 0 },
   'house-7c-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 }
 };
 

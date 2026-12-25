@@ -1,18 +1,22 @@
 // What the city may call itself, and how the first game ends (#45). The
-// titles hang on the goals in src/guidance.js, so nothing is judged
-// twice. Pure rules; the screen is src/ending-view.js.
-import { GOALS } from './guidance.js';
+// title is about people alone: the most the city ever had, so nobody
+// loses one and no unbuilt school holds one back. Pure rules; the screen
+// is src/ending-view.js.
+const STEPS = [['hamlet', 0], ['village', 500], ['town', 1000], ['roman', 1150]]; // lowest first
+export const TITLES = STEPS.map(([title]) => title);
+const stepOf = (people) => STEPS.filter(([, needed]) => people >= needed).length - 1;
+export const titleOf = ({ mostPeople }) => STEPS[stepOf(mostPeople)][0];
 
-const FIRST_TITLE = 'hamlet';
-const STEPS = GOALS.filter(({ title }) => title); // lowest first
-export const TITLES = [FIRST_TITLE, ...STEPS.map(({ title }) => title)];
+// Count the people. Returns the title if that brought a new one, or null.
+export function advanceTitle(city) {
+  const before = titleOf(city);
+  city.mostPeople = Math.max(city.mostPeople, city.population);
+  const title = titleOf(city);
+  return title === before ? null : title;
+}
 
-// The highest title among these goals, or null.
-export const titleReached = (ids) => STEPS.filter(({ id }) => ids.includes(id)).at(-1)?.title ?? null;
-export const titleOf = (city) => titleReached(city.goalsMet) ?? FIRST_TITLE;
-
-// The goal that brings the next title, or null at the top.
-export const nextTitleGoal = (city) => STEPS[TITLES.indexOf(titleOf(city))] ?? null;
+// People needed for the next title, or null at the top.
+export const nextTitleAt = ({ mostPeople }) => STEPS[stepOf(mostPeople) + 1]?.[1] ?? null;
 
 export function cityFacts(city) {
   const days = city.gameDay - 1;
