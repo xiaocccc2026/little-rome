@@ -2,7 +2,7 @@
 
 在瀏覽器裡蓋一座像素風的羅馬小城。手機、電腦都能玩，不用安裝。
 
-**開始玩：https://xiaocccc2026.github.io/little-rome/?v=0.2.90**
+**開始玩：https://xiaocccc2026.github.io/little-rome/?v=0.2.91**
 
 ![秋天的小城](docs/screenshots/season-autumn.jpg)
 
