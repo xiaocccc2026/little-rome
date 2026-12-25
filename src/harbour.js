@@ -2,6 +2,7 @@
 // one moment it pays. Money and goods move together when the ship casts
 // off, never at the end of the month as well. Pure rules; the picture is
 // src/harbour-view.js, the sheet src/trade-sheet.js.
+import { RATIONS_PER_SACK } from './balance.js';
 import { GRANARY_CAPACITY, SECONDS_PER_DAY } from './game-state.js';
 import { GOODS, calculateMonthlyTradeNet, calculateTradeValue } from './trade.js';
 import { noteSales } from './visitors.js';
@@ -11,7 +12,7 @@ export const MONTH_DAYS = 30;
 // Days into the month. The ship is a matter of the date alone, so a save
 // made while it lies at the dock opens with it still there.
 export const SHIP_DAYS = { in: 4, docked: 12, out: 20, away: 28 };
-export const RATIONS_PER_SACK = 10;
+export { RATIONS_PER_SACK };
 const BONUS = 0.2;
 
 const dayOf = (city) => city.elapsedGameSeconds / SECONDS_PER_DAY;

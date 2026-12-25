@@ -9,10 +9,10 @@ const CITY = { west: -4, east: 18, north: -4, south: 12 };
 export const DISTRICTS = {
   // Takes the old north wall down: the city becomes one piece. Its gate
   // leads to new farmland.
-  'district-north': { cost: 4000, box: { west: -4, east: 18, north: -12, south: -4 }, gate: [18, -8], street: line(-2, 18, (x) => [x, -8]) },
+  'district-north': { box: { west: -4, east: 18, north: -12, south: -4 }, gate: [18, -8], street: line(-2, 18, (x) => [x, -8]) },
   // A wall of its own; the way in is the road to Rome.
   'district-south': {
-    cost: 7000, after: 'district-north', box: { west: -4, east: 18, north: 21, south: 29 }, gate: [18, 25],
+    after: 'district-north', box: { west: -4, east: 18, north: 21, south: 29 }, gate: [18, 25],
     access: [19, 22], street: [...line(23, 25, (y) => [19, y]), ...line(18, -2, (x) => [x, 25])]
   }
 };

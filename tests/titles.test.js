@@ -75,7 +75,9 @@ for (const [name, start, movingIn] of [
     assert.ok(poorest >= 0);
     assert.deepEqual(seen.unbuildableAdvice, []);
     // The marble came by ship because the advisor said so, in good time.
-    assert.deepEqual(seen.trades.map(({ good, amount }) => [good, amount]), [['marble', 10]]);
+    // Wheat comes the same way once no field is left (#57).
+    assert.deepEqual(seen.trades.filter(({ good }) => good !== 'wheat').map(({ good, amount }) => [good, amount]), [['marble', 10]]);
+    assert.ok(seen.trades.length <= 2);
     advanceTitle(city);
     assert.equal(titleOf(city), 'roman');
     assert.ok(city.population > 1200, 'the city goes on after the ending');

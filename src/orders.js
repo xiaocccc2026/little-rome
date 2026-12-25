@@ -3,6 +3,7 @@
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
+import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, WORK } from './balance.js';
 import { newWorks } from './chains.js';
 import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
 import { riverKind } from './pixel-art.js';
@@ -18,44 +19,37 @@ const publicOrder = (kind) => {
   return { cost, tiles, workersRequired, monthlyMaintenance, inside: true };
 };
 export const ORDER_SPECS = {
-  road: { cost: 4 },
-  housing: { cost: 10, tiles: [1, 1], inside: true },
-  farm: { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
-  'vegetable-farm': { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
+  road: { cost: COSTS.road },
+  housing: { cost: COSTS.housing, tiles: [1, 1], inside: true },
+  farm: { cost: COSTS.farm, tiles: [4, 4], jobs: JOBS, inside: false },
+  'vegetable-farm': { cost: COSTS['vegetable-farm'], tiles: [4, 4], jobs: JOBS, inside: false },
   school: publicOrder('school'),
   bathhouse: publicOrder('bathhouse'),
   library: publicOrder('library'),
   prefecture: publicOrder('prefecture'),
-  well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true },
+  well: { cost: COSTS.well, tiles: [1, 1], jobs: 0, inside: true },
   // Workshops and what they work with (#53). Workshops may stand on either
   // side of the walls; clay is dug by the river.
-  'clay-pit': { cost: 40, tiles: [2, 2], jobs: 10, inside: false, shore: true },
-  workshop: { cost: 40, tiles: [2, 2], jobs: 10, inside: null },
-  'olive-farm': { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
-  'oil-press': { cost: 50, tiles: [2, 2], jobs: 10, inside: null },
-  vineyard: { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
-  winery: { cost: 45, tiles: [2, 2], jobs: 10, inside: null },
+  'clay-pit': { cost: COSTS['clay-pit'], tiles: [2, 2], jobs: JOBS, inside: false, shore: true },
+  workshop: { cost: COSTS.workshop, tiles: [2, 2], jobs: JOBS, inside: null },
+  'olive-farm': { cost: COSTS['olive-farm'], tiles: [4, 4], jobs: JOBS, inside: false },
+  'oil-press': { cost: COSTS['oil-press'], tiles: [2, 2], jobs: JOBS, inside: null },
+  vineyard: { cost: COSTS.vineyard, tiles: [4, 4], jobs: JOBS, inside: false },
+  winery: { cost: COSTS.winery, tiles: [2, 2], jobs: JOBS, inside: null },
   // The last goal (#45): the money of four years and three shiploads of
   // marble. A city has one, and it stays (src/demolish.js).
-  arch: { cost: 20500, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true },
+  arch: { cost: COSTS.arch, marble: ARCH_MARBLE, tiles: [3, 3], jobs: 0, inside: true, once: true },
   // The poet's gift (#56): one, for nothing, and back in store when taken down.
-  statue: { cost: 0, tiles: [1, 1], jobs: 0, inside: true, gift: true },
+  statue: { cost: COSTS.statue, tiles: [1, 1], jobs: 0, inside: true, gift: true },
   // More city (#52), see src/districts.js.
-  ...Object.fromEntries(DISTRICT_KINDS.map((kind) => [kind, { cost: DISTRICTS[kind].cost, jobs: 0, once: true }]))
+  ...Object.fromEntries(DISTRICT_KINDS.map((kind) => [kind, { cost: COSTS[kind], jobs: 0, once: true }]))
 };
 export const ORDER_COSTS = Object.fromEntries(
   Object.entries(ORDER_SPECS).map(([kind, { cost }]) => [kind, cost]));
 export const ORDER_KINDS = Object.keys(ORDER_SPECS);
 export const FARM_KIND = 'wheat-farm';
 const ROAD_RUN = 3; // tiles per road order
-// Work needed, in the same unit the market site uses (100 = the market).
-const WORK = {
-  road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40,
-  'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
-  'district-north': 160, 'district-south': 220
-};
-export const BUILDER_RATE = 0.4; // work per builder per game second
+export { BUILDER_RATE };
 
 // Newcomers and carts arrive here; a road counts only if it leads here.
 export const CITY_ENTRY = [19, 9];

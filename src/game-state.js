@@ -7,6 +7,7 @@
 // there is a single copy of each rule. City coordinates throughout;
 // the screen's iso x is city x + 4.
 
+import { FOOD, START } from './balance.js';
 import { startingEvents } from './events.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
@@ -27,11 +28,11 @@ const FIXED_JOBS = 236;
 // Food, from docs/data-standards.md: a wheat farm brings in 19.2 loads of
 // 100 a year, a person eats half a unit a month, a granary holds 2400.
 // Vineyards make wine, which is not food.
-const MONTHLY_FOOD_PER_FARM = 160;
+const MONTHLY_FOOD_PER_FARM = FOOD.farm;
 // A vegetable farm brings in 9.6 loads a year where wheat brings 19.2
 // (docs/data-standards.md), so half the food for the same ten workers.
-const MONTHLY_FOOD_PER_VEGETABLE_FARM = 80;
-const FOOD_PER_RESIDENT_MONTH = 0.5;
+const MONTHLY_FOOD_PER_VEGETABLE_FARM = FOOD.vegetableFarm;
+const FOOD_PER_RESIDENT_MONTH = FOOD.person;
 const GRANARY_CAPACITY = 2400;
 
 // Starting road network, as segments. The x=19 column bridges the
@@ -111,17 +112,17 @@ function startingWalls() {
 
 function createGameState() {
   const city = {
-    denarii: 2450,
+    denarii: START.denarii,
     population: 186,
     gameDay: 1,
     elapsedGameSeconds: 0,
     speedScale: 1,
     paused: false,
-    taxRatePercent: 7,
+    taxRatePercent: START.taxRatePercent,
     deficitMonths: 0,
     stock: startingStock(), // the warehouse, good by good (src/warehouse-stock.js)
     harbour: startingHarbour(), // the player's orders for the merchant ship (src/harbour.js)
-    foodStock: 600,
+    foodStock: START.food,
     lastSettlement: null,
     roads: startingRoads(),
     residences: startingResidences(),

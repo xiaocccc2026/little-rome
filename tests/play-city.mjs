@@ -17,6 +17,8 @@
 //   not depend on it (#45).
 // - Cards (#44) are left unanswered unless `answer(card, city)` names an
 //   option.
+// - `every` is how many days pass between two orders. `act(city, day)` may
+//   play in the advisor's place; it returns true when it did.
 // - Houses grow every six days and the month settles every thirty,
 //   exactly as in the game. So do the ship and the warehouse; the
 //   player changes the trade sheet only when the advisor says so.
@@ -32,7 +34,7 @@ import { growthStep } from '../src/housing.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
 
-export function playCity({ years = 3, city = createGameState(), onDay = () => {}, answer = () => null, movingIn = 'newest' } = {}) {
+export function playCity({ years = 3, city = createGameState(), onDay = () => {}, answer = () => null, movingIn = 'newest', every = 15, act = null } = {}) {
   const start = city.gameDay - 1;
   const seen = {
     unbuildableAdvice: [], maxUnemployment: 0, monthlyUnemployment: [],
@@ -78,7 +80,8 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
       seen.monthlyUnemployment.push(unemploymentRate(city));
     }
     settleShip(city);
-    if (day % 15 === 0) {
+    if (day % every === 0 && act?.(city, day)) advanceGoals(city);
+    else if (day % every === 0) {
       advanceGoals(city);
       const advice = adviceFor(city);
       if (advice.trade) {
