@@ -11,9 +11,9 @@ import { isHarbour, skipPastShips } from './harbour.js';
 import { isPetitions } from './petitions.js';
 import { SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
-import { ORDER_COSTS } from './orders.js';
 import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
+import { ORDER_COSTS, ORDER_SPECS, springFor, updateWater } from './orders.js';
 import { GOODS } from './trade.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
@@ -112,7 +112,13 @@ export function restoreCity(saved) {
     && Array.isArray(project.tiles) && project.tiles.length > 0 && project.tiles.every(isTile)
     && (!isDistrict(project.kind) || (Array.isArray(project.streets) && project.streets.every(isTile)))
     && isAmount(project.progress))) fail('projects');
+  if (!state.projects.every(({ kind, paid }) => (ORDER_SPECS[kind].stages
+    ? Number.isInteger(paid) && paid >= 1 && paid <= ORDER_SPECS[kind].stages : paid === undefined))) fail('projects');
   if (!wallsFit(state)) fail('walls');
+  // Before v0.2.86 there was no spring (#73).
+  if (!saved.spring) state.spring = springFor(state);
+  if (!isTile(state.spring) || !Array.isArray(state.aqueducts) || !state.aqueducts.every(isPlaced)) fail('aqueduct');
+  updateWater(state);
   startWorks(state);
   if (!isWorksState(state)) fail('workshops');
   state.population = populationOf(state);

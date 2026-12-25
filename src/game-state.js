@@ -7,6 +7,7 @@
 // there is a single copy of each rule. City coordinates throughout;
 // the screen's iso x is city x + 4.
 
+import { SPRING } from './aqueduct.js';
 import { FOOD } from './balance.js';
 import { startingWalls } from './districts.js';
 import { SCENARIOS, scenarioOf } from './scenarios.js';
@@ -123,10 +124,13 @@ function createGameState(scenario = 'road') {
     residences: startingResidences(start.residents),
     buildings: startingBuildings().filter(({ kind }) => start.theater || kind !== 'theater'),
     walls: start.walls ? startingWalls() : [],
+    spring: [...SPRING], // where the water comes from (src/aqueduct.js)
+    aqueducts: [], // its pieces, { x, y, wet }
     projects: [], // building sites the player ordered (src/orders.js)
     immigrantsArrived: 0, // households, not people
     built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0, 'small-temple': 0, clinic: 0,
-      'clay-pit': 0, workshop: 0, 'olive-farm': 0, 'oil-press': 0, vineyard: 0, winery: 0, arch: 0, 'district-north': 0, 'district-south': 0, 'city-wall': 0, statue: 0 }, // orders finished
+      'clay-pit': 0, workshop: 0, 'olive-farm': 0, 'oil-press': 0, vineyard: 0, winery: 0, arch: 0, 'district-north': 0, 'district-south': 0, 'city-wall': 0, statue: 0,
+      arena: 0, fountain: 0, aqueduct: 0 }, // orders finished
     deliveries: [], // carts on the road (src/workshops.js)
     chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
     visitors: startingVisitors(), // the poet, the merchant, the veteran (src/visitors.js)

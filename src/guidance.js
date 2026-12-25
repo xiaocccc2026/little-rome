@@ -156,10 +156,10 @@ const JOB_ORDERS = ['library', 'vegetable-farm', 'farm', 'school', 'bathhouse'];
 // only changes when something is built, removed or paid for. Remember the
 // answers until then (#41).
 const DEAREST = Math.max(...Object.entries(ORDER_COSTS)
-  .filter(([kind]) => kind !== 'arch' && !isDistrict(kind)).map(([, cost]) => cost));
+  .filter(([kind]) => kind !== 'arch' && kind !== 'arena' && !isDistrict(kind)).map(([, cost]) => cost));
 const spots = (list) => list.map(({ x, y, kind }) => `${x},${y}${kind ?? ''}`).join(' ');
 const layoutOf = (city) => [
-  Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
+  Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, lacks(city, 'arena')?.reason, spots(city.aqueducts), spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
 ].join('|');
 let known = { layout: null, answers: new Map() };
 
@@ -441,6 +441,17 @@ function archPlace(city, search) {
   return clearingAdvice(city, search, 'arch') ?? { key: 'archNoPlace', params: {}, order: null };
 }
 
+// Money to spare and ground for it: the arena (#73). It brings work for a
+// hundred, so it waits until some are looking for it. While goals are left it
+// also waits for a full treasury: paid earlier, it held them up for months.
+const ARENA = { price: 1500, savings: 6000, unemployed: 0.05 }; // price of all three parts
+function arenaAdvice(city, search) {
+  if (city.denarii <= (currentGoal(city) ? ARENA.savings : ARENA.price)
+    || lacks(city, 'arena') || unemploymentRate(city) < ARENA.unemployed) return null;
+  const plan = search.choices('arena').find(search.keepsOpen);
+  return plan ? { key: 'arena', params: { cost: ORDER_COSTS.arena }, order: 'arena', turn: plan.turn } : null;
+}
+
 // Nothing presses: the lowest rating that a building can still raise (#72).
 // The city's savings and its last plots go first.
 const GOOD_RATING = 80;
@@ -564,6 +575,9 @@ function mostUrgent(city, search) {
   if (arch) return arch;
   const expansion = expansionAdvice(city, search);
   if (expansion) return expansion;
+  // Before houses take the last plot that is large enough.
+  const arena = arenaAdvice(city, search);
+  if (arena) return arena;
   if (urgent?.category === 'unemployment') {
     return jobAdvice(city, search, Math.round(urgent.value * 100), true);
   }
