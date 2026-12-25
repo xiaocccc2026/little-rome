@@ -18,3 +18,4 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 ## 像素風規則（#15，#16起）
 一格48×24斜角2:1；所有圖共用assets/palette.json的32色，透明只有全透明/不透明；同一個像素大小，放大只用整數倍不平滑；光從左邊來、影子往右；圖裡不含地面和影子，底座對齊整格。地面/道路/河/橋圖磚在assets/pixel/，由tools/generate-pixel-tiles.mjs從src/pixel-art.js產生；測試檢查顏色在色盤內、透明度兩種、尺寸48×24。
 建築、城牆、樹的圖在assets/buildings/，佔格與對齊點在src/city-art.js；x、y是最前面那一格。位置放在src/game-state.js（城牆也是），船和樹是佈景，放在src/city-art.js。影子由地圖畫：把地面顏色換成色盤裡深一階的顏色，不用半透明。測試檢查建築、住宅、城牆、樹、道路不重疊，城牆沒有缺口。
+人物和推車由tools/generate-people.mjs從src/people-art.js產生，放在assets/people/；每張4格×2排（朝下、朝上），左右鏡像。走路的格數跟著距離換，不跟時間，腳才不滑。誰走哪條路在src/street-life.js，測試檢查每一步都在路上。

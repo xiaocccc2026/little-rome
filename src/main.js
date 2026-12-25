@@ -10,10 +10,12 @@ import {
 import {
   CITY_ART, CITY_ART_KEYS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
 } from './city-art.js';
+import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
+import { CARTS, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.51';
+const APP_VERSION = '0.2.52';
 const LABEL_DEPTH = 100000;
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
@@ -651,6 +653,10 @@ const game = new Phaser.Game({
       for (const key of CITY_ART_KEYS) {
         this.load.image(key, `assets/buildings/${key}.png`);
       }
+      for (const look of Object.keys(PEOPLE)) {
+        const { width, height } = frameOf(look);
+        this.load.spritesheet(`people-${look}`, `assets/people/${look}.png`, { frameWidth: width, frameHeight: height });
+      }
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png`);
       }
@@ -670,7 +676,6 @@ const game = new Phaser.Game({
         y: oy + (x + y) * th / 2
       });
       const cityIso = (x, y) => iso(x + 4, y);
-      const personScale = 0.47;
       const terrainNoise = (x, y, salt = 0) => {
         let hash = Math.imul(x + salt * 31, 0x45d9f3b) ^ Math.imul(y - salt * 17, 0x119de1f3);
         hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
@@ -685,19 +690,6 @@ const game = new Phaser.Game({
       const polygon = (graphics, points, color, alpha = 1, lineColor, lineAlpha = 1) => {
         graphics.fillStyle(color, alpha).fillPoints(points, true);
         if (lineColor !== undefined) graphics.lineStyle(1, lineColor, lineAlpha).strokePoints(points, true);
-      };
-      const groundShadow = (graphics, x, y, width, depth, alpha = 0.28) => {
-        polygon(graphics, [
-          { x: x - width * 0.38, y }, { x, y: y - depth * 0.48 },
-          { x: x + width * 0.5, y: y - depth * 0.12 },
-          { x: x + width * 0.36, y: y + depth * 0.34 },
-          { x: x - width * 0.46, y: y + depth * 0.3 }
-        ], 0x403b2d, alpha);
-        polygon(graphics, [
-          { x: x - width * 0.28, y: y - 1 }, { x: x + width * 0.28, y: y - depth * 0.06 },
-          { x: x + width * 0.22, y: y + depth * 0.18 },
-          { x: x - width * 0.32, y: y + depth * 0.18 }
-        ], 0x302d24, alpha * 0.38);
       };
       const camera = this.cameras.main;
       camera.setBounds(0, 0, worldWidth, worldHeight);
@@ -888,7 +880,9 @@ const game = new Phaser.Game({
       const placeArt = (art, x, y) => {
         const front = cityIso(x, y);
         const centre = footprintCentre(art, x, y);
-        const depth = cityIso(centre.x, centre.y).y;
+        // Someone inside a gateway is hidden by it, so gates sort a little
+        // further forward, at their outer face.
+        const depth = cityIso(centre.x, centre.y).y + (art.startsWith('wall-gate') ? 9 : 0);
         if (!this.textures.exists(art)) {
           const patch = this.add.graphics().setDepth(depth);
           for (const [tileX, tileY] of footprint(art, x, y)) {
@@ -1052,28 +1046,55 @@ const game = new Phaser.Game({
         showBuilding(buildingOf(city, 'warehouse'));
       };
 
-      const drawLegionnaire = (x, y) => {
-        const p = cityIso(x, y);
-        const container = this.add.container(p.x, p.y).setDepth(p.y).setScale(personScale);
-        const figure = this.add.graphics();
-        groundShadow(figure, 0, 10, 20, 8, 0.25);
-        figure.fillStyle(0x914233).fillRect(-5, -7, 10, 16);
-        figure.lineStyle(1, 0x59382d).strokeRect(-5, -7, 10, 16);
-        polygon(figure, [
-          { x: -4, y: -15 }, { x: 0, y: -19 },
-          { x: 5, y: -15 }, { x: 4, y: -10 },
-          { x: -4, y: -10 }
-        ], 0xdac394, 1, 0x745a3b, 0.9);
-        figure.fillStyle(0xc19b55).fillRect(-7, -17, 14, 3);
-        figure.fillStyle(0x9a6d3b).fillRect(-10, -4, 5, 11);
-        figure.lineStyle(1, 0x5d402c).strokeRect(-10, -4, 5, 11);
-        figure.lineStyle(2, 0x5f4b35).lineBetween(8, -18, 8, 8);
-        container.add(figure);
+      // A walker's true position is fractional; the sprite is drawn on
+      // whole map pixels so it shares the ground's pixel grid. Shadows
+      // are one palette step darker than the paving or grass below.
+      const shadowTexture = (key, colour, rx, ry) => {
+        const texture = this.textures.createCanvas(key, rx * 2, ry * 2);
+        const context = texture.getContext();
+        context.fillStyle = PALETTE[colour];
+        for (let py = 0; py < ry * 2; py += 1) {
+          for (let px = 0; px < rx * 2; px += 1) {
+            if (((px + 0.5 - rx) / rx) ** 2 + ((py + 0.5 - ry) / ry) ** 2 < 1) context.fillRect(px, py, 1, 1);
+          }
+        }
+        texture.refresh();
       };
+      shadowTexture('shadow-road', 'S1', 5, 2);
+      shadowTexture('shadow-grass', 'G1', 5, 2);
+      shadowTexture('shadow-cart', 'S1', 13, 6);
+      const showPerson = (person) => {
+        const { width, anchorX, anchorY } = frameOf(person.look);
+        const { row, flip } = person.facing;
+        const x = Math.round(person.x);
+        const y = Math.round(person.y);
+        person.sprite
+          .setTexture(`people-${person.look}`, row * WALK_FRAMES + (person.standing ? 1 : walkFrame(person.distance)))
+          .setFlipX(flip)
+          .setPosition(x - (flip ? width - anchorX : anchorX), y - anchorY)
+          .setDepth(person.y + 3);
+        person.shadow.setPosition(x + 2 - person.shadow.width / 2, y - person.shadow.height / 2)
+          .setDepth(person.y + 2.9);
+      };
+      const makePerson = (gridX, gridY, look, { ground = 'road', standing = false, heading = [0, 1] } = {}) => {
+        const { x, y } = cityIso(gridX, gridY);
+        const person = {
+          look, x, y, standing, facing: facingFor(...heading), distance: 0, route: [], index: 1,
+          shadow: this.add.image(0, 0, look.startsWith('cart') ? 'shadow-cart' : `shadow-${ground}`).setOrigin(0, 0),
+          sprite: this.add.sprite(0, 0, `people-${look}`).setOrigin(0, 0)
+        };
+        showPerson(person);
+        return person;
+      };
+      const removePerson = (person) => {
+        person.sprite.destroy();
+        person.shadow.destroy();
+      };
+
       // The legion guards the gate on the road to Rome.
-      drawLegionnaire(16, 5);
-      drawLegionnaire(17, 5);
-      drawLegionnaire(16, 4);
+      for (const [x, y] of [[16, 5], [17, 5], [16, 4]]) {
+        makePerson(x, y, 'soldier', { ground: 'grass', standing: true });
+      }
 
       landmarkLabels = [
         { key: 'walls', text: this.add.text(cityIso(7, -4).x, cityIso(7, -4).y - 46, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
@@ -1136,22 +1157,6 @@ const game = new Phaser.Game({
         padding: { x: 4, y: 2 }
       }).setOrigin(0.5);
 
-      const makePerson = (gridX, gridY, color) => {
-        const point = cityIso(gridX, gridY);
-        const container = this.add.container(point.x, point.y).setScale(personScale);
-        const shadow = this.add.graphics();
-        polygon(shadow, [
-          { x: -7, y: 8 }, { x: 0, y: 5 }, { x: 8, y: 7 },
-          { x: 5, y: 11 }, { x: -5, y: 12 }
-        ], 0x403b2d, 0.34);
-        const leftLeg = this.add.line(-3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
-        const rightLeg = this.add.line(3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
-        const body = this.add.rectangle(0, 1, 8, 13, color).setStrokeStyle(1, 0xf1d6a5);
-        const head = this.add.rectangle(0, -9, 8, 8, 0xe1bd91).setStrokeStyle(1, 0x74513b);
-        container.add([shadow, leftLeg, rightLeg, body, head]);
-        container.setDepth(point.y + 3);
-        return { container, route: [], index: 1, phase: 0 };
-      };
       const buildingTiles = new Set([
         ...standing.filter(({ art }) => !art.startsWith('wall-gate'))
           .flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
@@ -1183,7 +1188,8 @@ const game = new Phaser.Game({
         }
         return [];
       };
-      const immigrantEntry = [14, 6];
+      // Newcomers walk in from the road to Rome, through the east gate.
+      const immigrantEntry = [19, 9];
       const reachableRoadKeys = new Set();
       if (isWalkableRoad(immigrantEntry)) {
         const queue = [immigrantEntry];
@@ -1204,14 +1210,13 @@ const game = new Phaser.Game({
       const immigrants = [];
       const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
       const builders = [];
-      const recruiters = facilities.map((facility, index) => {
+      const recruiters = facilities.map((facility) => {
         const route = facilityViews.get(facility).route;
-        const sprite = makePerson(route[0][0], route[0][1], 0x76518d);
+        const sprite = makePerson(route[0][0], route[0][1], 'recruiter');
         sprite.route = validateRoadRoute(route);
         sprite.index = 1;
         sprite.facility = facility;
-        sprite.phase = index * 0.8;
-        sprite.marker = this.add.text(sprite.container.x, sprite.container.y - 13, t('recruiter'), {
+        sprite.marker = this.add.text(sprite.x, sprite.y - 24, t('recruiter'), {
           fontSize: '9px',
           color: '#493625',
           backgroundColor: '#f3dfad',
@@ -1251,29 +1256,32 @@ const game = new Phaser.Game({
           }
         });
       };
+      // Walk toward the next corner; true once the route is finished.
       const movePerson = (person, step) => {
         const targetGrid = person.route[person.index];
         if (!targetGrid) return true;
         const target = cityIso(targetGrid[0], targetGrid[1]);
-        const dx = target.x - person.container.x;
-        const dy = target.y - person.container.y;
+        const dx = target.x - person.x;
+        const dy = target.y - person.y;
         const remaining = Math.hypot(dx, dy);
-        person.phase += step * 0.3;
-        const stride = Math.sin(person.phase) * 3;
-        person.container.list[1].setRotation(stride * 0.12);
-        person.container.list[2].setRotation(-stride * 0.12);
-        if (remaining <= step) {
-          person.container.setPosition(target.x, target.y);
-          person.container.setDepth(target.y + 3);
-          person.index += 1;
-          return person.index >= person.route.length;
-        }
         if (remaining > 0) {
-          person.container.x += dx / remaining * step;
-          person.container.y += dy / remaining * step;
-          person.container.setDepth(person.container.y + 3);
+          const alongX = dy / th + dx / tw;
+          const alongY = dy / th - dx / tw;
+          person.facing = Math.abs(alongX) > Math.abs(alongY)
+            ? facingFor(alongX, 0) : facingFor(0, alongY);
         }
-        return false;
+        const moved = Math.min(step, remaining);
+        person.distance += moved;
+        if (remaining <= step) {
+          person.x = target.x;
+          person.y = target.y;
+          person.index += 1;
+        } else {
+          person.x += dx / remaining * moved;
+          person.y += dy / remaining * moved;
+        }
+        showPerson(person);
+        return person.index >= person.route.length;
       };
       const dispatchBuilders = () => {
         builderCrewDispatched = true;
@@ -1281,7 +1289,8 @@ const game = new Phaser.Game({
           const access = accessRoadFor(house);
           const path = access && findRoadPath(access, site.access);
           if (!path || path.length === 0) return;
-          const builder = makePerson(access[0], access[1], [0x9d3f32,0xd3a33d,0x3f6a75][index]);
+          const builder = makePerson(access[0], access[1], 'builder');
+          builder.place = index - 1;
           builder.route = path;
           builder.index = 1;
           builder.arrived = false;
@@ -1302,7 +1311,7 @@ const game = new Phaser.Game({
         const access = home && accessRoadFor(home);
         const path = access && findRoadPath(immigrantEntry, access);
         if (!home || !path || path.length === 0) return;
-        const immigrant = makePerson(immigrantEntry[0], immigrantEntry[1], 0x3f6a75);
+        const immigrant = makePerson(immigrantEntry[0], immigrantEntry[1], 'immigrant');
         immigrant.route = path;
         immigrant.index = 1;
         immigrants.push({ sprite: immigrant, home });
@@ -1311,7 +1320,8 @@ const game = new Phaser.Game({
         site.complete = true;
         showBuilding(site);
         siteLabel.setText(t('market'));
-        builders.forEach((builder) => builder.container.setVisible(false));
+        builders.forEach(removePerson);
+        builders.length = 0;
       };
       detailLabels = [
         ...houses.map((house) => houseLabels.get(house)),
@@ -1326,40 +1336,13 @@ const game = new Phaser.Game({
       refreshSimulationLabels = refreshSimulation;
       refreshSimulation();
 
-      const routes = [
-        [[5,2],[5,4],[5,6],[3,6],[2,6],[3,6],[5,6],[5,4]],
-        [[5,6],[7,6],[9,6],[12,6],[14,6],[12,6],[9,6],[7,6]],
-        [[9,5],[9,6],[9,8],[9,7],[9,5],[9,6]],
-        [[5,8],[5,6],[5,4],[5,2],[5,4],[5,6]],
-        [[8,4],[9,4],[9,6],[9,8],[9,6],[9,4]],
-        [[5,9],[7,9],[10,9],[9,9],[7,9],[5,9]],
-        [[2,6],[5,6],[9,6],[13,6],[9,6],[5,6]],
-        [[9,8],[9,6],[7,6],[5,6],[5,3],[5,6],[9,6]],
-        [[5,2],[5,6],[5,9],[8,9],[10,9],[8,9],[5,9]],
-        [[8,4],[9,4],[9,5],[9,8],[9,6],[8,6],[5,6]],
-        [[10,9],[9,9],[8,9],[5,9],[5,6],[9,6],[9,8]],
-        [[3,6],[5,6],[5,8],[5,9],[7,9],[9,9],[9,6]]
-      ];
-      const colors = [
-        0x9d3f32,0x3f6a75,0xd3a33d,0x6e4c78,0x7d6b3d,0xb84f38,
-        0x8c633e,0x53734a,0xa65748,0x78643e,0x50687a,0xb07d42
-      ];
-      const walkers = routes.map((route, i) => {
-        const start = cityIso(route[0][0], route[0][1]);
-        const container = this.add.container(start.x, start.y);
-        const shadow = this.add.graphics();
-        polygon(shadow, [
-          { x: -7, y: 8 }, { x: 0, y: 5 }, { x: 8, y: 7 },
-          { x: 5, y: 11 }, { x: -5, y: 12 }
-        ], 0x403b2d, 0.34);
-        const leftLeg = this.add.line(-3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
-        const rightLeg = this.add.line(3, 10, 0, -3, 0, 5, 0x4a3829).setLineWidth(2);
-        const body = this.add.rectangle(0, 1, 8, 13, colors[i]).setStrokeStyle(1, 0xf1d6a5);
-        const head = this.add.rectangle(0, -9, 8, 8, 0xe1bd91).setStrokeStyle(1, 0x74513b);
-        container.add([shadow, leftLeg, rightLeg, body, head]);
-        container.setScale(personScale);
-        container.setDepth(start.y);
-        return { container, route: validateRoadRoute(route), index: 1, phase: i * 0.8 };
+      // Townspeople and carts circle their routes for ever.
+      const walkers = [
+        ...STROLLERS.map(({ look, route }) => ({ look, route })),
+        ...CARTS.map((cart) => ({ look: cart.look, route: cartRoute(cart), cart }))
+      ].map(({ look, route, cart }) => {
+        routeTiles(route).forEach((tile) => validateRoadRoute([tile]));
+        return Object.assign(makePerson(route[0][0], route[0][1], look), { route, cart });
       });
 
       const festivalSites = [[1,5],[13,5],[9,10]].map(([x, y]) => {
@@ -1505,7 +1488,7 @@ const game = new Phaser.Game({
           immigrantsArrived += 1;
           if (immigrantsArrived <= 3) immigrant.home.buildersAssigned += 1;
           immigrantHomes.push(immigrant.home);
-          immigrant.sprite.container.destroy();
+          removePerson(immigrant.sprite);
           immigrants.splice(index, 1);
           renderStats();
           refreshSimulation();
@@ -1519,11 +1502,17 @@ const game = new Phaser.Game({
             if (reached) recruitAtRoad(recruiter, reached[0], reached[1]);
           }
           if (finishedRoute) recruiter.index = 1;
-          const markerY = recruiter.container.y - 13;
-          recruiter.marker.setPosition(recruiter.container.x, markerY);
+          recruiter.marker.setPosition(Math.round(recruiter.x), Math.round(recruiter.y) - 24);
         });
         builders.forEach((builder) => {
-          if (!builder.arrived && movePerson(builder, step)) builder.arrived = true;
+          if (builder.arrived || !movePerson(builder, step)) return;
+          // Line up along the road instead of standing in one spot.
+          builder.arrived = true;
+          builder.standing = true;
+          builder.facing = facingFor(0, -1);
+          builder.x += builder.place * 14;
+          builder.y += builder.place * 7;
+          showPerson(builder);
         });
         if (!site.complete && builders.length > 0 && builders.every((builder) => builder.arrived)) {
           site.progress = Math.min(100, site.progress + gameDelta * builders.length * 0.4);
@@ -1532,23 +1521,8 @@ const game = new Phaser.Game({
           if (site.progress >= 100) finishMarket();
         }
         walkers.forEach((walker) => {
-          const targetGrid = walker.route[walker.index];
-          const target = cityIso(targetGrid[0], targetGrid[1]);
-          const dx = target.x - walker.container.x;
-          const dy = target.y - walker.container.y;
-          const remaining = Math.hypot(dx, dy);
-          walker.phase += delta * 0.012 * city.speedScale;
-          const stride = Math.sin(walker.phase) * 3;
-          walker.container.list[1].setRotation(stride * 0.12);
-          walker.container.list[2].setRotation(-stride * 0.12);
-          if (remaining <= step) {
-            walker.container.setPosition(target.x, target.y);
-            walker.index = (walker.index + 1) % walker.route.length;
-          } else if (remaining > 0) {
-            walker.container.x += dx / remaining * step;
-            walker.container.y += dy / remaining * step;
-          }
-          walker.container.setDepth(walker.container.y);
+          if (walker.cart) walker.look = cartLook(walker.cart, walker.index);
+          if (movePerson(walker, step)) walker.index = 0;
         });
       });
     }
