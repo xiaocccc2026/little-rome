@@ -246,7 +246,16 @@ const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
 let place = 0; // which of the three cities is open (#69)
 const album = createAlbum(saveStore.photos, () => place);
-const places = createPlaces({ store: saveStore, album, restore: restoreCity, appVersion: APP_VERSION });
+const places = createPlaces({
+  store: saveStore, album, restore: restoreCity, appVersion: APP_VERSION,
+  // Another page plays on from here: save once more, then stand still.
+  onAsked: () => {
+    const saving = autosaveOn && !elsewhere ? saveCity(slotsOf(place).auto) : Promise.resolve();
+    standStill();
+    return saving;
+  },
+  onLost: () => standStill()
+});
 const albumSheet = createAlbumSheet({
   sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, people: peopleMet, onOpen: () => clearTheView()
 });
@@ -328,6 +337,7 @@ function updateLanguage() {
   albumSheet.render();
   placesButton.textContent = t('places');
   placesSheet.render();
+  renderElsewhere();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -347,7 +357,6 @@ speedInput.addEventListener('change', () => {
   city.speedScale = Number(speedInput.value);
 });
 pauseButton.addEventListener('click', () => {
-  if (elsewhere) showMessage('playedElsewhere');
   city.paused = !city.paused;
   pauseButton.textContent = city.paused ? t('resume') : t('pause');
 });
@@ -601,13 +610,51 @@ const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
 // Off when an existing save could not be read: never write over a city
 // the player might still get back.
 let autosaveOn = true;
-let elsewhere = false; // another page plays this city: this one only watches
+let elsewhere = false; // another page plays this city: this one stands still
+const elsewhereCard = document.getElementById('elsewhere');
+const takeHereButton = document.getElementById('take-here');
+function renderElsewhere() {
+  elsewhereCard.hidden = !elsewhere;
+  document.getElementById('elsewhere-text').textContent = t('playedElsewhere');
+  takeHereButton.textContent = t('takeHere');
+}
+function standStill() {
+  elsewhere = true;
+  city.paused = true;
+  endOrder();
+  closeSheets();
+  updateLanguage();
+  takeHereButton.focus();
+}
+// "Play here instead": the other page saves and stops, and this one goes on
+// from what it saved.
+takeHereButton.addEventListener('click', async () => {
+  takeHereButton.disabled = true;
+  try {
+    await places.takeOver(place);
+    elsewhere = false;
+    const record = (await places.list())[place];
+    if (record) takeOver(record);
+    else Object.assign(city, newCity());
+    autosaveOn = true;
+    showCity();
+    showMessage('resumed');
+  } catch (error) {
+    console.error('Could not play the city here:', error);
+    autosaveOn = false; // never over a save that could not be read
+    elsewhere = false;
+    updateLanguage();
+    showMessage('loadFailed');
+  } finally {
+    takeHereButton.disabled = false;
+  }
+});
 
 async function saveCity(slot) {
-  await saveStore.save(slot, serializeCity(city), {
-    locale: activeLocale,
-    summary: { population: city.population, budget: city.denarii }
-  });
+  const state = serializeCity(city);
+  const summary = { population: city.population, budget: city.denarii };
+  if (!await places.isMine(placeOf(slot))) return;
+  await saveStore.save(slot, state, { locale: activeLocale, summary });
   if (saveStore.backend === 'memory') throw new Error('Browser storage is unavailable');
 }
 
@@ -632,10 +679,6 @@ function showCity() {
 }
 
 saveButton.addEventListener('click', async () => {
-  if (elsewhere) {
-    showMessage('playedElsewhere');
-    return;
-  }
   saveButton.disabled = true;
   try {
     await saveCity(slotsOf(place).manual);
@@ -718,6 +761,7 @@ async function goTo(next, record) {
   if (!await places.claim(next)) {
     // Taken a moment ago by another page. Back to where we were.
     elsewhere = !await places.claim(place);
+    if (elsewhere) standStill();
     showMessage('placeTaken');
     return;
   }
@@ -733,7 +777,7 @@ async function goTo(next, record) {
 }
 const placesButton = document.getElementById('places');
 const placesSheet = createPlacesSheet({
-  sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, watching: () => elsewhere, onOpen: () => clearTheView(),
+  sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => clearTheView(),
   on: {
     open: async (next) => {
       const record = (await places.list())[next];
@@ -812,11 +856,11 @@ async function resumeCity() {
     const newest = lastPlayed(records);
     if (newest) place = placeOf(newest.slot);
     elsewhere = !await places.claim(place);
-    if (!newest) return elsewhere ? 'playedElsewhere' : 'initialMessage';
-    takeOver(newest);
-    // Standing still, the warning stays; going on is the player's choice.
     if (elsewhere) city.paused = true;
-    return elsewhere ? 'playedElsewhere' : 'resumed';
+    if (!newest) return 'initialMessage';
+    takeOver(newest);
+    if (elsewhere) city.paused = true;
+    return 'resumed';
   } catch (error) {
     console.warn('Could not resume the last city:', error);
     autosaveOn = false;

@@ -288,6 +288,12 @@
     .place-words b { font-size: 0.95rem; }
     .places .panel-actions { display: flex; flex-wrap: wrap; grid-column: 1 / 3; gap: 6px; }
     .places .panel-actions button { flex: 1 1 auto; padding: 0 10px; line-height: 1.3; }
+    .place-picture span { padding: 4px; color: #f7e8c4; font-size: 0.72rem; text-align: center; }
+    /* Nothing behind it can be pressed: this page would not save it. */
+    #elsewhere { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; padding: 20px; background: #2a1c2299; }
+    #elsewhere[hidden] { display: none; }
+    #elsewhere .ui { position: static; max-width: 340px; padding: 16px; text-align: center; }
+    #elsewhere p { margin: 0 0 12px; line-height: 1.5; }
     #trade-sheet .trade-last { margin-bottom: 0; color: #84644f; }
     #appreciation-exit {
       position: absolute;
@@ -509,6 +515,9 @@
     <section id="album-sheet" class="ui" role="dialog" aria-labelledby="album-title" hidden></section>
     <section id="places-sheet" class="ui" role="dialog" aria-labelledby="places-title" hidden></section>
     <section id="trade-sheet" class="ui" role="dialog" aria-labelledby="trade-title" hidden></section>
+    <section id="elsewhere" role="dialog" aria-modal="true" aria-labelledby="elsewhere-text" hidden>
+      <div class="ui"><p id="elsewhere-text"></p><button id="take-here" type="button"></button></div>
+    </section>
     <button id="goal-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>

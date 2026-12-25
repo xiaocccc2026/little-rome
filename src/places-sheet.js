@@ -15,7 +15,7 @@ const element = (tag, parent, className) => {
 
 // `on` holds what the buttons do: open, begin, remove, save (to a file) and
 // load (a file); each gets the place and says itself how it went.
-export function createPlacesSheet({ sheet, places, album, t, fill, playing, watching, onOpen, on }) {
+export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOpen, on }) {
   const heading = element('div', sheet, 'panel-heading');
   const title = element('h2', heading);
   title.id = 'places-title';
@@ -81,6 +81,8 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, watc
       const image = element('img', frame);
       image.src = picture;
       image.alt = '';
+    } else if (record) {
+      element('span', frame).textContent = t('placeNoPicture');
     }
     const words = element('div', box, 'place-words');
     element('b', words).textContent = record ? describe(record) : t('placeEmpty');
@@ -89,7 +91,7 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, watc
       const when = new Date(record.updatedAt).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
       element('span', words).textContent = [mostPeople >= 0 ? t(`title_${titleOf(record.state)}`) : '', fill('placeWhen', { when })].filter(Boolean).join(' · ');
     }
-    if (here || elsewhere) element('span', words).textContent = t(here && !watching() ? 'placeHere' : 'placeElsewhere');
+    if (here || elsewhere) element('span', words).textContent = t(here ? 'placeHere' : 'placeElsewhere');
     const buttons = element('div', box, 'panel-actions');
     const button = (what, label, action) => {
       const made = element('button', buttons);
@@ -100,7 +102,7 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, watc
     };
     if (!here && !elsewhere) button('open', record ? 'placeOpen' : 'placeBegin', () => run(record ? on.open : on.begin, place));
     if (record) button('export', 'placeExport', () => run(on.save, place));
-    if (!elsewhere && !(here && watching())) {
+    if (!elsewhere) {
       button('import', 'placeImport', () => {
         if (record && !askTwice(place, 'import')) return;
         render();
