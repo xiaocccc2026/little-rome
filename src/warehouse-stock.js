@@ -11,8 +11,9 @@ const totalStock = (stock) => Object.keys(SHELVES).reduce((sum, good) => sum + (
 
 // Room left for one good. Old saves may hold more jars than the shelf
 // takes; they keep them, there is just no room for more.
-function roomFor(stock, good) {
-  return Math.max(0, Math.min(SHELVES[good] - stock[good], WAREHOUSE_CAPACITY - totalStock(stock)));
+// `size` is 2 for the river port's double warehouse (#58).
+function roomFor(stock, good, size = 1) {
+  return Math.max(0, Math.min(SHELVES[good] * size - stock[good], WAREHOUSE_CAPACITY * size - totalStock(stock)));
 }
 
 function warehouseFillLevel(stock, capacity = WAREHOUSE_CAPACITY) {

@@ -2,6 +2,7 @@ import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
 import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { SCENARIOS, SCENARIO_IDS, hasWall, hasWon, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
 import { createWorkshopView } from './workshop-view.js';
@@ -62,6 +63,7 @@ const newCity = () => {
   return fresh;
 };
 const city = newCity();
+const shelfRoom = () => WAREHOUSE_CAPACITY * scenarioOf(city).shelves;
 window.__littleRome = city;
 // ?perf=1 shows how smoothly the game runs (#46).
 const perf = createPerf(new URLSearchParams(location.search).get('perf') === '1');
@@ -1390,7 +1392,7 @@ const game = new Phaser.Game({
         sign?.text.setPosition(top.x, top.y - 46);
       };
       showWalls();
-      let warehouseLevel = warehouseFillLevel(totalStock(city.stock));
+      let warehouseLevel = warehouseFillLevel(totalStock(city.stock), shelfRoom());
       const artOf = (building) => artFor(building, { warehouseLevel });
       const buildingSprites = new Map();
       // Swap in the picture that matches the building's state now, e.g.
@@ -1410,7 +1412,7 @@ const game = new Phaser.Game({
       const advanceWarehouse = (gameDeltaSeconds) => {
         advanceWorkshops(city, gameDeltaSeconds / SECONDS_PER_DAY);
         workshopView.update();
-        warehouseLevel = warehouseFillLevel(totalStock(city.stock));
+        warehouseLevel = warehouseFillLevel(totalStock(city.stock), shelfRoom());
         showBuilding(buildingOf(city, 'warehouse'));
       };
 
@@ -1686,7 +1688,7 @@ const game = new Phaser.Game({
         if (thing === site && !site.complete) return `${t('construction')} · ${t('market')} · ${Math.floor(site.progress)}%`;
         const detail = {
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
-          warehouse: () => `${t('goods')} ${Math.floor(totalStock(city.stock))}/${WAREHOUSE_CAPACITY}\n${
+          warehouse: () => `${t('goods')} ${Math.floor(totalStock(city.stock))}/${shelfRoom()}\n${
             Object.entries(city.stock).map(([good, amount]) => `${t(`good_${good}`)} ${Math.floor(amount)}`).join(' · ')}`,
           'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
           'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`

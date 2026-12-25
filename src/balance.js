@@ -12,7 +12,7 @@ export const COSTS = Object.freeze({
   road: 4, housing: 10, well: 5,
   farm: 40, 'vegetable-farm': 40,
   'clay-pit': 40, workshop: 40, 'olive-farm': 40, 'oil-press': 50, vineyard: 40, winery: 45,
-  'district-north': 4000, 'district-south': 7000,
+  'district-north': 4000, 'district-south': 7000, 'city-wall': 3500,
   arch: 20500, statue: 0
 });
 export const ARCH_MARBLE = 30; // three shiploads
@@ -24,7 +24,7 @@ export const WORK = Object.freeze({
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
   school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40,
   'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
-  'district-north': 160, 'district-south': 220
+  'district-north': 160, 'district-south': 220, 'city-wall': 260
 });
 export const BUILDER_RATE = 0.4;
 

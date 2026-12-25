@@ -5,7 +5,8 @@ import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
 import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, WORK } from './balance.js';
 import { newWorks } from './chains.js';
-import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
+import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, onRing, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
+import { hasWall, scenarioOf } from './scenarios.js';
 import { riverKind } from './pixel-art.js';
 import { PUBLIC_BUILDINGS } from './public.js';
 
@@ -139,7 +140,7 @@ const tilesOf = (kind, x, y) => {
 
 const surveyOf = (city) => ({
   taken: takenTiles(city), roads: reachableRoads(city), heads: roadHeads(city), areas: areasOf(city),
-  north: northOf(city), planned: (x, y) => plannedFor(city, x, y)
+  north: northOf(city), ring: (x, y) => onRing(city, x, y), planned: (x, y) => plannedFor(city, x, y)
 });
 
 // The one test for "can this stand here?" (#41): the city's own search
@@ -147,13 +148,14 @@ const surveyOf = (city) => ({
 // { reason, tiles }: 'inside', 'outside', 'taken', 'water', 'shore' or 'road'.
 // Houses, schools and the like go inside the walls, farms outside; every
 // tile on free grass, with a reachable road at the side.
-function checkSpot({ taken, roads, heads, areas, north, planned }, kind, x, y) {
+function checkSpot({ taken, roads, heads, areas, north, ring, planned }, kind, x, y) {
   const spec = ORDER_SPECS[kind];
   const tiles = tilesOf(kind, x, y);
   const refuse = (reason) => ({ reason, tiles });
   if (spec.inside && tiles.some((tile) => !inside(areas, ...tile))) return refuse('inside');
   if (spec.inside === false && tiles.some((tile) => touches(areas, ...tile))) return refuse('outside');
   if (tiles.some((tile) => taken.has(keyOf(...tile)))) return refuse('taken');
+  if (tiles.some((tile) => ring(...tile))) return refuse('wallLine'); // a wall will stand here (#58)
   if (tiles.some((tile) => !isGrass(...tile))) return refuse('water');
   if (tiles.some((tile) => !inBounds(...tile, north))) return refuse('road');
   if (spec.shore && !tiles.some(nearRiver)) return refuse('shore');
@@ -236,12 +238,20 @@ export function costOf(kind, tileCount = 1) {
   return kind === 'road' ? ORDER_COSTS.road * tileCount : ORDER_COSTS[kind];
 }
 
+// Fields for food: the river port has ground for one only (#58).
+const isField = (kind) => kind === 'farm' || kind === 'vegetable-farm';
+const fieldsOf = (city) => city.buildings.filter(({ kind }) => kind === FARM_KIND || kind === 'vegetable-farm').length
+  + city.projects.filter(({ kind }) => isField(kind)).length;
+
 // What keeps the city from ordering this at all, wherever it stands:
 // { reason, cost, ... }, or null when it can be paid for.
 export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
   const { marble = 0, once, gift } = ORDER_SPECS[kind];
   if (gift && !statueWaits(city)) return { reason: 'noStatue', cost };
   if (once && (city.built[kind] > 0 || city.projects.some((project) => project.kind === kind))) return { reason: 'onlyOne', cost };
+  if (kind === 'city-wall' && hasWall(city)) return { reason: 'onlyOne', cost };
+  if (isDistrict(kind) && kind !== 'city-wall' && !hasWall(city)) return { reason: 'needsWall', cost };
+  if (isField(kind) && fieldsOf(city) >= scenarioOf(city).fields) return { reason: 'noField', cost };
   if (DISTRICTS[kind]?.after && !(city.built[DISTRICTS[kind].after] > 0)) return { reason: 'needsNorth', cost };
   if (city.denarii < cost) return { reason: 'noMoney', cost };
   const have = Math.floor(city.stock.marble);
