@@ -305,6 +305,133 @@ def b_gate(ax):
             return g
         box(o,x,y,0,w,d,h,arch(stones(1,h)) if ax=='x' else stones(1,h),stones(0,h) if ax=='x' else arch(stones(0,h)),'S2'); merlons(o,x,y,w,d,h,ax)
     add(2,lambda:flag(X0+.5,Y0+.5,34))
+# ------------------------------------------------ year two: school, bathhouse, library, well, vegetable farm
+MAR=('S4','S3','S2')
+def patina(L,D,lit,seed=0): return tiles(L,D,lit,seed,cols=('W3','W2','W1','W0'))
+def paving(L,a='S2',b='S3',g='S1',n=8): return lambda u,v:np.where((np.floor(u*L)%n==0)|(np.floor(v*L)%n==0),IX[g],np.where(hsh(np.floor(u*L)//n,np.floor(v*L)//n,3)>.7,IX[b],IX[a]))
+def dome(o,x,y,z,r,h,cols=('S4','S3','S2','S1'),rib=0):
+    a,b=o.P(x,y,z); X=(s.xx+.5-a)/r; Y=(s.yy+.5-b); m=((X*X+(Y/h)**2)<1)&(Y<0)|((X*X+(Y/(r*.5))**2)<1)
+    l=-X*.75-np.where(Y<0,Y/h,0)*.45+(hsh(s.xx//2,s.yy//2,7)-.5)*.12
+    q=np.where(l>.55,IX[cols[0]],np.where(l>.05,IX[cols[1]],np.where(l>-.5,IX[cols[2]],IX[cols[3]]))); o.a[m]=q[m]
+def pupil(x,y,col,z=0,hair='E0'):
+    a,b=s.P(x,y,z); o=s.new(); o.sprite(a-2,b-8,[".hh.","hhss",".ss.","cccc","sccs","cccc"],dict(h=hair,s='T4',c=col)); finish(o)
+def b_school():
+    x,y=X0+M,Y0+M
+    @part(0)
+    def f(o): box(o,x,y,0,1.88,1.88,2,'S2','S0',paving(45,'P2','P3','P1',9))
+    @part(1)
+    def g(o):
+        w,d,h=1.88,.74,19
+        win=[(4,8,3,5),(36,8,3,5)]
+        box(o,x,y,2,w,d,h,plaster(45,h,True,(20,6,12),win,seed=5),plaster(18,h,False,None,[(5,8,3,5),(11,8,3,5)],seed=6),'P1')
+        gable(o,x,y,h+2,w,d,11,'x',seed=21)
+    @part(2)
+    def a(o): # blue awning along the front, the school's mark
+        for i in range(4): q,r=o.P(x+.06+i*.587,y+1.12,2); o.rect(q-1,r-11,2,11,'E1')
+        o.face((x,y+.74,17),(1.88,0,0),(0,.42,-4),lambda u,v:np.where(np.floor(u*45/4)%2==0,IX['W1'],IX['S4'])); o.face((x,y+1.16,13),(1.88,0,0),(0,0,-3),lambda u,v:np.where(np.floor(u*45/4)%2==0,IX['W0'],IX['S3']))
+    @part(3.2)
+    def bd(o): # writing board on an easel
+        q,r=o.P(x+.22,y+1.55,2); o.rect(q-5,r-3,1,4,'E1'); o.rect(q+4,r-1,1,4,'E1'); o.poly([(q-6,r-15),(q+6,r-10),(q+6,r+0),(q-6,r-5)],'E1'); o.poly([(q-5,r-13),(q+5,r-9),(q+5,r-1),(q-5,r-6)],'S4')
+        for k in range(3):
+            for m in range(7): 
+                if hsh(m,k,4)>.25: o.px(q-4+m,r-11+k*3+m//2,'S0')
+    for k,(a_,b_,cl,hr) in enumerate([(.78,1.42,'R','E0'),(1.12,1.42,'Y1','E1'),(1.46,1.42,'G2','E0'),(.78,1.72,'W2','E1'),(1.12,1.72,'V','E0')]):
+        add(3+a_+b_,lambda a_=a_,b_=b_,cl=cl,hr=hr:pupil(x+a_,y+b_,cl,2,hr))
+    @part(3.1+1.62+1.3)
+    def sc(o): # scroll basket
+        q,r=o.P(x+1.62,y+1.68,2); o.rect(q-4,r-6,8,6,'E2'); o.rect(q+1,r-6,3,6,'E1'); o.rect(q-3,r-11,2,5,'P3'); o.rect(q,r-12,2,6,'P2'); o.rect(q+2,r-10,2,4,'P3'); o.px(q-3,r-11,'R'); o.px(q,r-12,'R')
+def b_bathhouse():
+    x,y=X0+M,Y0+M
+    @part(0)
+    def f(o): box(o,x,y,0,1.88,1.88,3,'S3','S1',paving(45,'S3','S4','S2',9))
+    @part(1)
+    def g(o):
+        w,d,h=1.88,.92,19
+        def arches(fn,L,lit):
+            def q(u,v):
+                r=fn(u,v).copy(); U=np.floor(u*L)%15-7; V=np.floor(v*h); m=(np.abs(U)<4)&(V<13)&((U/4.)**2+(np.maximum(V-8,0)/5.)**2<1); e=(np.abs(U)<6)&(V<15)&((U/5.6)**2+(np.maximum(V-8,0)/6.5)**2<1); r[e]=IX['S4' if lit else 'S3']; r[m]=IX['K']; r[m&(V<4)]=IX['W1']; r[V==h-3]=IX['T2' if lit else 'T1']; return r
+            return q
+        box(o,x,y,3,w,d,h,arches(plaster(45,h,True,base=False,seed=3,st=('P2','P1','P0')),45,1),arches(plaster(22,h,False,base=False,seed=4,st=('P2','P1','P0')),22,0),lambda u,v:IX['S3'])
+        o.face((x+.05,y+.05,h+3),(w-.1,0,0),(0,d-.1,0),lambda u,v:np.where(np.floor(v*22)<2,IX['S2'],IX['S3']))
+        dome(o,x+.5,y+.46,h+3,16,15,('W3','W2','W1','W0')); dome(o,x+1.34,y+.46,h+3,18,19,('W3','W2','W1','W0'))
+        for q_,z in ((.5,18),(1.34,22)): a,b=o.P(x+q_,y+.46,h+z); o.rect(a-1,b-4,3,4,'Y1'); o.rect(a+1,b-4,1,4,'Y0')
+    @part(2)
+    def p(o): # open pool
+        o.face((x+.2,y+1.06,4),(1.5,0,0),(0,.66,0),'S4'); o.face((x+.2,y+1.72,4),(1.5,0,0),(0,0,-2),'S2'); o.face((x+1.7,y+1.72,4),(0,-.66,0),(0,0,-2),'S1')
+        o.face((x+.28,y+1.13,4),(1.34,0,0),(0,.51,0),lambda u,v:np.where(v<.16,IX['W0'],np.where(hsh(np.floor(u*32)//4,np.floor(v*12)//2,5)>.72,IX['W3'],np.where(hsh(np.floor(u*32)//3,np.floor(v*12),6)>.6,IX['W1'],IX['W2']))))
+    def bather(a_,b_,hr):
+        def f(): a,b=s.P(x+a_,y+b_,3); o=s.new(); o.sprite(a-2,b-5,[".hh.","hsss",".ss.","ssss"],dict(h=hr,s='T4')); o.rect(a-3,b-1,6,1,'W3'); m=o.a>=0; s.over(o)
+        return f
+    add(3,bather(.62,1.32,'E0')); add(3.1,bather(1.08,1.42,'E1'))
+    @part(4)
+    def st(o): pass
+    def steam():
+        for a_,b_,z in ((.45,1.3,9),(.9,1.25,13),(1.35,1.4,10)):
+            a,b=s.P(x+a_,y+b_,z); a=int(a);b=int(b)
+            for dx,dy in ((0,0),(1,-1),(1,-2),(0,-3),(-1,-4),(-1,-5),(0,-6)): s.px(a+dx,b+dy,'S4')
+    add(5,steam)
+def b_library():
+    x,y=X0+M,Y0+M
+    @part(1)
+    def f(o):
+        w,d,h=1.56,1.5,31; X,Y=x+.02,y+.02
+        for k in range(3): box(o,x+.0,y+.0,k*2,1.88-k*.1,1.88-k*.1,2,'S3','S1','S4')
+        def body(fn,L,lit):
+            def g(u,v):
+                r=fn(u,v).copy(); U=np.floor(u*L);V=np.floor(v*h); r[(V==16)|(V==17)]=IX['W1' if lit else 'W0']; r[V==18]=IX['Y1' if lit else 'Y0']; return r
+            return g
+        wl=[(i,20,4,8) for i in (3,11,19,27)]+[(3,4,4,8),(27,4,4,8)]; wr=[(i,zz,4,8) for i in (4,13,22,30) for zz in (4,20)]
+        box(o,X,Y,6,w,d,h,body(plaster(37,h,True,(15,7,13),wl,base=False,seed=3,st=MAR),37,1),body(plaster(36,h,False,None,wr,base=False,seed=4,st=MAR),36,0),'S3')
+        gable(o,X,Y,h+6,w,d+.18,15,'y',seed=9,rf=patina,endL='S4')
+        yy=Y+d+.18
+        o.face((X+.12,yy,h+7.5),(w-.24,0,0),(0,0,11),'W0',tri=lambda u,v:v<=1-abs(2*u-1))
+        a,b=o.P(X+w/2,yy,h+12); o.rect(a-5,b-3,10,5,'P3'); o.rect(a-5,b+1,10,1,'P1'); o.rect(a-6,b-4,2,7,'Y1'); o.rect(a+4,b-4,2,7,'Y0')
+        for k in (0,1): o.rect(a-3,b-2+k*2,6 if k==0 else 4,1,'E1')
+        o.face((X,yy,h+4),(w,0,0),(0,0,3),'S4'); o.face((X,yy,h+4),(w,0,0),(0,0,1),'W1')
+        for i in range(5): column(o,X+.07+i*(w-.14)/4,yy-.02,6,h-2)
+        for q,z in ((X,h+6),(X+w/2,h+21),(X+w,h+6)): a,b=o.P(q,yy+.05,z); o.rect(a-1,b-4,3,4,'Y1'); o.rect(a+1,b-4,1,4,'Y0')
+def b_well():
+    x,y=X0+.5,Y0+.54
+    @part(1)
+    def f(o):
+        a,b=o.P(x,y); a=int(a); b=int(b); U=s.xx+.5-a; V=s.yy+.5-b
+        rng=lambda z,r:((U/r)**2+((V+z)/(r*.5))**2<1)
+        body=np.zeros(s.a.shape,bool)
+        for z in range(0,11): body|=rng(z,14)
+        k=np.where(((s.yy-b)%4==0)|((s.xx-a+4*(((s.yy-b)//4)%2))%7==0),IX['S1'],np.where(U<-3,IX['S4'],np.where(U<6,IX['S3'],IX['S2']))); o.a[body]=k[body]
+        o.a[rng(10,14)]=IX['S4']; o.a[rng(10,10.5)]=IX['S0']; o.a[rng(8.5,9.2)&rng(10,10.5)]=IX['W1']; o.a[rng(7.4,6)&rng(10,10.5)]=IX['W2']
+    @part(2)
+    def r(o):
+        a,b=o.P(x,y); a=int(a); b=int(b)
+        o.rect(a-13,b-33,3,24,'E2'); o.rect(a-11,b-33,1,24,'E0'); o.rect(a+10,b-33,3,24,'E1'); o.rect(a+12,b-33,1,24,'E0'); o.rect(a-10,b-26,20,2,'E1'); o.rect(a-3,b-27,6,4,'E3'); o.rect(a-3,b-24,6,1,'E1'); o.rect(a,b-23,1,8,'E3')
+        o.rect(a-3,b-16,6,5,'E2'); o.rect(a+1,b-16,2,5,'E1'); o.rect(a-3,b-14,6,1,'S1')
+        for k in range(9):
+            w=17-k; q=[(a-w,b-33-k)]; 
+            for i in range(-w,w+1): o.px(a+i,b-32-k,('T3' if (i+k*2)%5 else 'T2') if i<3 else ('T2' if (i+k*2)%5 else 'T1'))
+        o.rect(a-8,b-42,17,1,'T4'); o.rect(a-17,b-31,35,1,'T1')
+    add(3,lambda:jar(X0+.93,Y0+.66))
+CROPS=[('cabbage',),('carrot',),('eggplant',),('lettuce',),('cabbage',),('carrot',),('eggplant',)]
+def b_vegetable():
+    fieldbase(4,4,'E1','E0',4)
+    def plant(x,yy,kind,k):
+        def f():
+            a,b=s.P(x,yy); a=int(a); b=int(b); o=s.new()
+            if kind=='cabbage': o.sprite(a-4,b-7,["..gGg...",".gGLLGg.","gGLLLLGg","gGLLGLGg",".dGGGGd.","..dddd.."],dict(g='G2',G='G3',L='G4',d='G1'))
+            elif kind=='carrot': o.sprite(a-3,b-10,["G..G..","G.GG.G",".GgG.G",".gGgG.","..TT..",".TOOT.",".TOOt.","..tt.."],dict(G='G3',g='G2',T='T3',O='T4',t='T2'))
+            elif kind=='eggplant': o.sprite(a-4,b-10,["..gGg...",".gGGGGg.","gGGgGGGg","gVGGgVGg",".VvGGVv.",".Vv..vV.","..d..d.."],dict(g='G1',G='G2',V='V',v='K',d='E0'))
+            else: o.sprite(a-4,b-6,[".Y.GG.Y.","GYGYYGYG","GYYGGYYG",".gGYYGg.","..gggg.."],dict(Y='G4',G='G3',g='G1'))
+            o.outline('G0' if kind!='carrot' else 'G0'); s.over(o)
+        add(x+yy-10,f)
+    kinds=['cabbage','carrot','eggplant','lettuce','cabbage','carrot','eggplant','lettuce']
+    for i in range(7):
+        yy=Y0+.62+i*.5; x0=X0+(1.95 if i<2 else .32); n=int((X0+3.8-x0)/.29)
+        for k in range(n): plant(x0+k*.29,yy,kinds[i],k)
+    house(X0+.2,Y0+.15,1.2,1.0,12,10,'x',47,kind='thatch',st=('E3','E2','E1')); c.objs[-1]=(-.5,c.objs[-1][1])
+    add(-.2,lambda:(crate(X0+1.6,Y0+.75),sack(X0+1.6,Y0+1.05,0,('G4','G3','G1'))))
+    @part(X0+2.0+Y0+2.38-10)
+    def scare(o):
+        a,b=o.P(X0+2.0,Y0+2.38); a=int(a); b=int(b); o.rect(a-1,b-22,2,22,'E1'); o.rect(a-8,b-18,17,2,'E2'); o.rect(a-4,b-18,9,9,'R'); o.rect(a+2,b-18,3,9,'T0'); o.rect(a-3,b-24,6,6,'E3'); o.rect(a-6,b-25,12,2,'E2'); o.rect(a-3,b-28,6,3,'E3'); o.px(a-2,b-21,'K'); o.px(a+1,b-21,'K')
+    rail(X0+.08,Y0+3.93,X0+3.93,Y0+3.93); rail(X0+3.93,Y0+3.93,X0+3.93,Y0+.1); c.objs[-1]=(50,c.objs[-1][1]); c.objs[-2]=(50,c.objs[-2][1])
 def save(name,w,d,fn):
     s.a[:]=-1; c.objs.clear(); fn()
     for _,f in sorted(c.objs,key=lambda q:q[0]): f()
@@ -321,4 +448,5 @@ if __name__=='__main__':
     save('workshop-pottery',2,2,b_workshop); save('dock',2,3,b_dock); save('ship',1,1,b_ship)
     save('farm-wheat',4,4,b_wheat); save('farm-vineyard',4,4,b_vineyard)
     save('wall-x',1,1,lambda:b_wall('x')); save('wall-y',1,1,lambda:b_wall('y')); save('wall-tower',1,1,b_tower); save('wall-gate-x',1,1,lambda:b_gate('x')); save('wall-gate-y',1,1,lambda:b_gate('y'))
+    save('school',2,2,b_school); save('bathhouse',2,2,b_bathhouse); save('library',2,2,b_library); save('well',1,1,b_well); save('farm-vegetable',4,4,b_vegetable)
     open('buildings.json','w').write('{\n'+',\n'.join(f' {json.dumps(k)}: {json.dumps(v)}' for k,v in META.items())+'\n}\n')

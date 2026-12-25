@@ -45,7 +45,7 @@ test('public facilities expose entertainment, education, and health services', (
     ['amphitheater', 'entertainment'],
     ['school', 'education'],
     ['library', 'education'],
-    ['bath', 'health'],
+    ['bathhouse', 'health'],
     ['clinic', 'health']
   ]) {
     assert.equal(createPublicBuilding(type, { x: 0, y: 0 }).category, category);
@@ -67,7 +67,7 @@ test('service walkers patrol connected road tiles and coverage reflects staffing
   city.grid[2][4].housing = { residents: 10 };
   const building = setPublicStaffing(
     createPublicBuilding('theater', { x: 1, y: 0 }),
-    3
+    4
   );
   const walker = createServiceWalker(city, building, [
     { x: 1, y: 1 },
@@ -76,7 +76,7 @@ test('service walkers patrol connected road tiles and coverage reflects staffing
   ]);
   assert.equal(getCoverageEffects(city, [building], [walker])['4,2'].entertainment, 0);
   stepServiceWalker(city, walker);
-  assert.equal(getCoverageEffects(city, [building], [walker])['4,2'].entertainment, 60);
+  assert.equal(getCoverageEffects(city, [building], [walker])['4,2'].entertainment, 50);
   assert.equal(walker.x, 2);
   assert.equal(walker.y, 1);
   stepServiceWalker(city, walker, 2);
@@ -88,7 +88,7 @@ test('walkers require adjacent roads and reject disconnected route steps', () =>
   const city = makeCity(4, 3);
   city.grid[1][1].road = true;
   city.grid[1][3].road = true;
-  const building = createPublicBuilding('bath', { x: 1, y: 0 });
+  const building = createPublicBuilding('bathhouse', { x: 1, y: 0 });
   const stationaryWalker = createServiceWalker(city, building, [{ x: 1, y: 1 }]);
   stepServiceWalker(city, stationaryWalker, 2);
   assert.equal(stationaryWalker.index, 0);
@@ -100,4 +100,17 @@ test('walkers require adjacent roads and reject disconnected route steps', () =>
     () => createServiceWalker(city, building, [{ x: 1, y: 1 }, { x: 3, y: 1 }]),
     /adjacent/
   );
+});
+
+test('cost, footprint and labor follow docs/data-standards.md', async () => {
+  const { PUBLIC_BUILDINGS } = await import('../src/public.js');
+  const table = {
+    temple: [2, 50, 2], theater: [2, 50, 8], amphitheater: [3, 100, 12],
+    school: [2, 50, 10], library: [2, 75, 20], bathhouse: [2, 50, 10],
+    clinic: [1, 30, 5]
+  };
+  for (const [type, [size, cost, labor]] of Object.entries(table)) {
+    const spec = PUBLIC_BUILDINGS[type];
+    assert.deepEqual([spec.tiles, spec.cost, spec.workersRequired], [[size, size], cost, labor], type);
+  }
 });

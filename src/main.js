@@ -1,6 +1,6 @@
 import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
 import { GROW_DAYS, growHouses, homeNeeds } from './housing.js';
-import { MONTHLY_FOOD_PER_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
+import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { WAREHOUSE_CAPACITY, advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
 import {
@@ -10,19 +10,19 @@ import {
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, SHIP, TREES, artFor, footprint, footprintCentre, houseArt
+  CITY_ART, CITY_ART_KEYS, FESTIVAL_SITES, GUARDS, SHIP, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt
 } from './city-art.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
+  ORDER_COSTS, ORDER_KINDS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planOrder, reachableRoads, roadKeysOf
 } from './orders.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.57';
+const APP_VERSION = '0.2.58';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 const translations = {
@@ -39,25 +39,43 @@ const translations = {
     advice_foodShrinking: '吃的比種的多，存糧還夠 {months} 個月。早點蓋農場比較安心。',
     advice_treasuryLow: '國庫只剩 {denarii} 第納里，先別急著花錢。',
     advice_losingMoney: '上個月虧了 {amount} 第納里。住的人多、房子好，稅才收得多。',
-    advice_unemployed: '有 {percent}% 的人沒工作，不會有人想搬來。農場能給十個人工作。',
+    advice_unemployed: '有 {percent}% 的人沒工作。蓋學校、浴場、圖書館或農場，給大家工作。',
+    advice_unemployedRoad: '有 {percent}% 的人沒工作，但能蓋的地方不夠，先鋪一段路開地。',
+    advice_needRoad: '想蓋的地方還沒路，先鋪一段路開地。',
     advice_housingFull: '空房只剩 {vacant} 個位子，蓋新住宅才有人搬進來。',
     advice_marketSoon: '市場蓋到 {progress}%。蓋好後有 {waiting} 間房子可以升級。',
-    advice_allWell: '吃得飽，每個月還多 {surplus} 份糧。可以多蓋些住宅。',
+    advice_allWell: '吃得飽，每個月還多 {surplus} 份糧。照著目標往前蓋吧。',
     adviceOrder: '{order}（{cost} 第納里）',
     goal: '目標：{goal}（{now}/{target}）', goalReached: '達成目標：{goal}！',
     goal_firstHouse: '蓋一間新住宅', goal_people250: '人口到 250', goal_firstFarm: '蓋一座農場',
     goal_theaterStaff: '劇場補滿人手', goal_firstWinter: '不欠債過完第一年', goal_people500: '人口到 500',
+    goal_firstSchool: '蓋一間學校', goal_firstBathhouse: '蓋一間浴場', goal_people750: '人口到 750',
+    goal_firstLibrary: '蓋一間圖書館', goal_firstWell: '挖一口井', goal_vegetableFarm: '蓋一座蔬菜農場',
+    goal_people1000: '人口到 1000', goal_secondSchool: '蓋第二間學校', goal_people1250: '人口到 1250',
+    goal_secondLibrary: '蓋第二間圖書館', goal_people1500: '人口到 1500',
     houseGrew: '有一間住宅變漂亮了。', houseFell: '沒東西吃，有一間住宅變差了。', seasonStarts: '{season}到了。',
     house: '住宅', level: '等級', home_best: '已經最好', home_ready: '快升級了', home_people: '等更多人住',
     home_food: '缺糧', home_market: '等市場蓋好',
     load: '讀取', appreciation: '欣賞城市', restore: '返回管理',
     collapse: '收合面板', expand: '展開面板', close: '關閉面板',
     road: '鋪設道路', housing: '建造住宅', farm: '建造農場',
+    'vegetable-farm': '建造蔬菜農場', school: '建造學校', bathhouse: '建造浴場',
+    library: '建造圖書館', well: '挖水井',
+    label_school: '學校', label_bathhouse: '浴場', label_library: '圖書館',
+    label_well: '水井', 'label_vegetable-farm': '蔬菜農場',
     orderConfirm: '確定', orderAnother: '換一塊', orderCancel: '取消', cost: '花費 {cost} 第納里',
     orderPlaced: '已付 {cost} 第納里，工人出發了。', orderNoMoney: '第納里不夠，至少要 {cost}。',
     orderNoSpot_road: '沒有可以再延伸的路了。', orderNoSpot_housing: '沒有接得到路的空地，先鋪一段路吧。',
     orderNoSpot_farm: '城外沒有接得到路的大塊空地，先把路往城外鋪。',
+    'orderNoSpot_vegetable-farm': '城外沒有接得到路的大塊空地，先把路往城外鋪。',
+    orderNoSpot_school: '城內沒有接得到路的大塊空地，先鋪一段路開地。',
+    orderNoSpot_bathhouse: '城內沒有接得到路的大塊空地，先鋪一段路開地。',
+    orderNoSpot_library: '城內沒有接得到路的大塊空地，先鋪一段路開地。',
+    orderNoSpot_well: '城內沒有接得到路的空地，先鋪一段路吧。',
     built_road: '新的路鋪好了。', built_housing: '新住宅蓋好了，等人搬進來。', built_farm: '新農場開始耕作了。',
+    'built_vegetable-farm': '蔬菜農場開始耕作了。', built_school: '學校蓋好了，招募員去找老師了。',
+    built_bathhouse: '浴場蓋好了，招募員去找人手了。', built_library: '圖書館蓋好了，招募員去找人手了。',
+    built_well: '水井挖好了。',
     restart: '重新開始', restartConfirm: '再按一次：放棄這座城', restarted: '新的小城開始了。',
     resumed: '接著上次的城繼續。',
     saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。',
@@ -90,25 +108,43 @@ const translations = {
     advice_foodShrinking: 'We eat more than we grow. Food lasts {months} months, so plan a farm soon.',
     advice_treasuryLow: 'Only {denarii} denarii left. Hold off on spending.',
     advice_losingMoney: 'We lost {amount} denarii last month. More people in better homes pay more tax.',
-    advice_unemployed: '{percent}% of people have no work, so nobody wants to move here. A farm employs ten.',
+    advice_unemployed: '{percent}% of people have no work. A school, bathhouse, library or farm gives them jobs.',
+    advice_unemployedRoad: '{percent}% of people have no work, but there is nowhere to build. Pave a road to open ground first.',
+    advice_needRoad: 'There is no road to build beside yet. Pave one to open ground first.',
     advice_housingFull: 'Only {vacant} places left in our homes. Build housing so people can move in.',
     advice_marketSoon: 'The market is {progress}% built. When it opens, {waiting} homes can improve.',
-    advice_allWell: 'Everyone eats, with {surplus} food to spare each month. Room for more housing.',
+    advice_allWell: 'Everyone eats, with {surplus} food to spare each month. Keep building toward the goal.',
     adviceOrder: '{order} ({cost} denarii)',
     goal: 'Goal: {goal} ({now}/{target})', goalReached: 'Goal reached: {goal}!',
     goal_firstHouse: 'build a new home', goal_people250: 'reach 250 people', goal_firstFarm: 'build a farm',
     goal_theaterStaff: 'staff the theater', goal_firstWinter: 'end year one without debt', goal_people500: 'reach 500 people',
+    goal_firstSchool: 'build a school', goal_firstBathhouse: 'build a bathhouse', goal_people750: 'reach 750 people',
+    goal_firstLibrary: 'build a library', goal_firstWell: 'dig a well', goal_vegetableFarm: 'build a vegetable farm',
+    goal_people1000: 'reach 1000 people', goal_secondSchool: 'build a second school', goal_people1250: 'reach 1250 people',
+    goal_secondLibrary: 'build a second library', goal_people1500: 'reach 1500 people',
     houseGrew: 'A home has improved.', houseFell: 'With no food, a home got worse.', seasonStarts: '{season} has come.',
     house: 'Home', level: 'level', home_best: 'as good as it gets', home_ready: 'about to improve', home_people: 'needs more people',
     home_food: 'needs food', home_market: 'waiting for the market',
     load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
     collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
     road: 'Build road', housing: 'Build housing', farm: 'Build farm',
+    'vegetable-farm': 'Build vegetable farm', school: 'Build school', bathhouse: 'Build bathhouse',
+    library: 'Build library', well: 'Dig well',
+    label_school: 'School', label_bathhouse: 'Bathhouse', label_library: 'Library',
+    label_well: 'Well', 'label_vegetable-farm': 'Vegetable farm',
     orderConfirm: 'Build here', orderAnother: 'Another spot', orderCancel: 'Cancel', cost: 'costs {cost} denarii',
     orderPlaced: 'Paid {cost} denarii. The builders are on their way.', orderNoMoney: 'Not enough denarii: you need at least {cost}.',
     orderNoSpot_road: 'There is nowhere left to extend a road.', orderNoSpot_housing: 'No free plot touches a road. Build a road first.',
     orderNoSpot_farm: 'No large field outside the walls touches a road. Extend a road out there first.',
+    'orderNoSpot_vegetable-farm': 'No large field outside the walls touches a road. Extend a road out there first.',
+    orderNoSpot_school: 'No large plot inside the walls touches a road. Pave a road to open ground first.',
+    orderNoSpot_bathhouse: 'No large plot inside the walls touches a road. Pave a road to open ground first.',
+    orderNoSpot_library: 'No large plot inside the walls touches a road. Pave a road to open ground first.',
+    orderNoSpot_well: 'No free plot inside the walls touches a road. Build a road first.',
     built_road: 'The new road is open.', built_housing: 'The new house is ready for its first residents.', built_farm: 'The new farm is being worked.',
+    'built_vegetable-farm': 'The vegetable farm is being worked.', built_school: 'The school is open; its recruiter is looking for teachers.',
+    built_bathhouse: 'The bathhouse is open; its recruiter is looking for staff.', built_library: 'The library is open; its recruiter is looking for staff.',
+    built_well: 'The well is dug.',
     restart: 'Start over', restartConfirm: 'Press again to give up this city', restarted: 'A new little Rome begins.',
     resumed: 'Welcome back to your city.',
     saved: 'City saved.', saveFailed: 'Save failed. Check browser storage availability.',
@@ -141,25 +177,43 @@ const translations = {
     advice_foodShrinking: '食べる量が収穫より多く、残りは{months}か月分です。早めに農場を。',
     advice_treasuryLow: '国庫は残り{denarii}デナリです。出費は控えましょう。',
     advice_losingMoney: '先月は{amount}デナリの赤字でした。人が増え家が良くなれば税収も増えます。',
-    advice_unemployed: '{percent}%の人に仕事がなく、移住者が来ません。農場は10人を雇えます。',
+    advice_unemployed: '{percent}%の人に仕事がありません。学校・浴場・図書館・農場で仕事を作りましょう。',
+    advice_unemployedRoad: '{percent}%の人に仕事がありませんが、建てる場所がありません。まず道路を延ばしましょう。',
+    advice_needRoad: '建てる場所に道路がありません。まず道路を延ばしましょう。',
     advice_housingFull: '空きは残り{vacant}人分です。住宅を建てれば人が来ます。',
     advice_marketSoon: '市場は{progress}%完成。開けば{waiting}軒が良くなります。',
-    advice_allWell: '食料は毎月{surplus}余っています。住宅を増やせます。',
+    advice_allWell: '食料は毎月{surplus}余っています。目標に向けて建てていきましょう。',
     adviceOrder: '{order}（{cost}デナリ）',
     goal: '目標：{goal}（{now}/{target}）', goalReached: '目標達成：{goal}！',
     goal_firstHouse: '新しい住宅を建てる', goal_people250: '人口250人', goal_firstFarm: '農場を建てる',
     goal_theaterStaff: '劇場の人手をそろえる', goal_firstWinter: '借金なしで1年を終える', goal_people500: '人口500人',
+    goal_firstSchool: '学校を建てる', goal_firstBathhouse: '浴場を建てる', goal_people750: '人口750人',
+    goal_firstLibrary: '図書館を建てる', goal_firstWell: '井戸を掘る', goal_vegetableFarm: '野菜農場を建てる',
+    goal_people1000: '人口1000人', goal_secondSchool: '2つ目の学校を建てる', goal_people1250: '人口1250人',
+    goal_secondLibrary: '2つ目の図書館を建てる', goal_people1500: '人口1500人',
     houseGrew: '家が1軒、立派になりました。', houseFell: '食料がなく、家が1軒悪くなりました。', seasonStarts: '{season}になりました。',
     house: '住宅', level: 'レベル', home_best: 'これ以上なし', home_ready: 'もうすぐ良くなる', home_people: '住民を待っている',
     home_food: '食料不足', home_market: '市場の完成待ち',
     load: 'ロード', appreciation: '都市を鑑賞', restore: '管理に戻る',
     collapse: 'パネルを閉じる', expand: 'パネルを開く', close: 'パネルを閉じる',
     road: '道路を建設', housing: '住宅を建設', farm: '農場を建設',
+    'vegetable-farm': '野菜農場を建設', school: '学校を建設', bathhouse: '浴場を建設',
+    library: '図書館を建設', well: '井戸を掘る',
+    label_school: '学校', label_bathhouse: '浴場', label_library: '図書館',
+    label_well: '井戸', 'label_vegetable-farm': '野菜農場',
     orderConfirm: 'ここに建てる', orderAnother: '別の場所', orderCancel: 'やめる', cost: '費用 {cost} デナリウス',
     orderPlaced: '{cost} デナリウスを支払いました。職人が向かいます。', orderNoMoney: 'デナリウスが足りません。最低 {cost} 必要です。',
     orderNoSpot_road: 'これ以上道路を延ばせる場所がありません。', orderNoSpot_housing: '道路に面した空き地がありません。先に道路を延ばしましょう。',
     orderNoSpot_farm: '城外に道路に面した広い土地がありません。先に道路を城外へ延ばしましょう。',
+    'orderNoSpot_vegetable-farm': '城外に道路に面した広い土地がありません。先に道路を城外へ延ばしましょう。',
+    orderNoSpot_school: '城内に道路に面した広い土地がありません。まず道路を延ばしましょう。',
+    orderNoSpot_bathhouse: '城内に道路に面した広い土地がありません。まず道路を延ばしましょう。',
+    orderNoSpot_library: '城内に道路に面した広い土地がありません。まず道路を延ばしましょう。',
+    orderNoSpot_well: '城内に道路に面した空き地がありません。まず道路を延ばしましょう。',
     built_road: '新しい道路ができました。', built_housing: '新しい住宅が完成しました。入居を待っています。', built_farm: '新しい農場で耕作が始まりました。',
+    'built_vegetable-farm': '野菜農場で耕作が始まりました。', built_school: '学校が完成しました。採用係が先生を探しています。',
+    built_bathhouse: '浴場が完成しました。採用係が人手を探しています。', built_library: '図書館が完成しました。採用係が人手を探しています。',
+    built_well: '井戸が掘れました。',
     restart: '最初から', restartConfirm: 'もう一度押すとこの都市を手放します', restarted: '新しい小さなローマの始まりです。',
     resumed: '前回の都市の続きです。',
     saved: '都市を保存しました。', saveFailed: '保存に失敗しました。ブラウザーの保存領域を確認してください。',
@@ -307,10 +361,12 @@ function renderGuidance() {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
   }
-  const { key, params, order: kind } = adviceFor(city);
+  const { key, params, order: kind, turn } = adviceFor(city);
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, params);
   advisorOrder.hidden = !kind;
   advisorOrder.dataset.kind = kind ?? '';
+  // A road suggestion names the exact run that opens ground (#1).
+  advisorOrder.dataset.turn = turn ?? 0;
   if (kind) advisorOrder.textContent = fill('adviceOrder', { order: t(kind), cost: ORDER_COSTS[kind] });
 }
 
@@ -372,9 +428,9 @@ function updateLanguage() {
   document.getElementById('orders-heading').textContent = t('ordersHeading');
   document.getElementById('advisors-heading').textContent = t('advisorHeading');
   document.getElementById('data-heading').textContent = t('data');
-  document.getElementById('order-road').textContent = t('road');
-  document.getElementById('order-housing').textContent = t('housing');
-  document.getElementById('order-farm').textContent = t('farm');
+  for (const kind of ORDER_KINDS) {
+    document.getElementById(`order-${kind}`).textContent = t(kind);
+  }
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -456,15 +512,16 @@ function suggestSpot(kind, turn) {
   renderOrderBar();
 }
 
-function startOrder(kind) {
+function startOrder(kind, turn = 0) {
   // On a phone the panel covers the map, so step aside for the preview.
   if (window.innerWidth <= 700 && !app.classList.contains('panel-collapsed')) panelToggle.click();
-  suggestSpot(kind, 0);
+  suggestSpot(kind, turn);
 }
-for (const kind of ['road', 'housing', 'farm']) {
+for (const kind of ORDER_KINDS) {
   document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
 }
-advisorOrder.addEventListener('click', () => startOrder(advisorOrder.dataset.kind));
+advisorOrder.addEventListener('click', () =>
+  startOrder(advisorOrder.dataset.kind, Number(advisorOrder.dataset.turn ?? 0)));
 // The goal leads to the order that gets you there, else to the advisor.
 goalBar.addEventListener('click', () => {
   const goal = currentGoal(city);
@@ -1114,7 +1171,11 @@ const game = new Phaser.Game({
       // Where a label sits: just above the picture.
       const labelPoint = (art, x, y) => {
         const front = cityIso(x, y);
-        return { x: front.x, y: front.y + th / 2 - CITY_ART[art].anchor[1] - 8 };
+        // A pending picture has no anchor yet; estimate its height
+        // from the footprint so the label still sits above the patch.
+        const [w, d] = artTiles(art);
+        const anchorY = CITY_ART[art]?.anchor[1] ?? (w + d) * 12 + 17;
+        return { x: front.x, y: front.y + th / 2 - anchorY - 8 };
       };
       const standing = () => [
         ...city.residences.map((home) => ({ art: houseArt(home), x: home.x, y: home.y })),
@@ -1168,9 +1229,9 @@ const game = new Phaser.Game({
           }
         };
         for (const { art, x, y } of standing()) {
-          if (CITY_ART[art].height <= 0) continue;
-          const [w, d] = CITY_ART[art].tiles;
-          const caster = { x: x - w + 1, y: y - d + 1, w, d, height: CITY_ART[art].height };
+          if (artHeight(art) <= 0) continue;
+          const [w, d] = artTiles(art);
+          const caster = { x: x - w + 1, y: y - d + 1, w, d, height: artHeight(art) };
           // Footprint on screen, plus how far the shadow slides.
           const front = cityIso(x, y);
           const slide = caster.height * 0.028;
@@ -1429,45 +1490,6 @@ const game = new Phaser.Game({
         }));
         texture.refresh();
       }
-      const facilities = city.buildings.filter((building) => building.public);
-      const facilityViews = new Map();
-      facilities.forEach((facility) => {
-        const at = labelPoint(artOf(facility), facility.x, facility.y);
-        facilityViews.set(facility, {
-          route: facilityRoutes[facility.kind],
-          needsStaff: this.add.image(Math.round(at.x) - 5, Math.round(at.y) - 8, 'needs-staff')
-            .setOrigin(0, 0).setDepth(LABEL_DEPTH - 3),
-          label: this.add.text(at.x, at.y, '', {
-            fontFamily: LABEL_FONT, fontSize: '14px',
-            color: PALETTE.K,
-            backgroundColor: PALETTE.P3,
-            padding: { x: 4, y: 2 }
-          }).setOrigin(0.5)
-        });
-      });
-
-      const site = buildingOf(city, 'market');
-      const sitePosition = labelPoint('market', site.x, site.y);
-      const siteLabel = this.add.text(sitePosition.x, sitePosition.y, '', {
-        fontFamily: LABEL_FONT, fontSize: '14px',
-        color: PALETTE.K,
-        backgroundColor: PALETTE.P3,
-        padding: { x: 4, y: 2 }
-      }).setOrigin(0.5);
-      const updateSiteLabel = () => {
-        const stage = site.progress < 30 ? t('foundation')
-          : site.progress < 68 ? t('wallsStage') : t('roofStage');
-        siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
-        refreshSelection();
-      };
-      const roadLabelPosition = cityIso(19, 17);
-      const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
-        fontFamily: LABEL_FONT, fontSize: '14px',
-        color: PALETTE.K,
-        backgroundColor: PALETTE.P3,
-        padding: { x: 4, y: 2 }
-      }).setOrigin(0.5);
-
       const tilesInUse = () => new Set([
         ...standing().filter(({ art }) => !art.startsWith('wall-gate'))
           .flatMap(({ art, x, y }) => footprint(art, x, y).map(([a, b]) => `${a},${b}`))
@@ -1500,6 +1522,108 @@ const game = new Phaser.Game({
         }
         return [];
       };
+      // Public buildings the player orders (#1) join the starting
+      // temple and theater here when they are finished, recruiter and
+      // all, so staffing, labels and immigration see them at once.
+      const facilities = [];
+      const facilityViews = new Map();
+      const recruiters = [];
+      let mapLabels = null;
+      // A recruiter for a building with no fixed route walks the roads
+      // past the most lived-in homes within a short loop and back.
+      const recruiterRoute = (facility) => {
+        if (facilityRoutes[facility.kind]) return facilityRoutes[facility.kind];
+        const beside = footprint(artOf(facility), facility.x, facility.y)
+          .flatMap(([x, y]) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]])
+          .filter(isWalkableRoad);
+        const start = (facility.access && isWalkableRoad(facility.access))
+          ? facility.access : beside[0];
+        if (!start) return [[facility.x, facility.y]];
+        const homesBeside = ([x, y]) => houses.filter((house) => house.residents > 0
+          && Math.abs(house.x - x) + Math.abs(house.y - y) === 1).length;
+        const parent = new Map([[`${start[0]},${start[1]}`, null]]);
+        const score = new Map([[`${start[0]},${start[1]}`, { homes: homesBeside(start), depth: 0 }]]);
+        const queue = [start];
+        let best = start;
+        while (queue.length) {
+          const current = queue.shift();
+          const key = `${current[0]},${current[1]}`;
+          const depth = score.get(key).depth ?? 0;
+          if (score.get(key).homes > score.get(`${best[0]},${best[1]}`).homes
+            || (score.get(key).homes === score.get(`${best[0]},${best[1]}`).homes && depth > (score.get(`${best[0]},${best[1]}`).depth ?? 0))) {
+            best = current;
+          }
+          if (depth >= 16) continue;
+          for (const next of roadNeighbors(current)) {
+            const nextKey = `${next[0]},${next[1]}`;
+            if (parent.has(nextKey)) continue;
+            parent.set(nextKey, current);
+            score.set(nextKey, { homes: score.get(key).homes + homesBeside(next), depth: depth + 1 });
+            queue.push(next);
+          }
+        }
+        const path = [];
+        for (let at = best; at; at = parent.get(`${at[0]},${at[1]}`)) path.unshift(at);
+        return [...path, ...path.slice(0, -1).reverse()];
+      };
+      const addFacility = (facility) => {
+        if (facilityViews.has(facility)) return;
+        facilities.push(facility);
+        const at = labelPoint(artOf(facility), facility.x, facility.y);
+        const view = {
+          route: recruiterRoute(facility),
+          needsStaff: this.add.image(Math.round(at.x) - 5, Math.round(at.y) - 8, 'needs-staff')
+            .setOrigin(0, 0).setDepth(LABEL_DEPTH - 3),
+          label: this.add.text(at.x, at.y, '', {
+            fontFamily: LABEL_FONT, fontSize: '14px',
+            color: PALETTE.K,
+            backgroundColor: PALETTE.P3,
+            padding: { x: 4, y: 2 }
+          }).setOrigin(0.5).setDepth(LABEL_DEPTH)
+        };
+        facilityViews.set(facility, view);
+        const sprite = makePerson(view.route[0][0], view.route[0][1], 'recruiter');
+        sprite.route = validateRoadRoute(view.route);
+        sprite.index = 1;
+        sprite.facility = facility;
+        sprite.marker = this.add.text(sprite.x, sprite.y - 24, t('recruiter'), {
+          fontFamily: LABEL_FONT, fontSize: '14px',
+          color: PALETTE.K,
+          backgroundColor: PALETTE.P3,
+          padding: { x: 2, y: 1 }
+        }).setOrigin(0.5).setDepth(LABEL_DEPTH);
+        recruiters.push(sprite);
+        if (mapLabels) {
+          detailLabels.push(view.label, sprite.marker);
+          mapLabels.push(view.label, sprite.marker);
+          view.label.setVisible(detailLabelsVisible);
+          sprite.marker.setVisible(detailLabelsVisible);
+        }
+      };
+      city.buildings.filter((building) => building.public).forEach(addFacility);
+
+      const site = buildingOf(city, 'market');
+      const sitePosition = labelPoint('market', site.x, site.y);
+      const siteLabel = this.add.text(sitePosition.x, sitePosition.y, '', {
+        fontFamily: LABEL_FONT, fontSize: '14px',
+        color: PALETTE.K,
+        backgroundColor: PALETTE.P3,
+        padding: { x: 4, y: 2 }
+      }).setOrigin(0.5);
+      const updateSiteLabel = () => {
+        const stage = site.progress < 30 ? t('foundation')
+          : site.progress < 68 ? t('wallsStage') : t('roofStage');
+        siteLabel.setText(`${t('construction')} · ${t('market')} · ${stage} ${Math.floor(site.progress)}%`);
+        refreshSelection();
+      };
+      const roadLabelPosition = cityIso(19, 17);
+      const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
+        fontFamily: LABEL_FONT, fontSize: '14px',
+        color: PALETTE.K,
+        backgroundColor: PALETTE.P3,
+        padding: { x: 4, y: 2 }
+      }).setOrigin(0.5);
+
       // Newcomers walk in from the road to Rome, through the east gate.
       let reachableRoadKeys = reachableRoads(city);
       const accessRoadFor = (plot) => roadNeighbors([plot.x, plot.y])
@@ -1508,20 +1632,6 @@ const game = new Phaser.Game({
       const pendingFor = (house) => immigrants.filter((immigrant) => immigrant.home === house).length;
       // Builders at each site: the market and whatever the player ordered.
       const crews = new Map();
-      const recruiters = facilities.map((facility) => {
-        const route = facilityViews.get(facility).route;
-        const sprite = makePerson(route[0][0], route[0][1], 'recruiter');
-        sprite.route = validateRoadRoute(route);
-        sprite.index = 1;
-        sprite.facility = facility;
-        sprite.marker = this.add.text(sprite.x, sprite.y - 24, t('recruiter'), {
-          fontFamily: LABEL_FONT, fontSize: '14px',
-          color: PALETTE.K,
-          backgroundColor: PALETTE.P3,
-          padding: { x: 2, y: 1 }
-        }).setOrigin(0.5);
-        return sprite;
-      });
       const HOUSEHOLD = 4; // people who arrive together
       let immigrationTimer = 4;
       const refreshSimulation = () => {
@@ -1543,17 +1653,19 @@ const game = new Phaser.Game({
           return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${
             needs === 'road' ? t('needsRoad') : t(`home_${needs}`)}`;
         }
+        const name = t(`label_${thing.kind}`) ?? t(thing.kind);
         if (thing.public) {
           const short = thing.workersAssigned < thing.workersRequired ? ` · ${t('idle')}` : '';
-          return `${t(thing.kind)} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}`;
+          return `${name} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}`;
         }
         if (thing === site && !site.complete) return `${t('construction')} · ${t('market')} · ${Math.floor(site.progress)}%`;
         const detail = {
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
           warehouse: () => `${t('goods')} ${Math.round(city.warehouseStock)}/${WAREHOUSE_CAPACITY}`,
-          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`
+          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
+          'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
         }[thing.kind];
-        return detail ? `${t(thing.kind)} · ${detail()}` : t(thing.kind);
+        return detail ? `${name} · ${detail()}` : name;
       }
       let selected = null;
       const selectionLabel = this.add.text(0, 0, '', {
@@ -1698,7 +1810,7 @@ const game = new Phaser.Game({
         return patch;
       };
       const projectArt = ({ kind }) => (kind === 'housing' ? houseArt({ level: 0 })
-        : artFor({ kind: FARM_KIND }));
+        : artFor({ kind: kind === 'farm' ? FARM_KIND : kind }));
       const projectImages = (plan) => {
         if (plan.kind !== 'road') return [placeArt(projectArt(plan), plan.x, plan.y)];
         const own = new Set([...plan.tiles, plan.access].map(([x, y]) => `${x},${y}`));
@@ -1737,6 +1849,7 @@ const game = new Phaser.Game({
           showHouse(added);
         } else {
           showBuilding(added);
+          if (added.public) addFacility(added);
         }
         buildingTiles = tilesInUse();
         reachableRoadKeys = reachableRoads(city);
@@ -1782,7 +1895,7 @@ const game = new Phaser.Game({
         ...recruiters.map((recruiter) => recruiter.marker)
       ];
       // Labels read on top of every sprite.
-      const mapLabels = [...detailLabels, ...landmarkLabels.map(({ text }) => text), roadLabel];
+      mapLabels = [...detailLabels, ...landmarkLabels.map(({ text }) => text), roadLabel];
       mapLabels.forEach((label) => label.setDepth(LABEL_DEPTH));
       mapLabels.push(selectionLabel);
       applyLabelVisibility();

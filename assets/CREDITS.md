@@ -10,8 +10,10 @@
 
 | 檔案 | 怎麼來的 | 日期 | 可公開和商業使用 |
 | --- | --- | --- | --- |
+| `buildings/bathhouse.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/cypress.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/dock.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/farm-vegetable.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/farm-vineyard.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/farm-wheat.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/granary.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -23,9 +25,11 @@
 | `buildings/house-5.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/house-6.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/house-7.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/library.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/market-site-1.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/market-site-2.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/market.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/school.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/ship.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/temple.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/theater.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -38,6 +42,7 @@
 | `buildings/warehouse-1.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/warehouse-2.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/warehouse-3.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/well.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/workshop-pottery.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/builder.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-amphora.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |

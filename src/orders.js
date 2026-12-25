@@ -3,14 +3,37 @@
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
 import { FESTIVAL_SITES, GUARDS, artFor, footprint } from './city-art.js';
 import { riverKind } from './pixel-art.js';
+import { PUBLIC_BUILDINGS } from './public.js';
 
-// Prices from docs/data-standards.md and #5: road per tile, housing plot, farm.
-export const ORDER_COSTS = { road: 4, housing: 10, farm: 40 };
+// What the player can order. Prices, footprints and labor follow
+// docs/data-standards.md; the public buildings read theirs from
+// src/public.js so the two cannot drift apart. A vegetable farm is
+// 3x3 in the table but 4x4 here, like the wheat farm, so both farms
+// share the outside-the-walls placement and the picture size.
+const publicOrder = (kind) => {
+  const { cost, tiles, workersRequired, monthlyMaintenance } = PUBLIC_BUILDINGS[kind];
+  return { cost, tiles, workersRequired, monthlyMaintenance, inside: true };
+};
+export const ORDER_SPECS = {
+  road: { cost: 4 },
+  housing: { cost: 10, tiles: [1, 1], inside: true },
+  farm: { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
+  'vegetable-farm': { cost: 40, tiles: [4, 4], jobs: 10, inside: false },
+  school: publicOrder('school'),
+  bathhouse: publicOrder('bathhouse'),
+  library: publicOrder('library'),
+  well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true }
+};
+export const ORDER_COSTS = Object.fromEntries(
+  Object.entries(ORDER_SPECS).map(([kind, { cost }]) => [kind, cost]));
+export const ORDER_KINDS = Object.keys(ORDER_SPECS);
 export const FARM_KIND = 'wheat-farm';
-const FARM_JOBS = 10;
 const ROAD_RUN = 3; // tiles per road order
 // Work needed, in the same unit the market site uses (100 = the market).
-const WORK = { road: 5, housing: 25, farm: 60 };
+const WORK = {
+  road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
+  school: 80, bathhouse: 80, library: 100, well: 15
+};
 export const BUILDER_RATE = 0.4; // work per builder per game second
 
 // Newcomers and carts arrive here; a road counts only if it leads here.
@@ -103,18 +126,52 @@ function housingPlans(city) {
   return plans;
 }
 
+const tilesOf = (kind, x, y) => {
+  const [w, d] = ORDER_SPECS[kind].tiles;
+  const tiles = [];
+  for (let i = 0; i < w; i += 1) {
+    for (let j = 0; j < d; j += 1) tiles.push([x - i, y - j]);
+  }
+  return tiles;
+};
+
 // Farms stay outside the walls, like the first two.
-function farmPlans(city) {
+function farmPlans(city, kind) {
   const taken = takenTiles(city);
   const roads = reachableRoads(city);
   const box = wallBox(city);
   const plans = [];
   for (let x = BOUNDS.west + 3; x <= BOUNDS.east; x += 1) {
     for (let y = BOUNDS.north + 3; y <= BOUNDS.south; y += 1) {
-      const tiles = footprint(artFor({ kind: FARM_KIND }), x, y);
+      const tiles = tilesOf(kind, x, y);
       if (tiles.some(([a, b]) => taken.has(keyOf(a, b)) || !isGrass(a, b) || touches(box, a, b))) continue;
       const access = roadBeside(tiles, roads);
-      if (access) plans.push({ kind: 'farm', x, y, tiles, access, rank: fromCentre(x - 1.5, y - 1.5) });
+      if (access) plans.push({ kind, x, y, tiles, access, rank: fromCentre(x - 1.5, y - 1.5) });
+    }
+  }
+  return plans;
+}
+
+// Schools, bathhouses, libraries and wells go inside the walls, every
+// tile on free grass, with a reachable road at the side. Near the
+// centre first, like housing; the tile ahead of a dead end stays free
+// so the road can still grow.
+function insidePlans(city, kind) {
+  const taken = takenTiles(city);
+  const roads = reachableRoads(city);
+  const heads = roadHeads(city);
+  const box = wallBox(city);
+  const [w, d] = ORDER_SPECS[kind].tiles;
+  const plans = [];
+  for (let x = box.west + w; x < box.east; x += 1) {
+    for (let y = box.north + d; y < box.south; y += 1) {
+      const tiles = tilesOf(kind, x, y);
+      if (tiles.some(([a, b]) => taken.has(keyOf(a, b)) || !isGrass(a, b))) continue;
+      const access = roadBeside(tiles, roads);
+      if (!access) continue;
+      const rank = fromCentre(x - (w - 1) / 2, y - (d - 1) / 2)
+        + (tiles.some(([a, b]) => heads.has(keyOf(a, b))) ? 100 : 0);
+      plans.push({ kind, x, y, tiles, access, rank });
     }
   }
   return plans;
@@ -168,13 +225,21 @@ export function planOrder(city, kind, turn = 0) {
   if (!Object.hasOwn(ORDER_COSTS, kind)) throw new RangeError(`Unknown order: ${kind}`);
   if (city.denarii < ORDER_COSTS[kind]) return { reason: 'noMoney', cost: ORDER_COSTS[kind] };
   const plans = kind === 'housing' ? housingPlans(city)
-    : kind === 'farm' ? farmPlans(city)
-      : roadPlans(city, Math.floor(city.denarii / ORDER_COSTS.road));
+    : kind === 'road' ? roadPlans(city, Math.floor(city.denarii / ORDER_COSTS.road))
+      : ORDER_SPECS[kind].inside ? insidePlans(city, kind) : farmPlans(city, kind);
   if (!plans.length) return { reason: 'noSpot' };
   plans.sort((a, b) => a.rank - b.rank || a.x - b.x || a.y - b.y);
-  // Farm spots overlap a lot; "another spot" should visibly move.
-  const choices = kind === 'farm' ? plans.filter((plan, index) => !plans.slice(0, index)
-    .some((other) => other.x === plan.x && Math.abs(other.y - plan.y) === 1)) : plans;
+  // Multi-tile building spots overlap a lot; "another spot" should
+  // visibly move to ground that shares no tile with the spots already
+  // offered. Roads keep every plan: two runs sharing a first tile go
+  // different ways, and the advisor searches them for one that opens
+  // ground for a building.
+  const choices = [];
+  for (const plan of plans) {
+    const overlaps = choices.some((other) => other.tiles
+      .some(([a, b]) => plan.tiles.some(([c, d]) => a === c && b === d)));
+    if (kind === 'road' || plan.tiles.length === 1 || !overlaps) choices.push(plan);
+  }
   const { rank, ...plan } = choices[turn % choices.length];
   return { plan: { ...plan, cost: costOf(kind, plan.tiles.length) }, choices: choices.length };
 }
@@ -211,7 +276,7 @@ export function completeProject(city, project) {
   const index = city.projects.indexOf(project);
   if (index < 0) throw new Error('Unknown project');
   city.projects.splice(index, 1);
-  city.built[project.kind] += 1;
+  city.built[project.kind] = (city.built[project.kind] ?? 0) + 1;
   if (project.kind === 'road') {
     const added = project.tiles.map(([x, y]) => ({ x, y }));
     city.roads.push(...added);
@@ -222,7 +287,21 @@ export function completeProject(city, project) {
     city.residences.push(home);
     return home;
   }
-  const farm = { kind: FARM_KIND, x: project.x, y: project.y, jobs: FARM_JOBS };
-  city.buildings.push(farm);
-  return farm;
+  const spec = ORDER_SPECS[project.kind];
+  const building = {
+    kind: project.kind === 'farm' ? FARM_KIND : project.kind,
+    x: project.x, y: project.y, access: [...project.access]
+  };
+  if (spec.workersRequired !== undefined) {
+    // A public building: recruiters staff it, the month charges upkeep,
+    // and its workersRequired is its jobs (see unemploymentRate).
+    building.public = true;
+    building.workersRequired = spec.workersRequired;
+    building.workersAssigned = 0;
+    building.monthlyMaintenance = spec.monthlyMaintenance;
+  } else {
+    building.jobs = spec.jobs;
+  }
+  city.buildings.push(building);
+  return building;
 }

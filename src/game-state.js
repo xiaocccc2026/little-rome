@@ -23,6 +23,9 @@ const FIXED_JOBS = 236;
 // 100 a year, a person eats half a unit a month, a granary holds 2400.
 // Vineyards make wine, which is not food.
 const MONTHLY_FOOD_PER_FARM = 160;
+// A vegetable farm brings in 9.6 loads a year where wheat brings 19.2
+// (docs/data-standards.md), so half the food for the same ten workers.
+const MONTHLY_FOOD_PER_VEGETABLE_FARM = 80;
 const FOOD_PER_RESIDENT_MONTH = 0.5;
 const GRANARY_CAPACITY = 2400;
 
@@ -67,8 +70,12 @@ function startingResidences() {
 // construction site until builders, who stop at `access`, finish it.
 function startingBuildings() {
   return [
-    { kind: 'temple', x: 2, y: 2, public: true, workersRequired: 6, workersAssigned: 0, monthlyMaintenance: 2 },
-    { kind: 'theater', x: -1, y: 5, public: true, workersRequired: 8, workersAssigned: 0, monthlyMaintenance: 2 },
+    // Staff and upkeep follow src/public.js (data-standards): the
+    // temple needs 2 people, not 6; the theater still needs 8, so the
+    // theaterStaff goal is unchanged. Four fewer jobs out of 236 fixed
+    // ones does not move unemployment; upkeep drops 2 a month.
+    { kind: 'temple', x: 2, y: 2, public: true, workersRequired: 2, workersAssigned: 0, monthlyMaintenance: 1 },
+    { kind: 'theater', x: -1, y: 5, public: true, workersRequired: 8, workersAssigned: 0, monthlyMaintenance: 1 },
     { kind: 'granary', x: 7, y: 2 },
     { kind: 'warehouse', x: 3, y: 9 },
     { kind: 'workshop', x: 17, y: 8 },
@@ -116,7 +123,7 @@ function createGameState() {
     walls: startingWalls(),
     projects: [], // building sites the player ordered (src/orders.js)
     immigrantsArrived: 0, // households, not people
-    built: { road: 0, housing: 0, farm: 0 }, // orders finished
+    built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0 }, // orders finished
     goalsDone: 0 // src/guidance.js
   };
 }
@@ -131,8 +138,10 @@ function buildingOf(city, kind) {
 }
 
 function foodPerMonth(city) {
-  const farms = city.buildings.filter(({ kind }) => kind === 'wheat-farm').length;
-  return { produced: farms * MONTHLY_FOOD_PER_FARM, eaten: city.population * FOOD_PER_RESIDENT_MONTH };
+  const wheat = city.buildings.filter(({ kind }) => kind === 'wheat-farm').length;
+  const vegetables = city.buildings.filter(({ kind }) => kind === 'vegetable-farm').length;
+  const produced = wheat * MONTHLY_FOOD_PER_FARM + vegetables * MONTHLY_FOOD_PER_VEGETABLE_FARM;
+  return { produced, eaten: city.population * FOOD_PER_RESIDENT_MONTH };
 }
 
 // Half the people work.
@@ -181,5 +190,6 @@ function immigrationOutlook(city, { vacantHousing = 0, facilityJobs = 0 } = {}) 
 
 export {
   createGameState, settleCityMonth, immigrationOutlook, buildingOf, populationOf,
-  foodPerMonth, unemploymentRate, FIXED_JOBS, GRANARY_CAPACITY, MONTHLY_FOOD_PER_FARM, SECONDS_PER_DAY
+  foodPerMonth, unemploymentRate, FIXED_JOBS, GRANARY_CAPACITY, MONTHLY_FOOD_PER_FARM,
+  MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY
 };

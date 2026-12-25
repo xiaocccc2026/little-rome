@@ -84,3 +84,24 @@ test('missing newer fields get their defaults', () => {
   assert.deepEqual(city.projects, []);
   assert.equal(city.immigrantsArrived, 0);
 });
+
+test('a save from before year two gets zero counts for the new orders', () => {
+  const saved = serializeCity(createGameState());
+  saved.built = { road: 2, housing: 3, farm: 1 };
+  const city = restoreCity(saved);
+  assert.deepEqual(
+    [city.built.road, city.built.school, city.built['vegetable-farm'], city.built.well],
+    [2, 0, 0, 0]);
+});
+
+test('a city with pending-picture buildings saves and loads', () => {
+  const city = createGameState();
+  for (const kind of ['school', 'well', 'vegetable-farm']) {
+    const project = placeOrder(city, planOrder(city, kind).plan).project;
+    while (!advanceProject(project, 3, 1));
+    completeProject(city, project);
+  }
+  const restored = restoreCity(serializeCity(city));
+  assert.deepEqual(restored.buildings, city.buildings);
+  assert.deepEqual(restored.built, city.built);
+});
