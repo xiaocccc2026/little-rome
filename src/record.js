@@ -1,8 +1,22 @@
-// What a city has to remember for the badges. `since` is the day it began
-// to: an old save cannot know what happened before.
+// What a city has to remember for the badges and the codex. `since` is the
+// day it began to: an old save cannot know what happened before.
 export const startingRecord = (day = 1) => ({ since: day, sold: 0, hungry: null });
 export const isRecord = (record) => Number.isInteger(record?.since) && record.since >= 1
-  && Number.isFinite(record.sold) && record.sold >= 0 && (record.hungry === null || Number.isInteger(record.hungry));
+  && Number.isFinite(record.sold) && record.sold >= 0 && (record.hungry === null || Number.isInteger(record.hungry))
+  && (record.gone === undefined || isCounts(record.gone));
+const isCounts = (counts) => typeof counts === 'object' && counts !== null && !Array.isArray(counts)
+  && Object.values(counts).every((count) => Number.isInteger(count) && count >= 0);
+
+// `city.built` goes down when something is taken down: goals and "only one"
+// count what stands. The codex counts what was ever built (#108), so what
+// goes is written down here, in `gone`: order -> how many. A city that took
+// nothing down, and any older save, has no `gone`.
+export function takeOffBuilt(city, kind) {
+  if (!(city.built[kind] > 0)) return; // never below nothing
+  city.built[kind] -= 1;
+  city.record.gone = { ...city.record.gone, [kind]: (city.record.gone?.[kind] ?? 0) + 1 };
+}
+export const everBuilt = (city, kind) => (city.built[kind] ?? 0) + (city.record.gone?.[kind] ?? 0);
 
 // Call once a day.
 export function advanceRecord(city) {

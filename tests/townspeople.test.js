@@ -41,6 +41,19 @@ test('everyone works at a building that stands and has workers', () => {
   assert.ok(working >= 8, `${working} with work`);
 });
 
+test('nobody works at the arch, a statue or a well (#108)', () => {
+  const city = reopened(grown);
+  city.population = 0; // so nobody is out of work
+  city.buildings = city.buildings.filter((building) => building.public || building.jobs === 0);
+  city.buildings.forEach((building) => { building.workersAssigned = 0; });
+  for (const kind of ['arch', 'statue', 'well']) city.buildings.push({ kind, x: 5, y: 5, jobs: 0 });
+  assert.ok(everyone(city).every(({ job }) => job.is !== 'work'));
+  // With one real place among them, that is where they all go.
+  city.buildings.push({ kind: 'workshop', x: 17, y: 8, jobs: 10 });
+  const at = everyone(city).filter(({ job }) => job.is === 'work').map(({ job }) => job.at);
+  assert.ok(at.length > 0 && at.every((kind) => kind === 'workshop'), at.join());
+});
+
 test('the same person after opening the city again; nobody shares a name', () => {
   assert.deepEqual(everyone(reopened(grown)), everyone(grown));
   assert.equal(new Set(citizens().map(({ name }) => name.en)).size, citizens().length);

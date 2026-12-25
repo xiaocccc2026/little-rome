@@ -1,5 +1,7 @@
 // The monthly paper and the album (#55) as sheets over the map. Plain DOM;
 // the rules are in src/chronicle.js and src/album.js.
+import { hasNews } from './chronicle.js';
+
 const element = (tag, parent, className = '') => {
   const made = document.createElement(tag);
   if (className) made.className = className;
@@ -9,7 +11,7 @@ const element = (tag, parent, className = '') => {
 };
 const onEscape = (sheet, close) => sheet.addEventListener('keydown', ({ key }) => { if (key === 'Escape') close(); });
 
-export function createNewsSheet({ sheet, button, city, t, fill, dateText, personName, onOpen }) {
+export function createNewsSheet({ sheet, button, city, t, fill, dateText, personName, read, onRead, onOpen }) {
   const heading = element('div', sheet, 'panel-heading');
   const title = element('h2', heading);
   title.id = 'news-title';
@@ -22,14 +24,15 @@ export function createNewsSheet({ sheet, button, city, t, fill, dateText, person
   const newer = element('button', paging);
   [older.textContent, newer.textContent] = ['‹', '›'];
   let back = 0; // how many months before the newest
-  let read = null; // the newest month that was opened
 
   const issues = () => city.chronicle?.issues ?? [];
   const names = (kinds) => kinds.map((kind) => t(`label_${kind}`) ?? t(kind)).join(t('listComma'));
   function render() {
     const all = issues();
     button.hidden = !all.length;
-    button.classList.toggle('unread', Boolean(all.length) && read !== all.at(-1).month);
+    // One that comes out while the paper is open counts as read too (#108).
+    if (!sheet.hidden && hasNews(city, read())) onRead({ [city.chronicle.city]: all.at(-1).month });
+    button.classList.toggle('unread', hasNews(city, read()));
     button.setAttribute('aria-label', t('newsTitle'));
     if (sheet.hidden) return;
     if (!all.length) {
@@ -65,7 +68,6 @@ export function createNewsSheet({ sheet, button, city, t, fill, dateText, person
     }
     onOpen();
     back = 0;
-    read = issues().at(-1)?.month ?? null;
     sheet.hidden = false;
     render();
   });

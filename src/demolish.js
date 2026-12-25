@@ -5,6 +5,7 @@
 import { artFor, footprint } from './city-art.js';
 import { populationOf } from './game-state.js';
 import { FARM_KIND, ORDER_COSTS, ORDER_SPECS, reachableRoads, spotPlans, updateWater } from './orders.js';
+import { takeOffBuilt } from './record.js';
 import { FIXED_ROUTE_TILES } from './street-life.js';
 
 const keyOf = (x, y) => `${x},${y}`;
@@ -147,7 +148,7 @@ export function demolish(city, picked) {
     if (type === 'house') drop(city.residences, item);
     if (type === 'aqueduct') {
       drop(city.aqueducts, item);
-      city.built.aqueduct = Math.max(0, city.built.aqueduct - 1);
+      takeOffBuilt(city, 'aqueduct');
     }
     if (type === 'road') {
       drop(city.roads, item);
@@ -161,7 +162,7 @@ export function demolish(city, picked) {
     if (type === 'building') {
       drop(city.buildings, item);
       // Goals count what stands, so "a second school" means two at once.
-      city.built[orderOf(item)] = Math.max(0, (city.built[orderOf(item)] ?? 0) - 1);
+      takeOffBuilt(city, orderOf(item));
       if (item.workersAssigned) release(city.residences, 'workersRecruited', item.workersAssigned);
     }
   }

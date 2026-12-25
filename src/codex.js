@@ -6,7 +6,7 @@
 // Its words are in src/i18n.js, `badge_<id>` and `badgeHow_<id>`.
 import { ORDER_KINDS } from './orders.js';
 import { artFor, houseArt } from './city-art.js';
-import { daysWithout } from './record.js';
+import { daysWithout, everBuilt } from './record.js';
 import { VISITORS } from './visitors.js';
 
 const YEAR = 360;
@@ -44,6 +44,6 @@ const PICTURES = {
   aqueduct: 'assets/buildings/aqueduct-x.png', fountain: 'assets/buildings/fountain-dry.png'
 };
 export const codexBuildings = (city) => ORDER_KINDS.map((kind) => ({
-  kind, count: city.built[kind],
+  kind, count: everBuilt(city, kind),
   picture: PICTURES[kind] ?? `assets/buildings/${artFor({ kind: kind === 'farm' ? 'wheat-farm' : kind })}.png`
 }));
