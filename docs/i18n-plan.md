@@ -382,6 +382,7 @@ Run browser tests in Chromium and at least one WebKit or Firefox build. In manua
 | 設定 | settings | 設定 |  |
 | 新手引導 | first steps | 最初の手引き |  |
 | 環境音 | street sounds | 環境音 |  |
+| 音效、配樂 | effects, music | 効果音、音楽 |  |
 | 地圖標籤 | map labels | 地図のラベル |  |
 
 語言存在 `localStorage`（`src/settings.js`），城市的存檔照舊在 IndexedDB。
