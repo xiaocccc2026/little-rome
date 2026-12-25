@@ -4,6 +4,7 @@ import { SERVICE_RANGE, homesReached, isServing, rangeOf, tilesOfBuilding, tiles
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { DRINKS, aqueductArt, aqueductSite, isBesideWater } from './aqueduct.js';
 import { createSkyView, loadSky } from './sky-view.js';
+import { createCrittersView, loadCritters } from './critters-view.js';
 import { hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
@@ -37,7 +38,7 @@ import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
 import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
 import { createPostcardSheet } from './postcard-sheet.js';
-import { litHomes } from './sky.js';
+import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { homeText, personText } from './people-talk.js';
@@ -69,11 +70,12 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.88';
+const APP_VERSION = '0.2.89';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
-const settings = createSettings({ storage: () => window.localStorage, languages: navigator.languages, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const settings = createSettings({ storage: () => window.localStorage, languages: navigator.languages, calm });
 let activeLocale = settings.get('locale');
 const loading = document.getElementById('loading');
 // Every new city gets dice of its own (#44); a saved one keeps them.
@@ -1156,6 +1158,7 @@ const game = new Phaser.Game({
         this.load.spritesheet(`people-${look}`, `assets/people/${look}.png?v=${APP_VERSION}`, { frameWidth: width, frameHeight: height });
       }
       loadSky(this.load);
+      if (!calm) loadCritters(this.load);
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png?v=${APP_VERSION}`);
       }
@@ -2700,6 +2703,8 @@ const game = new Phaser.Game({
       showSpecial();
       const eventsView = createEventsView({ scene: this, city, placeArt, cityIso, isFree: (x, y) => !thingOn(city, x, y) });
       eventsView.update(0);
+      // Animals and hearth smoke (#95), unless the player asked for calm.
+      const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
       const tellEvents = (news) => {
         for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
@@ -2908,6 +2913,7 @@ const game = new Phaser.Game({
         if (passed(1)) {
           advanceVisitors(city);
           advanceRecord(city);
+          critters?.settle();
           showSpecial();
           clearRubble();
           checkGoals();
@@ -2920,6 +2926,12 @@ const game = new Phaser.Game({
         if (passed(10)) autosave();
         advanceWarehouse(gameDelta);
         eventsView.update(this.time.now);
+        // In real time, like the sky: nobody runs because the days go faster.
+        if (critters) {
+          perf.time('critters', () => critters.update(Math.min(delta, 250) / 1000, {
+            night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear'
+          }));
+        }
         const step = 38 * speed * delta / 1000;
         immigrationTimer -= gameDelta;
         if (immigrationTimer <= 0) {

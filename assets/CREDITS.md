@@ -4,7 +4,7 @@
 
 圖像素材以 CC BY 4.0 授權釋出（見根目錄 `LICENSE-ASSETS.md`）；程式碼為 MIT（見 `LICENSE`）。
 
-遊戲只載入 `buildings/`、`people/`、`pixel/`、`effects/`、`ui/` 的 PNG。
+遊戲只載入 `buildings/`、`people/`、`pixel/`、`effects/`、`ui/`、`critters/` 的 PNG。
 
 「日期」是放進 repo 的日期。Phaser 3.90 從 jsDelivr 載入，MIT 授權。沒有放字型檔和音檔，環境音由程式即時合成。
 
@@ -362,6 +362,13 @@
 | `ui/title-city.png` | `docs/art/pixel-sample/title.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/title-lights.png` | `docs/art/pixel-sample/title.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/title-logo.png` | `docs/art/pixel-sample/title.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/cat-black.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/cat-grey.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/cat-orange.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/dog.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/hearth.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/pigeon.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/sheep.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-192.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512-maskable.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
