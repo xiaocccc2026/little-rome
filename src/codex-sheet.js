@@ -2,6 +2,7 @@
 // made when it is opened and gone when it is closed; the rules are in
 // src/codex.js.
 import { BADGES, BADGE_IDS, codexBuildings } from './codex.js';
+import { pictureUrl } from './picture-url.js';
 
 const PAGES = ['buildings', 'people', 'badges'];
 const element = (tag, parent, className = '') => {
@@ -20,7 +21,7 @@ export function createCodexSheet({ sheet, buttons, city, t, fill, people, badges
     buildings(list) {
       for (const { kind, count, picture: src } of codexBuildings(city)) {
         const card = element('figure', list, count ? '' : 'unknown');
-        picture(element('div', card, 'codex-picture'), src);
+        picture(element('div', card, 'codex-picture'), pictureUrl(src));
         const words = element('figcaption', card);
         element('b', words).textContent = t(`label_${kind}`);
         element('span', words).textContent = t(`about_${kind}`);
@@ -41,8 +42,8 @@ export function createCodexSheet({ sheet, buttons, city, t, fill, people, badges
       for (const id of BADGE_IDS) {
         const card = element('figure', list, won[id] === undefined ? 'locked' : '');
         const box = element('div', card, 'codex-badge');
-        picture(box, `assets/ui/badge-${won[id] === undefined ? 'locked' : 'won'}.png`);
-        picture(box, `assets/ui/emblem-${BADGES[id].emblem}.png`, 'emblem');
+        picture(box, pictureUrl(`assets/ui/badge-${won[id] === undefined ? 'locked' : 'won'}.png`));
+        picture(box, pictureUrl(`assets/ui/emblem-${BADGES[id].emblem}.png`), 'emblem');
         const words = element('figcaption', card);
         element('b', words).textContent = t(`badge_${id}`);
         element('span', words).textContent = t(`badgeHow_${id}`);

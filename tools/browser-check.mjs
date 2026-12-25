@@ -219,3 +219,7 @@ if (errors.length) {
   process.exit(1);
 }
 console.log('browser check OK: loading cleared, population grew past 186 at 5x, no console errors (desktop + mobile)');
+
+// Installed, offline, updated and cleaned up (#77): this repo only, and
+// not when the run is for pictures.
+if (!opt('--url') && !shotsDir) await import('./offline-check.mjs');
