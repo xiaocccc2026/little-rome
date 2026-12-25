@@ -40,6 +40,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
     unbuildableAdvice: [], maxUnemployment: 0, monthlyUnemployment: [],
     yearEnds: [], orders: {}, clearings: 0, trades: [], fires: []
   };
+  let arriving = 0; // households, a part at a time: good ratings bring them faster (#72)
   for (let day = 1; day <= years * 360; day += 1) {
     city.gameDay = start + day;
     city.elapsedGameSeconds = (city.gameDay - 1) * SECONDS_PER_DAY;
@@ -57,7 +58,9 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
     for (const building of city.buildings.filter(({ public: isPublic }) => isPublic)) {
       if (building.workersAssigned < building.workersRequired) building.workersAssigned += 1;
     }
-    if (day % (4 / arrivalRate(city)) === 0) {
+    arriving += arrivalRate(city) / 4;
+    if (arriving > 1 - 1e-9) {
+      arriving -= 1;
       const roads = reachableRoads(city);
       const besideRoad = (home) => [[1, 0], [-1, 0], [0, 1], [0, -1]]
         .some(([dx, dy]) => roads.has(`${home.x + dx},${home.y + dy}`));

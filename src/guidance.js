@@ -5,6 +5,7 @@
 // checked with planOrder. When the building it wants has no spot, it
 // suggests a road instead, because a road is what opens new ground, and
 // when no road helps it names the houses to take down (#41).
+import { careFor, ratingsOf, uncovered } from './city-rating.js';
 import { EXPAND } from './balance.js';
 import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
@@ -440,6 +441,20 @@ function archPlace(city, search) {
   return clearingAdvice(city, search, 'arch') ?? { key: 'archNoPlace', params: {}, order: null };
 }
 
+// Nothing presses: the lowest rating that a building can still raise (#72).
+// The city's savings and its last plots go first.
+const GOOD_RATING = 80;
+function ratingAdvice(city, search) {
+  for (const { id, score } of ratingsOf(city).sort((a, b) => a.score - b.score)) {
+    if (score >= GOOD_RATING) return null;
+    const best = careFor(id).filter((kind) => search.choices(kind).length)
+      .map((kind) => ({ kind, ...bestPlace(search, kind, uncovered(city, kind), false) }))
+      .filter(({ order, count }) => !order && count >= WORTH_BUILDING).sort((a, b) => b.count - a.count)[0];
+    if (best) return { key: 'rating', params: { rating: id, score, building: best.kind }, order: best.kind, turn: best.turn };
+  }
+  return null;
+}
+
 // Nothing to order: say what the city is waiting for (#45).
 function calm(city, surplus) {
   const goal = currentGoal(city)?.id;
@@ -611,5 +626,5 @@ function mostUrgent(city, search) {
     const { order, turn } = orRoad(city, search, ['housing']);
     if (order) return { key: 'allWell', params: { surplus }, order, turn };
   }
-  return calm(city, surplus);
+  return ratingAdvice(city, search) ?? calm(city, surplus);
 }

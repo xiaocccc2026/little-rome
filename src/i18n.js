@@ -25,6 +25,15 @@ export const translations = {
     news_trader_0: '水手說，下一艘船上有位遠方來的客人。', news_trader_1: '碼頭在傳，有個外地商人想看看我們的貨。', news_trader_2: '有人在打聽，這座城的貨是誰做的。',
     news_veteran_0: '東門外的路上，有個走得很慢的老人。', news_veteran_1: '衛兵說，秋天會有一位老朋友來。', news_veteran_2: '有人看見一面舊盾牌，正往東門過來。',
     // Districts and the order groups (#52)
+    // The city rating (#72)
+    'small-temple': '建造小神殿', 'label_small-temple': '小神殿', 'built_small-temple': '小神殿蓋好了，附近的人有地方拜神了。', 'orderNoSpot_small-temple': '城牆裡沒有接得到路的 2×2 空地，先鋪一段路吧。',
+    clinic: '建造診所', label_clinic: '診所', built_clinic: '診所蓋好了，招募員去找醫生了。', orderNoSpot_clinic: '城牆裡沒有接得到路的空地，先鋪一段路吧。',
+    'job_small-temple': '在小神殿幫忙祭祀', job_clinic: '在診所看病人',
+    ratings: '城市評價', rating_faith: '信仰', rating_health: '醫療', rating_safety: '治安', rating_wealth: '繁榮',
+    ratingNote: '每有一項到 60，移民就快 5%。分數低不會有壞事。只算有人住的住宅。', ratingBuild: '蓋一座{building}',
+    ratingPart_temple: '{now}/{of} 間住宅在神殿範圍內', ratingPart_festivals: '這一年辦了 {now} 次節慶', ratingPart_clinic: '{now}/{of} 間住宅有診所', ratingPart_bathhouse: '{now}/{of} 間住宅有浴場', ratingPart_prefecture: '{now}/{of} 間住宅有消防隊', ratingPart_jobs: '{percent}% 的人沒工作', ratingPart_fires: '這一年失火 {now} 次', ratingPart_homes: '房子平均 {level} 級', ratingPart_income: '上個月虧 {loss} 第納里',
+    ratingHint_faith: '蓋小神殿、辦節慶都會加分，大辦加得多。', ratingHint_health: '診所和浴場各占一半。', ratingHint_safety: '蓋消防隊，讓大家有工作，火災也會變少。', ratingHint_wealth: '房子升級、大家有工作、每月不虧錢，分數就高。',
+    advice_rating: '{rating}只有 {score} 分，蓋一座{building}可以補上來。', cheer60: '四項評價都過 60 分了！', cheer80: '四項評價都過 80 分了！', cheerText60: '遠方的人聽說這裡過得不錯。', cheerText80: '整條河都說這是最好的城。',
     group_homes: '路和住宅', group_public: '公共', group_works: '生產', group_grow: '擴建',
     'district-north': '擴建北區', 'district-south': '擴建對岸', 'label_district-north': '北區', 'label_district-south': '對岸',
     districtOffer: '{cost} 第納里 · 多 {count} 格', districtOpen: '已經蓋好', districtOnce: '這一區已經擴建了。', districtNeedsNorth: '先把北區蓋好，再過河。',
@@ -308,6 +317,15 @@ export const translations = {
     news_trader_0: 'Sailors say the next ship brings a guest from far away.', news_trader_1: 'Word at the dock: a foreign merchant wants to see our goods.', news_trader_2: 'Someone is asking who makes the goods of this city.',
     news_veteran_0: 'An old man is walking slowly up the road to the east gate.', news_veteran_1: 'The guards expect an old friend in autumn.', news_veteran_2: 'A worn shield was seen on its way to the east gate.',
     // Districts and the order groups (#52)
+    // The city rating (#72)
+    'small-temple': 'Build small temple', 'label_small-temple': 'Small temple', 'built_small-temple': 'The small temple is open to the neighbourhood.', 'orderNoSpot_small-temple': 'No 2x2 plot inside the walls touches a road. Build a road first.',
+    clinic: 'Build clinic', label_clinic: 'Clinic', built_clinic: 'The clinic is open; its recruiter is looking for doctors.', orderNoSpot_clinic: 'No free plot inside the walls touches a road. Build a road first.',
+    'job_small-temple': 'Helps at the small temple', job_clinic: 'Treats the sick at the clinic',
+    ratings: 'City rating', rating_faith: 'Faith', rating_health: 'Health', rating_safety: 'Safety', rating_wealth: 'Wealth',
+    ratingNote: 'Each rating at 60 brings newcomers 5% faster. A low one does no harm. Only homes with people in them count.', ratingBuild: 'Build: {building}',
+    ratingPart_temple: '{now} of {of} homes near a temple', ratingPart_festivals: 'Festivals held this past year: {now}', ratingPart_clinic: '{now} of {of} homes near a clinic', ratingPart_bathhouse: '{now} of {of} homes near a bathhouse', ratingPart_prefecture: '{now} of {of} homes near a fire station', ratingPart_jobs: '{percent}% out of work', ratingPart_fires: 'Fires this past year: {now}', ratingPart_homes: 'Average home level: {level}', ratingPart_income: 'Lost last month: {loss} denarii',
+    ratingHint_faith: 'Small temples and festivals help, big festivals most.', ratingHint_health: 'Clinics and bathhouses count half each.', ratingHint_safety: 'Fire stations and jobs help, and so does a year with few fires.', ratingHint_wealth: 'Better homes, jobs for all and a month without loss.',
+    advice_rating: '{rating} is only {score}. This would raise it: {building}.', cheer60: 'All four ratings have reached 60!', cheer80: 'All four ratings have reached 80!', cheerText60: 'People far away hear that life is good here.', cheerText80: 'The whole river calls this the best of cities.',
     group_homes: 'Homes', group_public: 'Public', group_works: 'Work', group_grow: 'Grow',
     'district-north': 'Expand north', 'district-south': 'Cross the river', 'label_district-north': 'the north', 'label_district-south': 'the far bank',
     districtOffer: '{cost} denarii · {count} more tiles', districtOpen: 'Already built', districtOnce: 'The city already has this district.', districtNeedsNorth: 'Finish the north first, then cross the river.',
@@ -591,6 +609,15 @@ export const translations = {
     news_trader_0: '次の船に、遠くからの客が乗っているそうです。', news_trader_1: '異国の商人がこの町の品を見たがっていると、埠頭で評判です。', news_trader_2: 'この町の品は誰が作るのかと、尋ねる人がいます。',
     news_veteran_0: '東門への道を、ゆっくり歩く老人がいます。', news_veteran_1: '秋に古い友が来ると、衛兵が話しています。', news_veteran_2: '古い盾が東門へ向かっているのを見た人がいます。',
     // Districts and the order groups (#52)
+    // The city rating (#72)
+    'small-temple': '小神殿を建てる', 'label_small-temple': '小神殿', 'built_small-temple': '小神殿ができました。近所の人がお参りできます。', 'orderNoSpot_small-temple': '城内に道路に面した2×2の空き地がありません。まず道路を延ばしましょう。',
+    clinic: '診療所を建てる', label_clinic: '診療所', built_clinic: '診療所ができました。採用係が医者を探しています。', orderNoSpot_clinic: '城内に道路に面した空き地がありません。まず道路を延ばしましょう。',
+    'job_small-temple': '小神殿で祭りを手伝う', job_clinic: '診療所で病人をみる',
+    ratings: '都市の評価', rating_faith: '信仰', rating_health: '医療', rating_safety: '治安', rating_wealth: '繁栄',
+    ratingNote: '60点の項目が一つ増えるごとに、移民が5%早く来ます。低くても悪いことは起きません。人が住む住宅だけを数えます。', ratingBuild: '{building}を建てる',
+    ratingPart_temple: '神殿に近い住宅 {now}/{of}', ratingPart_festivals: 'この1年の祭り {now}回', ratingPart_clinic: '診療所に近い住宅 {now}/{of}', ratingPart_bathhouse: '浴場に近い住宅 {now}/{of}', ratingPart_prefecture: '消防隊に近い住宅 {now}/{of}', ratingPart_jobs: '仕事のない人 {percent}%', ratingPart_fires: 'この1年の火事 {now}回', ratingPart_homes: '住宅の平均レベル {level}', ratingPart_income: '先月の赤字 {loss}デナリウス',
+    ratingHint_faith: '小神殿と祭りで上がります。盛大な祭りほど効きます。', ratingHint_health: '診療所と浴場が半分ずつです。', ratingHint_safety: '消防隊と仕事を増やしましょう。火事が少ない年も点になります。', ratingHint_wealth: '住宅のレベル、仕事、赤字のない月で上がります。',
+    advice_rating: '{rating}が{score}点しかありません。{building}を建てると上がります。', cheer60: '4つの評価がすべて60点を超えました！', cheer80: '4つの評価がすべて80点を超えました！', cheerText60: '暮らしやすい町だと、遠くまで評判です。', cheerText80: '川じゅうで一番の都市と言われています。',
     group_homes: '道と住宅', group_public: '公共', group_works: '生産', group_grow: '拡張',
     'district-north': '北へ広げる', 'district-south': '対岸へ広げる', 'label_district-north': '北区', 'label_district-south': '対岸',
     districtOffer: '{cost}デナリウス・{count}マス増', districtOpen: '完成済み', districtOnce: 'この地区はもうあります。', districtNeedsNorth: '先に北区を完成させましょう。',

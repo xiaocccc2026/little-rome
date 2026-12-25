@@ -7,6 +7,7 @@
 //   firewood for the winter             day 244
 //   a fire may break out                days 119-184 and 304-349, once each
 import { ARRIVALS } from './balance.js';
+import { inLastYear, welcome } from './city-rating.js';
 import { FESTIVALS, dateOf, festivalStart } from './season.js';
 import { unemploymentRate } from './game-state.js';
 import { homesReached, isServing, tilesOfBuilding } from './services.js';
@@ -27,7 +28,7 @@ const REPAIR_DAYS = { fast: 3, slow: 40 };
 const WITH_WELL = 0.4;
 const WITH_PREFECTS = 0.25;
 const WORST_CHANCE = 0.85; // of a fire in one window, when nobody is looked after
-const BURNABLE = ['market', 'school', 'bathhouse', 'library', 'oil-press', 'winery'];
+const BURNABLE = ['market', 'school', 'bathhouse', 'library', 'oil-press', 'winery', 'small-temple', 'clinic'];
 // A big festival is still talked about for a while.
 const AFTERGLOW = { big: 12, small: 0 };
 
@@ -36,6 +37,8 @@ export const startingEvents = () => ({
   day: 1, // the last day that was worked through
   card: null, // { type, id?, x?, y?, until }
   festival: null, // { id, size, from, until }
+  held: [], // the festivals of the last year, { day, size }, for the city rating (#72)
+  fires: [], // and the days something burnt
   firewoodYear: 0, // the last year firewood was bought
   fireDay: null // when the next fire breaks out, once a window has been rolled
 });
@@ -80,6 +83,7 @@ function breakOut(city) {
   let left = roll(city.events) * sum(risks.values());
   const item = [...risks].find(([, risk]) => (left -= risk) < 0)?.[0] ?? [...risks.keys()].at(-1);
   const { day } = city.events;
+  city.events.fires = [...inLastYear(city.events.fires, day), day];
   item.fire = { day, until: day + REPAIR_DAYS.slow };
   city.events.card = { type: 'fire', x: item.x, y: item.y, until: day + FIRE_CARD_DAYS };
   return item;
@@ -128,6 +132,7 @@ export function answerCard(city, id) {
   if (card.type === 'festival' && id !== 'none') {
     const { duration } = FESTIVALS.find((festival) => festival.id === card.id);
     events.festival = { id: card.id, size: id, from: card.until, until: card.until + duration };
+    events.held = [...events.held.filter(({ day }) => day > events.day - 360), { day: events.day, size: id }];
   }
   if (card.type === 'firewood' && id === 'buy') events.firewoodYear = dateOf(events.day).year;
   if (card.type === 'fire' && id === 'fast') card.item.fire.until = Math.min(card.item.fire.until, events.day + REPAIR_DAYS.fast);
@@ -177,6 +182,8 @@ export function isEvents(events) {
   const { card, festival } = events ?? {};
   const isDay = Number.isInteger;
   return Boolean(events) && isDay(events.seed) && isDay(events.day) && isDay(events.firewoodYear)
+    && Array.isArray(events.held) && events.held.every((item) => isDay(item?.day) && ['small', 'big'].includes(item.size))
+    && Array.isArray(events.fires) && events.fires.every(isDay)
     && (events.fireDay === null || isDay(events.fireDay))
     && (card === null || (['festival', 'firewood', 'fire'].includes(card?.type) && isDay(card.until)
       && (card.type !== 'festival' || FESTIVALS.some(({ id }) => id === card.id))))
@@ -199,7 +206,7 @@ export const growSteps = (city) => (isTalkedAbout(city) ? 2 : 1);
 export const arrivalRate = (city) => {
   const days = isTalkedAbout(city) && city.events.festival.size === 'big' ? ARRIVALS.festival
     : city.built['district-north'] > 0 ? ARRIVALS.north : ARRIVALS.usual;
-  return ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
+  return welcome(city) * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
 };
 
 export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;

@@ -22,7 +22,7 @@ export const JOBS = 10; // people a farm or a workshop employs
 // what one builder does in a second.
 export const WORK = Object.freeze({
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
-  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40,
+  school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40, 'small-temple': 70, clinic: 40,
   'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
   'district-north': 160, 'district-south': 220, 'city-wall': 260
 });

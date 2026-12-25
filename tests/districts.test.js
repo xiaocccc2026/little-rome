@@ -5,6 +5,7 @@ import { demolish, thingOn } from '../src/demolish.js';
 import { DISTRICTS, DISTRICT_KINDS, GROWTH, areasOf, gainOf, inside, newWalls } from '../src/districts.js';
 import { createGameState } from '../src/game-state.js';
 import { arrivalRate } from '../src/events.js';
+import { welcome } from '../src/city-rating.js';
 import { translations } from '../src/i18n.js';
 import { riverKind } from '../src/pixel-art.js';
 import {
@@ -150,8 +151,9 @@ test('every word for the districts is there in three languages', () => {
 
 test('the north gate lets households in more often, and a card never slows that', () => {
   const city = rich();
-  assert.equal(arrivalRate(city), 1);
-  assert.equal(4 / arrivalRate(open(city, 'district-north')), 3);
+  assert.equal(arrivalRate(city), welcome(city));
+  open(city, 'district-north');
+  assert.ok(Math.abs(4 * welcome(city) / arrivalRate(city) - 3) < 1e-9);
 });
 
 // Acceptance for #52: five years on the advisor's word, with and without

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ARCH_MARBLE, ARRIVALS, COSTS, SHIP, START, WORK } from '../src/balance.js';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { arrivalRate } from '../src/events.js';
+import { welcome } from '../src/city-rating.js';
 import { createGameState, unemploymentRate } from '../src/game-state.js';
 import { ORDER_COSTS, ORDER_KINDS } from '../src/orders.js';
 import { minuteOf, playthrough } from '../tools/playthrough.mjs';
@@ -37,12 +38,12 @@ test('a city built at random can still be saved by the advisor', () => {
 
 test('few newcomers come to a city without work, and the pace comes back', () => {
   const city = createGameState();
-  assert.equal(arrivalRate(city), 1);
+  assert.equal(arrivalRate(city), welcome(city));
   city.population = 900;
   assert.ok(unemploymentRate(city) > ARRIVALS.crowded);
-  assert.equal(arrivalRate(city), 0.5);
+  assert.equal(arrivalRate(city), welcome(city) * 0.5);
   city.population = 186;
-  assert.equal(arrivalRate(city), 1);
+  assert.equal(arrivalRate(city), welcome(city));
 });
 
 test('no field left and none in reach: the advisor sends to the ship for wheat, once', () => {

@@ -26,6 +26,14 @@ export function createEndingView({ card, screen, t, fill, onOpen, onClose, onRes
     cardNext.textContent = next ? fill('titleNext', { goal: next }) : last;
     cardTimer = setTimeout(hideCard, CARD_TIME);
   }
+  // Any other good news on the same card (#72).
+  function cheer(what, line) {
+    hideCard();
+    card.hidden = false;
+    cardTitle.textContent = what;
+    cardNext.textContent = line;
+    cardTimer = setTimeout(hideCard, CARD_TIME);
+  }
   card.addEventListener('click', hideCard);
 
   const box = element('div', 'ending-box', screen);
@@ -89,5 +97,5 @@ export function createEndingView({ card, screen, t, fill, onOpen, onClose, onRes
     screen.hidden = true;
     onClose();
   }
-  return { celebrate, hideCard, open, close, render };
+  return { celebrate, cheer, hideCard, open, close, render };
 }
