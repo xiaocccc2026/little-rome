@@ -52,19 +52,20 @@ export const GOALS = [
   { id: 'people650', order: 'housing', progress: people(650) },
   { id: 'people750', order: 'housing', progress: people(750) },
   { id: 'vegetableFarm', order: 'vegetable-farm', progress: built('vegetable-farm', 1) },
-  { id: 'grandHomes', progress: homesAt(6, 5) },
   { id: 'people850', order: 'housing', progress: people(850) },
   { id: 'secondSchool', order: 'school', progress: built('school', 2) },
   { id: 'people950', order: 'housing', progress: people(950) },
   { id: 'people1000', order: 'housing', progress: people(1000), title: 'town' },
   { id: 'secondLibrary', order: 'library', progress: built('library', 2) },
-  { id: 'savings', progress: treasury(10000) },
-  { id: 'people1150', order: 'housing', progress: people(1150) },
-  { id: 'people1250', order: 'housing', progress: people(1250) },
-  { id: 'people1350', order: 'housing', progress: people(1350), title: 'roman' },
-  { id: 'bigSavings', progress: treasury(18000) },
-  { id: 'fullPurse', progress: treasury(ORDER_COSTS.arch) },
+  { id: 'money9500', progress: treasury(9500) },
+  // The last goal about people: a full city holds at least this many
+  // however it was built (#45). From here on it takes money.
+  { id: 'people1150', order: 'housing', progress: people(1150), title: 'roman' },
+  { id: 'money12500', progress: treasury(12500) },
+  { id: 'money14500', progress: treasury(14500) },
+  { id: 'money17000', progress: treasury(17000) },
   { id: 'marble', progress: (city) => [Math.min(ARCH_MARBLE, Math.floor(city.stock.marble)), ARCH_MARBLE] },
+  { id: 'fullPurse', progress: treasury(ORDER_COSTS.arch) },
   { id: 'arch', order: 'arch', progress: built('arch', 1) }
 ];
 
@@ -154,6 +155,9 @@ function searchIn(city) {
     const road = choices('road').find((plan) => test(withRoad(plan)));
     return road ? { order: 'road', turn: road.turn } : null;
   });
+  // How much more empty ground than its own a building would shut off.
+  const closes = (plan) => remember(`closes ${plan.tiles.join(' ')}`, () =>
+    remember('open', () => openGround(city)).size - openGround(city, plan.tiles).size - plan.tiles.length);
   return {
     choices,
     // A road that actually opens ground for one of `kinds`: try each
@@ -168,8 +172,8 @@ function searchIn(city) {
     roadOpeningMore: (kind) => roadWhere(`more ${kind}`, (opened) => roomFor(opened, kind) > choices(kind).length),
     // Does building here leave the way to the empty ground open? A
     // library across the only gap once shut off the whole north (#43).
-    keepsOpen: (plan) => remember(`open ${plan.tiles.join(' ')}`, () =>
-      openGround(city, plan.tiles).size >= remember('open', () => openGround(city)).size - plan.tiles.length - 3),
+    keepsOpen: (plan) => closes(plan) <= 3,
+    closes,
     clearing: (kind) => clearingFor(city, kind) // depends on who lives where
   };
 }
@@ -186,7 +190,8 @@ function jobOrder(city, search) {
   const reached = servicesOf(city, { planned: true });
   // Only houses a new one could actually reach.
   const lacking = (kind) => (ORDERABLE.includes(kind) && search.choices(kind).length
-    ? bestPlace(search, kind, city.residences.filter((home) => !reached.get(home)?.has(kind)), false).count : 0);
+    ? Math.max(...search.choices(kind).map(({ tiles }) => homesReached(
+      city.residences.filter((home) => !reached.get(home)?.has(kind)), kind, tiles).length)) : 0);
   const rank = new Map(JOB_ORDERS.map((kind) => {
     const count = [...city.buildings, ...city.projects].filter((item) => orderOf(item) === kind).length;
     return [kind, count === 0 ? -2 : lacking(kind) >= WORTH_BUILDING ? -1 : count];
@@ -218,13 +223,20 @@ function waitingFor(city) {
 }
 
 // The spot for `kind` that reaches the most of these homes.
+const QUARTER = 20; // tiles
 function bestPlace(search, kind, homes, roadFirst = true) {
   const places = search.choices(kind)
     .map((plan) => ({ plan, turn: plan.turn, count: homesReached(homes, kind, plan.tiles).length }))
     .sort((a, b) => b.count - a.count || a.turn - b.turn);
-  return places.find(({ plan, count }) => count > 0 && search.keepsOpen(plan))
-    // Every spot shuts something off: lead the road on first.
-    || (roadFirst && places.length && search.roadOpeningMore(kind)) || places[0] || { turn: 0, count: 0 };
+  const good = places.find(({ plan, count }) => count > 0 && search.keepsOpen(plan));
+  if (good || !places.length) return good ?? { turn: 0, count: 0 };
+  // Every spot shuts something off: lead the road on first, or else shut
+  // off as little as possible (#45). The goal's own building waits for
+  // that road only to save a whole quarter, and the school never: it is
+  // an early goal, and an old full city needs its jobs soon.
+  const least = [...places].sort((a, b) => search.closes(a.plan) - search.closes(b.plan))[0];
+  const quarter = kind !== 'school' && search.closes(least.plan) > QUARTER;
+  return ((roadFirst || quarter) && search.roadOpeningMore(kind)) || least;
 }
 
 function serviceAdvice(city, search) {
@@ -296,7 +308,7 @@ function marbleOrder(city) {
 // so, and turn to what can be done now, which is the arch (#45).
 function cityFull(city, search, percent) {
   const missing = lacks(city, 'arch');
-  if (missing?.reason === 'onlyOne') return { key: 'cityFull', params: { percent }, order: null };
+  if (missing?.reason === 'onlyOne') return { key: city.built.arch ? 'cityFull' : 'archRising', params: { percent }, order: null };
   const marble = marbleOrder(city);
   if (marble) return { ...marble, key: 'cityFullMarble', params: { ...marble.params, percent } };
   if (missing?.reason === 'noMoney') {
@@ -361,6 +373,7 @@ export function adviceFor(city) {
   // building does not wait for a road.
   if (ORDERABLE.includes(advice.order) && advice.turn === undefined) {
     const { order = advice.order, turn } = bestPlace(search, advice.order, city.residences, advice.order !== goalOrder(city));
+    if (order === 'road' && advice.key === 'unemployed') advice.key = 'unemployedRoad';
     Object.assign(advice, { order, turn });
   }
   return advice;

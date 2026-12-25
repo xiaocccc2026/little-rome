@@ -749,11 +749,13 @@ const game = new Phaser.Game({
         wholeCity ??= { zoom: camera.zoom, x: camera.scrollX, y: camera.scrollY };
         panTarget = null;
         camera.removeBounds();
+        mapLabels.forEach((label) => label.setAlpha(0));
         frameCity();
       };
       const showAsBefore = () => {
         if (!wholeCity) return;
         smooth(false);
+        mapLabels.forEach((label) => label.setAlpha(1));
         const { zoom, x, y } = wholeCity;
         wholeCity = null;
         camera.setBounds(0, 0, worldWidth, worldHeight);

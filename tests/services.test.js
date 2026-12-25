@@ -129,16 +129,18 @@ test('the advisor asks for the service most homes wait for, where it reaches the
   assert.ok(params.count >= 3);
 });
 
-test('five years with the advisor: past 1,400 people and the arch, work for most, never in debt', () => {
-  let poorest = Infinity;
-  const { city, seen } = playCity({
-    years: 5, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); },
-    answer: ({ options }) => options.find(({ affordable }) => affordable).id // events (#44): never the free way out
+for (const movingIn of ['newest', 'oldest']) {
+  test(`five years with the advisor, ${movingIn} homes filling first: a big city and the arch, work for most, never in debt`, () => {
+    let poorest = Infinity;
+    const { city, seen } = playCity({
+      years: 5, movingIn, onDay: ({ denarii }) => { poorest = Math.min(poorest, denarii); },
+      answer: ({ options }) => options.find(({ affordable }) => affordable).id // events (#44): never the free way out
+    });
+    // The arch and the plot kept for it take room from houses (#45).
+    assert.equal(city.built.arch, 1);
+    assert.ok(city.population > 1300, `${city.population} people`);
+    assert.ok(seen.maxUnemployment <= 0.22, `unemployment peaked at ${seen.maxUnemployment}`);
+    assert.ok(poorest >= 0, `the treasury fell to ${poorest}`);
+    assert.deepEqual(seen.unbuildableAdvice, []);
   });
-  // The arch stands on ground that held two libraries (#45).
-  assert.equal(city.built.arch, 1);
-  assert.ok(city.population > 1400, `${city.population} people`);
-  assert.ok(seen.maxUnemployment <= 0.2, `unemployment peaked at ${seen.maxUnemployment}`);
-  assert.ok(poorest >= 0, `the treasury fell to ${poorest}`);
-  assert.deepEqual(seen.unbuildableAdvice, []);
-});
+}

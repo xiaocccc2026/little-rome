@@ -26,7 +26,7 @@ export const ORDER_SPECS = {
   well: { cost: 5, tiles: [1, 1], jobs: 0, inside: true },
   // The last goal (#45): the money of four years and three shiploads of
   // marble. A city has one, and it stays (src/demolish.js).
-  arch: { cost: 20000, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true }
+  arch: { cost: 20500, marble: 30, tiles: [3, 3], jobs: 0, inside: true, once: true }
 };
 export const ORDER_COSTS = Object.fromEntries(
   Object.entries(ORDER_SPECS).map(([kind, { cost }]) => [kind, cost]));

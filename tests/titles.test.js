@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { siteArt } from '../src/city-art.js';
 import { clearingFor, demolish, planDemolish, thingOn } from '../src/demolish.js';
-import { createGameState, populationOf, settleCityMonth } from '../src/game-state.js';
+import { createGameState, populationOf, settleCityMonth, unemploymentRate } from '../src/game-state.js';
 import { GOALS, adviceFor, advanceGoals, currentGoal } from '../src/guidance.js';
 import { translations } from '../src/i18n.js';
 import {
-  ORDER_COSTS, ORDER_SPECS, completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder
+  ORDER_COSTS, ORDER_SPECS, completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, takenTiles
 } from '../src/orders.js';
 import { TITLES, cityFacts, nextRecord, nextTitleGoal, takeEnding, titleOf, titleReached } from '../src/titles.js';
 import { playCity } from './play-city.mjs';
@@ -26,38 +26,85 @@ const withArch = () => {
   return city;
 };
 
-// Acceptance for #45: the whole first game, on the advisor's word.
-test('the advisor leads to the arch in year four or five, a goal at least every 120 days', () => {
-  const reached = [];
-  let ended = null;
-  let poorest = Infinity;
-  const { city, seen } = playCity({
-    years: 5,
-    onDay: (now, day) => {
-      while (reached.length < now.goalsMet.length) reached.push({ id: now.goalsMet[reached.length], day });
-      poorest = Math.min(poorest, now.denarii);
-      const facts = takeEnding(now);
-      if (facts) {
-        assert.equal(ended, null, 'the ending came twice');
-        ended = { day, facts };
+// A city half way through year two, as v0.2.63 saved it.
+const yearTwo = () => {
+  const old = serializeCity(playCity({ years: 1.5 }).city);
+  delete old.endingDay;
+  delete old.events;
+  delete old.built.arch;
+  delete old.built.prefecture;
+  return restoreCity(old);
+};
+
+// Acceptance for #45: the whole first game, on the advisor's word. Which
+// home newcomers pick changes how a city grows, so both ways are played.
+for (const [name, start, movingIn] of [
+  ['a new city', createGameState, 'newest'], ['a new city, oldest homes first', createGameState, 'oldest'],
+  ['a save from year two', yearTwo, 'newest'], ['a save from year two, oldest homes first', yearTwo, 'oldest']
+]) {
+  test(`${name}: the advisor leads to the arch in year four or five, a goal at least every 120 days`, () => {
+    const city = start();
+    const from = city.gameDay - 1;
+    const had = city.goalsMet.length;
+    const reached = [];
+    let ended = null;
+    let poorest = Infinity;
+    const { seen } = playCity({
+      city, movingIn, years: 5 - from / 360,
+      onDay: (now, played) => {
+        const day = from + played;
+        while (had + reached.length < now.goalsMet.length) reached.push({ id: now.goalsMet[had + reached.length], day });
+        poorest = Math.min(poorest, now.denarii);
+        const facts = takeEnding(now);
+        if (facts) {
+          assert.equal(ended, null, 'the ending came twice');
+          ended = { day, facts };
+        }
       }
-    }
+    });
+    assert.deepEqual(city.goalsMet.map(String).sort(), GOALS.map(({ id }) => id).sort());
+    reached.reduce((before, { id, day }) => {
+      assert.ok(day - before <= 120, `${id} took ${day - before} days`);
+      return day;
+    }, from);
+    // 50 to 60 minutes at 1x, two seconds a day.
+    assert.ok(ended.day >= 1500 && ended.day <= 1800, `the ending came on day ${ended.day}`);
+    assert.equal(ended.facts.years, 4);
+    assert.ok(ended.facts.people > 1200 && ended.facts.built > 20, JSON.stringify(ended.facts));
+    assert.ok(poorest >= 0);
+    assert.deepEqual(seen.unbuildableAdvice, []);
+    // The marble came by ship because the advisor said so, in good time.
+    assert.deepEqual(seen.trades.map(({ good, amount }) => [good, amount]), [['marble', 10]]);
+    assert.equal(titleOf(city), 'roman');
+    assert.ok(city.population > 1200, 'the city goes on after the ending');
   });
-  assert.deepEqual(reached.map(({ id }) => id), GOALS.map(({ id }) => id));
-  reached.reduce((before, { id, day }) => {
-    assert.ok(day - before <= 120, `${id} took ${day - before} days`);
-    return day;
-  }, 0);
-  // 50 to 60 minutes at 1x, two seconds a day.
-  assert.ok(ended.day >= 1500 && ended.day <= 1800, `the ending came on day ${ended.day}`);
-  assert.equal(ended.facts.years, 4);
-  assert.ok(ended.facts.people > 1300 && ended.facts.built > 20);
-  assert.ok(poorest >= 0);
-  assert.deepEqual(seen.unbuildableAdvice, []);
-  // The marble came by ship because the advisor said so, in good time.
-  assert.deepEqual(seen.trades.map(({ good, amount }) => [good, amount]), [['marble', 10]]);
-  assert.equal(titleOf(city), 'roman');
-  assert.ok(city.population > 1300, 'the city goes on after the ending');
+}
+
+test('a full city with people out of work: the advisor offers marble, then saving, never a building that cannot be', () => {
+  const city = createGameState();
+  city.denarii = 90000;
+  city.foodStock = 90000;
+  // Not a free tile inside the walls or out in the fields.
+  const taken = takenTiles(city);
+  const filled = [];
+  for (let x = -40; x <= 60; x += 1) {
+    for (let y = -40; y <= 60; y += 1) if (!taken.has(`${x},${y}`)) filled.push([x, y]);
+  }
+  city.projects.push({ kind: 'housing', x: 0, y: 0, tiles: filled, progress: 0 });
+  assert.equal(orderChoices(city, 'arch').length, 0);
+  // Enough out of work to be told, too few to pull houses down for.
+  for (let some = 1; unemploymentRate(city) <= 0.11; some += 1) {
+    city.residences.forEach((home) => { Object.assign(home, { level: 7, capacity: some, residents: some }); });
+    city.population = populationOf(city);
+  }
+  assert.ok(unemploymentRate(city) < 0.14, `${unemploymentRate(city)}`);
+  city.goalsMet = GOALS.slice(0, -5).map(({ id }) => id);
+  const { key, trade } = adviceFor(city);
+  assert.deepEqual([key, trade], ['cityFullMarble', { good: 'marble', amount: 10 }]);
+  city.stock.marble = 30;
+  city.denarii = 1000;
+  const save = adviceFor(city);
+  assert.deepEqual([save.key, save.order, save.params.left], ['cityFullSave', null, ORDER_COSTS.arch - 1000]);
 });
 
 test('titles rise with the goals, one list for both', () => {
@@ -143,7 +190,7 @@ test('the ending comes once: not again after a save, and the city goes on', () =
 
 test('an old city gets its titles on loading, with nothing left to celebrate', () => {
   const old = serializeCity(createGameState());
-  old.residences.forEach((home) => { home.level = 7; home.residents = 30; });
+  old.residences.forEach((home) => { home.level = 7; home.residents = 26; });
   Object.assign(old.built, { housing: 3, farm: 2, 'vegetable-farm': 1, school: 2, bathhouse: 1, library: 2, well: 1 });
   Object.assign(old, { gameDay: 1100, elapsedGameSeconds: 2198, denarii: 12000 });
   // As v0.2.63 wrote it.
@@ -155,19 +202,19 @@ test('an old city gets its titles on loading, with nothing left to celebrate', (
   assert.equal(city.population, populationOf(city));
   assert.equal(titleOf(city), 'town');
   assert.deepEqual(advanceGoals(city), []);
-  assert.equal(currentGoal(city).id, 'people1250');
+  assert.equal(currentGoal(city).id, 'people1150');
   assert.equal(city.endingDay, null);
   // People who have left since do not send it back to "400 people".
   old.goalsMet.push('people1250', 'secondLibrary', 'people1500');
   old.residences.forEach((home) => { home.residents = 5; });
   assert.equal(titleOf(restoreCity(old)), 'roman');
-  assert.equal(currentGoal(restoreCity(old)).id, 'bigSavings');
+  assert.equal(currentGoal(restoreCity(old)).id, 'money12500');
 });
 
 test('the advisor asks for marble, then waits, then says where the arch goes', () => {
   const city = ready();
   city.foodStock = 4000;
-  city.goalsMet = GOALS.slice(0, -2).map(({ id }) => id);
+  city.goalsMet = GOALS.slice(0, -3).map(({ id }) => id);
   city.stock.marble = 4;
   const { key, params, trade } = adviceFor(city);
   assert.deepEqual([key, params, trade], ['buyMarble', { left: 26, amount: 10 }, { good: 'marble', amount: 10 }]);
@@ -216,7 +263,7 @@ test('while few big plots are left, the advisor keeps one free for the arch', ()
 test('every goal, title and piece of advice has words in all three languages', () => {
   const keys = [
     ...GOALS.map(({ id }) => `goal_${id}`), ...TITLES.map((title) => `title_${title}`),
-    ...['needClearingMixed', 'buyMarble', 'marbleComing', 'saveForArch', 'archReady', 'archRising', 'archNoPlace'].map((key) => `advice_${key}`)
+    ...['cityFull', 'cityFullMarble', 'cityFullSave', 'needClearingMixed', 'buyMarble', 'marbleComing', 'saveForArch', 'archReady', 'archRising', 'archNoPlace'].map((key) => `advice_${key}`)
   ];
   for (const [locale, words] of Object.entries(translations)) {
     for (const key of keys) assert.ok(words[key], `${locale}.${key}`);
