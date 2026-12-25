@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import {
-  FESTIVAL_NOTICE, advanceEvents, answerCard, arrivalRate, cardOf, festivalOn, fireRisks, growSteps, isCold
+  FESTIVAL_NOTICE, advanceEvents, answerCard, arrivalRate, cardOf, clockSpeed, festivalOn, fireRisks, growSteps, isCold
 } from '../src/events.js';
 import { siteArtToday } from '../src/events-view.js';
-import { createGameState } from '../src/game-state.js';
-import { growHouses, homeNeeds } from '../src/housing.js';
+import { SECONDS_PER_DAY, createGameState } from '../src/game-state.js';
+import { growHouses, growthStep, homeNeeds } from '../src/housing.js';
 import { FESTIVALS, SEASONS, dateOf, festivalStart, getActiveFestival } from '../src/season.js';
 import { isServing } from '../src/services.js';
 import { playCity } from './play-city.mjs';
@@ -119,11 +119,51 @@ test('a big festival decorates every site, a small one the first; both let two h
   }
 });
 
+test('every card stays open for 20 real seconds at every speed, and a pause or a save adds none', () => {
+  for (const speed of [1, 2, 5]) {
+    for (const type of ['festival', 'firewood', 'fire']) {
+      let city = createGameState();
+      city.speedScale = speed;
+      goTo(city, { festival: cardDay('floralia'), firewood: 245, fire: 400 }[type]);
+      if (type === 'fire') {
+        const { x, y } = city.residences[0];
+        city.residences[0].fire = { day: 400, until: 440 };
+        city.events.card = { type, x, y, until: 411 };
+      }
+      assert.equal(cardOf(city).type, type);
+      city.elapsedGameSeconds = (city.gameDay - 1) * SECONDS_PER_DAY;
+      const frame = 0.05;
+      let seen = 0;
+      while (cardOf(city)) {
+        city.elapsedGameSeconds += frame * clockSpeed(city);
+        seen += frame;
+        goTo(city, Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1);
+        if (Math.round(seen / frame) % 100 === 0) city = reopened(city);
+      }
+      assert.ok(seen >= 20 && seen < 60, `${type} at ${speed}x: ${seen.toFixed(1)} s`);
+      assert.equal(clockSpeed(city), speed, 'back to the chosen speed');
+    }
+  }
+});
+
+test('a festival without food: one house gets worse at each step, as on any other day', () => {
+  const city = createGameState();
+  goTo(city, cardDay('floralia'));
+  answerCard(city, 'big');
+  goTo(city, cardDay('floralia') + FESTIVAL_NOTICE);
+  assert.equal(growSteps(city), 2);
+  const levels = () => city.residences.reduce((sum, { level }) => sum + level, 0);
+  city.foodStock = 0;
+  const before = levels();
+  assert.equal(growthStep(city, growSteps(city)).length, 1);
+  assert.equal(levels(), before - 1);
+});
+
 test('without firewood no house gets better in winter, and none gets worse', () => {
   const buy = (answer) => {
     const city = createGameState();
     city.residences.filter(({ level }) => level < 2).forEach((home) => { home.residents = 8; }); // ready to improve
-    goTo(city, 250);
+    goTo(city, 245);
     assert.equal(cardOf(city).type, 'firewood');
     answerCard(city, answer);
     goTo(city, 280);
