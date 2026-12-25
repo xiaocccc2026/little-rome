@@ -22,6 +22,7 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
   title.id = 'places-title';
   const closeButton = element('button', heading);
   closeButton.textContent = '×';
+  const why = element('p', sheet, 'places-why'); // what brought the player here
   const rows = element('div', sheet, 'places');
   const note = element('p', sheet);
   const picker = element('input', sheet);
@@ -34,6 +35,7 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
   let sureTimer = null;
   let picking = 0;
   let busy = false;
+  let reason = null;
 
   const forget = () => {
     urls.forEach((url) => URL.revokeObjectURL(url));
@@ -121,6 +123,8 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
     title.textContent = t('places');
     closeButton.setAttribute('aria-label', t('close'));
     note.textContent = t('placesNote');
+    why.hidden = !reason;
+    why.textContent = reason ? t(reason) : '';
     // Pressing a button redraws it; the keyboard must not lose its place.
     const { place, does } = { ...document.activeElement?.dataset, place: document.activeElement?.closest?.('[data-place]')?.dataset.place };
     rows.replaceChildren(...PLACES.map(row));
@@ -151,8 +155,9 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, onOp
   closeButton.addEventListener('click', close);
   sheet.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   return {
-    async open() {
+    async open(because = null) {
       onOpen();
+      reason = because;
       shown = PLACES.map(() => ({ record: null, picture: null, elsewhere: false }));
       const before = await places.list().catch(() => null);
       if (!before) throw new Error('Could not read the saves');

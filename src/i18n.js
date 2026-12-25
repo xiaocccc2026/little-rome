@@ -179,6 +179,7 @@ export const translations = {
     built_well: '水井挖好了。',
     restart: '重新開始', restartConfirm: '再按一次：放棄這座城', restarted: '新的小城開始了。',
     // My cities (#69)
+    openTagline: '羅馬小城', openContinue: '繼續', openBegin: '開始蓋城', openNew: '新的城', openFull: '三座城都滿了。先刪掉一座，再開新的。',
     places: '我的城市', placeEmpty: '空的', placeFacts: '第 {year} 年 · {population} 人', placeWhen: '上次玩：{when}',
     placeHere: '正在玩這座', placeElsewhere: '另一個分頁正在玩這座',
     placeOpen: '去這座城', placeBegin: '開一座新城', placeExport: '匯出檔案', placeImport: '匯入檔案', placeRemove: '刪除',
@@ -577,6 +578,7 @@ export const translations = {
     built_well: 'The well is dug.',
     restart: 'Start over', restartConfirm: 'Press again to give up this city', restarted: 'A new little Rome begins.',
     // My cities (#69)
+    openTagline: 'A small town that grows into a city', openContinue: 'Continue', openBegin: 'Start building', openNew: 'New city', openFull: 'All three cities are taken. Delete one first, then begin a new one.',
     places: 'My cities', placeEmpty: 'Empty', placeFacts: 'Year {year} · {population} people', placeWhen: 'Last played {when}',
     placeHere: 'You are here', placeElsewhere: 'Open in another tab',
     placeOpen: 'Go there', placeBegin: 'Begin a new city', placeExport: 'Save to a file', placeImport: 'Open a file', placeRemove: 'Delete',
@@ -962,6 +964,7 @@ export const translations = {
     built_well: '井戸が掘れました。',
     restart: '最初から', restartConfirm: 'もう一度押すとこの都市を手放します', restarted: '新しい小さなローマの始まりです。',
     // My cities (#69)
+    openTagline: '小さなローマ', openContinue: '続きから', openBegin: '都市をつくる', openNew: '新しい都市', openFull: '都市は3つともあります。先に1つ削除してから始めてください。',
     places: '自分の都市', placeEmpty: '空き', placeFacts: '{year}年目 · {population}人', placeWhen: '前回：{when}',
     placeHere: 'いまここ', placeElsewhere: '別のタブで開いています',
     placeOpen: 'この都市へ', placeBegin: '新しい都市を始める', placeExport: 'ファイルに保存', placeImport: 'ファイルを開く', placeRemove: '削除',

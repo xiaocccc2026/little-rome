@@ -153,6 +153,15 @@ try {
         () => evaluate(`!document.getElementById('loading') && !!document.querySelector('#game canvas')`),
         30000, `loading screen to clear (${vp.name})`,
       );
+      // In through the opening screen, as a player goes (#94). Nothing may
+      // happen in the town before that.
+      const waiting = await readStats();
+      if (await evaluate(`document.getElementById('title-screen')?.hidden === false`)) {
+        await new Promise((r) => setTimeout(r, 3000));
+        if ((await readStats()).gameDay !== waiting.gameDay) throw new Error('the city went on behind the opening screen');
+        await evaluate(`document.querySelector('.title-go').click()`);
+        await waitFor(() => evaluate(`document.getElementById('title-screen').hidden`), 5000, `opening screen to close (${vp.name})`);
+      }
       await new Promise((r) => setTimeout(r, 1500));
     }
     const stats = await readStats();
