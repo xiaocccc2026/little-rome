@@ -1,6 +1,6 @@
 // A whole city as a piece of text to send to a friend (#165):
 //   LR1.<the city, packed, in letters that survive a chat>.<checksum>
-// Not wired into the game yet. No DOM. Needs CompressionStream, so ask
+// No DOM. Needs CompressionStream, so ask
 // `canShareCode()` before showing a button.
 import { restoreCity, serializeCity } from './city-save.js';
 
