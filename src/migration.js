@@ -127,8 +127,28 @@ function calculateMigration(input) {
   };
 }
 
+function chooseImmigrantHome(houses, pendingFor, isReachableHome) {
+  if (!Array.isArray(houses)) {
+    throw new TypeError('houses must be an array');
+  }
+  if (typeof pendingFor !== 'function') {
+    throw new TypeError('pendingFor must be a function');
+  }
+  if (typeof isReachableHome !== 'function') {
+    throw new TypeError('isReachableHome must be a function');
+  }
+
+  return houses
+    .filter((house) => isReachableHome(house))
+    .filter((house) => house.residents + pendingFor(house) < house.capacity)
+    .sort((a, b) =>
+      (a.residents + pendingFor(a)) / a.capacity -
+      (b.residents + pendingFor(b)) / b.capacity)[0];
+}
+
 module.exports = {
   calculateMigration,
+  chooseImmigrantHome,
   MAX_MIGRATION_CAP,
   BASE_MIGRATION_RATE
 };
