@@ -54,7 +54,8 @@ export function parseSettings(text) {
 export function createSettings({ storage, languages, calm = false }) {
   const defaults = {
     locale: localeFor(languages), sound: false, effects: true, music: false, levels: { ambience: 0.7, effects: 0.7, music: 0.7 },
-    labels: false, night: true, weather: !calm, starts: false, legacy: null, badges: {}, badgesNew: false, tutorial: null
+    labels: false, night: true, weather: !calm, starts: false, badges: {}, badgesNew: false, tutorial: null,
+    legacy: null
   };
   let kept = {};
   try {
