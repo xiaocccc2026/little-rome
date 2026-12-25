@@ -361,6 +361,9 @@ export const translations = {
     goal_people400: '人口到 400', goal_people650: '人口到 650', goal_people850: '人口到 850', goal_people950: '人口到 950',
     goal_people1150: '人口到 1150',
     goal_fineHomes: '有 5 間住宅到 6 級',
+    // While waiting (#110)
+    goal_firstClinic: '蓋一間診所', goal_grandHomes: '有 5 間住宅到 7 級', goal_wallBegun: '付錢讓城牆動工',
+    advice_homesRising: '有 {count} 間住宅夠好了，目標是 {target} 間。服務和住戶都到了，住宅會自己變好。',
     goal_money7500: '國庫存到 7500', goal_money9500: '國庫存到 9500', goal_money11000: '國庫存到 11000', goal_money12500: '國庫存到 12500', goal_money14500: '國庫存到 14500', goal_money17000: '國庫存到 17000',
     goal_fullPurse: '存夠蓋凱旋門的錢',
     goal_marble: '備齊凱旋門的大理石', goal_arch: '蓋好凱旋門',
@@ -766,6 +769,9 @@ export const translations = {
     goal_people400: 'reach 400 people', goal_people650: 'reach 650 people', goal_people850: 'reach 850 people', goal_people950: 'reach 950 people',
     goal_people1150: 'reach 1150 people',
     goal_fineHomes: 'have 5 homes at level 6',
+    // While waiting (#110)
+    goal_firstClinic: 'build a clinic', goal_grandHomes: 'have 5 homes at level 7', goal_wallBegun: 'pay for the city walls',
+    advice_homesRising: '{count} homes are good enough, of {target}. Homes improve by themselves once services and people reach them.',
     goal_money7500: 'save 7500 denarii', goal_money9500: 'save 9500 denarii', goal_money11000: 'save 11000 denarii', goal_money12500: 'save 12500 denarii', goal_money14500: 'save 14500 denarii', goal_money17000: 'save 17000 denarii',
     goal_fullPurse: 'save enough for the arch',
     goal_marble: 'stock marble for the arch', goal_arch: 'finish the triumphal arch',
@@ -1159,6 +1165,9 @@ export const translations = {
     goal_people400: '人口400人', goal_people650: '人口650人', goal_people850: '人口850人', goal_people950: '人口950人',
     goal_people1150: '人口1150人',
     goal_fineHomes: 'レベル6の住宅を5軒',
+    // While waiting (#110)
+    goal_firstClinic: '診療所を建てる', goal_grandHomes: 'レベル7の住宅を5軒', goal_wallBegun: '城壁の工事を始める',
+    advice_homesRising: '目標の住宅は{target}軒中{count}軒です。サービスと住民がそろうと、住宅は自然に良くなります。',
     goal_money7500: '国庫に7500ためる', goal_money9500: '国庫に9500ためる', goal_money11000: '国庫に11000ためる', goal_money12500: '国庫に12500ためる', goal_money14500: '国庫に14500ためる', goal_money17000: '国庫に17000ためる',
     goal_fullPurse: '凱旋門の費用をためる',
     goal_marble: '凱旋門の大理石をそろえる', goal_arch: '凱旋門を完成させる',

@@ -56,7 +56,7 @@ export const GOALS = [
   { id: 'people500', order: 'housing', progress: people(500) },
   { id: 'firstLibrary', order: 'library', progress: built('library', 1) },
   { id: 'firstWinter', progress: (city) => [city.denarii < 0 ? 0 : Math.min(city.gameDay - 1, YEAR), YEAR] },
-  { id: 'fineHomes', progress: homesAt(5, 5) },
+  { id: 'fineHomes', homes: true, progress: homesAt(5, 5) },
   { id: 'people650', order: 'housing', progress: people(650) },
   { id: 'people750', order: 'housing', progress: people(750) },
   { id: 'vegetableFarm', order: 'vegetable-farm', progress: built('vegetable-farm', 1) },
@@ -85,13 +85,20 @@ export const GOALS = [
 ];
 
 // Goals only the other starts have (#58, src/scenarios.js). `trade` ones
-// lead to the trade sheet.
+// lead to the trade sheet, `homes` ones wait for houses to rise.
 const sold = (target) => ({ id: `sold${target}`, trade: true, progress: (city) => [soldInYear(city), target] });
 const peopleGoal = (target) => ({ id: `people${target}`, order: 'housing', progress: people(target) });
 const MORE_GOALS = [
   ...[100, 150, 200, 300, 800].map(peopleGoal),
   { id: 'money2000', progress: treasury(2000) },
   { id: 'money3000', progress: treasury(ORDER_COSTS['city-wall']) },
+  // Paid for and under way (#110): the wall takes months, and the city goes on.
+  {
+    id: 'wallBegun', order: 'city-wall',
+    progress: (city) => [city.built['city-wall'] > 0 || city.projects.some(({ kind }) => kind === 'city-wall') ? 1 : 0, 1]
+  },
+  { id: 'firstClinic', order: 'clinic', progress: built('clinic', 1) },
+  { id: 'grandHomes', homes: true, progress: homesAt(6, 5) },
   { id: 'cityWall', order: 'city-wall', progress: (city) => [Math.min(1, city.built['city-wall']), 1] },
   { id: 'wheatByShip', trade: true, progress: (city) => [(city.harbour.last?.amounts.wheat ?? 0) > 0 ? 1 : 0, 1] },
   { id: 'firstWorks', progress: (city) => [CHAINS.some(({ site, workshop }) => city.built[site] > 0 && city.built[workshop] > 0) ? 1 : 0, 1] },
@@ -107,8 +114,15 @@ export function goalsOf(city) {
 }
 const hasArchGoal = (city) => scenarioOf(city).last === 'arch';
 
-// Goals are remembered by name, so the list may grow or change order.
-const goalsLeft = (city) => goalsOf(city).filter(({ id }) => !city.goalsMet.includes(id));
+// Goals are remembered by name, so the list may grow or change order. One
+// that was added later is left out once a goal after it is met (#110): goals
+// are met in order, so that only happens in a save from the old list.
+function goalsLeft(city) {
+  const { added = [] } = scenarioOf(city);
+  const goals = goalsOf(city);
+  const last = added.length ? goals.findLastIndex(({ id }) => city.goalsMet.includes(id)) : -1;
+  return goals.filter(({ id }, index) => !city.goalsMet.includes(id) && (index > last || !added.includes(id)));
+}
 export const currentGoal = (city) => goalsLeft(city)[0] ?? null;
 export const goalsDone = (city) => goalsOf(city).length - goalsLeft(city).length;
 
@@ -268,7 +282,7 @@ function goodsAdvice(city, search) {
     const count = city.residences.filter((home) => home.residents > 0 && home.level >= USED_FROM[good] - 1).length;
     if (!kind || count < WORTH_BUILDING) continue;
     const found = search.choices(kind).length ? { order: kind }
-      : search.roadUnlocking([kind]) ?? (currentGoal(city)?.id === 'fineHomes' ? search.roadToward(kind) : null);
+      : search.roadUnlocking([kind]) ?? (currentGoal(city)?.homes ? search.roadToward(kind) : null);
     if (found) return { key: 'goodsWaiting', params: { count, building: good }, ...found };
   }
   return null;
@@ -516,8 +530,12 @@ function ratingAdvice(city, search) {
 
 // Nothing to order: say what the city is waiting for (#45).
 function calm(city, surplus) {
-  const goal = currentGoal(city)?.id;
-  if (goal === 'money3000' || goal === 'money2000') return { key: 'saveForWall', params: { left: ORDER_COSTS['city-wall'] - city.denarii }, order: null };
+  const { id: goal, homes, progress } = currentGoal(city) ?? {};
+  if (homes) {
+    const [count, target] = progress(city);
+    return { key: 'homesRising', params: { count, target }, order: null };
+  }
+  if (['money2000', 'money3000', 'wallBegun'].includes(goal) && city.denarii < ORDER_COSTS['city-wall']) return { key: 'saveForWall', params: { left: ORDER_COSTS['city-wall'] - city.denarii }, order: null };
   if (goal?.startsWith('sold')) return { key: 'sellingOn', params: { count: soldInYear(city), target: Number(goal.slice(4)) }, order: null };
   const missing = lacks(city, 'arch')?.reason;
   if (goal === 'arch' && missing === 'onlyOne') return { key: 'archRising', params: {}, order: null };
@@ -551,7 +569,7 @@ function jobAdvice(city, search, percent, urgent) {
   // Work for ten that also brings the trading goal closer (#58), or the good
   // homes: without pottery there are none, however many schools (#105).
   const next = goalFirst(city, search) ?? moreToSell(city, search)
-    ?? (currentGoal(city)?.id === 'fineHomes' ? goodsAdvice(city, search) : null);
+    ?? (currentGoal(city)?.homes ? goodsAdvice(city, search) : null);
   if (next) return next;
   const goal = goalOrder(city);
   const clearing = JOB_ORDERS.includes(goal) && clearingAdvice(city, search, goal);

@@ -1,13 +1,15 @@
 // Plays whole games by the rules and prints how they went (#57).
 //   node tools/playthrough.mjs            every player, one line each
 //   node tools/playthrough.mjs advisor    one player, with every goal
+//   node tools/playthrough.mjs advisor port   the same from another start (#110)
 // Minutes are minutes at 1x: a day is two seconds, a year twelve minutes.
 import { pathToFileURL } from 'node:url';
 import { demolish, thingOn } from '../src/demolish.js';
 import { DISTRICT_KINDS } from '../src/districts.js';
 import { SECONDS_PER_DAY, createGameState, unemploymentRate } from '../src/game-state.js';
-import { GOALS, adviceFor } from '../src/guidance.js';
+import { adviceFor, goalsOf } from '../src/guidance.js';
 import { ORDER_COSTS, ORDER_KINDS, advanceProject, completeProject, placeOrder, planOrder } from '../src/orders.js';
+import { SCENARIO_IDS, hasWon } from '../src/scenarios.js';
 import { playCity } from '../tests/play-city.mjs';
 
 const YEARS = 6;
@@ -44,8 +46,8 @@ export function wild(seed) {
 }
 
 // Twenty houses before anything else.
-function homesFirst() {
-  const city = createGameState();
+function homesFirst(scenario) {
+  const city = createGameState(scenario);
   for (let count = 0; count < 20; count += 1) {
     city.denarii += ORDER_COSTS.housing;
     const { plan } = planOrder(city, 'housing');
@@ -72,11 +74,11 @@ export const PLAYERS = {
 const dearest = (city) => Math.max(...ORDER_KINDS.filter((kind) => kind !== 'arch' || city.goalsMet.includes('money7500'))
   .filter((kind) => !DISTRICT_KINDS.includes(kind) || !city.built[kind]).map((kind) => ORDER_COSTS[kind]));
 
-export function playthrough(id, { years = YEARS, look = true, seed = PLAYERS[id].seed } = {}) {
+export function playthrough(id, { years = YEARS, look = true, seed = PLAYERS[id].seed, scenario = 'road' } = {}) {
   const { start = createGameState, play, wildYears = 0 } = PLAYERS[id];
-  const city = start();
+  const city = start(scenario);
   const report = {
-    id, goals: [], arch: null, idle: 0, idleAt: 0, gap: 0, gapBefore: null, richMonths: 0, richAt: 0,
+    id, goals: [], ending: null, idle: 0, idleAt: 0, gap: 0, gapBefore: null, richMonths: 0, richAt: 0,
     leastMoney: city.denarii, mostUnemployed: 0, hungryDays: 0, city
   };
   let [met, last, quiet, rich] = [0, 0, 0, 0];
@@ -90,10 +92,10 @@ export function playthrough(id, { years = YEARS, look = true, seed = PLAYERS[id]
         report.goals.push({
           goal, day, denarii: now.denarii, population: now.population, unemployment: unemploymentRate(now), food: Math.round(now.foodStock)
         });
-        if (day - last > report.gap && !now.built.arch) [report.gap, report.gapBefore] = [day - last, goal];
+        if (day - last > report.gap && report.ending === null) [report.gap, report.gapBefore] = [day - last, goal];
         last = day;
       }
-      if (now.built.arch && report.arch === null) report.arch = day;
+      if (hasWon(now) && report.ending === null) report.ending = day;
       report.leastMoney = Math.min(report.leastMoney, now.denarii);
       report.mostUnemployed = Math.max(report.mostUnemployed, unemploymentRate(now));
       if (now.foodStock <= 0) report.hungryDays += 1;
@@ -101,7 +103,7 @@ export function playthrough(id, { years = YEARS, look = true, seed = PLAYERS[id]
         rich = now.denarii > 3 * dearest(now) ? rich + 1 : 0;
         if (rich > report.richMonths) [report.richMonths, report.richAt] = [rich, day];
       }
-      if (look && day % CHECK === 0 && !now.built.arch) {
+      if (look && day % CHECK === 0 && report.ending === null) {
         const { order, trade, demolish: clear } = adviceFor(now);
         quiet = order || trade || clear || now.projects.length ? 0 : quiet + CHECK;
         if (quiet > report.idle) [report.idle, report.idleAt] = [quiet, day];
@@ -116,11 +118,11 @@ export function playthrough(id, { years = YEARS, look = true, seed = PLAYERS[id]
 const percent = (share) => `${(share * 100).toFixed(1)}%`;
 const minutes = (day) => (day === null ? '—' : minuteOf(day).toFixed(1));
 function row(report) {
-  const { goals, arch, idle, gap, gapBefore, richMonths, leastMoney, mostUnemployed, hungryDays, last } = report;
-  return `| ${PLAYERS[report.id].name} | ${minutes(goals[0]?.day ?? null)} | ${minutes(arch)} | ${minutes(gap)}（${gapBefore}） | ${minutes(idle)} | `
-    + `${richMonths} | ${leastMoney} | ${percent(mostUnemployed)} | ${hungryDays} | ${last.population} | ${last.goalsDone}/${GOALS.length} |`;
+  const { goals, ending, idle, city, gap, gapBefore, richMonths, leastMoney, mostUnemployed, hungryDays, last } = report;
+  return `| ${PLAYERS[report.id].name} | ${minutes(goals[0]?.day ?? null)} | ${minutes(ending)} | ${minutes(gap)}（${gapBefore}） | ${minutes(idle)} | `
+    + `${richMonths} | ${leastMoney} | ${percent(mostUnemployed)} | ${hungryDays} | ${last.population} | ${last.goalsDone}/${goalsOf(city).length} |`;
 }
-const HEAD = `| 玩家 | 第一個目標（分） | 凱旋門（分） | 目標最長間隔（分） | 最長沒事做（分） | 錢太多（連續月） | 最少的錢 | 失業最高 | 斷糧天數 | 第 ${YEARS} 年人口 | 目標 |
+const head = (scenario) => `| 玩家 | 第一個目標（分） | ${scenario === 'road' ? '凱旋門' : '結局'}（分） | 目標最長間隔（分） | 最長沒事做（分） | 錢太多（連續月） | 最少的錢 | 失業最高 | 斷糧天數 | 第 ${YEARS} 年人口 | 目標 |
 |---|---|---|---|---|---|---|---|---|---|---|`;
 
 function goalTable({ goals }) {
@@ -130,9 +132,10 @@ function goalTable({ goals }) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [only] = process.argv.slice(2);
+  const [only, scenario = 'road'] = process.argv.slice(2);
   if (only && !PLAYERS[only]) throw new Error(`Players: ${Object.keys(PLAYERS).join(', ')}`);
-  const reports = (only ? [only] : Object.keys(PLAYERS)).map((id) => playthrough(id));
-  console.log([HEAD, ...reports.map(row)].join('\n'));
+  if (!SCENARIO_IDS.includes(scenario)) throw new Error(`Starts: ${SCENARIO_IDS.join(', ')}`);
+  const reports = (only ? [only] : Object.keys(PLAYERS)).map((id) => playthrough(id, { scenario }));
+  console.log([head(scenario), ...reports.map(row)].join('\n'));
   if (only) console.log(`\n${goalTable(reports[0])}`);
 }
