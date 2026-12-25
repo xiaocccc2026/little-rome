@@ -358,13 +358,13 @@
     .codex-list small { color: #84644f; }
     /* The info map and the detail card (#128). */
     #info {
-      position: absolute; z-index: 3; top: calc(max(10px, env(safe-area-inset-top)) + 84px); right: max(10px, env(safe-area-inset-right));
-      display: grid; place-items: center; width: 44px; height: 36px; padding: 0;
+      position: absolute; z-index: 3; top: var(--under-buttons, calc(max(10px, env(safe-area-inset-top)) + 84px)); right: max(10px, env(safe-area-inset-right));
+      display: grid; place-items: center; width: 44px; height: var(--tap, 36px); padding: 0;
     }
     /* One thing at a time: not during the first steps. */
     #app.tutoring #info, #app.tutoring #info-bar { display: none; }
     #info-bar {
-      top: calc(max(10px, env(safe-area-inset-top)) + 84px); right: calc(max(10px, env(safe-area-inset-right)) + 50px);
+      top: var(--under-buttons, calc(max(10px, env(safe-area-inset-top)) + 84px)); right: calc(max(10px, env(safe-area-inset-right)) + 50px);
       width: min(400px, calc(100vw - 70px)); padding: 8px 10px; font-size: 0.85rem;
     }
     #info-bar[hidden], #detail-card[hidden], .info-foot button[hidden], .detail-about[hidden] { display: none; }
@@ -379,7 +379,7 @@
     .info-foot p { margin: 0; line-height: 1.35; }
     .info-foot button { flex: none; max-width: 50%; }
     #detail-card {
-      z-index: 4; right: max(10px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      z-index: 4; right: max(10px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message, 32px) + 16px);
       width: min(330px, calc(100vw - 20px)); max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); padding: 10px 12px; overflow: auto; font-size: 0.88rem;
     }
     #detail-card .panel-heading { margin-bottom: 4px; }
@@ -391,8 +391,10 @@
     .detail-need button { flex: none; max-width: 45%; }
     #detail-card .panel-actions:empty { display: none; }
     #order-bar:not([hidden]) ~ #detail-card { display: none; }
-    @media (max-width: 700px) { #detail-card { left: 10px; right: 10px; width: auto; max-height: 45vh; max-height: 45dvh; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); } }
+    @media (max-width: 700px) { #detail-card { left: 10px; right: 10px; width: auto; max-height: 45vh; max-height: 45dvh; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message, 32px) + 8px); } }
     #app:not(.panel-collapsed) #info-bar { z-index: 2; }
+    #info-bar:not([hidden]) ~ #rome-bar { display: none; } /* they would share a place */
+    @media (max-height: 500px) { #detail-card { max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); } }
     /* Settings and the tutorial (#68). */
     #settings-sheet {
       z-index: 5;
