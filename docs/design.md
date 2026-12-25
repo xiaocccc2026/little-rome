@@ -383,3 +383,16 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 - 位置由城市算出來，同一座城每次一樣。蓋了東西或拆了東西才重找，炊煙每天看一次。
 - 走路照真實時間，不跟著遊戲速度變快。暫停和開場標題時停住。
 - 夜裡羊和鴿子不在，下雨下雪時鴿子和炊煙不在。「減少動態效果」時全部不載入。
+
+## 裝到桌面、離線玩（#77，v0.2.89）
+
+- **不會卡在舊版：** 網頁一律先問網路（不用瀏覽器快取），失敗或 3 秒沒回應才用存的那份。其他檔案網址都帶版號，圖片也是，別版的檔案 `sw.js` 不碰，所以新程式不會配到舊圖。
+- **一版存一整份：** `sw.js?v=版號` 把網頁、程式、圖片和 Phaser 存進 `little-rome-版號`。少一個檔案、或伺服器正在換版，就整份不算，下次再存。存好才刪舊的。
+- **有新版：** 開場、每 30 分鐘、回到遊戲、恢復連線時看一次。訊息列出現按鈕，按了先存檔再重開；不按就等下次打開。
+- **裝到桌面：** 按鈕在設定頁的「遊戲」那一區。Android 和電腦的 Chrome 直接跳安裝；iPhone 顯示兩步，並說明桌面上的遊戲存檔是分開的。
+- **Phaser：** 不放進 repo，存離線那份時從原本的 CDN 一起存。網址有版號不會變，沒有離線功能的瀏覽器跟以前一樣。
+- **關掉：** 網址加 `?sw=off` 移除 `sw.js` 和它存的檔案，存檔不動。之後不加這個參數再開，會重新存一份。
+- **程式裡用到圖片：** 網址要包在 `pictureUrl()`（`src/picture-url.js`）裡，它會補上版號；漏了測試不過。
+- **加圖片之後：** 跑 `node tools/offline-list.mjs`，不然 `tests/offline.test.js` 不過。程式檔的清單直接讀 `index.html`，不用另外寫。
+- **圖示：** `tools/generate-app-icons.mjs` 用凱旋門放大，放在 `assets/app/`。
+- 驗收：`tests/offline.test.js`、`tools/offline-check.mjs`（`browser-check.mjs` 最後會跑）。截圖：`docs/screenshots/offline-update-desktop.jpg`、`offline-update-mobile.jpg`、`offline-install-iphone.jpg`。
