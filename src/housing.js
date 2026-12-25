@@ -1,14 +1,14 @@
 // How houses grow (#8, #43): food and a road first, then one service
 // after another. Levels are the pictures house-0 (tent) to house-7
 // (palace); the screen shows them as 1 to 8. Pure rules.
-import { GROW_DAYS, HOUSE_CAPACITY } from './balance.js';
+import { GROW_DAYS, GROW_SHARE, HOUSE_CAPACITY } from './balance.js';
 import { isCold } from './events.js';
 import { reachableRoads } from './orders.js';
 import { servicesOf } from './services.js';
 import { goodsAtHand } from './workshops.js';
 
 export const MAX_HOUSE_LEVEL = 7;
-// One house changes every few days, so the player can watch it happen.
+// A few houses change every few days, so the player can watch it happen.
 export { GROW_DAYS };
 // What a house must have to reach each level, on top of all before it.
 export const LEVEL_SERVICES = [
@@ -56,14 +56,22 @@ const setLevel = (home, change) => {
   return { home, change };
 };
 
-// One step: the lowest home that has all it needs moves up; with an empty
-// granary the best home falls back instead. Returns { home, change }.
-// One step of the city: up to `most` houses grow, or one gets worse. A
-// festival makes things better faster, never worse (#44). Returns the changes.
+// Who grows next: the lowest home that has all it needs, then the fullest.
+const readyHomes = (city, survey) => city.residences
+  .filter((home) => home.residents > 0 && homeNeeds(city, home, survey) === null)
+  .sort((a, b) => a.level - b.level || b.residents - a.residents);
+
+// One step of the city: up to `most` houses grow, or one gets worse. The
+// more homes are ready, the more grow at once, or a large city that started
+// late would need years to catch up (#105). A festival makes things better
+// faster, never worse (#44). Returns the changes.
 export function growthStep(city, most = 1) {
+  // A better house changes no road, service or stock: look once.
+  const survey = surveyHomes(city);
+  const steps = most * Math.max(1, Math.floor(readyHomes(city, survey).length / GROW_SHARE));
   const changes = [];
-  while (changes.length < most) {
-    const change = growHouses(city);
+  while (changes.length < steps) {
+    const change = growHouses(city, survey);
     if (!change) break;
     changes.push(change);
     if (change.change < 0) break;
@@ -71,14 +79,13 @@ export function growthStep(city, most = 1) {
   return changes;
 }
 
-export function growHouses(city) {
-  const lived = city.residences.filter((home) => home.residents > 0);
+// One house: the next one moves up; with an empty granary the best home
+// falls back instead. Returns { home, change }.
+export function growHouses(city, survey = surveyHomes(city)) {
   if (city.foodStock <= 0) {
-    const home = lived.filter(({ level }) => level > 0).sort((a, b) => b.level - a.level)[0];
+    const home = city.residences.filter(({ level, residents }) => residents > 0 && level > 0).sort((a, b) => b.level - a.level)[0];
     return home ? setLevel(home, -1) : null;
   }
-  const survey = surveyHomes(city);
-  const home = lived.filter((item) => homeNeeds(city, item, survey) === null)
-    .sort((a, b) => a.level - b.level || b.residents - a.residents)[0];
+  const [home] = readyHomes(city, survey);
   return home ? setLevel(home, 1) : null;
 }
