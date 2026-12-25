@@ -66,7 +66,7 @@ export function createEndingView({ card, screen, t, fill, onOpen, onClose, onRes
     story.textContent = fill('endingStory', { title: t(`title_${told.title}`) });
     time.label.textContent = t('endingTime');
     time.value.textContent = fill('endingYears', told);
-    people.label.textContent = t('population');
+    people.label.textContent = t('endingPeople');
     people.value.textContent = number(told.people);
     built.label.textContent = t('endingBuilt');
     built.value.textContent = number(told.built);

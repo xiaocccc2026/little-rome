@@ -172,7 +172,7 @@ export const translations = {
     advice_archRising: '凱旋門正在蓋，再等一等。',
     advice_archNoPlace: '城內的路太密，放不下凱旋門。拆掉一段路，空出 3×3 的地。',
     endingTitle: '凱旋門落成', endingStory: '河邊的小村，如今是{title}了。',
-    endingTime: '花了', endingYears: '{years} 年 {months} 個月', endingBuilt: '蓋了幾棟', endingContinue: '繼續蓋',
+    endingTime: '花了', endingYears: '{years} 年 {months} 個月', endingPeople: '人口', endingBuilt: '蓋了幾棟', endingContinue: '繼續蓋',
     advice_cityFull: '有 {percent}% 的人沒工作，城牆裡也滿了。房子升級、辦節慶，日子還是能更好。',
     advice_cityFullMarble: '城牆裡滿了，還有 {percent}% 的人沒工作。先為凱旋門買大理石：還缺 {left} 塊，一船最多 {amount} 塊。',
     advice_cityFullSave: '城牆裡滿了，還有 {percent}% 的人沒工作。現在先存錢蓋凱旋門，還差 {left} 第納里。'
@@ -321,7 +321,7 @@ export const translations = {
     home_lacks: 'still needs: {list}', listComma: ', ', serves: 'serves {count} homes', closed: 'closed until half its staff arrives',
     advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.',
     // Titles, the arch and the ending (#45)
-    title: 'RANK', title_hamlet: 'Hamlet', title_village: 'Village', title_town: 'Town', title_roman: 'Roman city',
+    title: 'RANK', title_hamlet: 'Hamlet', title_village: 'Village', title_town: 'Town', title_roman: 'City',
     titleReached: 'New rank: {title}!', titleNext: 'For the next rank: {goal}', titleTop: 'Only the triumphal arch is missing.',
     goal_people400: 'reach 400 people', goal_people650: 'reach 650 people', goal_people850: 'reach 850 people', goal_people950: 'reach 950 people',
     goal_people1150: 'reach 1150 people',
@@ -348,7 +348,7 @@ export const translations = {
     advice_archRising: 'The arch is going up. Not long now.',
     advice_archNoPlace: 'The roads leave no room for the arch. Remove some road to free a 3x3 plot.',
     endingTitle: 'The arch is finished', endingStory: 'The hamlet by the river has come a long way. Its rank now: {title}.',
-    endingTime: 'Time taken', endingYears: '{years} y {months} m', endingBuilt: 'Built', endingContinue: 'Keep building',
+    endingTime: 'Time taken', endingYears: '{years} y {months} m', endingPeople: 'People', endingBuilt: 'Built', endingContinue: 'Keep building',
     advice_cityFull: '{percent}% have no work, and there is no room left inside the walls. Better homes and festivals still make life better.',
     advice_cityFullMarble: 'The city is full and {percent}% have no work. Buy marble for the arch now: {left} blocks to go, {amount} a ship at most.',
     advice_cityFullSave: 'The city is full and {percent}% have no work. Save for the triumphal arch: {left} denarii to go.'
@@ -524,7 +524,7 @@ export const translations = {
     advice_archRising: '凱旋門を建てています。もう少しです。',
     advice_archNoPlace: '道路が多くて凱旋門を置けません。道路を取り壊して3×3の土地を空けましょう。',
     endingTitle: '凱旋門の完成', endingStory: '川辺の小さな村が、{title}になりました。',
-    endingTime: 'かかった時間', endingYears: '{years}年{months}か月', endingBuilt: '建てた数', endingContinue: '続けて建てる',
+    endingTime: 'かかった時間', endingYears: '{years}年{months}か月', endingPeople: '人口', endingBuilt: '建てた数', endingContinue: '続けて建てる',
     advice_cityFull: '{percent}%の人に仕事がなく、城内はもういっぱいです。良い家と祭りで暮らしはまだ良くなります。',
     advice_cityFullMarble: '城内はいっぱいで、{percent}%の人に仕事がありません。今は凱旋門の大理石を買いましょう。あと{left}個、1隻に{amount}個まで。',
     advice_cityFullSave: '城内はいっぱいで、{percent}%の人に仕事がありません。凱旋門のためにお金をためましょう。あと{left} デナリウス。'
