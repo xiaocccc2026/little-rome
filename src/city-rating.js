@@ -11,7 +11,7 @@ import { calculateRatings } from './ratings.js';
 import { homesReached, servicesOf } from './services.js';
 import { unemploymentRate } from './game-state.js';
 import { MAX_HOUSE_LEVEL, missingServices, surveyHomes } from './housing.js';
-import { ORDER_SPECS, orderChoices } from './orders.js';
+import { ORDER_SPECS, hasTheOne, orderChoices } from './orders.js';
 
 export const RATINGS = ['faith', 'health', 'safety', 'wealth'];
 export const CHEERS = [60, 80]; // celebrated once each, when all four are there
@@ -101,7 +101,7 @@ function homesWant(city) {
     }
   }
   const kinds = [...wanted].sort((a, b) => b[1] - a[1]).map(([kind]) => kind);
-  const order = kinds.find((kind) => orderChoices(city, kind).length);
+  const order = kinds.find((kind) => !hasTheOne(city, kind) && orderChoices(city, kind).length);
   return order ? { order, turn: 0 } : null;
 }
 

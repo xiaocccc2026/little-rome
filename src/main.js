@@ -308,7 +308,8 @@ ratingsButton.addEventListener('click', () => ratingSheet.open());
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
   sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
-  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView()
+  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView(),
+  read: () => settings.get('newsRead'), onRead: (newsRead) => settings.set({ newsRead })
 });
 const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
@@ -436,6 +437,7 @@ function updateLanguage() {
     document.getElementById(`order-${kind}`).append(more);
   }
   document.getElementById('order-city-wall').hidden = scenarioOf(city).walls;
+  document.getElementById('order-theater').hidden = scenarioOf(city).theater; // it has one already (#107)
   orderGroups.forEach((button) => { button.textContent = t(`group_${button.dataset.group}`); });
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
@@ -590,7 +592,7 @@ function refuseOrder(kind, { reason, things, ...lacking }) {
   const houses = clearing && clearing.every(({ type }) => type === 'house');
   if (reason === 'noMoney') showMessage('orderNoMoney', lacking);
   else if (reason === 'noMarble') showMessage('orderNoMarble', lacking);
-  else if (reason === 'onlyOne' || reason === 'oneArena') showMessage(`spot_${reason}`);
+  else if (['onlyOne', 'oneArena', 'oneTheater'].includes(reason)) showMessage(`spot_${reason}`);
   else if (clearing) showMessage(houses ? 'advice_needClearing' : 'advice_needClearingMixed', { order: t(kind), count: clearing.length });
   else showMessage(`orderNoSpot_${kind}`);
 }
@@ -2470,7 +2472,7 @@ const game = new Phaser.Game({
           Object.assign(view, { art: stage, images: project.tiles.map((tile) => placeArt(aqueductSite(city, project.tiles, tile, project.progress), ...tile)) });
           return;
         }
-        const art = siteArt(artTiles(projectArt(project)), project.progress);
+        const art = siteArt(artTiles(projectArt(project)), project.progress, project.kind);
         if (view.art === art) return;
         view.images.forEach((image) => image.destroy());
         Object.assign(view, { art, images: [placeArt(art, project.x, project.y)] });
@@ -2770,12 +2772,15 @@ const game = new Phaser.Game({
       // The whole city as it stands, wherever the player is looking (#55).
       const wholeArea = () => photoArea([...city.walls, ...city.residences, ...city.buildings]
         .map(({ x, y }) => cityIso(x, y)), { width: groundWidth, height: groundHeight });
-      const standingSprites = (lit = new Map()) => this.children.list
+      // Not what the player is only trying out (#108): marks, a preview, and
+      // the old wall see-through because a new district would replace it.
+      const standingSprites = (lit = new Map(), walls = new Set(wallSprites.values())) => this.children.list
         .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
-          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
+          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff' && !texture.key.startsWith('mark-'))
+        .filter((sprite) => !preview.includes(sprite))
         .map((sprite) => {
           const { x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame } = sprite;
-          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame, light: lit.get(sprite) };
+          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha: walls.has(sprite) ? 1 : alpha, flipX, depth, frame, light: lit.get(sprite) };
         });
       const picture = (width) => takePhoto({
         area: wholeArea(), width, ground: groundTexture.canvas, sprites: standingSprites(), canvas: document.createElement('canvas')
