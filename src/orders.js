@@ -190,6 +190,10 @@ function checkSpot({ taken, roads, heads, areas, north, ring, planned }, kind, x
   return { plan: { kind, x, y, tiles, access, rank } };
 }
 
+// Can this stand with its front corner exactly here? For what was drawn
+// before (#156): { plan } or { reason, tiles }.
+export const spotAt = (city, kind, x, y) => checkSpot(surveyOf(city), kind, x, y);
+
 export function spotPlans(city, kind) {
   const survey = surveyOf(city);
   const [w, d] = ORDER_SPECS[kind].tiles;
