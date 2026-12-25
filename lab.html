@@ -1,0 +1,91 @@
+<!doctype html><meta charset=utf-8><title>lab</title>
+<style>body{margin:0;background:#888;font:13px monospace;display:flex;gap:8px}iframe{border:0;background:#fff;flex:none}pre{white-space:pre-wrap;margin:0;background:#fff;padding:6px;flex:1;overflow:auto;height:100vh}</style>
+<iframe id=f></iframe><pre id=out role=status>working</pre>
+<script type=module>
+const q=new URLSearchParams(location.search),W=+(q.get('w')??390),H=+(q.get('h')??844),sha=q.get('sha'),only=q.get('screen'),langs=(q.get('lang')??'zh-TW').split(','),cityFile=q.get('city')??'y2';
+const base=`/xiaocccc2026/little-rome/${sha}/`,out=document.getElementById('out'),f=document.getElementById('f');
+const say=(t)=>{out.textContent+='\n'+t};out.textContent='';
+const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+f.width=W;f.height=H;f.style.width=W+'px';f.style.height=H+'px';
+const until=async(fn,ms=60000)=>{const e=Date.now()+ms;while(Date.now()<e){try{const v=fn();if(v)return v}catch{}await wait(100)}throw Error('timeout '+fn)};
+const KEY='little-rome-settings';
+const put=(s)=>localStorage.setItem(KEY,JSON.stringify({...JSON.parse(localStorage.getItem(KEY)??'{}'),...s}));
+async function boot(lang,extra={}){
+  put({locale:lang,tutorial:{status:'skipped',done:[],speed:1},starts:true,badges:{firstWell:Date.now()},...extra});
+  const {createSaveStore}=await import(base+'src/save.js');
+  const store=createSaveStore({appVersion:'0.2.88'});
+  if(cityFile!=='none')await store.importSave(JSON.parse(await (await fetch(cityFile+'.json')).text()),{slot:0,overwrite:true});
+  await store.delete(1).catch(()=>{});
+  f.src=base+'index.html?'+(q.get('title')?'':'title=0&')+(q.get('perf')?'perf=1&':'')+'n='+Date.now();
+  await until(()=>f.contentWindow.__littleRome&&!f.contentDocument.getElementById('loading')&&f.contentDocument.querySelector('#game canvas'));
+  f.contentWindow.addEventListener('error',(e)=>say('ERROR '+e.message));
+  await wait(1200);
+}
+const D=()=>f.contentDocument,$=(s)=>D().querySelector(s),C=()=>f.contentWindow.__littleRome;
+const tap=(s)=>{const e=typeof s==='string'?$(s):s;if(!e)throw Error('no '+s);e.click()};
+const reset=async()=>{ // back to the bare map
+  for(const s of D().querySelectorAll('[role=dialog]'))if(!s.hidden){const x=[...s.querySelectorAll('button')].find(b=>b.textContent.trim()==='×');x?.click()}
+  if(!$('#order-bar').hidden)tap('#order-cancel');
+  if($('#app').classList.contains('appreciation'))tap('#appreciation-exit');
+  if(!$('#app').classList.contains('panel-collapsed'))tap('#panel-close');
+  await wait(300)};
+const panel=async(g)=>{tap('#panel-toggle');tap('#orders-tab');if(g)tap(`#order-groups [data-group=${g}]`)};
+const S={
+ map:()=>{},
+ homes:()=>panel('homes'),public:()=>panel('public'),works:()=>panel('works'),grow:()=>panel('grow'),
+ advisor:async()=>{await panel();tap('#advisors-tab')},
+ settings:()=>tap('#settings'),
+ trade:()=>tap('#trade'),
+ ratings:async()=>{tap('#ratings');await wait(200);tap('.rating-head')},
+ album:()=>tap('#album'),
+ codex:()=>tap('#codex'),codexPeople:async()=>{tap('#codex');tap('.codex-tabs button:nth-child(2)')},codexBadges:async()=>{tap('#codex');tap('.codex-tabs button:nth-child(3)')},
+ places:async()=>{tap('#places');await wait(800)},
+ start:async()=>{tap('#places');await wait(800);const b=[...$('#places-sheet').querySelectorAll('section')].at(-1).querySelector('button');b.click()},
+ news:async()=>{if($('#news').hidden)throw Error('no news button');tap('#news')},
+ order:()=>tap('#order-well'),orderLong:()=>tap('#order-bathhouse'),orderHouse:()=>tap('#order-housing'),
+ demolish:()=>tap('#demolish'),
+ event:async()=>{C().events.card={type:'firewood',until:C().events.day+20};D().getElementById('language').dispatchEvent(new Event('change'))},
+ petition:async()=>{const {PETITIONS}=await import(base+'src/petitions.js');C().events.card={type:'petition',id:Object.keys(PETITIONS)[0]??'well',person:0,until:C().events.day+20};D().getElementById('language').dispatchEvent(new Event('change'))},
+ appreciation:()=>tap('#appreciation'),
+ postcard:async()=>{tap('#appreciation');tap('#postcard');await wait(1500)},
+};
+const vis=(e)=>{if(e.checkVisibility&&!e.checkVisibility({visibilityProperty:true}))return false;const r=e.getBoundingClientRect();return r.width>1&&r.height>1};
+const name=(e)=>(e.id?'#'+e.id:e.tagName.toLowerCase()+'.'+e.className)+' "'+(e.textContent||e.getAttribute('aria-label')||'').trim().slice(0,24)+'"';
+function audit(){
+  const P=[],doc=D(),min=+(q.get('min')??40);
+  const scroller=(e)=>{for(let p=e.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+1)return p}return null};
+  const dialog=[...doc.querySelectorAll('[role=dialog]')].filter(d=>!d.hidden&&vis(d)).at(-1);
+  for(const e of doc.querySelectorAll('button,select,input,a')){
+    if(!vis(e))continue;const r=e.getBoundingClientRect();
+    if(r.height<min||r.width<min)P.push(`small ${name(e)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    if(r.left<0||r.right>W+.5||((r.top<0||r.bottom>H+.5)&&!scroller(e)))P.push(`outside ${name(e)} ${[r.left,r.top,r.right,r.bottom].map(Math.round)}`);
+    const sc=scroller(e);const sr=sc?.getBoundingClientRect();
+    if(!e.disabled&&(!sc||(r.top>=sr.top&&r.bottom<=sr.bottom))){const pts=[[.5,.5],[.12,.5],[.88,.5]];
+      for(const [a,b] of pts){const hit=doc.elementFromPoint(r.left+r.width*a,r.top+r.height*b);if(hit&&!e.contains(hit)&&!hit.contains(e)&&!(e.closest('label')?.contains(hit))){P.push(`covered ${name(e)} by ${name(hit)}`);break}}}
+    if(e.scrollWidth>e.clientWidth+2&&e.tagName!=='INPUT')P.push(`text cut ${name(e)} ${e.scrollWidth}>${e.clientWidth}`);
+  }
+  for(const e of doc.querySelectorAll('.ui, .ui *, #topbar *, #top-controls *')){if(!vis(e))continue;const r=e.getBoundingClientRect();
+    if(e.classList.contains('ui')){if(r.left<-.5||r.right>W+.5||r.top<-.5||r.bottom>H+.5)P.push(`panel outside ${name(e)} ${[r.left,r.top,r.right,r.bottom].map(Math.round)}`);
+      if(e.scrollWidth>e.clientWidth+2)P.push(`sideways scroll ${name(e)} ${e.scrollWidth}>${e.clientWidth}`);
+      if(e.scrollHeight>e.clientHeight+2)P.push(`(scrolls) ${e.id} ${e.scrollHeight}/${e.clientHeight}`)}
+    if(!e.children.length&&e.textContent.trim()){const fs=parseFloat(getComputedStyle(e).fontSize);if(fs<12)P.push(`font ${fs.toFixed(1)} ${name(e)}`);
+      const tx=e.textContent;if(/undefined|NaN|\{\w+\}|\bnull\b/.test(tx))P.push('BAD TEXT '+name(e)+tx)}
+  }
+  const bars=[...doc.querySelectorAll('#topbar,#top-controls,#panel-toggle,#order-bar,#event-card,#goal-bar,#message-bar,#version')].filter(vis);
+  if(!dialog)for(let i=0;i<bars.length;i++)for(let j=i+1;j<bars.length;j++){const a=bars[i].getBoundingClientRect(),b=bars[j].getBoundingClientRect();const w=Math.min(a.right,b.right)-Math.max(a.left,b.left),h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(w>1&&h>1)P.push(`bars overlap ${bars[i].id}/${bars[j].id} ${Math.round(w)}x${Math.round(h)}`)}
+  return [...new Set(P)];
+}
+window.lab={S,reset,audit,boot,D,C,$,tap,wait};
+try{
+  const common=new Map();let n=0;
+  for(const lang of langs){
+    await boot(lang,q.get('set')?JSON.parse(q.get('set')):{});say(`== ${lang} ${W}x${H} ${$('#version').textContent} pop ${C().population}`);
+    if(!q.get('run'))C().paused=true;
+    if(only){await S[only]();await wait(600);say(audit().join('\n'));}
+    else for(const [k,go] of Object.entries(S)){await reset();C().events.card=null;try{await go();await wait(k==='places'||k==='start'?900:350);n++;for(const p of audit()){const key=p;if(!common.has(key))common.set(key,new Set());common.get(key).add(lang[0]+':'+k)}}catch(e){say('FAIL '+k+' '+e.message)}}
+  }
+  for(const [p,where] of common)say(p+'   ['+(where.size>6?where.size+' screens':[...where].join(' '))+']');
+  if(q.get('perf')){const s=q.get('speed');C().paused=false;if(s)C().speedScale=+s;for(let i=0;i<+(q.get('perf'));i++){await wait(10000);const m=f.contentWindow.performance.memory;say('t'+(i+1)*10+' '+JSON.stringify(f.contentWindow.__littleRomePerf.stats(),(k,v)=>typeof v==='number'?Math.round(v*10)/10:v)+' heap '+(m?Math.round(m.usedJSHeapSize/1e6):'?')+' day '+C().gameDay)}}
+  say('DONE');
+}catch(e){say('STOP '+e.message+'\n'+e.stack)}
+</script>
