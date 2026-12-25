@@ -356,6 +356,43 @@
     .codex-list b { display: block; font-size: 0.95rem; }
     .codex-list b::first-letter { text-transform: uppercase; }
     .codex-list small { color: #84644f; }
+    /* The info map and the detail card (#128). */
+    #info {
+      position: absolute; z-index: 3; top: calc(max(10px, env(safe-area-inset-top)) + 84px); right: max(10px, env(safe-area-inset-right));
+      display: grid; place-items: center; width: 44px; height: 36px; padding: 0;
+    }
+    /* One thing at a time: not during the first steps. */
+    #app.tutoring #info, #app.tutoring #info-bar { display: none; }
+    #info-bar {
+      top: calc(max(10px, env(safe-area-inset-top)) + 84px); right: calc(max(10px, env(safe-area-inset-right)) + 50px);
+      width: min(400px, calc(100vw - 70px)); padding: 8px 10px; font-size: 0.85rem;
+    }
+    #info-bar[hidden], #detail-card[hidden], .info-foot button[hidden], .detail-about[hidden] { display: none; }
+    .info-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .info-tabs button { padding: 4px 0; font-size: 0.82rem; }
+    .info-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 7px 0 0; font-weight: bold; }
+    .info-legend i { display: inline-block; width: 17px; height: 17px; margin-right: 5px; border: 2px solid #2a1c22; font: bold 11px/13px sans-serif; text-align: center; }
+    .info-legend i[data-level="good"] { background: #8fbc4c; }
+    .info-legend i[data-level="fair"] { background: #ecc049; }
+    .info-legend i[data-level="poor"] { background: #a52a38; color: #f6e8c6; }
+    .info-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+    .info-foot p { margin: 0; line-height: 1.35; }
+    .info-foot button { flex: none; max-width: 50%; }
+    #detail-card {
+      z-index: 4; right: max(10px, env(safe-area-inset-right)); bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      width: min(330px, calc(100vw - 20px)); max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); padding: 10px 12px; overflow: auto; font-size: 0.88rem;
+    }
+    #detail-card .panel-heading { margin-bottom: 4px; }
+    #detail-card h2 { margin: 0; font-size: 1rem; }
+    #detail-card h3 { margin: 8px 0 0; font-size: 0.85rem; color: #8c3828; }
+    #detail-card p { margin: 0; line-height: 1.4; }
+    .detail-facts { margin: 4px 0 0; padding: 0; list-style: none; line-height: 1.5; }
+    .detail-need { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; padding-top: 5px; border-top: 2px solid #dfc495; }
+    .detail-need button { flex: none; max-width: 45%; }
+    #detail-card .panel-actions:empty { display: none; }
+    #order-bar:not([hidden]) ~ #detail-card { display: none; }
+    @media (max-width: 700px) { #detail-card { left: 10px; right: 10px; width: auto; max-height: 45vh; max-height: 45dvh; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); } }
+    #app:not(.panel-collapsed) #info-bar { z-index: 2; }
     /* Settings and the tutorial (#68). */
     #settings-sheet {
       z-index: 5;
@@ -579,7 +616,7 @@
     .ending-buttons { display: flex; gap: 8px; }
     .ending-buttons button { flex: 1; min-height: 44px; }
     #ending-continue { background: #ecc049; }
-    #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle { display: none !important; }
+    #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle, #app.appreciation #info { display: none !important; }
     #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); }
     button, select {
       min-height: 36px;
@@ -685,6 +722,8 @@
       <button id="news" type="button" hidden><img src="assets/ui/icon-news.png?v=0.2.89" width="22" height="22" alt=""></button>
     </div>
     <button id="panel-toggle" type="button" aria-controls="side-panel" aria-expanded="false"></button>
+    <button id="info" type="button" aria-controls="info-bar"><svg width="22" height="22" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M0 1h3v1h2v-1h3v1h3v8h-3v-1h-3v1h-2v-1h-3z"/><path fill="#8fbc4c" d="M1 2h2v6h-2z"/><path fill="#ecc049" d="M4 3h2v6h-2z"/><path fill="#a52a38" d="M7 3h3v6h-2v-1h-1z"/></svg></button>
+    <section id="info-bar" class="ui" hidden></section>
     <aside id="side-panel" class="ui" aria-labelledby="panel-title">
       <div class="panel-heading">
         <h2 id="panel-title"></h2>
@@ -760,6 +799,7 @@
       <button id="order-another" type="button"></button>
       <button id="order-cancel" type="button"></button>
     </div>
+    <section id="detail-card" class="ui" role="region" aria-labelledby="detail-title" hidden></section>
     <section id="event-card" class="ui" role="group" aria-labelledby="event-title" hidden></section>
     <section id="news-sheet" class="ui" role="dialog" aria-labelledby="news-title" hidden></section>
     <section id="album-sheet" class="ui" role="dialog" aria-labelledby="album-title" hidden></section>
@@ -871,6 +911,12 @@
         "./src/postcard-sheet.js": "./src/postcard-sheet.js?v=0.2.89",
         "./src/codex.js": "./src/codex.js?v=0.2.89",
         "./src/codex-sheet.js": "./src/codex-sheet.js?v=0.2.89",
+        "./src/mood.js": "./src/mood.js?v=0.2.89",
+        "./src/info-map.js": "./src/info-map.js?v=0.2.89",
+        "./src/info-view.js": "./src/info-view.js?v=0.2.89",
+        "./src/details.js": "./src/details.js?v=0.2.89",
+        "./src/details-view.js": "./src/details-view.js?v=0.2.89",
+        "./src/i18n-insight.js": "./src/i18n-insight.js?v=0.2.89",
         "./src/album.js": "./src/album.js?v=0.2.89",
         "./src/places.js": "./src/places.js?v=0.2.89",
         "./src/places-sheet.js": "./src/places-sheet.js?v=0.2.89",

@@ -40,13 +40,16 @@ import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
 import { createPostcardSheet } from './postcard-sheet.js';
 import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
+import { SIGNS, createInfoView } from './info-view.js';
+import { createDetailCard } from './details-view.js';
+import { startOf } from './details.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { homeText, personText } from './people-talk.js';
 import { citizenOf, citizens } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
+  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
 } from './orders.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { createEndingView } from './ending-view.js';
@@ -360,6 +363,27 @@ const settingsSheet = createSettingsSheet({
   }
 });
 
+// The info map and what a tap on a building tells (#128).
+const buildingName = (kind) => t(`label_${kind}`) ?? t({ 'wheat-farm': 'label_farm' }[kind] ?? kind);
+const infoView = createInfoView({
+  button: document.getElementById('info'), bar: document.getElementById('info-bar'), city, t, fill, nameOf: buildingName,
+  onOpen: () => clearTheView(), onChange: (map) => sceneView?.showInfo(map),
+  onBuild: ({ order: kind, turn }) => startOrder(kind, turn)
+});
+const detailCard = createDetailCard({
+  card: document.getElementById('detail-card'), city, t, fill, nameOf: buildingName, onClose: () => sceneView?.select(null),
+  onAct: (act) => {
+    if (act.trade) {
+      openTrade();
+      return;
+    }
+    const { order: kind, turn, at, tooFar } = startOf(city, act);
+    if (at) startOrderAt(kind, at);
+    else startOrder(kind, turn);
+    if (tooFar && order) showMessage('detailTooFar');
+  }
+});
+
 // Festivals, firewood, fires: one question at a time (#44).
 const eventCard = createEventCard({
   card: document.getElementById('event-card'), city, t, fill,
@@ -450,6 +474,8 @@ function updateLanguage() {
   installSteps.textContent = t('installSteps');
   document.getElementById('codex').textContent = t('codex');
   codexSheet.render();
+  infoView.render();
+  detailCard.render();
   placesButton.textContent = t('places');
   placesSheet.render();
   startSheet.render();
@@ -627,6 +653,20 @@ function clearTheView() {
 function startOrder(kind, turn = 0) {
   clearTheView();
   suggestSpot(kind, turn);
+}
+
+// An order that begins at a tile the game already knows.
+function startOrderAt(kind, [x, y]) {
+  const { plan } = planAt(city, kind, x, y);
+  if (!plan || !sceneView) {
+    startOrder(kind);
+    return;
+  }
+  clearTheView();
+  order = { kind, turn: 0, choices: orderChoices(city, kind).length, plan };
+  sceneView.showPreview(plan);
+  renderOrderBar();
+  showMessage('spotHint');
 }
 
 function startDemolish(things = []) {
@@ -2140,7 +2180,9 @@ const game = new Phaser.Game({
         fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
       function refreshSelection() {
-        if (selected) selectionLabel.setText(describe(selected));
+        if (!selected) return;
+        selectionLabel.setText(describe(selected).split('\n')[0]); // the card has the rest (#128)
+        detailCard.render();
       }
       // The ground a building looks after (#43), marked under everything.
       let rangeMarks = [];
@@ -2156,7 +2198,11 @@ const game = new Phaser.Game({
         followed = null;
         showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : [], thing ? rangeOf(thing) : undefined);
         selectionLabel.setVisible(Boolean(thing));
-        if (!thing) return;
+        if (!thing) {
+          detailCard.close();
+          return;
+        }
+        detailCard.show(thing);
         const art = thing.residents !== undefined ? houseArt(thing) : artOf(thing);
         const at = labelPoint(art, thing.x, thing.y);
         refreshSelection();
@@ -2167,7 +2213,52 @@ const game = new Phaser.Game({
         const reach = Math.max(0, camera.width / camera.zoom / 2 - half);
         selectionLabel.setPosition(
           Math.round(Phaser.Math.Clamp(at.x, middle - reach, middle + reach)), Math.round(at.y) + 6);
+        // Bring it out from under the card (#128).
+        const card = document.getElementById('detail-card').getBoundingClientRect();
+        const foot = cityIso(thing.x, thing.y);
+        const [footX, footY] = [(foot.x - camera.worldView.x) * camera.zoom, (foot.y + th / 2 - camera.worldView.y) * camera.zoom];
+        if (footX > card.left && footY > card.top) {
+          panTarget = { x: card.width < camera.width * 0.7 ? camera.midPoint.x + (footX - card.left + 40) / camera.zoom : camera.midPoint.x, y: card.width < camera.width * 0.7 ? camera.midPoint.y : foot.y + (camera.height - card.top) / 2 / camera.zoom - 20 };
+        }
       }
+      // The info map (#128): houses take the colour of their answer and a sign
+      // that says it without colour; what the question is not about goes grey.
+      const INFO_COLOURS = { good: 0x9be06a, fair: 0xffd84a, poor: 0xff6a6a };
+      let infoSigns = [];
+      const infoSign = (level) => {
+        const key = `info-${level}`;
+        if (this.textures.exists(key)) return key;
+        const texture = this.textures.createCanvas(key, 13, 13);
+        const context = texture.getContext();
+        context.fillStyle = PALETTE.K;
+        context.fillRect(0, 0, 13, 13);
+        context.fillStyle = PALETTE[{ good: 'G3', fair: 'Y1', poor: 'R' }[level]] ?? PALETTE.P3;
+        context.fillRect(1, 1, 11, 11);
+        context.fillStyle = level === 'poor' ? PALETTE.P3 : PALETTE.K;
+        const dots = { good: [[3, 6], [4, 7], [5, 8], [6, 7], [7, 6], [8, 5], [9, 4]], fair: [3, 4, 5, 6, 7, 8, 9].map((x) => [x, 6]),
+          poor: [3, 4, 5, 6, 7, 8, 9].flatMap((at) => [[at, at], [at, 12 - at]]) }[level];
+        dots.forEach(([x, y]) => context.fillRect(x, y, level === 'poor' ? 1 : 1, level === 'poor' ? 1 : 2));
+        texture.refresh();
+        return key;
+      };
+      const showInfo = (map) => {
+        infoSigns.forEach((sign) => sign.destroy());
+        infoSigns = [];
+        const paint = (sprite, colour) => {
+          if (!sprite?.setTint) return;
+          if (colour === null) sprite.clearTint();
+          else sprite.setTint(colour);
+        };
+        const pictures = [...houseSprites, ...[...buildingSprites].map(([building, { sprite }]) => [building, sprite])];
+        const helpers = new Set(map?.helpers);
+        for (const [thing, sprite] of pictures) {
+          const level = map?.levels.get(thing);
+          paint(sprite, !map ? null : level ? INFO_COLOURS[level] : helpers.has(thing) ? null : 0x8a8a8a);
+          if (!level) continue;
+          const at = labelPoint(thing.residents !== undefined ? houseArt(thing) : artOf(thing), thing.x, thing.y);
+          infoSigns.push(this.add.image(Math.round(at.x) - 6, Math.round(at.y) - 2, infoSign(level)).setOrigin(0, 0).setDepth(LABEL_DEPTH - 4));
+        }
+      };
       const { textures } = this;
       // The front-most picture with a solid pixel under the finger.
       function thingAt(screenX, screenY) {
@@ -2776,6 +2867,7 @@ const game = new Phaser.Game({
         isNight: () => sky.darkness > 0.5,
         takeCover: () => sky.byDay(() => picture(COVER_WIDTH)).then((image) => album.setCover(place, image)),
         showPreview,
+        showInfo,
         select,
         showDemolished,
         startProject: (project) => {
@@ -2854,7 +2946,7 @@ const game = new Phaser.Game({
         // Also while paused: a season half spread still finishes.
         if (ground.spreading) perf.time('season', () => ground.step());
         perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
-          paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity),
+          paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity) || infoView.isOpen,
           night: settings.get('night'), weather: settings.get('weather')
         }));
         sound.setNight(sky.darkness > 0.5);
@@ -2918,6 +3010,7 @@ const game = new Phaser.Game({
           clearRubble();
           checkGoals();
           ratingSheet.render();
+          infoView.render();
           showVisitors();
           renderStats();
           refreshSelection();

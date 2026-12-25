@@ -388,3 +388,21 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 - **加圖片之後：** 跑 `node tools/offline-list.mjs`，不然 `tests/offline.test.js` 不過。程式檔的清單直接讀 `index.html`，不用另外寫。
 - **圖示：** `tools/generate-app-icons.mjs` 用凱旋門放大，放在 `assets/app/`。
 - 驗收：`tests/offline.test.js`、`tools/offline-check.mjs`（`browser-check.mjs` 最後會跑）。截圖：`docs/screenshots/offline-update-desktop.jpg`、`offline-update-mobile.jpg`、`offline-install-iphone.jpg`。
+
+## 資訊地圖和建築詳情（#128）
+
+規則在 `src/mood.js`、`src/info-map.js`、`src/details.js`，畫面在 `src/info-view.js`、`src/details-view.js`，文字在 `src/i18n-insight.js`。全部從城裡現有的東西算，不存檔；只看不動。
+
+- 五種看法，每種三級。上色的只有有人住的住宅（火災另含會燒的建築），其他變灰；屋頂上方有 ✓ – ✕，不只靠顏色。
+
+| 看法 | 好 | 中 | 差 |
+|---|---|---|---|
+| 用水 | 噴水池 | 水井 | 都沒有 |
+| 健康 | 診所和浴場 | 其中一種 | 都沒有 |
+| 教育 | 學校和圖書館 | 其中一種 | 都沒有 |
+| 火災 | 風險 0.25 以下（有消防隊） | 有水井或噴水池 | 都沒有，或正在整修 |
+| 滿意度 | 65 以上 | 40 以上 | 40 以下 |
+
+- 滿意度 0 到 100：糧食 20、用水 15、工作 15（失業 20% 就是 0），市場、信仰、健康、教育、看戲各 10。整修中扣 30，冬天沒柴火扣 15，節慶加 10。全城的分數按人數平均。
+- 「補一座」找的是能照顧最多缺的人家的位置，正在蓋的也算有。
+- 點住宅或建築開卡片：做什麼、缺什麼，每項旁邊的按鈕直接開始蓋（或開貿易表）。住宅缺的服務會挑照顧得到這一間的位置。

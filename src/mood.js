@@ -1,4 +1,4 @@
-// How content the people of a house are, 0 to 100, and what they miss (#102).
+// How content the people of a house are, 0 to 100, and what they miss (#128).
 // Everything in it is something the city already has. Pure rules; the colours
 // are in src/info-map.js, the table is in docs/design.md.
 //
