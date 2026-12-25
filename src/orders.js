@@ -28,6 +28,8 @@ export const ORDER_SPECS = {
   bathhouse: publicOrder('bathhouse'),
   library: publicOrder('library'),
   prefecture: publicOrder('prefecture'),
+  'small-temple': publicOrder('temple'), // (#72)
+  clinic: publicOrder('clinic'),
   well: { cost: COSTS.well, tiles: [1, 1], jobs: 0, inside: true },
   // Workshops and what they work with (#53). Workshops may stand on either
   // side of the walls; clay is dug by the river.

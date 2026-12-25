@@ -24,6 +24,8 @@ import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
 import { COVER_WIDTH, createAlbum, photoArea, takePhoto } from './album.js';
 import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
+import { takeCheer } from './city-rating.js';
+import { createRatingSheet } from './rating-sheet.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
 import { startChronicle, writeIssue } from './chronicle.js';
@@ -55,7 +57,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.76';
+const APP_VERSION = '0.2.79';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 const settings = createSettings({ storage: () => window.localStorage, languages: navigator.languages });
@@ -177,7 +179,7 @@ function renderGuidance() {
   }
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
-    ...params, good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
+    ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
   });
   advisorOrder.hidden = !kind && !clearing && !trade;
   advisorOrder.dataset.trade = trade ? JSON.stringify(trade) : ''; // what to buy (#45)
@@ -197,6 +199,8 @@ function checkGoals() {
   const title = advanceTitle(city);
   const next = nextTitleAt(city);
   if (title) endingView.celebrate(title, next && t(`goal_people${next}`), t(`titleTop_${city.scenario}`));
+  const mark = title ? null : takeCheer(city); // one card at a time (#72)
+  if (mark) endingView.cheer(t(`cheer${mark}`), t(`cheerText${mark}`));
   const facts = takeEnding(city);
   if (!facts) return;
   autosave(); // seen once, even if the page closes now
@@ -248,6 +252,14 @@ function openTrade() {
   tradeSheet.open();
 }
 tradeButton.addEventListener('click', openTrade);
+
+// The four ratings (#72).
+const ratingsButton = document.getElementById('ratings');
+const ratingSheet = createRatingSheet({
+  sheet: document.getElementById('rating-sheet'), city, t, fill, nameOf: (kind) => t(`label_${kind}`),
+  onOpen: () => clearTheView(), onBuild: ({ order: kind, turn }) => startOrder(kind, turn)
+});
+ratingsButton.addEventListener('click', () => ratingSheet.open());
 
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
@@ -360,6 +372,8 @@ function updateLanguage() {
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
   tradeSheet.render();
+  ratingsButton.textContent = t('ratings');
+  ratingSheet.render();
   document.getElementById('album-label').textContent = t('album');
   newsSheet.render();
   albumSheet.render();
@@ -518,6 +532,7 @@ function suggestSpot(kind, turn) {
 // On a phone the panel covers the map, so step aside for the preview.
 function closeSheets() {
   tradeSheet.close();
+  ratingSheet.close();
   newsSheet.close();
   albumSheet.close();
   startSheet.close();
@@ -2500,6 +2515,7 @@ const game = new Phaser.Game({
           showSpecial();
           clearRubble();
           checkGoals();
+          ratingSheet.render();
           showVisitors();
           renderStats();
           refreshSelection();

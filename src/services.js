@@ -13,7 +13,8 @@ import { calculateWaterCoverage } from './water.js';
 // temple, theater and market cannot be ordered, so they reach far. Prefects
 // keep fires away (#44, src/events.js); no house level needs them.
 export const SERVICE_RANGE = {
-  well: 6, market: 16, temple: 16, school: 8, bathhouse: 8, library: 9, theater: 16, prefecture: 8
+  well: 6, market: 16, temple: 16, school: 8, bathhouse: 8, library: 9, theater: 16, prefecture: 8,
+  'small-temple': 8, clinic: 8 // (#72)
 };
 export const SERVICES = Object.keys(SERVICE_RANGE);
 const SHIFT = 40; // moves the whole map into positive numbers
@@ -34,7 +35,10 @@ const COVERAGE = {
     calculateHealthCoverage(homes, spots.map((spot) => ({ ...spot, type: 'bathhouse', coverageRange: range }))).bathhouse,
   market: near,
   temple: near,
-  prefecture: near
+  prefecture: near,
+  'small-temple': near,
+  clinic: (homes, spots, range) =>
+    calculateHealthCoverage(homes, spots.map((spot) => ({ ...spot, type: 'clinic', coverageRange: range }))).doctor
 };
 
 // The homes a building of this kind reaches from these tiles.
@@ -69,7 +73,10 @@ export const isServing = (building) => Object.hasOwn(SERVICE_RANGE, building.kin
 export function servicesOf(city, { planned = false } = {}) {
   const served = new Map(city.residences.map((home) => [home, new Set()]));
   const add = (kind, tiles) => homesReached(city.residences, kind, tiles)
-    .forEach((home) => served.get(home).add(kind));
+    .forEach((home) => {
+      served.get(home).add(kind);
+      if (kind === 'small-temple') served.get(home).add('temple'); // as good as the great one for a house (#72)
+    });
   for (const building of city.buildings) {
     if (planned ? Object.hasOwn(SERVICE_RANGE, building.kind) : isServing(building)) add(building.kind, tilesOfBuilding(building));
   }

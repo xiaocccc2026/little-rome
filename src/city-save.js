@@ -2,6 +2,7 @@
 // src/save.js; this file only knows what a valid city looks like.
 import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
+import { CHEERS } from './city-rating.js';
 import { isChronicle } from './chronicle.js';
 import { eventsFromNow, isEvents } from './events.js';
 import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
@@ -117,7 +118,10 @@ export function restoreCity(saved) {
   if (!isAmount(state.mostPeople)) fail('title');
   if (state.endingDay !== null && !(Number.isInteger(state.endingDay) && state.endingDay >= 1)) fail('ending');
   if (!saved.events) eventsFromNow(state);
+  // Before v0.2.79 nobody kept the festivals and fires of the year (#72).
+  Object.assign(state.events, { held: state.events.held ?? [], fires: state.events.fires ?? [] });
   if (!isEvents(state.events)) fail('events');
+  if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');
   state.chronicle ??= null; // before v0.2.68 (#55)

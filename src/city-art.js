@@ -67,6 +67,11 @@ export const CITY_ART = {
   'goods-marble-1': { tiles: [1, 1], size: [40, 23], anchor: [20, 25], height: 0 },
   'goods-marble-2': { tiles: [1, 1], size: [40, 26], anchor: [20, 28], height: 0 },
   'goods-marble-3': { tiles: [1, 1], size: [40, 34], anchor: [20, 36], height: 0 },
+  // The city rating (#72).
+  'small-temple': { tiles: [2, 2], size: [95, 92], anchor: [45, 96], height: 40 },
+  'small-temple-damaged': { tiles: [2, 2], size: [95, 92], anchor: [45, 96], height: 40 },
+  'clinic': { tiles: [1, 1], size: [44, 47], anchor: [22, 49], height: 22 },
+  'clinic-damaged': { tiles: [1, 1], size: [44, 47], anchor: [22, 49], height: 22 },
   // Festivals, firewood, prefects and what a fire leaves (#44).
   'prefecture': { tiles: [1, 1], size: [44, 63], anchor: [22, 64], height: 20 },
   'goods-firewood-1': { tiles: [1, 1], size: [27, 18], anchor: [14, 24], height: 0 },

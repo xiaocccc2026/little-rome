@@ -367,6 +367,9 @@ Run browser tests in Chromium and at least one WebKit or Firefox build. In manua
 | 浴場 | bathhouse | 浴場 | 英文不寫 baths |
 | 劇場 | theatre | 劇場 | 英文用英式拼法（theatre、neighbour、storey） |
 | 消防隊 | fire station | 消防隊 |  |
+| 小神殿 | small temple | 小神殿 | 開城的大神殿仍叫神殿 |
+| 診所 | clinic | 診療所 |  |
+| 城市評價 | city rating | 都市の評価 | 四項：信仰 faith 信仰、醫療 health 医療、治安 safety 治安、繁榮 wealth 繁栄 |
 | 糧倉、倉庫 | granary, warehouse | 穀物庫、倉庫 |  |
 | 碼頭 | dock | 埠頭 | 不寫 harbour、港、波止場 |
 | 碼頭交易 | dock trade | 埠頭の取引 |  |
