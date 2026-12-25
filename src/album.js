@@ -3,6 +3,7 @@
 // browser's database next to the saves (src/save.js), never in a save.
 export const PHOTOS_KEPT = 40;
 export const PHOTO_WIDTH = 960;
+export const COVER_WIDTH = 240; // the small picture in "My cities" (#69)
 const RECENT = 8; // the newest ones are never thinned out
 
 // Which picture to drop once there are too many: the one whose neighbours
@@ -22,34 +23,50 @@ export function photoToDrop(photos) {
 
 const inOrder = (photos) => photos.sort((a, b) => a.at - b.at || a.day - b.day);
 
-export function createAlbum(store) {
-  let photos = null;
+// Every place (src/places.js) has an album of its own; `playing` says which
+// one is open. Pictures from before there were places belong to the first.
+// The cover of a place lies among the pictures, marked `cover`.
+export function createAlbum(store, playing = () => 0) {
+  let everything = null;
   let refused = false; // the browser would not store one, for want of space
   const load = async () => {
-    photos ??= inOrder(await store.all());
-    return photos;
+    everything ??= await store.all();
+    return everything;
+  };
+  const of = async (place) => (await load()).filter((item) => (item.place ?? 0) === place);
+  const photosOf = async (place) => inOrder((await of(place)).filter(({ cover }) => !cover));
+  const put = async (item) => {
+    await load();
+    await store.put(item).catch((error) => {
+      refused = true;
+      console.warn('Could not store a picture:', error);
+    });
+    everything = [...everything.filter(({ id }) => id !== item.id), item];
+  };
+  const drop = async (id) => {
+    await store.remove(id);
+    everything = everything.filter((item) => item.id !== id);
   };
   return {
-    list: load,
+    list: () => photosOf(playing()),
     // Reopening the city on the same day replaces the picture.
-    async add({ city, day, population, image, at = Date.now() }) {
-      await load();
-      const photo = { id: `${city}-${day}`, city, day, population, image, at };
-      await store.put(photo).catch((error) => {
-        refused = true;
-        console.warn('Could not store a picture:', error);
-      });
-      photos = inOrder([...photos.filter(({ id }) => id !== photo.id), photo]);
-      for (let drop = photoToDrop(photos); drop; drop = photoToDrop(photos)) {
-        const { id } = drop;
-        await store.remove(id);
-        photos = photos.filter((item) => item.id !== id);
+    async add({ city, day, population, image, at = Date.now(), place = playing() }) {
+      // The same city may stand in two places, brought in from a file.
+      const photo = { id: `${place ? `place-${place}-` : ''}${city}-${day}`, place, city, day, population, image, at };
+      await put(photo);
+      for (let spare = photoToDrop(await photosOf(place)); spare; spare = photoToDrop(await photosOf(place))) {
+        await drop(spare.id);
       }
       return photo;
     },
-    async clear() {
-      await store.clear();
-      photos = [];
+    setCover: (place, image) => put({ id: `cover-${place}`, cover: true, place, image }),
+    // The cover, or the newest picture there is.
+    async cover(place) {
+      const all = await of(place);
+      return (all.find(({ cover }) => cover) ?? inOrder(all).at(-1))?.image ?? null;
+    },
+    async clear(place = playing()) {
+      for (const { id } of await of(place)) await drop(id);
     },
     get kept() { return store.kept && !refused; }
   };
@@ -67,9 +84,9 @@ export function photoArea(spots, world) {
 
 // Draw the city onto a canvas of its own from the pictures the map is made
 // of, back to front. The game's own screen and camera are not touched.
-export function takePhoto({ area, ground, sprites, canvas }) {
-  const scale = PHOTO_WIDTH / area.width;
-  canvas.width = PHOTO_WIDTH;
+export function takePhoto({ area, ground, sprites, canvas, width: across = PHOTO_WIDTH }) {
+  const scale = across / area.width;
+  canvas.width = across;
   canvas.height = Math.round(area.height * scale);
   const context = canvas.getContext('2d');
   context.imageSmoothingEnabled = scale !== 1;

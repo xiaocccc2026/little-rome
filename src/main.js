@@ -21,7 +21,9 @@ import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from '.
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
-import { createAlbum, photoArea, takePhoto } from './album.js';
+import { COVER_WIDTH, createAlbum, photoArea, takePhoto } from './album.js';
+import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
+import { createPlacesSheet } from './places-sheet.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { personText } from './people-talk.js';
@@ -248,7 +250,18 @@ const newsSheet = createNewsSheet({
 });
 const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
-const album = createAlbum(saveStore.photos);
+let place = 0; // which of the three cities is open (#69)
+const album = createAlbum(saveStore.photos, () => place);
+const places = createPlaces({
+  store: saveStore, album, restore: restoreCity, appVersion: APP_VERSION,
+  // Another page plays on from here: save once more, then stand still.
+  onAsked: () => {
+    const saving = autosaveOn && !elsewhere ? saveCity(slotsOf(place).auto) : Promise.resolve();
+    standStill();
+    return saving;
+  },
+  onLost: () => standStill()
+});
 const albumSheet = createAlbumSheet({
   sheet: document.getElementById('album-sheet'), album, t, fill, caption: photoCaption, people: peopleMet, onOpen: () => clearTheView()
 });
@@ -343,6 +356,9 @@ function updateLanguage() {
   document.getElementById('album-label').textContent = t('album');
   newsSheet.render();
   albumSheet.render();
+  placesButton.textContent = t('places');
+  placesSheet.render();
+  renderElsewhere();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
   panelClose.setAttribute('aria-label', t('close'));
@@ -490,6 +506,7 @@ function closeSheets() {
   tradeSheet.close();
   newsSheet.close();
   albumSheet.close();
+  placesSheet.close();
   settingsSheet.close();
 }
 function clearTheView() {
@@ -627,24 +644,62 @@ if (settings.get('sound')) {
 }
 
 // Saves (#6): the whole city goes through src/save.js. Slot 0 is the
-// player's own save. Slot 1 is kept up to date by the game, and opening
-// the page carries on from whichever of the two is newer.
-const MANUAL_SLOT = 0;
-const AUTO_SLOT = 1;
+// player's own save. Slot 1 is kept up to date by the game. The second and
+// third city have two each as well (#69, src/places.js), and opening the
+// page carries on from the newest save of all.
 // Off when an existing save could not be read: never write over a city
 // the player might still get back.
 let autosaveOn = true;
+let elsewhere = false; // another page plays this city: this one stands still
+const elsewhereCard = document.getElementById('elsewhere');
+const takeHereButton = document.getElementById('take-here');
+function renderElsewhere() {
+  elsewhereCard.hidden = !elsewhere;
+  document.getElementById('elsewhere-text').textContent = t('playedElsewhere');
+  takeHereButton.textContent = t('takeHere');
+}
+function standStill() {
+  elsewhere = true;
+  city.paused = true;
+  endOrder();
+  closeSheets();
+  updateLanguage();
+  takeHereButton.focus();
+}
+// "Play here instead": the other page saves and stops, and this one goes on
+// from what it saved.
+takeHereButton.addEventListener('click', async () => {
+  takeHereButton.disabled = true;
+  try {
+    await places.takeOver(place);
+    elsewhere = false;
+    const record = (await places.list())[place];
+    if (record) takeOver(record);
+    else Object.assign(city, newCity());
+    autosaveOn = true;
+    showCity();
+    showMessage('resumed');
+  } catch (error) {
+    console.error('Could not play the city here:', error);
+    autosaveOn = false; // never over a save that could not be read
+    elsewhere = false;
+    updateLanguage();
+    showMessage('loadFailed');
+  } finally {
+    takeHereButton.disabled = false;
+  }
+});
 
 async function saveCity(slot) {
-  await saveStore.save(slot, serializeCity(city), {
-    locale: activeLocale,
-    summary: { population: city.population, budget: city.denarii }
-  });
+  const state = serializeCity(city);
+  const summary = { population: city.population, budget: city.denarii };
+  if (!await places.isMine(placeOf(slot))) return;
+  await saveStore.save(slot, state, { locale: activeLocale, summary });
   if (saveStore.backend === 'memory') throw new Error('Browser storage is unavailable');
 }
 
 function autosave() {
-  if (autosaveOn) perf.time('save', () => saveCity(AUTO_SLOT)).catch((error) => console.warn('Could not autosave:', error));
+  if (autosaveOn && !elsewhere) perf.time('save', () => saveCity(slotsOf(place).auto)).catch((error) => console.warn('Could not autosave:', error));
 }
 
 function takeOver(record) {
@@ -666,7 +721,7 @@ function showCity() {
 saveButton.addEventListener('click', async () => {
   saveButton.disabled = true;
   try {
-    await saveCity(MANUAL_SLOT);
+    await saveCity(slotsOf(place).manual);
     showMessage('saved');
   } catch (error) {
     console.error('Could not save city:', error);
@@ -679,7 +734,7 @@ saveButton.addEventListener('click', async () => {
 loadButton.addEventListener('click', async () => {
   loadButton.disabled = true;
   try {
-    const record = await saveStore.load(MANUAL_SLOT) ?? await saveStore.load(AUTO_SLOT);
+    const record = await saveStore.load(slotsOf(place).manual) ?? await saveStore.load(slotsOf(place).auto);
     if (!record) {
       showMessage('noSave');
       return;
@@ -727,6 +782,105 @@ restartButton.addEventListener('click', () => {
   startOver();
 });
 
+// "My cities" (#69). Leaving a city saves it first; if that fails, nobody
+// leaves. Says whether it worked.
+async function leaveCity() {
+  if (elsewhere || !autosaveOn) return true;
+  try {
+    await sceneView?.takeCover().catch((error) => console.warn('Could not take a picture:', error));
+    await saveCity(slotsOf(place).auto);
+    return true;
+  } catch (error) {
+    console.error('Could not save city:', error);
+    showMessage('saveFailed');
+    return false;
+  }
+}
+async function goTo(next, record) {
+  if (!await leaveCity()) return;
+  const state = record ? restoreCity(record.state) : newCity();
+  if (!await places.claim(next)) {
+    // Taken a moment ago by another page. Back to where we were.
+    elsewhere = !await places.claim(place);
+    if (elsewhere) standStill();
+    showMessage('placeTaken');
+    return;
+  }
+  place = next;
+  elsewhere = false;
+  autosaveOn = true;
+  Object.assign(city, state);
+  if (!city.chronicle) startChronicle(city, Date.now());
+  showCity();
+  autosave();
+  placesSheet.close();
+  showMessage(record ? 'resumed' : 'restarted');
+}
+const placesButton = document.getElementById('places');
+const placesSheet = createPlacesSheet({
+  sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => clearTheView(),
+  on: {
+    open: async (next) => {
+      const record = (await places.list())[next];
+      await goTo(next, record).catch((error) => {
+        console.error('Could not open the city:', error);
+        showMessage('loadFailed');
+      });
+    },
+    begin: (next) => goTo(next, null),
+    remove: async (which) => {
+      // Another page may have opened it since the list was drawn.
+      if (await places.isElsewhere(which)) return showMessage('placeTaken');
+      await places.remove(which);
+      return showMessage('placeRemoved');
+    },
+    save: async (which) => {
+      if (which === place && !await leaveCity()) return;
+      const { name, text } = await places.exportFile(which);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      showMessage('placeExported');
+    },
+    load: async (which, file) => {
+      try {
+        if (file.size > MAX_IMPORT) throw new Error('importTooBig');
+        if (which !== place && await places.isElsewhere(which)) throw new Error('placeTaken');
+        const text = await file.text();
+        // Nothing may write the old city over the new one meanwhile.
+        const saving = autosaveOn;
+        if (which === place) autosaveOn = false;
+        let record;
+        try {
+          record = await places.importFile(text, which);
+        } catch (error) {
+          autosaveOn = saving;
+          throw error;
+        }
+        if (which === place) {
+          takeOver(record);
+          autosaveOn = true;
+          showCity();
+        }
+        showMessage('placeImported');
+      } catch (error) {
+        console.warn('Could not bring in the file:', error);
+        const known = ['importTooBig', 'importBad', 'importTooNew', 'importBroken', 'placeTaken'];
+        showMessage(known.includes(error.message) ? error.message : 'saveFailed');
+      }
+    }
+  }
+});
+placesButton.addEventListener('click', async () => {
+  await leaveCity();
+  await placesSheet.open().catch((error) => {
+    console.warn('Could not list the cities:', error);
+    showMessage('loadFailed');
+  });
+});
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') autosave();
 });
@@ -740,10 +894,13 @@ async function resumeCity() {
       saveStore.list(),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Storage did not answer')), 3000); })
     ]);
-    const newest = records.filter(({ slot }) => slot === MANUAL_SLOT || slot === AUTO_SLOT)
-      .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+    const newest = lastPlayed(records);
+    if (newest) place = placeOf(newest.slot);
+    elsewhere = !await places.claim(place);
+    if (elsewhere) city.paused = true;
     if (!newest) return 'initialMessage';
     takeOver(newest);
+    if (elsewhere) city.paused = true;
     return 'resumed';
   } catch (error) {
     console.warn('Could not resume the last city:', error);
@@ -760,7 +917,7 @@ speedInput.value = String(city.speedScale);
 // player left them.
 tutorial = createTutorial({
   app, card: document.getElementById('tutorial-card'), frame: document.getElementById('tutorial-frame'), city, t, fill,
-  tutorial: openingTutorial({ kept: settings.get('tutorial'), isNew: openingMessage === 'initialMessage', city }),
+  tutorial: openingTutorial({ kept: settings.get('tutorial'), isNew: openingMessage === 'initialMessage' && !elsewhere, city }),
   orderKind: () => (order?.demolish ? 'demolish' : order?.kind ?? null),
   homes: { find: () => sceneView?.findHome(), frame: (home) => sceneView?.homeFrame(home) },
   onChange: (kept) => settings.set({ tutorial: kept }),
@@ -2162,8 +2319,7 @@ const game = new Phaser.Game({
       };
 
       // The whole city as it stands, wherever the player is looking (#55).
-      const photograph = () => {
-        const { gameDay: day, population, chronicle } = city;
+      const picture = (width) => {
         const spots = [
           ...city.walls, ...city.residences, ...city.buildings
         ].map(({ x, y }) => cityIso(x, y));
@@ -2173,10 +2329,14 @@ const game = new Phaser.Game({
           .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
             x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
           }));
-        takePhoto({
-          area: photoArea(spots, { width: groundWidth, height: groundHeight }),
+        return takePhoto({
+          area: photoArea(spots, { width: groundWidth, height: groundHeight }), width,
           ground: groundTexture.canvas, sprites, canvas: document.createElement('canvas')
-        }).then((image) => album.add({ city: chronicle.city, day, population, image }))
+        });
+      };
+      const photograph = () => {
+        const facts = { city: city.chronicle.city, day: city.gameDay, population: city.population, place };
+        picture().then((image) => album.add({ ...facts, image }))
           .then(() => albumSheet.refresh())
           .catch((error) => console.warn('Could not take a picture:', error));
       };
@@ -2184,6 +2344,7 @@ const game = new Phaser.Game({
       city.projects.forEach(showProject);
       sendMarketCrew();
       sceneView = {
+        takeCover: () => picture(COVER_WIDTH).then((image) => album.setCover(place, image)),
         showPreview,
         select,
         showDemolished,
