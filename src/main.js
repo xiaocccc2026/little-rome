@@ -117,6 +117,8 @@ const updateButton = document.getElementById('update');
 const installButton = document.getElementById('install');
 const installSteps = document.getElementById('install-steps');
 const messageText = document.getElementById('message-text');
+// Long news takes two lines on a phone: what stands above it moves up.
+new ResizeObserver(() => document.documentElement.style.setProperty('--message', `${messageBar.offsetHeight}px`)).observe(messageBar);
 const ordersTab = document.getElementById('orders-tab');
 const advisorsTab = document.getElementById('advisors-tab');
 const ordersSection = document.getElementById('orders-section');

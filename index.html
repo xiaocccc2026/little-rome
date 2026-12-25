@@ -54,7 +54,7 @@
   <style>
     * { box-sizing: border-box; }
     /* The height of a button: what a mouse needs, or a thumb. */
-    :root { --tap: 36px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 42px); --under-buttons: calc(var(--under-bar) + var(--tap) + 6px); }
+    :root { --message: 32px; /* how high the message bar is just now */ --tap: 36px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 42px); --under-buttons: calc(var(--under-bar) + var(--tap) + 6px); }
     :root.touch { --tap: 44px; }
     html, body { width: 100%; height: 100%; }
     body {
@@ -128,7 +128,7 @@
     #speed-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #side-panel {
       top: var(--under-buttons);
-      bottom: 58px;
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       left: max(10px, env(safe-area-inset-left));
       width: min(310px, calc(100vw - 20px));
       padding: 12px;
@@ -186,7 +186,7 @@
     #install-steps { white-space: pre-line; }
     #order-bar {
       left: 50%;
-      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       transform: translateX(-50%);
       display: flex;
       flex-wrap: wrap;
@@ -212,7 +212,7 @@
     #order-bar.refused #order-text { color: #8c3828; }
     #event-card {
       left: max(10px, env(safe-area-inset-left));
-      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       width: min(330px, calc(100vw - 20px));
       padding: 10px 12px;
       font-size: 0.85rem;
@@ -220,7 +220,7 @@
     #event-card[hidden] { display: none; }
     /* Beside the open panel, never over its buttons (#85). */
     #app:not(.panel-collapsed) #event-card { left: calc(max(10px, env(safe-area-inset-left)) + 320px); }
-    #order-bar:not([hidden]) ~ #event-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 116px); }
+    #order-bar:not([hidden]) ~ #event-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 84px); }
     #event-card strong { font-size: 0.95rem; }
     #event-card p { margin: 4px 0 8px; line-height: 1.4; }
     .event-answers { display: grid; gap: 6px; }
@@ -239,7 +239,7 @@
     #trade-sheet {
       z-index: 5;
       left: 50%;
-      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 16px);
       transform: translateX(-50%);
       width: min(430px, calc(100vw - 20px));
       max-height: calc(100vh - 160px);
@@ -619,7 +619,7 @@
       #version {
         position: fixed;
         right: max(10px, env(safe-area-inset-right));
-        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px);
         padding: 1px 5px;
         background: #f6e8c6;
         pointer-events: none;
@@ -639,7 +639,7 @@
         top: auto;
         right: auto;
         left: max(10px, env(safe-area-inset-left));
-        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px);
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px);
         max-width: calc(100vw - 90px);
         min-height: 32px;
         padding: 4px 9px;
@@ -647,17 +647,17 @@
       }
       #event-card:not([hidden]) ~ #goal-bar small { display: none; }
       #app:not(.panel-collapsed) #goal-bar, #order-bar:not([hidden]) ~ #goal-bar { display: none; }
-      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 44px + var(--tap)); width: auto; }
+      #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 15px + var(--tap)); width: auto; }
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
       #app:not(.panel-collapsed) #version, #app:has(#order-bar:not([hidden])) #version { display: none; }
       /* One thing at a time: the goal and the card wait, their days go on. */
       #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
       #tutorial-card { right: 10px; left: 10px; width: auto; }
-      #app.tutoring:not(.panel-collapsed) #tutorial-card { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+      #app.tutoring:not(.panel-collapsed) #tutorial-card { top: auto; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px); }
       #app.tutoring #side-panel { bottom: 210px; }
       #order-text { width: 100%; text-align: center; }
       .ending-box { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; }
-      #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); }
+      #order-bar { bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message) + 8px); }
     }
     /* A phone on its side: little height, so what opens may take all of it. */
     @media (max-height: 500px) {
