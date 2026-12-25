@@ -168,6 +168,8 @@
     }
     #goal-bar[hidden], .panel-section button[hidden] { display: none; }
     #order-confirm { background: #ecc049; }
+    #order-confirm:disabled, #order-another:disabled { opacity: 0.45; cursor: default; }
+    #order-bar.refused #order-text { color: #8c3828; }
     #appreciation-exit {
       position: absolute;
       z-index: 5;
@@ -238,7 +240,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.59</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.61</span></div>
       <div id="stats">
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="#ecc049" d="M3 1h5v2h2v5h-2v2h-5v-2h-2v-5h2z"/><path fill="#c08a26" d="M5 3h2v5h-2z"/></svg><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v5h2v6h-9v-6h2z"/><path fill="#f1ab6b" d="M4 1h3v3h-3z"/><path fill="#a52a38" d="M2 6h7v4h-7z"/></svg><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -282,6 +284,7 @@
           <button type="button" id="order-library"></button>
           <button type="button" id="order-well"></button>
         </div>
+        <button id="demolish" type="button"></button>
         <button id="appreciation" type="button"></button>
         <button id="ambient-sound" type="button" aria-pressed="false"></button>
         <h3 id="data-heading"></h3>
@@ -319,28 +322,29 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/game-state.js": "./src/game-state.js?v=0.2.59",
-        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.59",
-        "./src/migration.js": "./src/migration.js?v=0.2.59",
-        "./src/economy.js": "./src/economy.js?v=0.2.59",
-        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.59",
-        "./src/city-art.js": "./src/city-art.js?v=0.2.59",
-        "./src/people-art.js": "./src/people-art.js?v=0.2.59",
-        "./src/street-life.js": "./src/street-life.js?v=0.2.59",
-        "./src/orders.js": "./src/orders.js?v=0.2.59",
-        "./src/city-save.js": "./src/city-save.js?v=0.2.59",
-        "./src/housing.js": "./src/housing.js?v=0.2.59",
-        "./src/guidance.js": "./src/guidance.js?v=0.2.59",
-        "./src/advisor.js": "./src/advisor.js?v=0.2.59",
-        "./src/save.js": "./src/save.js?v=0.2.59",
-        "./src/public.js": "./src/public.js?v=0.2.59",
-        "./src/i18n.js": "./src/i18n.js?v=0.2.59",
-        "./src/sound.js": "./src/sound.js?v=0.2.59",
-        "./src/perf.js": "./src/perf.js?v=0.2.59",
-        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.59"
+        "./src/game-state.js": "./src/game-state.js?v=0.2.61",
+        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.61",
+        "./src/migration.js": "./src/migration.js?v=0.2.61",
+        "./src/economy.js": "./src/economy.js?v=0.2.61",
+        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.61",
+        "./src/city-art.js": "./src/city-art.js?v=0.2.61",
+        "./src/people-art.js": "./src/people-art.js?v=0.2.61",
+        "./src/street-life.js": "./src/street-life.js?v=0.2.61",
+        "./src/orders.js": "./src/orders.js?v=0.2.61",
+        "./src/city-save.js": "./src/city-save.js?v=0.2.61",
+        "./src/housing.js": "./src/housing.js?v=0.2.61",
+        "./src/guidance.js": "./src/guidance.js?v=0.2.61",
+        "./src/advisor.js": "./src/advisor.js?v=0.2.61",
+        "./src/save.js": "./src/save.js?v=0.2.61",
+        "./src/public.js": "./src/public.js?v=0.2.61",
+        "./src/demolish.js": "./src/demolish.js?v=0.2.61",
+        "./src/i18n.js": "./src/i18n.js?v=0.2.61",
+        "./src/sound.js": "./src/sound.js?v=0.2.61",
+        "./src/perf.js": "./src/perf.js?v=0.2.61",
+        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.61"
       }
     }
   </script>
-  <script type="module" src="src/main.js?v=0.2.59"></script>
+  <script type="module" src="src/main.js?v=0.2.61"></script>
 </body>
 </html>
