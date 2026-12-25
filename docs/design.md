@@ -388,3 +388,9 @@ Phaser引擎不手寫、CDN不打包永久快取、懶載入首幀即時；模�
 - **加圖片之後：** 跑 `node tools/offline-list.mjs`，不然 `tests/offline.test.js` 不過。程式檔的清單直接讀 `index.html`，不用另外寫。
 - **圖示：** `tools/generate-app-icons.mjs` 用凱旋門放大，放在 `assets/app/`。
 - 驗收：`tests/offline.test.js`、`tools/offline-check.mjs`（`browser-check.mjs` 最後會跑）。截圖：`docs/screenshots/offline-update-desktop.jpg`、`offline-update-mobile.jpg`、`offline-install-iphone.jpg`。
+
+## 顧問：只剩一塊空地時
+
+- 最後一兩塊放得下凱旋門的地會先留著。沒有地方蓋住宅、鋪路也開不出來，而目標的建築放得進那塊地時，先蓋目標的建築。凱旋門之後還能請玩家拆房子讓位。
+- 正常照顧問玩的城不會走到這一步，五年的建議逐日比對完全相同。
+- **還沒處理：** 玩家自己把城北蓋滿，北區就擴建不了，目標會停在那裡，顧問也只說住宅滿了。
