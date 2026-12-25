@@ -21,9 +21,10 @@ import {
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, WINTER_ART, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, houseArt, siteArt
+  CITY_ART, CITY_ART_KEYS, WINTER_ART, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, halvesOf, houseArt, siteArt
 } from './city-art.js';
-import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
+import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps, hasCircus } from './events.js';
+import { CIRCUS } from './balance.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { createFestiveView, loadFestive } from './festive-view.js';
 import { promiseOf } from './petitions.js';
@@ -99,7 +100,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.98';
+const APP_VERSION = '0.2.99';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -554,8 +555,9 @@ const eventCard = createEventCard({
     const { look } = citizens()[index];
     return { name: citizenName(index), home: homeText(city, citizenOf(city, index).home, { t, fill }), look, ...frameOf(look) };
   },
-  onAnswer: ({ type, id, cost, person }) => {
-    showMessage(`answered_${type}_${id}`, { cost, name: person === undefined ? '' : citizenName(person) });
+  onAnswer: ({ type, id, cost, income, person }) => {
+    if (income) showMessage('circusFestival', { cost, income }); // (#174)
+    else showMessage(`answered_${type}_${id}`, { cost, name: person === undefined ? '' : citizenName(person) });
     renderStats();
     refreshSimulationLabels(); // twelve people may have moved in (#74)
     autosave();
@@ -815,7 +817,7 @@ function refuseOrder(kind, { reason, things, ...lacking }) {
   const houses = clearing && clearing.every(({ type }) => type === 'house');
   if (reason === 'noMoney') showMessage('orderNoMoney', lacking);
   else if (reason === 'noMarble') showMessage('orderNoMarble', lacking);
-  else if (['onlyOne', 'oneArena', 'oneTheater', 'oneLighthouse', 'needsPeople'].includes(reason)) showMessage(`spot_${reason}`, lacking);
+  else if (['onlyOne', 'oneArena', 'oneTheater', 'oneLighthouse', 'oneCircus', 'needsPeople'].includes(reason)) showMessage(`spot_${reason}`, lacking);
   else if (clearing) showMessage(houses ? 'advice_needClearing' : 'advice_needClearingMixed', { order: t(kind), count: clearing.length });
   else showMessage(`orderNoSpot_${kind}`);
 }
@@ -2201,7 +2203,7 @@ const game = new Phaser.Game({
       };
       showWalls();
       let warehouseLevel = warehouseFillLevel(totalStock(city.stock), shelfRoom());
-      const artOf = (building) => artFor(building, { warehouseLevel, crowded: festivalOn(city)?.size === 'big' });
+      const artOf = (building) => artFor(building, { warehouseLevel, crowded: festivalOn(city)?.size === 'big', festival: Boolean(festivalOn(city)) });
       const buildingSprites = new Map();
       // Swap in the picture that matches the building's state now, e.g.
       // the warehouse filling up or the market being finished. The
@@ -2210,8 +2212,12 @@ const game = new Phaser.Game({
         const art = artOf(building);
         const shown = buildingSprites.get(building);
         if (shown?.art === art) return;
-        shown?.sprite.destroy();
-        buildingSprites.set(building, { art, sprite: placeArt(art, building.x, building.y) });
+        shown?.sprites.forEach((sprite) => sprite.destroy());
+        // The circus (#174) is drawn as two halves, each sorted by its
+        // own middle; everything else is the one picture.
+        const sprites = halvesOf(art, building.x, building.y)
+          .map(({ art: half, x, y }) => placeArt(half, x, y));
+        buildingSprites.set(building, { art, sprite: sprites[0], sprites });
       };
       city.buildings.forEach(showBuilding);
       // The aqueduct (#73). Water moves in a fountain that has any.
@@ -2617,7 +2623,7 @@ const game = new Phaser.Game({
           if (colour === null) sprite.clearTint();
           else sprite.setTint(colour);
         };
-        const pictures = [...houseSprites, ...[...buildingSprites].map(([building, { sprite }]) => [building, sprite])];
+        const pictures = [...houseSprites, ...[...buildingSprites].flatMap(([building, { sprites }]) => sprites.map((sprite) => [building, sprite]))];
         const helpers = new Set(map?.helpers);
         for (const [thing, sprite] of pictures) {
           const level = map?.levels.get(thing);
@@ -2636,7 +2642,7 @@ const game = new Phaser.Game({
       function frontMost(x, y) {
         const pictures = [
           ...houseSprites,
-          ...[...buildingSprites].map(([building, { sprite }]) => [building, sprite])
+          ...[...buildingSprites].flatMap(([building, { sprites }]) => sprites.map((sprite) => [building, sprite]))
         ].filter(([, sprite]) => sprite.texture && textures.getPixelAlpha(
           Math.floor(x - sprite.x), Math.floor(y - sprite.y), sprite.texture.key) > 0);
         pictures.sort((a, b) => b[1].depth - a[1].depth);
@@ -2862,7 +2868,10 @@ const game = new Phaser.Game({
           const after = { ...city, aqueducts: [...city.aqueducts, ...plan.tiles.map(([x, y]) => ({ x, y }))] };
           return plan.tiles.map(([x, y]) => placeArt(aqueductArt(after, { x, y, wet: true }), x, y));
         }
-        if (plan.kind !== 'road') return [placeArt(projectArt(plan), plan.x, plan.y)];
+        if (plan.kind !== 'road') {
+          return halvesOf(projectArt(plan), plan.x, plan.y)
+            .map(({ art, x, y }) => placeArt(art, x, y));
+        }
         const own = new Set([...plan.tiles, plan.access].map(([x, y]) => `${x},${y}`));
         return plan.tiles.map(([x, y]) => {
           const p = cityIso(x, y);
@@ -2896,7 +2905,10 @@ const game = new Phaser.Game({
         const art = siteArt(artTiles(projectArt(project)), project.progress, project.kind);
         if (view.art === art) return;
         view.images.forEach((image) => image.destroy());
-        Object.assign(view, { art, images: [placeArt(art, project.x, project.y)] });
+        Object.assign(view, {
+          art,
+          images: halvesOf(art, project.x, project.y).map(({ art: half, x, y }) => placeArt(half, x, y))
+        });
       };
       const bareGround = ([x, y]) => !roadKeys.has(`${x},${y}`) && !city.walls.some((wall) => wall.x === x && wall.y === y);
       const showProject = (project) => {
@@ -2938,6 +2950,7 @@ const game = new Phaser.Game({
         showMessage(`built_${project.kind}`);
         sound.play('built');
         if (project.kind === 'arch') sound.event('arch'); // (#162)
+        if (project.kind === 'circus') showVisitors(); // race-day guests (#174)
         autosave();
       };
 
@@ -3004,9 +3017,10 @@ const game = new Phaser.Game({
             leaveRubble(item.x, item.y, [1, 1]);
           }
           if (type === 'building') {
-            const { art, sprite } = buildingSprites.get(item);
-            sprite.destroy();
+            const { art, sprites } = buildingSprites.get(item);
+            sprites.forEach((sprite) => sprite.destroy());
             buildingSprites.delete(item);
+            if (item.kind === 'circus') showVisitors(); // (#174)
             if (facilityViews.has(item)) removeFacility(item);
             leaveRubble(item.x, item.y, artTiles(art));
           }
@@ -3022,7 +3036,7 @@ const game = new Phaser.Game({
         for (const { type, item } of things) {
           if (type === 'house') showHouse(item);
           if (type !== 'building') continue;
-          buildingSprites.get(item)?.sprite.destroy();
+          buildingSprites.get(item)?.sprites.forEach((sprite) => sprite.destroy());
           buildingSprites.delete(item);
           running.get(item)?.destroy(); // the water in a fountain
           running.delete(item);
@@ -3132,8 +3146,8 @@ const game = new Phaser.Game({
 
       // More people in the streets for a big festival, and a prefect with a
       // bucket for each fire station (#44).
-      const visitors = { reveller: [], prefect: [] };
-      const keepWalking = (group, looks) => {
+      const visitors = { reveller: [], prefect: [], circusGuest: [] };
+      const keepWalking = (group, looks, routeOf = null) => {
         while (visitors[group].length > looks.length) {
           const walker = visitors[group].pop();
           walkers.splice(walkers.indexOf(walker), 1);
@@ -3141,7 +3155,7 @@ const game = new Phaser.Game({
         }
         while (visitors[group].length < looks.length) {
           const index = visitors[group].length;
-          const route = [...STROLLERS[index].route].reverse();
+          const route = routeOf ? routeOf(index) : [...STROLLERS[index].route].reverse();
           const walker = Object.assign(makePerson(route[0][0], route[0][1], looks[index]), {
             route, who: { is: group, index, look: looks[index], festival: festivalOn(city)?.id }
           });
@@ -3149,10 +3163,22 @@ const game = new Phaser.Game({
           walkers.push(walker);
         }
       };
+      // Race days (#174): guests come up the road to the circus and
+      // stroll the street beside it while the festival lasts.
+      const circusGuestRoute = (index) => {
+        const circus = city.buildings.find(({ kind }) => kind === 'circus');
+        const way = circus ? findRoadPath(circus.access, CITY_ENTRY).slice(0, 7) : [];
+        const route = way.length > 1 ? [...way, ...way.slice(1, -1).reverse()] : [CITY_ENTRY, CITY_ENTRY];
+        const at = (index * 2) % route.length;
+        return [...route.slice(at), ...route.slice(0, at)];
+      };
       const showVisitors = () => {
         keepWalking('reveller', festivalOn(city)?.size === 'big' ? STROLLERS.map(({ look }) => look) : []);
         keepWalking('prefect', city.buildings.filter((building) => building.kind === 'prefecture' && isServing(building))
           .slice(0, 3).map(() => 'prefect'));
+        keepWalking('circusGuest',
+          festivalOn(city) && hasCircus(city) ? STROLLERS.slice(0, CIRCUS.guests).map(({ look }) => look) : [],
+          circusGuestRoute);
       };
       showVisitors();
       // The poet about the library, the merchant by the dock, the veteran
@@ -3277,7 +3303,7 @@ const game = new Phaser.Game({
       const sky = createSkyView({
         scene: this, city, cityIso, world: { width: worldWidth, height: worldHeight }, depth: SKY_DEPTH,
         hiders: () => [
-          ...houseSprites.values(), ...[...buildingSprites.values()].map(({ sprite }) => sprite), ...wallSprites.values(), ...treeSprites.values(), ...decorView.sprites(),
+          ...houseSprites.values(), ...[...buildingSprites.values()].flatMap(({ sprites }) => sprites), ...wallSprites.values(), ...treeSprites.values(), ...decorView.sprites(),
           ...[...waterSprites.values()].map(({ sprite }) => sprite)
         ].filter(({ type, scene }) => type === 'Image' && scene),
         // Whoever has work to do or a feast to go to stays.
@@ -3399,9 +3425,11 @@ const game = new Phaser.Game({
         // Slower for a while when a card needs reading (#44).
         const speed = clockSpeed(city);
         const gameDelta = delta * speed / 1000;
+        // Before the day moves, or a festival starting today is never
+        // seen to start: its picture and its guests would not appear.
+        const hadFestival = Boolean(festivalOn(city));
         city.elapsedGameSeconds += gameDelta;
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
-        const hadFestival = Boolean(festivalOn(city));
         const news = advanceEvents(city);
         writeDiary(city, news);
         tellEvents(news);
@@ -3442,7 +3470,7 @@ const game = new Phaser.Game({
         }
         if (Boolean(held) !== hadFestival) {
           showVisitors();
-          city.buildings.filter(({ kind }) => kind === 'arena').forEach(showBuilding);
+          city.buildings.filter(({ kind }) => kind === 'arena' || kind === 'circus').forEach(showBuilding);
         }
         const phases = harbour.update();
         if (phases.some((phase, index) => phase === 'docked' && shipPhases[index] !== phase)) {
@@ -3547,10 +3575,12 @@ const game = new Phaser.Game({
             // The arena is paid stage by stage (#73).
             const view = projectViews.get(job);
             const waits = waitsForMoney(city, job);
-            if (waits && !view.waits) showMessage(`${job.kind}Waits`, { cost: ORDER_COSTS[job.kind] });
+            if (waits && !view.waits) {
+              showMessage(`${job.kind}Waits`, { cost: ORDER_COSTS[job.kind], marble: ORDER_SPECS[job.kind].marble });
+            }
             view.waits = waits;
             if (job.paid !== paid) {
-              showMessage(`${job.kind}Stage`, { cost: ORDER_COSTS[job.kind] });
+              showMessage(`${job.kind}Stage`, { cost: ORDER_COSTS[job.kind], marble: ORDER_SPECS[job.kind].marble });
               renderStats();
               autosave();
             }

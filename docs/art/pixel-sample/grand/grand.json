@@ -127,6 +127,8 @@
  "emblem-coins": {"size": [16, 16]},
  "emblem-festival": {"size": [16, 16]},
  "emblem-arena": {"size": [16, 16]},
+ "emblem-lighthouse": {"size": [16, 16]},
+ "emblem-circus": {"size": [16, 16]},
  "emblem-arch": {"size": [16, 16]},
  "postcard-wide": {"size": [320, 200], "window": [9, 9, 302, 151], "text": [12, 166, 244, 23], "stamp": [262, 146], "scale": 5},
  "postcard-tall": {"size": [216, 270], "window": [9, 9, 198, 199], "text": [12, 214, 140, 45], "stamp": [158, 200], "scale": 5},

@@ -128,6 +128,25 @@ export const CITY_ART = {
   'arena-site-1': { tiles: [5, 5], size: [216, 89], anchor: [110, 106], height: 0 },
   'arena-site-2': { tiles: [5, 5], size: [216, 105], anchor: [110, 122], height: 16 },
   'arena-site-3': { tiles: [5, 5], size: [216, 118], anchor: [110, 135], height: 30 },
+  // The great circus (#174), 8x4: the whole picture is for the codex
+  // and the footprint; on the map it is drawn as its east and west
+  // halves (4x4 each), so people in front of one half and behind the
+  // other sort rightly. See halvesOf below.
+  'circus-site-1': { tiles: [8, 4], size: [259, 133], anchor: [191, 146], height: 0 },
+  'circus-site-1-west': { tiles: [4, 4], size: [190, 117], anchor: [95, 98], height: 0 },
+  'circus-site-1-east': { tiles: [4, 4], size: [165, 87], anchor: [97, 100], height: 0 },
+  'circus-site-2': { tiles: [8, 4], size: [259, 145], anchor: [191, 158], height: 16 },
+  'circus-site-2-west': { tiles: [4, 4], size: [190, 129], anchor: [95, 110], height: 16 },
+  'circus-site-2-east': { tiles: [4, 4], size: [165, 97], anchor: [97, 110], height: 16 },
+  'circus-site-3': { tiles: [8, 4], size: [259, 154], anchor: [191, 167], height: 30 },
+  'circus-site-3-west': { tiles: [4, 4], size: [190, 138], anchor: [95, 119], height: 30 },
+  'circus-site-3-east': { tiles: [4, 4], size: [165, 106], anchor: [97, 119], height: 30 },
+  'circus': { tiles: [8, 4], size: [259, 167], anchor: [191, 180], height: 36 },
+  'circus-west': { tiles: [4, 4], size: [190, 132], anchor: [95, 132], height: 36 },
+  'circus-east': { tiles: [4, 4], size: [165, 106], anchor: [97, 119], height: 36 },
+  'circus-festival': { tiles: [8, 4], size: [259, 167], anchor: [191, 180], height: 36 },
+  'circus-festival-west': { tiles: [4, 4], size: [190, 132], anchor: [95, 132], height: 36 },
+  'circus-festival-east': { tiles: [4, 4], size: [165, 106], anchor: [97, 119], height: 36 },
   'arena': { tiles: [5, 5], size: [170, 133], anchor: [85, 150], height: 44 },
   'arena-festival': { tiles: [5, 5], size: [170, 130], anchor: [85, 147], height: 44 },
   'arena-damaged': { tiles: [5, 5], size: [170, 130], anchor: [85, 142], height: 44 },
@@ -195,7 +214,7 @@ export const EFFECT_ART = {
 // Pictures that have a second one with snow on the roof (#70), in
 // assets/winter/. The rest look the same all year.
 export const WINTER_ART = new Set([
-  'clinic', 'small-temple', 'lighthouse',
+  'clinic', 'small-temple', 'lighthouse', 'circus-east', 'circus-west',
   'bathhouse', 'farm-olive', 'farm-vegetable', 'farm-vineyard', 'farm-wheat', 'granary', 'house-0',
   'house-1', 'house-2', 'house-2b', 'house-2c', 'house-3', 'house-3b', 'house-3c', 'house-4', 'house-4b',
   'house-4c', 'house-5', 'house-5b', 'house-5c', 'house-6', 'house-6b', 'house-6c', 'house-7', 'house-7b',
@@ -250,7 +269,10 @@ const ART_BY_KIND = {
 };
 
 // Which picture a building shows right now.
-export function artFor(building, { warehouseLevel = 1, crowded = false } = {}) {
+export function artFor(building, { warehouseLevel = 1, crowded = false, festival = false } = {}) {
+  // The circus (#174) has no burnt picture and does not burn; on a
+  // festival day its seats are full.
+  if (building.kind === 'circus') return festival || crowded ? 'circus-festival' : 'circus';
   if (building.fire) return `${ART_BY_KIND[building.kind] ?? building.kind}-damaged`; // (#44)
   if (building.kind === 'arena' && crowded) return 'arena-festival'; // (#73)
   if (building.kind === 'warehouse') return `warehouse-${warehouseLevel}`;
@@ -265,8 +287,15 @@ export function artFor(building, { warehouseLevel = 1, crowded = false } = {}) {
 // The arch is 3x3 and the arena 5x5; both rise in three steps (#45, #73). The
 // theater keeps the first of the arch's, stones on bare ground: the next two
 // already look like an arch (#107).
-export const siteArt = ([w], progress, kind = null) => (kind === 'theater' ? 'arch-site-1' : kind === 'lighthouse' ? `lighthouse-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}` : w === 3 || w === 5 ? `${w === 3 ? 'arch' : 'arena'}-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
+export const siteArt = ([w], progress, kind = null) => (kind === 'theater' ? 'arch-site-1' : kind === 'lighthouse' ? `lighthouse-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}` : kind === 'circus' || w === 8 ? `circus-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}` : w === 3 || w === 5 ? `${w === 3 ? 'arch' : 'arena'}-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
   : `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`);
+
+// How a picture is drawn on the map: one piece, except the circus
+// (#174), whose east half stands at (x, y) and west half at (x-4, y),
+// each sorted by its own middle.
+export const halvesOf = (art, x, y) => (art === 'circus' || art === 'circus-festival' || art.startsWith('circus-site-')
+  ? [{ art: `${art}-east`, x, y }, { art: `${art}-west`, x: x - 4, y }]
+  : [{ art, x, y }]);
 
 // Which of the three looks a plot has, from where it is: '' for about half
 // the plots, b for three in ten, c for two in ten (#63). Nothing is saved,

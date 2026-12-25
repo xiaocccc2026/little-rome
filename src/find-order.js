@@ -23,6 +23,7 @@ const WORDS = {
   statue: '詩 裝飾 poet decoration 飾り',
   arena: '玩 娛樂 格鬥 colosseum games fun 娯楽',
   lighthouse: '燈塔 河 船 夜 光 lighthouse river ship night light 灯台 川 船 夜',
+  circus: '賽車 馬車 競速 節慶 玩 chariot race circus festival games 戦車 競走 祭り',
   fountain: '水 喝 water drink 水',
   aqueduct: '水 water 水',
   'city-wall': '圍牆 防守 軍團 wall defence legion 守り 軍団',

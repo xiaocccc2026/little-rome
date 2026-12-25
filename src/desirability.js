@@ -67,6 +67,7 @@ const BUILDING_DESIRABILITY = Object.freeze({
   senate: 8,
   oracle: 8,
   lighthouse: 6,
+  circus: 8,
   nymphaeum: 12,
   pantheon: 20,
   small_pond: 10,

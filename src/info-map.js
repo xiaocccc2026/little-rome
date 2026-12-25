@@ -17,7 +17,7 @@ const HELPERS = {
 const REMEDIES = { water: ['well'], health: ['clinic', 'bathhouse'], education: ['school', 'library'], fire: ['prefecture', 'well'], mood: [] };
 // For a home that lacks this, build that (src/mood.js).
 const MOOD_REMEDY = {
-  food: ['farm', 'vegetable-farm'], water: ['well'], faith: ['small-temple'], health: ['clinic', 'bathhouse'], learning: ['school', 'library'], shows: ['arena']
+  food: ['farm', 'vegetable-farm'], water: ['well'], faith: ['small-temple'], health: ['clinic', 'bathhouse'], learning: ['school', 'library'], shows: ['arena', 'circus']
 };
 export const levelOfMood = (score) => (score >= 65 ? 'good' : score >= 40 ? 'fair' : 'poor');
 const both = (has, one, other) => (has.has(one) && has.has(other) ? 'good' : has.has(one) || has.has(other) ? 'fair' : 'poor');

@@ -4,7 +4,7 @@
 import { helpOf } from './guests.js';
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
-import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, LIGHTHOUSE, WORK } from './balance.js';
+import { ARCH_MARBLE, BUILDER_RATE, CIRCUS, COSTS, JOBS, LIGHTHOUSE, WORK } from './balance.js';
 import { newWorks } from './chains.js';
 import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, onRing, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
 import { hasWall, scenarioOf } from './scenarios.js';
@@ -56,6 +56,11 @@ export const ORDER_SPECS = {
   // By the river, outside the walls, paid like the arena (#173).
   lighthouse: { cost: COSTS.lighthouse, stages: 3, tiles: [2, 2], jobs: 0, inside: false, shore: true, single: 'oneLighthouse',
     people: LIGHTHOUSE.people, marble: LIGHTHOUSE.marble, monthlyMaintenance: LIGHTHOUSE.upkeep },
+  // East of the walls by the road to Rome, the biggest of all (#174).
+  // Its marble comes with every stage (`marblePerStage`), and a city
+  // that has seen its ending may build it however few people are left.
+  circus: { cost: COSTS.circus, stages: 3, tiles: [8, 4], jobs: 0, inside: false, east: true, single: 'oneCircus',
+    people: CIRCUS.people, marble: CIRCUS.marble, marblePerStage: true, monthlyMaintenance: CIRCUS.upkeep },
   fountain: { cost: COSTS.fountain, tiles: [1, 1], workersRequired: 4, monthlyMaintenance: 1, inside: true },
   aqueduct: { cost: COSTS.aqueduct }, // for each tile, see src/aqueduct.js
   // More city (#52), see src/districts.js.
@@ -174,6 +179,9 @@ function checkSpot({ taken, roads, heads, areas, north, ring, planned }, kind, x
   const refuse = (reason) => ({ reason, tiles });
   if (spec.inside && tiles.some((tile) => !inside(areas, ...tile))) return refuse('inside');
   if (spec.inside === false && tiles.some((tile) => touches(areas, ...tile))) return refuse('outside');
+  // East of the walls and north of the river, by the road to Rome
+  // (#174): not on the ground a later district will need.
+  if (spec.east && tiles.some(([tileX, tileY]) => tileX < 20 || tileY > 12)) return refuse('east');
   if (tiles.some((tile) => taken.has(keyOf(...tile)))) return refuse('taken');
   if (tiles.some((tile) => ring(...tile))) return refuse('wallLine'); // a wall will stand here (#58)
   if (tiles.some((tile) => !isGrass(...tile))) return refuse('water');
@@ -274,7 +282,9 @@ export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
   const { marble = 0, single, gift, people } = ORDER_SPECS[kind];
   if (gift && !statueWaits(city)) return { reason: 'noStatue', cost };
   if (hasTheOne(city, kind)) return { reason: single ?? 'onlyOne', cost };
-  if (people && city.population < people) return { reason: 'needsPeople', cost, people, population: city.population };
+  if (people && city.population < people && !(kind === 'circus' && city.endingDay !== null && city.endingDay !== undefined)) {
+    return { reason: 'needsPeople', cost, people, population: city.population };
+  }
   if (kind === 'city-wall' && hasWall(city)) return { reason: 'onlyOne', cost };
   if (isDistrict(kind) && kind !== 'city-wall' && !hasWall(city)) return { reason: 'needsWall', cost };
   if (isField(kind) && fieldsOf(city) >= scenarioOf(city).fields) return { reason: 'noField', cost };
@@ -517,7 +527,7 @@ export function placeOrder(city, plan) {
   city.denarii -= cost;
   if (marble) {
     city.stock.marble -= marble;
-    city.harbour.orders.marble.on = false; // nothing else uses it
+    if (!ORDER_SPECS[plan.kind].marblePerStage) city.harbour.orders.marble.on = false; // nothing else uses it
   }
   city.projects.push(project);
   decorGivesWay(city, [...project.tiles, ...(project.streets ?? [])]); // (#111)
@@ -528,10 +538,18 @@ export function placeOrder(city, plan) {
 // stands still at the end of a part until the city can pay the next.
 export function advanceProject(project, builders, gameSeconds, city = null) {
   const work = WORK[project.kind] * (project.kind === 'road' || project.kind === 'aqueduct' ? project.tiles.length : 1);
-  const { stages = 1, cost } = ORDER_SPECS[project.kind];
+  const { stages = 1, cost, marble = 0, marblePerStage } = ORDER_SPECS[project.kind];
   const paidFor = () => (project.paid ?? stages) / stages * 100;
-  if (city && project.progress >= paidFor() && city.denarii >= cost) {
+  // The circus (#174) pays its marble stage by stage; short of either
+  // money or marble it simply stands still, and nothing is lost.
+  const stageMarble = marblePerStage ? marble : 0;
+  if (city && project.progress >= paidFor() && project.paid < stages
+    && city.denarii >= cost && Math.floor(city.stock.marble) >= stageMarble) {
     city.denarii -= cost;
+    if (stageMarble) {
+      city.stock.marble -= stageMarble;
+      project.marble = (project.marble ?? 0) + stageMarble;
+    }
     project.cost += cost;
     project.paid += 1;
   }
@@ -546,7 +564,9 @@ export function newResidence(x, y, residents = 0) {
 export const updateWater = (city) => refreshWater(city, (building) => footprint(artFor(building), building.x, building.y));
 // Standing still because the next part is not paid for (#73)?
 export const waitsForMoney = (city, { kind, paid, progress }) => paid !== undefined
-  && progress >= paid / ORDER_SPECS[kind].stages * 100 && city.denarii < ORDER_SPECS[kind].cost;
+  && progress >= paid / ORDER_SPECS[kind].stages * 100
+  && (city.denarii < ORDER_SPECS[kind].cost
+    || (ORDER_SPECS[kind].marblePerStage && Math.floor(city.stock.marble) < ORDER_SPECS[kind].marble));
 
 // The site becomes part of the city. Returns what was added.
 export function completeProject(city, project) {
