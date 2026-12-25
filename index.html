@@ -570,6 +570,9 @@
     button:hover, select:hover { background: #f6e8c6; }
     button:focus-visible, select:focus-visible { outline: 3px solid #3f6a75; outline-offset: 2px; }
     button[aria-pressed="true"], button[aria-selected="true"] { background: #ecc049; }
+    /* Undo (#103). */
+    #undo { width: 40px; padding: 0; font-size: 1.2rem; line-height: 1; }
+    #undo[hidden] { display: none; }
     @media (max-width: 700px) {
       #topbar { padding: 5px 8px; }
       #brand h1 { display: none; }
@@ -659,6 +662,7 @@
       </label>
       <button id="settings" type="button" aria-controls="settings-sheet" aria-expanded="false"><img src="assets/ui/icon-settings.png" width="22" height="22" alt=""></button>
       <button id="news" type="button" hidden><img src="assets/ui/icon-news.png" width="22" height="22" alt=""></button>
+      <button id="undo" type="button" hidden>↶</button>
     </div>
     <button id="panel-toggle" type="button" aria-controls="side-panel" aria-expanded="false"></button>
     <aside id="side-panel" class="ui" aria-labelledby="panel-title">
@@ -712,6 +716,7 @@
           <button type="button" id="order-district-south"></button>
         </div>
         <button id="demolish" type="button"></button>
+        <button id="move" type="button"></button>
         <button id="ratings" type="button"></button>
         <button id="trade" type="button"></button>
         <button id="album" type="button"><img src="assets/ui/icon-album.png" width="22" height="22" alt=""><span id="album-label"></span></button>
@@ -870,7 +875,11 @@
         "./src/aqueduct.js": "./src/aqueduct.js?v=0.2.88",
         "./src/title-view.js": "./src/title-view.js?v=0.2.88",
         "./src/critters.js": "./src/critters.js?v=0.2.88",
-        "./src/critters-view.js": "./src/critters-view.js?v=0.2.88"
+        "./src/critters-view.js": "./src/critters-view.js?v=0.2.88",
+        "./src/undo.js": "./src/undo.js?v=0.2.88",
+        "./src/undo-view.js": "./src/undo-view.js?v=0.2.88",
+        "./src/move.js": "./src/move.js?v=0.2.88",
+        "./src/i18n-control.js": "./src/i18n-control.js?v=0.2.88"
       }
     }
   </script>

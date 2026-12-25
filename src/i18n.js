@@ -1,3 +1,5 @@
+import { controlWords } from './i18n-control.js';
+
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js).
 export const translations = {
@@ -1179,3 +1181,4 @@ const UNWALLED = {
 };
 export const unwalled = (locale, text) => UNWALLED[locale]
   .reduce((words, [from, to]) => words.replaceAll(from, to), text);
+for (const locale of Object.keys(controlWords)) Object.assign(translations[locale], controlWords[locale]);

@@ -15,6 +15,16 @@ const half = (cost) => Math.floor(cost / 2);
 export const orderOf = ({ kind }) => (kind === FARM_KIND ? 'farm' : kind);
 const tilesOfBuilding = (building) => footprint(artFor(building), building.x, building.y);
 
+// Why a building can be neither taken down nor moved (#103), or null. What
+// the city started with cannot be ordered again, and routes, saves and the
+// harbour count on it. Farms ordered before v0.2.58 kept no access, but
+// only ordered ones have jobs of their own.
+export function staysPut(building) {
+  const spec = ORDER_SPECS[orderOf(building)];
+  if ((!building.access && !building.jobs) || !spec) return 'original';
+  return spec.once ? 'forever' : null;
+}
+
 // The road to Rome and its bridge: x = 19, from the city entry down.
 const toRome = ({ x, y }) => x === 19 && y >= 9;
 
@@ -101,11 +111,8 @@ export function planDemolish(city, picked) {
       refund += half(ORDER_COSTS.road);
     }
     if (type === 'building') {
-      // What the city started with cannot be ordered again, and routes,
-      // saves and the harbour count on it. Farms ordered before v0.2.58
-      // kept no access, but only ordered ones have jobs of their own.
-      if ((!item.access && !item.jobs) || !ORDER_SPECS[orderOf(item)]) return { reason: 'original', tiles };
-      if (ORDER_SPECS[orderOf(item)].once) return { reason: 'forever', tiles };
+      const reason = staysPut(item);
+      if (reason) return { reason, tiles };
       refund += half(ORDER_COSTS[orderOf(item)] * (ORDER_SPECS[orderOf(item)].stages ?? 1));
       jobs += item.jobs ?? item.workersRequired ?? 0;
     }

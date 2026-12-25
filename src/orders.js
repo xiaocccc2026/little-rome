@@ -457,26 +457,24 @@ function roadTo(city, x, y) {
   return { plan: { kind: 'road', x, y, tiles, access: found.access } };
 }
 
-// The player points at a tile (#41). Bigger buildings may stand any way
-// that covers it: take one that works, the most centred first. Returns
-// { plan } or { reason, tiles, cost? }.
+// The ground for a building at a tile the player points at. Bigger ones may
+// stand any way that covers it: take one that works, the most centred first.
+export function groundAt(city, kind, x, y) {
+  const survey = surveyOf(city);
+  const [w, d] = ORDER_SPECS[kind].tiles;
+  const fronts = tilesOf(kind, x + w - 1, y + d - 1)
+    .sort((a, b) => Math.hypot(a[0] - x - (w - 1) / 2, a[1] - y - (d - 1) / 2)
+      - Math.hypot(b[0] - x - (w - 1) / 2, b[1] - y - (d - 1) / 2));
+  const tries = fronts.map((front) => checkSpot(survey, kind, ...front));
+  return tries.find(({ plan }) => plan) ?? tries[0];
+}
+
+// The player points at a tile (#41). Returns { plan } or
+// { reason, tiles, cost? }.
 export function planAt(city, kind, x, y) {
   if (!Object.hasOwn(ORDER_COSTS, kind)) throw new RangeError(`Unknown order: ${kind}`);
   if (isDistrict(kind)) return planOrder(city, kind); // wherever the player points
-  let result;
-  if (kind === 'road') {
-    result = roadTo(city, x, y);
-  } else if (kind === 'aqueduct') {
-    result = aqueductTo(city, x, y);
-  } else {
-    const survey = surveyOf(city);
-    const [w, d] = ORDER_SPECS[kind].tiles;
-    const fronts = tilesOf(kind, x + w - 1, y + d - 1)
-      .sort((a, b) => Math.hypot(a[0] - x - (w - 1) / 2, a[1] - y - (d - 1) / 2)
-        - Math.hypot(b[0] - x - (w - 1) / 2, b[1] - y - (d - 1) / 2));
-    const tries = fronts.map((front) => checkSpot(survey, kind, ...front));
-    result = tries.find(({ plan }) => plan) ?? tries[0];
-  }
+  const result = kind === 'road' ? roadTo(city, x, y) : kind === 'aqueduct' ? aqueductTo(city, x, y) : groundAt(city, kind, x, y);
   if (!result.plan) return result;
   const { rank, ...plan } = result.plan;
   const cost = costOf(kind, plan.tiles.length);
