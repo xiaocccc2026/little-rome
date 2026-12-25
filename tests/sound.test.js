@@ -14,7 +14,7 @@ import { volumesFrom } from '../src/volume-view.js';
 // Just enough Web Audio: it counts what is connected and runs a clock.
 function fake() {
   const made = { contexts: [], sources: [], gains: [] };
-  const param = () => ({ value: 0, target: null, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(value) { assert.ok(value > 0); }, setTargetAtTime(value) { this.target = value; } });
+  const param = () => ({ value: 0, target: null, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(value) { assert.ok(value > 0); }, setTargetAtTime(value) { this.target = value; }, cancelScheduledValues() {} });
   const node = (more = {}) => ({ connected: false, connect() { this.connected = true; }, disconnect() { this.connected = false; }, ...more });
   class Context {
     constructor() { Object.assign(this, { currentTime: 0, state: 'suspended', sampleRate: 100, destination: node() }); made.contexts.push(this); }
@@ -237,4 +237,22 @@ test('the street by day, by night and in the rain', () => {
   assert.equal(waiting(), VOICES.length);
   sound.setVolume('ambience', 0);
   assert.deepEqual([sound.sounding(), waiting()], [0, 0]);
+});
+
+test('an event tune plays once over the music, and only for who has music on (#162)', () => {
+  const { sound, made, pass } = start({ effects: 1, music: 1 });
+  assert.equal(sound.event('fire'), false); // nothing before the first touch
+  sound.touch();
+  pass(1);
+  const before = made.sources.length;
+  assert.equal(sound.event('fire'), true);
+  assert.ok(made.sources.length > before);
+  assert.equal(sound.event('fire'), false);
+  assert.throws(() => sound.event('nothing'), RangeError);
+  sound.setHidden(true);
+  assert.equal(sound.event('raid'), false);
+  sound.setHidden(false);
+  sound.setVolume('music', 0);
+  assert.equal(sound.event('raid'), false);
+  assert.equal(sound.play('fire'), true);
 });
