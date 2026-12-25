@@ -7,6 +7,7 @@
 import { ORDER_KINDS } from './orders.js';
 import { artFor, houseArt } from './city-art.js';
 import { daysWithout } from './record.js';
+import { beatChallenge } from './scenarios.js';
 import { VISITORS } from './visitors.js';
 
 const YEAR = 360;
@@ -27,6 +28,8 @@ export const BADGES = {
   ratings: { emblem: 'star', won: ({ cheered }) => cheered >= 60 },
   visitors: { emblem: 'mask', won: ({ visitors }) => VISITORS.every((id) => visitors.met[id] !== undefined) },
   senate: { emblem: 'senate', won: ({ senate }) => senate.kept >= 3 }, // (#116)
+  drought: { emblem: 'drought', won: (city) => beatChallenge(city, 'drought') }, // (#126)
+  poor: { emblem: 'poor', won: (city) => beatChallenge(city, 'poor') },
   arch: { emblem: 'arch', won: ({ built }) => built.arch >= 1 },
   arena: { emblem: 'arena', won: ({ built }) => built.arena >= 1 } // (#73)
 };

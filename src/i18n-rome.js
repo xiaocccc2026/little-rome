@@ -18,7 +18,17 @@ export const romeWords = {
     policy_festivals: '節慶經費', policy_festivals_low: '省著辦', policy_festivals_usual: '一般', policy_festivals_high: '辦豐盛',
     policyText_festivals_low: '節慶花費減半，天數也減半。', policyText_festivals_usual: '照平常辦節慶。', policyText_festivals_high: '節慶天數加倍，花費多六成。',
     policyFrom: '下個月開始。這個月還是「{now}」。', policyNext: '記下了，下個月開始。', policySame: '照這個月的做法繼續。',
-    badge_senate: '羅馬的朋友', badgeHow_senate: '在一座城裡完成三件元老院的委託'
+    badge_senate: '羅馬的朋友', badgeHow_senate: '在一座城裡完成三件元老院的委託',
+    // Difficulty, challenges and the gift of the last mayor (#126)
+    difficultyTitle: '難度', difficulty_easy: '輕鬆', difficulty_usual: '一般', difficulty_hard: '困難',
+    difficultyText_easy: '開局錢糧多一半，稅收多一成半，火災少一半。', difficultyText_usual: '照原本的步調。', difficultyText_hard: '開局錢糧少四成，稅收少一成半，火災比較多。',
+    giftTitle: '上一位市長留下的禮物', gift_coins: '一箱錢', gift_grain: '滿滿的糧', gift_fame: '好名聲',
+    giftText_coins: '開局多 500 第納里。', giftText_grain: '穀倉多 500 份糧食。', giftText_fame: '前 120 天，移民快四分之一。',
+    endingGift: '你留了一份禮物，下一座城可以帶走。', startChallenge: '挑戰：{name}', challengeLeft: '挑戰還有 {days} 天', challengeLate: '挑戰期限過了，還是可以做完',
+    start_drought: '乾旱的一年', startText_drought: '第一年田裡只收得到一半。先顧好糧食，再請人來。', startGoal_drought: '目標：{days} 天內到 650 人，拿徽章', titleTop_drought: '接下來就看雨什麼時候來。',
+    endingTitle_drought: '撐過了乾旱', start_poor: '空空的國庫', startText_poor: '城還在，錢快沒了。每一筆都要想清楚。', startGoal_poor: '目標：{days} 天內國庫存到 6000，拿徽章',
+    titleTop_poor: '接下來把國庫填滿吧。', endingTitle_poor: '國庫又滿了',
+    badge_drought: '等到雨來', badgeHow_drought: '「乾旱的一年」450 天內到 650 人', badge_poor: '白手起家', badgeHow_poor: '「空空的國庫」780 天內存到 6000'
   },
   en: {
     cityHall: 'City hall',
@@ -37,7 +47,16 @@ export const romeWords = {
     policy_festivals: 'Festival money', policy_festivals_low: 'Thrifty', policy_festivals_usual: 'Usual', policy_festivals_high: 'Lavish',
     policyText_festivals_low: 'Festivals cost half as much and last half as long.', policyText_festivals_usual: 'Festivals as usual.', policyText_festivals_high: 'Festivals last twice as long and cost 60% more.',
     policyFrom: 'Starts next month. This month is still “{now}”.', policyNext: 'Noted. It starts next month.', policySame: 'Things stay as they are this month.',
-    badge_senate: 'Friend of Rome', badgeHow_senate: 'Complete three commissions for the Senate in one city'
+    badge_senate: 'Friend of Rome', badgeHow_senate: 'Complete three commissions for the Senate in one city',
+    difficultyTitle: 'Difficulty', difficulty_easy: 'Gentle', difficulty_usual: 'Usual', difficulty_hard: 'Hard',
+    difficultyText_easy: 'Half as much money and food again to start with, 15% more tax, half the fires.', difficultyText_usual: 'The pace the game was made for.', difficultyText_hard: '40% less money and food to start with, 15% less tax, more fires.',
+    giftTitle: 'A gift from the last mayor', gift_coins: 'Coins', gift_grain: 'Grain', gift_fame: 'A good name',
+    giftText_coins: '500 more denarii to start with.', giftText_grain: '500 more rations in the granary.', giftText_fame: 'Newcomers arrive a quarter faster for the first 120 days.',
+    endingGift: ' You leave a gift that your next city can take along.', startChallenge: 'Challenge: {name}', challengeLeft: 'Challenge: {days} days left', challengeLate: 'The time for the badge is up, but you can still finish',
+    start_drought: 'The dry year', startText_drought: 'The fields bring in only half in the first year. See to the food first, then to newcomers.', startGoal_drought: 'Goal: 650 people within {days} days, for a badge', titleTop_drought: 'Now it only needs rain.',
+    endingTitle_drought: 'Through the dry year', start_poor: 'The empty treasury', startText_poor: 'The town still stands, but the money is almost gone. Every coin counts.', startGoal_poor: 'Goal: 6000 in the treasury within {days} days, for a badge',
+    titleTop_poor: 'Now fill the treasury.', endingTitle_poor: 'The treasury is full again',
+    badge_drought: 'Rain at last', badgeHow_drought: 'Reach 650 people within 450 days in “The dry year”', badge_poor: 'From nothing', badgeHow_poor: 'Save 6000 within 780 days in “The empty treasury”'
   },
   ja: {
     cityHall: '市庁舎',
@@ -56,6 +75,15 @@ export const romeWords = {
     policy_festivals: '祭りの費用', policy_festivals_low: '質素に', policy_festivals_usual: '普通', policy_festivals_high: '豪華に',
     policyText_festivals_low: '祭りの費用は半分、日数も半分です。', policyText_festivals_usual: 'いつもどおり祝います。', policyText_festivals_high: '祭りの日数が2倍になり、費用は6割増えます。',
     policyFrom: '来月から始まります。今月はまだ「{now}」です。', policyNext: '来月から始めます。', policySame: '今月のやり方を続けます。',
-    badge_senate: 'ローマの友', badgeHow_senate: '一つの都市で元老院の依頼を3件果たす'
+    badge_senate: 'ローマの友', badgeHow_senate: '一つの都市で元老院の依頼を3件果たす',
+    difficultyTitle: '難しさ', difficulty_easy: 'やさしい', difficulty_usual: '普通', difficulty_hard: '難しい',
+    difficultyText_easy: '最初のお金と食料が5割多く、税収は15%増え、火事は半分です。', difficultyText_usual: 'もとの進み方です。', difficultyText_hard: '最初のお金と食料が4割少なく、税収は15%減り、火事が増えます。',
+    giftTitle: '前の市長からの贈り物', gift_coins: 'お金', gift_grain: '食料', gift_fame: '良い評判',
+    giftText_coins: '最初のお金が500デナリウス増えます。', giftText_grain: '穀物庫の食料が500増えます。', giftText_fame: '最初の120日間、移住者が4分の1早く来ます。',
+    endingGift: '次の都市へ持っていける贈り物を残しました。', startChallenge: '挑戦：{name}', challengeLeft: '挑戦はあと{days}日', challengeLate: '挑戦の期限は過ぎましたが、最後まで続けられます',
+    start_drought: '日照りの年', startText_drought: '最初の年は畑の収穫が半分です。まず食料、それから移住者です。', startGoal_drought: '目標：{days}日以内に650人でバッジ', titleTop_drought: 'あとは雨を待つだけです。',
+    endingTitle_drought: '日照りを乗りこえた', start_poor: '空っぽの国庫', startText_poor: '町は残っていますが、お金がほとんどありません。一枚ずつ大切に。', startGoal_poor: '目標：{days}日以内に国庫へ6000でバッジ',
+    titleTop_poor: '次は国庫をいっぱいにしましょう。', endingTitle_poor: '国庫がまたいっぱいに',
+    badge_drought: '待っていた雨', badgeHow_drought: '「日照りの年」で450日以内に650人にする', badge_poor: '一からの出発', badgeHow_poor: '「空っぽの国庫」で780日以内に6000ためる'
   }
 };
