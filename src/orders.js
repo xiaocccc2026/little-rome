@@ -32,6 +32,9 @@ export const ORDER_SPECS = {
   prefecture: publicOrder('prefecture'),
   'small-temple': publicOrder('temple'), // (#72)
   clinic: publicOrder('clinic'),
+  // The village on the frontier begins without one (#107). Its picture is
+  // 3x3, so the ground is too. `single`: a city has one, and why not two.
+  theater: { ...publicOrder('theater'), tiles: [3, 3], single: 'oneTheater' },
   well: { cost: COSTS.well, tiles: [1, 1], jobs: 0, inside: true },
   // Workshops and what they work with (#53). Workshops may stand on either
   // side of the walls; clay is dug by the river.
@@ -48,7 +51,7 @@ export const ORDER_SPECS = {
   statue: { cost: COSTS.statue, tiles: [1, 1], jobs: 0, inside: true, gift: true },
   // Something big for a rich city (#73). The arena is paid in three parts,
   // each before its stage is built; a city has one, but may take it down.
-  arena: { cost: COSTS.arena, stages: 3, tiles: [5, 5], workersRequired: 100, monthlyMaintenance: 3, inside: true, single: true },
+  arena: { cost: COSTS.arena, stages: 3, tiles: [5, 5], workersRequired: 100, monthlyMaintenance: 3, inside: true, single: 'oneArena' },
   fountain: { cost: COSTS.fountain, tiles: [1, 1], workersRequired: 4, monthlyMaintenance: 1, inside: true },
   aqueduct: { cost: COSTS.aqueduct }, // for each tile, see src/aqueduct.js
   // More city (#52), see src/districts.js.
@@ -256,12 +259,17 @@ const isField = (kind) => kind === 'farm' || kind === 'vegetable-farm';
 const fieldsOf = (city) => city.buildings.filter(({ kind }) => kind === FARM_KIND || kind === 'vegetable-farm').length
   + city.projects.filter(({ kind }) => isField(kind)).length;
 
+// Is there one already, or a site for it, of what a city may have only one
+// of? A theater the city began with was never ordered (#107).
+export const hasTheOne = (city, kind) => Boolean(ORDER_SPECS[kind].once || ORDER_SPECS[kind].single)
+  && (city.built[kind] > 0 || [...city.projects, ...city.buildings].some((item) => item.kind === kind));
+
 // What keeps the city from ordering this at all, wherever it stands:
 // { reason, cost, ... }, or null when it can be paid for.
 export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
-  const { marble = 0, once, single, gift } = ORDER_SPECS[kind];
+  const { marble = 0, single, gift } = ORDER_SPECS[kind];
   if (gift && !statueWaits(city)) return { reason: 'noStatue', cost };
-  if ((once || single) && (city.built[kind] > 0 || city.projects.some((project) => project.kind === kind))) return { reason: single ? 'oneArena' : 'onlyOne', cost };
+  if (hasTheOne(city, kind)) return { reason: single ?? 'onlyOne', cost };
   if (kind === 'city-wall' && hasWall(city)) return { reason: 'onlyOne', cost };
   if (isDistrict(kind) && kind !== 'city-wall' && !hasWall(city)) return { reason: 'needsWall', cost };
   if (isField(kind) && fieldsOf(city) >= scenarioOf(city).fields) return { reason: 'noField', cost };

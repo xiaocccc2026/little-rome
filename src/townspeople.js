@@ -89,7 +89,9 @@ function workOf(city, home, index) {
     if (staffed) return staffed;
   }
   if (mix(home.x, home.y, index) % 100 < unemploymentRate(city) * 100) return null;
-  return pick(open.filter((building) => !building.public && building.kind !== 'well'));
+  // Only where somebody works: a well, the arch and a statue give no jobs
+  // (#108). What stood on the first day has none written down, but has them.
+  return pick(open.filter((building) => !building.public && building.jobs !== 0 && building.kind !== 'well'));
 }
 
 // { name, home, moved, near, job }: `job` is { is: 'work', at }, or

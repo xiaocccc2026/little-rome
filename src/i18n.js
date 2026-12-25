@@ -1,3 +1,4 @@
+import { insightWords } from './i18n-insight.js';
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js). Words of the stories: src/story-words.js.
 import { STORY_WORDS } from './story-words.js';
@@ -41,7 +42,7 @@ export const translations = {
     districtOffer: '{cost} 第納里 · 多 {count} 格', districtOpen: '已經蓋好', districtOnce: '這一區已經擴建了。', districtNeedsNorth: '先把北區蓋好，再過河。',
     'built_district-north': '北區打開了，舊的北牆拆掉了！', 'built_district-south': '對岸的新城區打開了！',
     'orderNoSpot_district-north': '現在的路到不了北牆，先拆一段路或幾棟建築。', 'orderNoSpot_district-south': '現在還不能蓋到對岸。',
-    advice_expand: '城裡快沒空地了，{building}可以多出 {count} 格，擴建吧。', advice_districtFarm: '{building}的地上有 {count} 樣東西，先拆掉才能圍牆。', advice_districtWay: '往{building}的路被 {count} 間住宅擋住，拆掉就能擴建。',
+    advice_expand: '城裡快沒空地了，{building}可以多出 {count} 格，擴建吧。', advice_districtFarm: '{building}的地上有 {count} 樣東西，先拆掉才能圍牆。', advice_farmFirst: '{building}那邊的農田得拆，可是拆了糧食就不夠吃。先在別的地方蓋一座農場。', advice_districtWay: '往{building}的路被 {count} 間住宅擋住，拆掉就能擴建。',
     goal_north: '擴建北區', goal_people1250: '人口到 1,250', goal_people1400: '人口到 1,400',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '河邊沒有接得到路的空地可以挖陶土，先往河岸鋪路。',
@@ -133,7 +134,9 @@ export const translations = {
     loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
     save: '儲存', language: '語言', gameSpeed: '遊戲速度',
     denarii: '第納里', population: '人口', temple: '神殿',
-    theater: '劇場', walls: '城牆', legion: '軍團',
+    theater: '建造劇場', label_theater: '劇場', built_theater: '劇場蓋好了，招募員去找演員了。', orderNoSpot_theater: '城牆裡沒有接得到路的 3×3 空地，先鋪一段路吧。',
+    about_theater: '看戲的地方，照顧得很遠。最好的房子少不了它。', spot_oneTheater: '一座城只有一座劇場。', codexStands: '城裡本來就有',
+    walls: '城牆', legion: '軍團',
     date: '日期', panel: '城市管理', orders: '下令', advisors: '顧問',
     versionNote: 'v0.2.7 以後的存檔都能讀', migrated: '已遷移 v0.2.7 存檔。',
     ordersHeading: '城市建設', data: '存檔', advisorHeading: '顧問報告',
@@ -194,7 +197,9 @@ export const translations = {
     resumed: '接著上次的城繼續。',
     updateReady: '有新版，按這裡更新', install: '裝到桌面', installed: '裝好了，從桌面的圖示打開。',
     installSteps: '1. 按 Safari 的「分享」。\n2. 選「加入主畫面」。\n桌面上的遊戲有自己的存檔，會從新的城開始。',
-    saved: '城市已儲存。', saveFailed: '儲存失敗，請檢查瀏覽器儲存空間。',
+    saved: '城市已儲存。', saveFailed: '沒存成功，瀏覽器不讓我們存。到「我的城市」按「匯出檔案」可以把城留下來。',
+    autosaveFailed: '沒辦法自動存檔。到「我的城市」按「匯出檔案」可以把城留下來。', leaveUnsaved: '這座城存不進去。再按一次同一個按鈕就不存，直接離開。想留著就先按「匯出檔案」。',
+    placeTrouble: '剛才沒有成功，城沒有變。請再試一次。', placeUnknown: '讀不到這裡的存檔',
     loaded: '城市已讀取。', loadFailed: '存檔讀取失敗。',
     noSave: '還沒有存檔可以讀取。', initialMessage: '羅馬小城欣欣向榮。',
     roadToRome: '通往羅馬', residents: '居民', needsRoad: '需要道路', construction: '施工',
@@ -425,7 +430,7 @@ export const translations = {
     districtOffer: '{cost} denarii · {count} more tiles', districtOpen: 'Already built', districtOnce: 'The city already has this district.', districtNeedsNorth: 'Finish the north first, then cross the river.',
     'built_district-north': 'The north is open and the old wall is gone!', 'built_district-south': 'The new district across the river is open!',
     'orderNoSpot_district-north': 'No street can reach the north wall. Remove a road or a few buildings first.', 'orderNoSpot_district-south': 'The far bank cannot be built yet.',
-    advice_expand: 'The city is running out of room. Expanding into {building} adds {count} tiles.', advice_districtFarm: 'Clear {count} from {building} before the wall can go up.', advice_districtWay: '{count} homes block the street to {building}. Clear them to expand.',
+    advice_expand: 'The city is running out of room. Expanding into {building} adds {count} tiles.', advice_districtFarm: 'Clear {count} from {building} before the wall can go up.', advice_farmFirst: 'A farm stands where {building} will go, and the city needs its food. Build another farm elsewhere first.', advice_districtWay: '{count} homes block the street to {building}. Clear them to expand.',
     goal_north: 'expand north', goal_people1250: 'reach 1,250 people', goal_people1400: 'reach 1,400 people',
     // Workshops (#53)
     'orderNoSpot_clay-pit': 'No free ground by the river that a road reaches. Build a road to the bank first.',
@@ -534,7 +539,9 @@ export const translations = {
     loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
     save: 'Save', language: 'Language', gameSpeed: 'Game speed',
     denarii: 'DENARII', population: 'POPULATION', temple: 'Temple',
-    theater: 'Theatre', walls: 'City walls', legion: 'Legion',
+    theater: 'Build theatre', label_theater: 'Theatre', built_theater: 'The theatre is open; its recruiter is looking for actors.', orderNoSpot_theater: 'No 3x3 plot inside the walls touches a road. Build a road first.',
+    about_theater: 'Where the city sees a play. It reaches far, and the best homes need one.', spot_oneTheater: 'A city has only one theatre.', codexStands: 'Here from the start',
+    walls: 'City walls', legion: 'Legion',
     date: 'DATE', panel: 'City management', orders: 'Orders', advisors: 'Advisors',
     versionNote: 'Reads saves from v0.2.7 on', migrated: 'Migrated the v0.2.7 save.',
     ordersHeading: 'Build the city', data: 'Saves', advisorHeading: 'Advisor report',
@@ -595,7 +602,9 @@ export const translations = {
     resumed: 'Welcome back to your city.',
     updateReady: 'New version: update now', install: 'Add to home screen', installed: 'Installed. Open it from its icon.',
     installSteps: '1. Tap Share in Safari.\n2. Choose "Add to Home Screen".\nThe game there keeps its own saves and starts a new city.',
-    saved: 'City saved.', saveFailed: 'The city could not be saved. Check the storage of your browser.',
+    saved: 'City saved.', saveFailed: 'The city was not saved: the browser would not store it. “My cities” can still save it to a file.',
+    autosaveFailed: 'Autosave is not working. “My cities” can still save the city to a file.', leaveUnsaved: 'This city cannot be saved. Press the same button again to leave it unsaved, or save it to a file first.',
+    placeTrouble: 'That did not work. Nothing has changed. Please try again.', placeUnknown: 'Could not read this place',
     loaded: 'City loaded.', loadFailed: 'The save could not be loaded.',
     noSave: 'There is no saved city to load.', initialMessage: 'Little Rome is flourishing.',
     roadToRome: 'Road to Rome', residents: 'Residents', needsRoad: 'Needs road', construction: 'Building',
@@ -826,7 +835,7 @@ export const translations = {
     districtOffer: '{cost}デナリウス・{count}マス増', districtOpen: '完成済み', districtOnce: 'この地区はもうあります。', districtNeedsNorth: '先に北区を完成させましょう。',
     'built_district-north': '北区が開き、古い北の城壁がなくなりました！', 'built_district-south': '対岸の新しい地区が開きました！',
     'orderNoSpot_district-north': '北の城壁まで道路が届きません。道路か建物を少し取り壊しましょう。', 'orderNoSpot_district-south': 'まだ対岸には建てられません。',
-    advice_expand: '空き地が残りわずかです。{building}へ広げると{count}マス増えます。', advice_districtFarm: '{building}の土地にあるもの{count}つを取り壊すと、城壁を建てられます。', advice_districtWay: '{building}への道路を住宅{count}軒がふさいでいます。取り壊すと広げられます。',
+    advice_expand: '空き地が残りわずかです。{building}へ広げると{count}マス増えます。', advice_districtFarm: '{building}の土地にあるもの{count}つを取り壊すと、城壁を建てられます。', advice_farmFirst: '{building}の土地にある畑を壊すと食料が足りなくなります。先に別の場所に農場を作りましょう。', advice_districtWay: '{building}への道路を住宅{count}軒がふさいでいます。取り壊すと広げられます。',
     goal_north: '北へ広げる', goal_people1250: '人口1,250人', goal_people1400: '人口1,400人',
     // Workshops (#53)
     'orderNoSpot_clay-pit': '川のそばに道路の届く空き地がありません。先に川岸へ道路を延ばしましょう。',
@@ -922,7 +931,9 @@ export const translations = {
     loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
     save: 'セーブ', language: '言語', gameSpeed: 'ゲーム速度',
     denarii: 'デナリウス', population: '人口', temple: '神殿',
-    theater: '劇場', walls: '城壁', legion: '軍団',
+    theater: '劇場を建てる', label_theater: '劇場', built_theater: '劇場ができました。採用係が役者を探しています。', orderNoSpot_theater: '城内に道路に面した3×3の空き地がありません。まず道路を敷きましょう。',
+    about_theater: '芝居を見る場所。遠くの家まで届き、いちばん良い家には欠かせません。', spot_oneTheater: '劇場は一つの都市に一つだけです。', codexStands: '最初からあります',
+    walls: '城壁', legion: '軍団',
     date: '日付', panel: '都市管理', orders: '命令', advisors: '顧問',
     versionNote: 'v0.2.7以降のセーブデータを読み込めます', migrated: 'v0.2.7 のセーブデータを移行しました。',
     ordersHeading: '都市の建設', data: 'セーブデータ', advisorHeading: '顧問の報告',
@@ -983,7 +994,9 @@ export const translations = {
     resumed: '前回の都市の続きです。',
     updateReady: '新しい版があります。更新する', install: 'ホーム画面に追加', installed: '追加しました。アイコンから開けます。',
     installSteps: '1. Safariの「共有」を押します。\n2.「ホーム画面に追加」を選びます。\nそちらのゲームは保存が別で、新しい町から始まります。',
-    saved: '都市をセーブしました。', saveFailed: 'セーブに失敗しました。ブラウザーの保存領域を確認してください。',
+    saved: '都市をセーブしました。', saveFailed: 'セーブできませんでした。「自分の都市」の「ファイルに保存」で都市を残せます。',
+    autosaveFailed: '自動セーブができません。「自分の都市」の「ファイルに保存」で都市を残せます。', leaveUnsaved: 'この都市はセーブできません。同じボタンをもう一度押すと、セーブせずに離れます。残すなら先に「ファイルに保存」を。',
+    placeTrouble: 'うまくいきませんでした。都市は変わっていません。もう一度お試しください。', placeUnknown: 'ここのセーブを読めません',
     loaded: '都市をロードしました。', loadFailed: 'セーブデータをロードできませんでした。',
     noSave: 'ロードできるセーブデータがありません。', initialMessage: '小さなローマは繁栄しています。',
     roadToRome: 'ローマへの道', residents: '住民', needsRoad: '道路が必要', construction: '建設中',
@@ -1200,6 +1213,7 @@ const ALONE = { are: 'is', move: 'moves', block: 'blocks' };
 const SINGLE = new RegExp(`(?<![\\d,.])1 (more )?(${Object.keys(ONE).join('|')})\\b(?: (${Object.keys(ALONE).join('|')})\\b)?`, 'g');
 export const counted = (locale, text) => (locale !== 'en' ? text
   : text.replace(SINGLE, (_, more = '', word, verb) => `1 ${more}${ONE[word]}${verb ? ` ${ALONE[verb]}` : ''}`));
+for (const locale of Object.keys(insightWords)) Object.assign(translations[locale], insightWords[locale]);
 
 // The numbers put into a sentence get their thousands commas; a year does not.
 export const withCommas = (name, value) => (typeof value === 'number' && value >= 1000 && name !== 'year' ? value.toLocaleString('en-US') : value);

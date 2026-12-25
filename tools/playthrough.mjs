@@ -24,9 +24,9 @@ export function dice(seed) {
 }
 
 // Builds whatever comes to mind and now and then pulls something down.
-// The landmarks (#73) stay out of the draw: every new kind would change all
+// The landmarks (#73) and the theater (#107) stay out of the draw: every new kind would change all
 // the rolls after it, and the numbers could not be compared with older ones.
-const WILD_KINDS = ORDER_KINDS.filter((kind) => !['arena', 'fountain', 'aqueduct'].includes(kind));
+const WILD_KINDS = ORDER_KINDS.filter((kind) => !['arena', 'fountain', 'aqueduct', 'theater'].includes(kind));
 export function wild(seed) {
   const roll = dice(seed);
   const pick = (list) => list[Math.floor(roll() * list.length)];

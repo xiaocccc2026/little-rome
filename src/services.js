@@ -11,7 +11,8 @@ import { calculateHealthCoverage } from './health.js';
 import { calculateWaterCoverage } from './water.js';
 
 // How far each building reaches, in tiles walked along the grid. The
-// temple, theater and market cannot be ordered, so they reach far. Prefects
+// temple and market cannot be ordered and a city has one theater, so they
+// reach far. Prefects
 // keep fires away (#44, src/events.js); no house level needs them.
 export const SERVICE_RANGE = {
   well: 6, market: 16, temple: 16, school: 8, bathhouse: 8, library: 9, theater: 16, prefecture: 8,

@@ -15,6 +15,7 @@ import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
 import { ORDER_COSTS, ORDER_SPECS, springFor, updateWater } from './orders.js';
 import { isStories } from './stories.js';
+import { FIXED_ROUTE_TILES } from './street-life.js';
 import { GOODS } from './trade.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
@@ -98,6 +99,9 @@ export function restoreCity(saved) {
   for (const list of ['roads', 'residences', 'buildings', 'walls', 'projects']) {
     if (!Array.isArray(state[list]) || !state[list].every(isPlaced)) fail(list);
   }
+  // Somebody walks these for ever; the map cannot be drawn without them (#103).
+  const paved = new Set(state.roads.map(({ x, y }) => `${x},${y}`));
+  if (![...FIXED_ROUTE_TILES].every((tile) => paved.has(tile))) fail('roads');
   if (!state.residences.every((home) => isAmount(home.residents) && isAmount(home.capacity)
     && Number.isInteger(home.level) && home.level >= 0 && home.level <= MAX_HOUSE_LEVEL)) fail('residents');
   if (!Object.keys(ORDER_COSTS).every((kind) => isAmount(state.built[kind])) || !state.goalsMet.every((id) => typeof id === 'string')) fail('goals');

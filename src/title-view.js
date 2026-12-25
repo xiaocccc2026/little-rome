@@ -8,8 +8,9 @@ import { PLACES } from './places.js';
 export const freePlace = (records, playing) => PLACES.find((place) => place !== playing && !records[place]) ?? null;
 
 // `facts()` is the line about the city that waits, or null when there is none
-// yet. `onBegin` and `onNew` say whether a city was begun.
-export function createTitleView({ app, screen, t, facts, onBegin, onNew, onPlaces, onClose }) {
+// yet. `onBegin` and `onNew` say whether a city was begun. `music` is a
+// button for the tune: { name(), toggle() } (#118).
+export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, onPlaces, onClose }) {
   const element = (tag, parent, className) => {
     const made = document.createElement(tag);
     if (tag === 'button') made.type = 'button';
@@ -26,6 +27,7 @@ export function createTitleView({ app, screen, t, facts, onBegin, onNew, onPlace
   const others = element('div', box);
   const fresh = element('button', others);
   const cities = element('button', others);
+  const tune = element('button', box, 'title-music');
   let open = !screen.hidden;
   let ready = false;
   let busy = false;
@@ -40,6 +42,7 @@ export function createTitleView({ app, screen, t, facts, onBegin, onNew, onPlace
     fresh.textContent = t('openNew');
     fresh.hidden = !line;
     cities.textContent = t('places');
+    tune.textContent = `♪ ${music.name()}`;
     note.textContent = ready ? '' : t('loading');
     // The city they would leave is only there once the game has loaded.
     fresh.disabled = cities.disabled = !ready || busy;
@@ -67,6 +70,10 @@ export function createTitleView({ app, screen, t, facts, onBegin, onNew, onPlace
   go.addEventListener('click', press(() => (facts() ? true : onBegin())));
   fresh.addEventListener('click', press(onNew));
   cities.addEventListener('click', press(onPlaces));
+  tune.addEventListener('click', () => {
+    music.toggle();
+    render();
+  });
 
   return {
     get isOpen() { return open; },

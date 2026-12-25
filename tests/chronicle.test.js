@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PHOTOS_KEPT, createAlbum, photoArea, photoToDrop } from '../src/album.js';
+import { createNewsSheet } from '../src/chronicle-view.js';
 import { ISSUES_KEPT, isChronicle, startChronicle, writeIssue } from '../src/chronicle.js';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { createGameState } from '../src/game-state.js';
 import { translations } from '../src/i18n.js';
 import { createSaveStore } from '../src/save.js';
 import { storyParams } from '../src/families.js';
+import { createSettings } from '../src/settings.js';
 import { playCity } from './play-city.mjs';
 
 const freshCity = () => {
@@ -104,6 +106,71 @@ test('the 41st picture drops one from the middle, never the first', async () => 
   assert.equal(album.kept, false);
   await album.clear();
   assert.deepEqual(await album.list(), []);
+});
+
+test('emptying an album takes the pictures another page added too (#108)', async () => {
+  const { photos } = createSaveStore({ appVersion: '1' });
+  const [one, two] = [createAlbum(photos), createAlbum(photos)];
+  await one.add({ city: 1, day: 90, population: 1, image: 'a', at: 1 });
+  await two.add({ city: 1, day: 180, population: 1, image: 'b', at: 2 });
+  await two.add({ city: 2, day: 90, population: 1, image: 'c', at: 3, place: 1 });
+  await two.setCover(0, 'd');
+  await one.clear(0);
+  assert.deepEqual((await photos.all()).map(({ image }) => image), ['c']);
+  assert.equal(await createAlbum(photos).cover(0), null);
+});
+
+// Just enough of a page for the sheet of the paper.
+function fakeElement() {
+  const classes = new Set();
+  const heard = {};
+  return {
+    hidden: false, append() {}, replaceChildren() {}, setAttribute() {},
+    classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), contains: (name) => classes.has(name) },
+    addEventListener: (name, listener) => { heard[name] = listener; },
+    click: () => heard.click()
+  };
+}
+
+test('the red dot is for each city, survives a reload and stays off while reading (#108)', (t) => {
+  globalThis.document = { createElement: fakeElement };
+  t.after(() => { delete globalThis.document; });
+  const kept = new Map();
+  const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+  const cityWith = (id) => {
+    const city = createGameState();
+    startChronicle(city, id);
+    city.gameDay = 31;
+    writeIssue(city);
+    return city;
+  };
+  // Opening the page again: only the browser's storage is the same.
+  const open = (city) => {
+    const settings = createSettings({ storage: () => storage });
+    const [sheet, button] = [Object.assign(fakeElement(), { hidden: true }), fakeElement()];
+    const news = createNewsSheet({
+      sheet, button, city, t: (key) => key, fill: (key) => key, dateText: String, wordsFor: (params) => params, onOpen() {},
+      read: () => settings.get('newsRead'), onRead: (newsRead) => settings.set({ newsRead })
+    });
+    news.render();
+    return { ...news, button, dot: () => button.classList.contains('unread') };
+  };
+  const [rome, ostia] = [cityWith(1), cityWith(2)];
+  const page = open(rome);
+  assert.equal(page.dot(), true);
+  page.button.click();
+  assert.equal(page.dot(), false);
+  assert.equal(open(rome).dot(), false, 'after a reload');
+  assert.equal(open(ostia).dot(), true, 'the same month in another city');
+  rome.gameDay = 61;
+  writeIssue(rome);
+  page.render();
+  assert.equal(page.dot(), false, 'it came out while the paper was open');
+  page.close();
+  rome.gameDay = 91;
+  writeIssue(rome);
+  page.render();
+  assert.equal(page.dot(), true);
 });
 
 test('the same day again replaces the picture; many short cities still fit', async () => {

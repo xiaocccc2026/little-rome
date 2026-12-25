@@ -4,6 +4,11 @@ import { readFileSync } from 'node:fs';
 import { createSettings, parseSettings } from '../src/settings.js';
 import { EFFECTS, EFFECT_NAMES, endOf } from '../src/sound-kit.js';
 import { MOST_AT_ONCE, createSound } from '../src/sound.js';
+import { TAPS, tapOf } from '../src/tap-sounds.js';
+import { VOICES, hissesAt } from '../src/street-sounds.js';
+import { ORDER_KINDS } from '../src/orders.js';
+import { createGameState } from '../src/game-state.js';
+import { isDistrict } from '../src/districts.js';
 import { volumesFrom } from '../src/volume-view.js';
 
 // Just enough Web Audio: it counts what is connected and runs a clock.
@@ -120,7 +125,7 @@ test('nothing piles up while it plays for ten minutes', () => {
     most = Math.max(most, sound.sounding());
   }
   assert.ok(most < 60, `${most} at once`);
-  assert.ok(waiting() <= 4);
+  assert.ok(waiting() <= VOICES.length + 1);
   assert.ok(made.sources.length > 2000);
   assert.ok(made.sources.filter(({ over, connected }) => over && connected).length === 0);
   assert.ok(made.gains.filter(({ connected }) => connected).length < 70);
@@ -181,4 +186,55 @@ test('volumes are kept; the old setting for the street sounds still counts', () 
   assert.equal(volumesFrom(createSettings({ storage: () => ({ getItem: () => '{"music":false}' }), languages: [] })).music, 0);
   const old = createSettings({ storage: () => ({ getItem: () => '{"sound":true}' }), languages: [] });
   assert.equal(volumesFrom(old).ambience, 0.7);
+});
+
+test('every building has a sound of its own when it is tapped', () => {
+  const seen = new Set();
+  const things = [...ORDER_KINDS, ...createGameState().buildings.map(({ kind }) => kind)]
+    .filter((kind) => !['road', 'aqueduct', 'housing', 'farm', 'statue'].includes(kind) && !isDistrict(kind));
+  for (const kind of things) {
+    assert.notEqual(tapOf({ kind }), 'other', kind);
+    seen.add(JSON.stringify(TAPS[tapOf({ kind })]));
+  }
+  assert.equal(seen.size, new Set(things).size);
+  assert.equal(tapOf({ residents: 4 }), 'house');
+  assert.equal(tapOf({ kind: 'market', complete: false }), 'site');
+  assert.equal(tapOf({ kind: 'market', fire: 3 }), 'fire');
+  assert.equal(tapOf({ kind: 'toString' }), 'other');
+  for (const [name, notes] of Object.entries(TAPS)) {
+    assert.ok(endOf(notes) <= 1.2, name);
+    for (const { from, to, length, loud } of notes) assert.ok(from > 60 && to > 60 && from < 5000 && length > 0 && loud > 0 && loud <= 0.45, name);
+  }
+  const { sound, pass } = start({ effects: 1 });
+  assert.equal(sound.tap({ kind: 'market' }), false);
+  sound.touch();
+  assert.equal(sound.tap({ kind: 'market' }), true);
+  assert.equal(sound.tap({ kind: 'market' }), false);
+  assert.equal(sound.tap({ kind: 'school' }), true);
+  pass(2);
+  assert.equal(sound.sounding(), 0);
+});
+
+test('the street by day, by night and in the rain', () => {
+  const heard = (around) => VOICES.filter(({ when }) => when(around)).map(({ name }) => name);
+  assert.deepEqual(heard({ night: false, weather: 'clear', season: 'spring' }), ['bird', 'market', 'children']);
+  assert.deepEqual(heard({ night: true, weather: 'clear', season: 'spring' }), ['cricket', 'owl']);
+  assert.deepEqual(heard({ night: true, weather: 'snow', season: 'winter' }), ['owl']);
+  assert.deepEqual(heard({ night: false, weather: 'rain', season: 'autumn' }), ['market', 'thunder']);
+  for (const { notes } of VOICES) for (const { from, to, length, loud } of notes(() => 0.5)) assert.ok(from > 0 && to > 0 && length > 0 && loud > 0 && loud <= 0.5);
+  const { sound, made, pass, waiting } = start({ ambience: 1 });
+  sound.touch();
+  pass(1);
+  sound.setWeather('rain');
+  const [murmur, rain] = made.gains.filter(({ gain }) => gain.target !== null).slice(-2);
+  assert.equal(murmur.gain.target, hissesAt({ night: false, weather: 'rain' }).murmur);
+  assert.ok(rain.gain.target > 0);
+  sound.setNight(true);
+  assert.ok(murmur.gain.target < 0.01);
+  sound.setWeather('clear');
+  assert.equal(rain.gain.target, 0);
+  pass(60);
+  assert.equal(waiting(), VOICES.length);
+  sound.setVolume('ambience', 0);
+  assert.deepEqual([sound.sounding(), waiting()], [0, 0]);
 });

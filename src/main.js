@@ -45,13 +45,16 @@ import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
 import { createPostcardSheet } from './postcard-sheet.js';
 import { litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
+import { SIGNS, createInfoView } from './info-view.js';
+import { createDetailCard } from './details-view.js';
+import { startOf as orderFor } from './details.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { homeText, personText } from './people-talk.js';
 import { citizenOf, citizens } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
+  ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
 } from './orders.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { createEndingView } from './ending-view.js';
@@ -76,7 +79,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.90';
+const APP_VERSION = '0.2.91';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -122,8 +125,11 @@ const updateButton = document.getElementById('update');
 const installButton = document.getElementById('install');
 const installSteps = document.getElementById('install-steps');
 const messageText = document.getElementById('message-text');
-// Long news takes two lines on a phone: what stands above it moves up.
-new ResizeObserver(() => document.documentElement.style.setProperty('--message', `${messageBar.offsetHeight}px`)).observe(messageBar);
+// Long news or a long goal takes two lines on a phone: what stands above
+// them moves up.
+for (const [name, bar] of [['--message', messageBar], ['--goal', document.getElementById('goal-bar')]]) {
+  new ResizeObserver(() => document.documentElement.style.setProperty(name, `${bar.offsetHeight}px`)).observe(bar);
+}
 const ordersTab = document.getElementById('orders-tab');
 const advisorsTab = document.getElementById('advisors-tab');
 const ordersSection = document.getElementById('orders-section');
@@ -336,7 +342,8 @@ ratingsButton.addEventListener('click', () => ratingSheet.open());
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
   sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
-  city, t, fill, dateText: monthText, wordsFor: (params) => storyParams(params, { t, locale: activeLocale }), onOpen: () => clearTheView()
+  city, t, fill, dateText: monthText, wordsFor: (params) => storyParams(params, { t, locale: activeLocale }), onOpen: () => clearTheView(),
+  read: () => settings.get('newsRead'), onRead: (newsRead) => settings.set({ newsRead })
 });
 const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
@@ -346,7 +353,7 @@ const places = createPlaces({
   store: saveStore, album, restore: restoreCity, appVersion: APP_VERSION,
   // Another page plays on from here: save once more, then stand still.
   onAsked: () => {
-    const saving = autosaveOn && !elsewhere ? saveCity(slotsOf(place).auto) : Promise.resolve();
+    const saving = autosaveOn && !elsewhere ? saveCity('auto') : Promise.resolve();
     standStill();
     return saving;
   },
@@ -385,6 +392,27 @@ const settingsSheet = createSettingsSheet({
     clearTheView();
     setPanelTab('orders');
     tutorial.replay();
+  }
+});
+
+// The info map and what a tap on a building tells (#128).
+const buildingName = (kind) => t(`label_${kind}`) ?? t({ 'wheat-farm': 'label_farm' }[kind] ?? kind);
+const infoView = createInfoView({
+  button: document.getElementById('info'), bar: document.getElementById('info-bar'), city, t, fill, nameOf: buildingName,
+  onOpen: () => clearTheView(), onChange: (map) => sceneView?.showInfo(map),
+  onBuild: ({ order: kind, turn }) => startOrder(kind, turn)
+});
+const detailCard = createDetailCard({
+  card: document.getElementById('detail-card'), city, t, fill, nameOf: buildingName, onClose: () => sceneView?.select(null),
+  onAct: (act) => {
+    if (act.trade) {
+      openTrade();
+      return;
+    }
+    const { order: kind, turn, at, tooFar } = orderFor(city, act);
+    if (at) startOrderAt(kind, at);
+    else startOrder(kind, turn);
+    if (tooFar && order) showMessage('detailTooFar');
   }
 });
 
@@ -465,6 +493,7 @@ function updateLanguage() {
     document.getElementById(`order-${kind}`).append(more);
   }
   document.getElementById('order-city-wall').hidden = scenarioOf(city).walls;
+  document.getElementById('order-theater').hidden = scenarioOf(city).theater; // it has one already (#107)
   orderGroups.forEach((button) => { button.textContent = t(`group_${button.dataset.group}`); });
   demolishButton.textContent = t('demolish');
   tradeButton.textContent = t('trade');
@@ -479,6 +508,8 @@ function updateLanguage() {
   installSteps.textContent = t('installSteps');
   document.getElementById('codex').textContent = t('codex');
   codexSheet.render();
+  infoView.render();
+  detailCard.render();
   placesButton.textContent = t('places');
   placesSheet.render();
   startSheet.render();
@@ -620,7 +651,7 @@ function refuseOrder(kind, { reason, things, ...lacking }) {
   const houses = clearing && clearing.every(({ type }) => type === 'house');
   if (reason === 'noMoney') showMessage('orderNoMoney', lacking);
   else if (reason === 'noMarble') showMessage('orderNoMarble', lacking);
-  else if (reason === 'onlyOne' || reason === 'oneArena') showMessage(`spot_${reason}`);
+  else if (['onlyOne', 'oneArena', 'oneTheater'].includes(reason)) showMessage(`spot_${reason}`);
   else if (clearing) showMessage(houses ? 'advice_needClearing' : 'advice_needClearingMixed', { order: t(kind), count: clearing.length });
   else showMessage(`orderNoSpot_${kind}`);
 }
@@ -657,6 +688,20 @@ function clearTheView() {
 function startOrder(kind, turn = 0) {
   clearTheView();
   suggestSpot(kind, turn);
+}
+
+// An order that begins at a tile the game already knows.
+function startOrderAt(kind, [x, y]) {
+  const { plan } = planAt(city, kind, x, y);
+  if (!plan || !sceneView) {
+    startOrder(kind);
+    return;
+  }
+  clearTheView();
+  order = { kind, turn: 0, choices: orderChoices(city, kind).length, plan };
+  sceneView.showPreview(plan);
+  renderOrderBar();
+  showMessage('spotHint');
 }
 
 function startDemolish(things = []) {
@@ -798,6 +843,9 @@ const volumeView = createVolumeView({ box: document.getElementById('settings-loo
 // Off when an existing save could not be read: never write over a city
 // the player might still get back.
 let autosaveOn = true;
+// No place of its own yet, because the saves could not be read when the page
+// opened (#103). The first save finds one.
+let unplaced = false;
 let elsewhere = false; // another page plays this city: this one stands still
 let titleView = null; // the opening screen (#94); nothing happens or is saved under it
 const elsewhereCard = document.getElementById('elsewhere');
@@ -822,6 +870,7 @@ takeHereButton.addEventListener('click', async () => {
   try {
     await places.takeOver(place);
     elsewhere = false;
+    unplaced = false;
     const record = (await places.list())[place];
     if (record) takeOver(record);
     else Object.assign(city, newCity());
@@ -839,16 +888,43 @@ takeHereButton.addEventListener('click', async () => {
   }
 });
 
-async function saveCity(slot) {
+// `which` is 'manual' or 'auto'. Throws unless the city is safely stored: a
+// save that did not happen must never look like one that did (#103).
+let untold = true; // the player has not heard yet that nothing is kept
+const saveCity = (which) => answered(storeCity(which), 10000);
+// A browser that never answers must not keep the player waiting either.
+function answered(promise, patience) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Storage did not answer')), patience); })
+  ]).finally(() => clearTimeout(timer));
+}
+async function storeCity(which) {
   const state = serializeCity(city);
   const summary = { population: city.population, budget: city.denarii };
-  if (!await places.isMine(placeOf(slot))) return;
-  await saveStore.save(slot, state, { locale: activeLocale, summary });
+  if (unplaced) {
+    place = await places.findPlace(place);
+    unplaced = false;
+    autosaveOn = true;
+  }
+  const at = place;
+  if (!await places.isMine(at)) {
+    if (await places.isElsewhere(at) && at === place) standStill();
+    throw new Error('This page does not have the city');
+  }
+  await saveStore.save(slotsOf(at)[which], state, { locale: activeLocale, summary });
   if (saveStore.backend === 'memory') throw new Error('Browser storage is unavailable');
+  untold = true;
 }
 
 function autosave() {
-  if (autosaveOn && !elsewhere && !titleView?.isOpen) perf.time('save', () => saveCity(slotsOf(place).auto)).catch((error) => console.warn('Could not autosave:', error));
+  if (!autosaveOn || elsewhere || titleView?.isOpen) return;
+  perf.time('save', () => saveCity('auto')).catch((error) => {
+    console.warn('Could not autosave:', error);
+    if (untold && !elsewhere) showMessage('autosaveFailed');
+    untold = false;
+  });
 }
 
 function takeOver(record) {
@@ -870,11 +946,11 @@ function showCity() {
 saveButton.addEventListener('click', async () => {
   saveButton.disabled = true;
   try {
-    await saveCity(slotsOf(place).manual);
+    await saveCity('manual');
     showMessage('saved');
   } catch (error) {
     console.error('Could not save city:', error);
-    showMessage('saveFailed');
+    if (!elsewhere) showMessage('saveFailed');
   } finally {
     saveButton.disabled = false;
   }
@@ -888,6 +964,11 @@ loadButton.addEventListener('click', async () => {
       showMessage('noSave');
       return;
     }
+    if (unplaced && !await places.claim(place)) {
+      showMessage('placeTaken');
+      return;
+    }
+    unplaced = false;
     takeOver(record);
     autosaveOn = true;
     showCity();
@@ -943,13 +1024,14 @@ restartButton.addEventListener('click', () => {
   startOver();
 });
 
-// "My cities" (#69). Leaving a city saves it first; if that fails, nobody
-// leaves. Says whether it worked.
+// "My cities" (#69). Leaving a city saves it first; if that fails, the player
+// decides. Says whether it worked.
 async function leaveCity() {
-  if (elsewhere || !autosaveOn || titleView?.isOpen) return true;
+  const fresh = city.gameDay === 1 && city.projects.length === 0;
+  if (elsewhere || (!autosaveOn && (!unplaced || fresh)) || titleView?.isOpen) return true;
   try {
     await sceneView?.takeCover().catch((error) => console.warn('Could not take a picture:', error));
-    await saveCity(slotsOf(place).auto);
+    await saveCity('auto');
     return true;
   } catch (error) {
     console.error('Could not save city:', error);
@@ -957,8 +1039,14 @@ async function leaveCity() {
     return false;
   }
 }
+let unsavedTo = null; // the place the player was told about: pressed again, the city is left unsaved
 async function goTo(next, record, start) {
-  if (!await leaveCity()) return;
+  if (!await leaveCity() && unsavedTo !== next) {
+    unsavedTo = next;
+    placesSheet.say('leaveUnsaved');
+    return;
+  }
+  unsavedTo = null;
   const state = record ? restoreCity(record.state) : newCity(start);
   if (!await places.claim(next)) {
     // Taken a moment ago by another page. Back to where we were.
@@ -968,6 +1056,7 @@ async function goTo(next, record, start) {
     return;
   }
   place = next;
+  unplaced = false;
   elsewhere = false;
   autosaveOn = true;
   Object.assign(city, state);
@@ -980,7 +1069,8 @@ async function goTo(next, record, start) {
 }
 const placesButton = document.getElementById('places');
 const placesSheet = createPlacesSheet({
-  sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => clearTheView(),
+  sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => { unsavedTo = null; clearTheView(); },
+  live: () => (elsewhere || titleView?.isOpen ? null : serializeCity(city)),
   on: {
     open: async (next) => {
       const record = (await places.list())[next];
@@ -1000,8 +1090,10 @@ const placesSheet = createPlacesSheet({
       return showMessage('placeRemoved');
     },
     save: async (which) => {
-      if (which === place && !await leaveCity()) return;
-      const { name, text } = await places.exportFile(which);
+      // The city on the screen goes to the file as it is, stored or not. Not
+      // when its save could not be read: then that save is what matters.
+      const live = which === place && !elsewhere && (autosaveOn || unplaced) ? serializeCity(city) : null;
+      const { name, text } = await places.exportFile(which, live);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       link.download = name;
@@ -1058,7 +1150,7 @@ const lookForUpdate = watchForUpdate({ version: APP_VERSION, onNew: () => { upda
 updateButton.addEventListener('click', async () => {
   updateButton.disabled = true;
   try {
-    if (autosaveOn && !elsewhere && !titleView.isOpen) await saveCity(slotsOf(place).auto);
+    if (autosaveOn && !elsewhere && !titleView.isOpen) await saveCity('auto');
     location.reload();
   } catch (error) {
     console.error('Could not save before the update:', error);
@@ -1070,15 +1162,13 @@ updateButton.addEventListener('click', async () => {
 // Carry on with the last city. A browser that never answers must not
 // keep the game from opening.
 async function resumeCity() {
-  let timer;
+  unplaced = true;
   try {
-    const records = await Promise.race([
-      saveStore.list(),
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Storage did not answer')), 3000); })
-    ]);
+    const records = await answered(saveStore.list(), 3000);
     const newest = lastPlayed(records);
     if (newest) place = placeOf(newest.slot);
     elsewhere = !await places.claim(place);
+    unplaced = false;
     if (elsewhere) city.paused = true;
     if (!newest) return 'initialMessage';
     takeOver(newest);
@@ -1088,8 +1178,6 @@ async function resumeCity() {
     console.warn('Could not resume the last city:', error);
     autosaveOn = false;
     return 'loadFailed';
-  } finally {
-    clearTimeout(timer);
   }
 }
 const openingMessage = await resumeCity();
@@ -1114,8 +1202,10 @@ if (skipTitle) {
   document.getElementById('title-screen').hidden = true;
   app.classList.remove('titled');
 }
+sound.setTitle(!skipTitle);
 titleView = createTitleView({
   app, screen: document.getElementById('title-screen'), t,
+  music: { name: () => t(settings.get('music') ? 'musicOn' : 'musicOff'), toggle: () => volumeView.toggle('music') },
   facts: () => (untouched() ? null : [city.name, fill('placeFacts', { year: dateOf(city.gameDay).year, population: city.population.toLocaleString(activeLocale) })].filter(Boolean).join(' · ')),
   // The first city: the road to Rome, unless the other starts are open.
   onBegin: async () => {
@@ -2173,7 +2263,9 @@ const game = new Phaser.Game({
         fontFamily: LABEL_FONT, fontSize: labelSize(), color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
       function refreshSelection() {
-        if (selected) selectionLabel.setText(describe(selected));
+        if (!selected) return;
+        selectionLabel.setText(describe(selected).split('\n')[0]); // the card has the rest (#128)
+        detailCard.render();
       }
       // The ground a building looks after (#43), marked under everything.
       let rangeMarks = [];
@@ -2189,7 +2281,11 @@ const game = new Phaser.Game({
         followed = null;
         showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : [], thing ? rangeOf(thing) : undefined);
         selectionLabel.setVisible(Boolean(thing));
-        if (!thing) return;
+        if (!thing) {
+          detailCard.close();
+          return;
+        }
+        detailCard.show(thing);
         const art = thing.residents !== undefined ? houseArt(thing) : artOf(thing);
         const at = labelPoint(art, thing.x, thing.y);
         refreshSelection();
@@ -2200,7 +2296,52 @@ const game = new Phaser.Game({
         const reach = Math.max(0, camera.width / camera.zoom / 2 - half);
         selectionLabel.setPosition(
           Math.round(Phaser.Math.Clamp(at.x, middle - reach, middle + reach)), Math.round(at.y) + 6);
+        // Bring it out from under the card (#128).
+        const card = document.getElementById('detail-card').getBoundingClientRect();
+        const foot = cityIso(thing.x, thing.y);
+        const [footX, footY] = [(foot.x - camera.worldView.x) * camera.zoom, (foot.y + th / 2 - camera.worldView.y) * camera.zoom];
+        if (footX > card.left && footY > card.top) {
+          panTarget = { x: card.width < camera.width * 0.7 ? camera.midPoint.x + (footX - card.left + 40) / camera.zoom : camera.midPoint.x, y: card.width < camera.width * 0.7 ? camera.midPoint.y : foot.y + (camera.height - card.top) / 2 / camera.zoom - 20 };
+        }
       }
+      // The info map (#128): houses take the colour of their answer and a sign
+      // that says it without colour; what the question is not about goes grey.
+      const INFO_COLOURS = { good: 0x9be06a, fair: 0xffd84a, poor: 0xff6a6a };
+      let infoSigns = [];
+      const infoSign = (level) => {
+        const key = `info-${level}`;
+        if (this.textures.exists(key)) return key;
+        const texture = this.textures.createCanvas(key, 13, 13);
+        const context = texture.getContext();
+        context.fillStyle = PALETTE.K;
+        context.fillRect(0, 0, 13, 13);
+        context.fillStyle = PALETTE[{ good: 'G3', fair: 'Y1', poor: 'R' }[level]] ?? PALETTE.P3;
+        context.fillRect(1, 1, 11, 11);
+        context.fillStyle = level === 'poor' ? PALETTE.P3 : PALETTE.K;
+        const dots = { good: [[3, 6], [4, 7], [5, 8], [6, 7], [7, 6], [8, 5], [9, 4]], fair: [3, 4, 5, 6, 7, 8, 9].map((x) => [x, 6]),
+          poor: [3, 4, 5, 6, 7, 8, 9].flatMap((at) => [[at, at], [at, 12 - at]]) }[level];
+        dots.forEach(([x, y]) => context.fillRect(x, y, level === 'poor' ? 1 : 1, level === 'poor' ? 1 : 2));
+        texture.refresh();
+        return key;
+      };
+      const showInfo = (map) => {
+        infoSigns.forEach((sign) => sign.destroy());
+        infoSigns = [];
+        const paint = (sprite, colour) => {
+          if (!sprite?.setTint) return;
+          if (colour === null) sprite.clearTint();
+          else sprite.setTint(colour);
+        };
+        const pictures = [...houseSprites, ...[...buildingSprites].map(([building, { sprite }]) => [building, sprite])];
+        const helpers = new Set(map?.helpers);
+        for (const [thing, sprite] of pictures) {
+          const level = map?.levels.get(thing);
+          paint(sprite, !map ? null : level ? INFO_COLOURS[level] : helpers.has(thing) ? null : 0x8a8a8a);
+          if (!level) continue;
+          const at = labelPoint(thing.residents !== undefined ? houseArt(thing) : artOf(thing), thing.x, thing.y);
+          infoSigns.push(this.add.image(Math.round(at.x) - 6, Math.round(at.y) - 2, infoSign(level)).setOrigin(0, 0).setDepth(LABEL_DEPTH - 4));
+        }
+      };
       const { textures } = this;
       // The front-most picture with a solid pixel under the finger.
       function thingAt(screenX, screenY) {
@@ -2304,6 +2445,7 @@ const game = new Phaser.Game({
         const grid = gridAt(x, y);
         const type = thing && (thing.residents !== undefined ? 'house' : 'building');
         if (!tapWithOrder({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, thing && { type, item: thing })) {
+          if (thing) sound.tap(thing);
           // The ship and the dock open the trade sheet (#42).
           if (thing?.kind === 'dock' || onShip(x, y)) {
             select(null);
@@ -2460,7 +2602,7 @@ const game = new Phaser.Game({
           Object.assign(view, { art: stage, images: project.tiles.map((tile) => placeArt(aqueductSite(city, project.tiles, tile, project.progress), ...tile)) });
           return;
         }
-        const art = siteArt(artTiles(projectArt(project)), project.progress);
+        const art = siteArt(artTiles(projectArt(project)), project.progress, project.kind);
         if (view.art === art) return;
         view.images.forEach((image) => image.destroy());
         Object.assign(view, { art, images: [placeArt(art, project.x, project.y)] });
@@ -2738,10 +2880,10 @@ const game = new Phaser.Game({
       eventsView.update(0);
       // Animals and hearth smoke (#95), unless the player asked for calm.
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
-      if (settings.get('saver')) critters?.show(false);
       const storiesView = createStoriesView({ scene: this, city, cityIso, walkers: () => walkers });
       const festive = createFestiveView({ scene: this, city, cityIso, trees: standingTrees, calm, glow: SKY_DEPTH + 1 }); // (#102)
       const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
+      if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
           if (type === 'story') {
@@ -2768,12 +2910,15 @@ const game = new Phaser.Game({
       // The whole city as it stands, wherever the player is looking (#55).
       const wholeArea = () => photoArea([...city.walls, ...city.residences, ...city.buildings]
         .map(({ x, y }) => cityIso(x, y)), { width: groundWidth, height: groundHeight });
-      const standingSprites = (lit = new Map()) => this.children.list
+      // Not what the player is only trying out (#108): marks, a preview, and
+      // the old wall see-through because a new district would replace it.
+      const standingSprites = (lit = new Map(), walls = new Set(wallSprites.values())) => this.children.list
         .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
-          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
+          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff' && !texture.key.startsWith('mark-'))
+        .filter((sprite) => !preview.includes(sprite))
         .map((sprite) => {
           const { x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame } = sprite;
-          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame, light: lit.get(sprite) };
+          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha: walls.has(sprite) ? 1 : alpha, flipX, depth, frame, light: lit.get(sprite) };
         });
       const picture = (width) => takePhoto({
         area: wholeArea(), width, ground: groundTexture.canvas, sprites: standingSprites(), canvas: document.createElement('canvas')
@@ -2817,6 +2962,7 @@ const game = new Phaser.Game({
         isNight: () => sky.darkness > 0.5,
         takeCover: () => sky.byDay(() => picture(COVER_WIDTH)).then((image) => album.setCover(place, image)),
         showPreview,
+        showInfo,
         select,
         showDemolished,
         startProject: (project) => {
@@ -2897,11 +3043,13 @@ const game = new Phaser.Game({
         // Also while paused: a season half spread still finishes.
         if (ground.spreading) perf.time('season', () => ground.step());
         perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
-          paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity),
+          paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity) || infoView.isOpen,
           night: settings.get('night'), weather: settings.get('weather') && !settings.get('saver')
         }));
         setPace(this.game.loop, paceFor({ saver: settings.get('saver'), covered: titleView.isOpen }));
         sound.setNight(sky.darkness > 0.5);
+        sound.setTitle(titleView.isOpen);
+        sound.setWeather(sky.weather);
         running.forEach((sprite) => sprite.setFrame(Math.floor(this.time.now / 150) % 4));
         const arrow = preview.at(-1);
         if (arrow?.getData('top')) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
@@ -2958,13 +3106,14 @@ const game = new Phaser.Game({
           advanceVisitors(city);
           advanceRecord(city);
           critters?.settle();
-          if (settings.get('saver')) critters?.show(false); // new ones too
           festive.settle();
           riverLife?.settle();
+          if (settings.get('saver')) critters?.show(false); // new ones too
           showSpecial();
           clearRubble();
           checkGoals();
           ratingSheet.render();
+          infoView.render();
           showVisitors();
           renderStats();
           refreshSelection();
