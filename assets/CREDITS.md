@@ -320,3 +320,6 @@
 | `ui/emblem-star.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-trade.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-well.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/postcard-tall.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/postcard-wide.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/postmark.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

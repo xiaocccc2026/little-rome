@@ -24,7 +24,7 @@ import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
 import { promiseOf } from './petitions.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
-import { COVER_WIDTH, createAlbum, photoArea, takePhoto } from './album.js';
+import { COVER_WIDTH, createAlbum, drawPhoto, photoArea, takePhoto } from './album.js';
 import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
 import { takeCheer } from './city-rating.js';
 import { createRatingSheet } from './rating-sheet.js';
@@ -33,6 +33,9 @@ import { createPlacesSheet } from './places-sheet.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
+import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
+import { createPostcardSheet } from './postcard-sheet.js';
+import { litHomes } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
 import { homeText, personText } from './people-talk.js';
@@ -63,7 +66,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.82';
+const APP_VERSION = '0.2.83';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -373,6 +376,7 @@ function setPanelTab(tab) {
 }
 
 function setAppreciationMode(enabled) {
+  postcardSheet.close();
   if (enabled) {
     endOrder();
     closeSheets();
@@ -443,6 +447,7 @@ function updateLanguage() {
   panelClose.setAttribute('aria-label', t('close'));
   appreciationButton.textContent = t('appreciation');
   appreciationExit.textContent = t('restore');
+  postcardButton.textContent = t('cardMake');
   volumeView.render();
   renderStats();
   versionLabel.textContent = `v${APP_VERSION}`;
@@ -712,6 +717,20 @@ orderConfirm.addEventListener('click', () => {
   showMessage('orderPlaced', { cost: placed.project.cost });
   autosave();
 });
+// A postcard of the city, from the view without panels (#76).
+const postcardButton = document.getElementById('postcard');
+const postcardSheet = createPostcardSheet({
+  sheet: document.getElementById('postcard-sheet'), t, font: LABEL_FONT, ink: PALETTE.K, game: 'Little Rome',
+  name: () => city.name, rename: (name) => { city.name = name; },
+  facts: () => fill('cardFacts', { year: dateOf(city.gameDay).year, people: city.population.toLocaleString(activeLocale), season: t(currentSeason) }),
+  file: () => fileName({ year: dateOf(city.gameDay).year, season: currentSeason }),
+  isNight: () => sceneView.isNight(), shoot: (wish) => sceneView.shoot(wish),
+  onClose: () => {
+    autosave();
+    postcardButton.focus();
+  }
+});
+postcardButton.addEventListener('click', () => postcardSheet.open());
 appreciationButton.addEventListener('click', () => setAppreciationMode(true));
 appreciationExit.addEventListener('click', () => setAppreciationMode(false));
 document.addEventListener('keydown', (event) => {
@@ -1398,7 +1417,7 @@ const game = new Phaser.Game({
       // From afar a phone sees past the edge of the map. One patch of meadow,
       // made so that its sides meet, repeats there; it is painted the first
       // time someone looks (#85). It lies on the same grid as the map.
-      const spreadGrass = () => {
+      const meadow = () => {
         const [across, down] = [20, 20]; // tiles
         const [width, height] = [across * tw, down * th];
         const whole = { left: 0, top: 0, right: width, bottom: height };
@@ -1418,6 +1437,10 @@ const game = new Phaser.Game({
           farGrass.ground.setSeason(SEASON_GROUND[currentSeason]);
           farGrass.ground.show(whole);
         }
+        return { image: farGrass.texture.canvas, x: ox, y: oy };
+      };
+      const spreadGrass = () => {
+        const { width, height } = meadow().image;
         farGrass.images.forEach((image) => image.destroy());
         farGrass.images = [];
         // What the camera sees, and as much again for a drag.
@@ -2573,20 +2596,29 @@ const game = new Phaser.Game({
       };
 
       // The whole city as it stands, wherever the player is looking (#55).
-      const picture = (width) => {
-        const spots = [
-          ...city.walls, ...city.residences, ...city.buildings
-        ].map(({ x, y }) => cityIso(x, y));
-        const sprites = this.children.list
-          .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
-            && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
-          .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
-            x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
-          }));
-        return takePhoto({
-          area: photoArea(spots, { width: groundWidth, height: groundHeight }), width,
-          ground: groundTexture.canvas, sprites, canvas: document.createElement('canvas')
+      const wholeArea = () => photoArea([...city.walls, ...city.residences, ...city.buildings]
+        .map(({ x, y }) => cityIso(x, y)), { width: groundWidth, height: groundHeight });
+      const standingSprites = (lit = new Map()) => this.children.list
+        .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
+          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
+        .map((sprite) => {
+          const { x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame } = sprite;
+          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame, light: lit.get(sprite) };
         });
+      const picture = (width) => takePhoto({
+        area: wholeArea(), width, ground: groundTexture.canvas, sprites: standingSprites(), canvas: document.createElement('canvas')
+      });
+      // For a postcard (#76): the whole city or what is on screen.
+      const shoot = ({ shape, whole, night }) => {
+        const { x, y, width, height } = camera.worldView;
+        const area = cardArea({ shape, whole, box: wholeArea(), view: { left: x, top: y, width, height } });
+        const lit = new Map(night ? litHomes(city.residences, 1).map((home) => [houseSprites.get(home), { image: sky.lightOf(home) }]) : []);
+        const canvas = document.createElement('canvas');
+        perf.time('postcard', () => sky.byDay(() => drawPhoto({
+          area, width: cardFrame(shape).window[2], ground: groundTexture.canvas, meadow: meadow(), canvas,
+          sprites: standingSprites(lit), night: night && { ...CARD_NIGHT, torches: sky.torchesFor() }
+        })));
+        return canvas;
       };
       const photograph = () => {
         const facts = { city: city.chronicle.city, day: city.gameDay, population: city.population, place };
@@ -2610,6 +2642,8 @@ const game = new Phaser.Game({
       city.projects.forEach(showProject);
       sendMarketCrew();
       sceneView = {
+        shoot,
+        isNight: () => sky.darkness > 0.5,
         takeCover: () => sky.byDay(() => picture(COVER_WIDTH)).then((image) => album.setCover(place, image)),
         showPreview,
         select,

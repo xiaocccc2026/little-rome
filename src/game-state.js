@@ -106,6 +106,7 @@ function createGameState(scenario = 'road') {
   if (!start) throw new RangeError(`Unknown start: ${scenario}`);
   const city = {
     scenario,
+    name: '', // what the player calls it (#76)
     denarii: start.denarii,
     population: start.residents ?? 186,
     gameDay: 1,
