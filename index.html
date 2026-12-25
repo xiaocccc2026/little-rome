@@ -923,6 +923,7 @@
             this.load.image(`supply-warehouse-${fill}`, `assets/supply/warehouse-${fill}.webp`);
           }
           this.load.image('supply-market', 'assets/supply/market.webp');
+          this.load.image('supply-dock', 'assets/supply/dock.webp');
           this.load.image('farm-wheat', 'assets/farm/wheat.webp');
           this.load.image('farm-vineyard', 'assets/farm/vineyard.webp');
           this.load.image('workshop-pottery', 'assets/workshop/pottery.webp');
@@ -1836,34 +1837,42 @@
               g.fillStyle(0xb18452).fillRect(postX - 4, postY - 3, 8, 4);
             }
           };
-          drawDock(12, 8);
+          // External-image dock + merchant ship (one asset): stone quay
+          // and crane on land, hull in the river, cart and a few amphorae
+          // only (docks transfer goods, they do not store them). Anchored
+          // like other supply buildings; program dock/ship stays fallback.
+          if (this.textures.exists('supply-dock')) {
+            addSupplyBuilding('supply-dock', 13, 9, 3.4);
+          } else {
+            drawDock(12, 8);
 
-          const ship = cityIso(16, 10);
-          groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
-          polygon(g, [
-            { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
-            { x: ship.x + 22, y: ship.y + 16 }, { x: ship.x + 34, y: ship.y + 1 },
-            { x: ship.x + 23, y: ship.y + 6 }, { x: ship.x - 24, y: ship.y + 6 }
-          ], 0x563a2b, 1, 0x35271f, 1);
-          polygon(g, [
-            { x: ship.x - 23, y: ship.y }, { x: ship.x + 23, y: ship.y },
-            { x: ship.x + 17, y: ship.y + 7 }, { x: ship.x - 17, y: ship.y + 7 }
-          ], 0xb89c6d, 1, 0x6c4930, 0.9);
-          for (let plank = -2; plank <= 2; plank += 1) {
-            g.lineStyle(1, 0x76583a, 0.8).lineBetween(ship.x + plank * 8, ship.y + 1, ship.x + plank * 7, ship.y + 6);
+            const ship = cityIso(16, 10);
+            groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
+            polygon(g, [
+              { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
+              { x: ship.x + 22, y: ship.y + 16 }, { x: ship.x + 34, y: ship.y + 1 },
+              { x: ship.x + 23, y: ship.y + 6 }, { x: ship.x - 24, y: ship.y + 6 }
+            ], 0x563a2b, 1, 0x35271f, 1);
+            polygon(g, [
+              { x: ship.x - 23, y: ship.y }, { x: ship.x + 23, y: ship.y },
+              { x: ship.x + 17, y: ship.y + 7 }, { x: ship.x - 17, y: ship.y + 7 }
+            ], 0xb89c6d, 1, 0x6c4930, 0.9);
+            for (let plank = -2; plank <= 2; plank += 1) {
+              g.lineStyle(1, 0x76583a, 0.8).lineBetween(ship.x + plank * 8, ship.y + 1, ship.x + plank * 7, ship.y + 6);
+            }
+            g.lineStyle(2, 0x73533a, 0.9)
+              .lineBetween(ship.x - 34, ship.y + 5, ship.x - 40, ship.y + 13)
+              .lineBetween(ship.x - 32, ship.y + 12, ship.x - 40, ship.y + 20);
+            g.lineStyle(3, 0x6c4930).lineBetween(ship.x, ship.y - 2, ship.x, ship.y - 39);
+            polygon(g, [
+              { x: ship.x + 2, y: ship.y - 35 }, { x: ship.x + 27, y: ship.y - 14 },
+              { x: ship.x + 2, y: ship.y - 12 }
+            ], 0xb04a35, 1, 0x783c2d, 0.9);
+            polygon(g, [
+              { x: ship.x - 2, y: ship.y - 33 }, { x: ship.x - 24, y: ship.y - 14 },
+              { x: ship.x - 2, y: ship.y - 12 }
+            ], 0xe6d6a8, 1, 0x9d835d, 0.9);
           }
-          g.lineStyle(2, 0x73533a, 0.9)
-            .lineBetween(ship.x - 34, ship.y + 5, ship.x - 40, ship.y + 13)
-            .lineBetween(ship.x - 32, ship.y + 12, ship.x - 40, ship.y + 20);
-          g.lineStyle(3, 0x6c4930).lineBetween(ship.x, ship.y - 2, ship.x, ship.y - 39);
-          polygon(g, [
-            { x: ship.x + 2, y: ship.y - 35 }, { x: ship.x + 27, y: ship.y - 14 },
-            { x: ship.x + 2, y: ship.y - 12 }
-          ], 0xb04a35, 1, 0x783c2d, 0.9);
-          polygon(g, [
-            { x: ship.x - 2, y: ship.y - 33 }, { x: ship.x - 24, y: ship.y - 14 },
-            { x: ship.x - 2, y: ship.y - 12 }
-          ], 0xe6d6a8, 1, 0x9d835d, 0.9);
 
           landmarkLabels = [
             { key: 'temple', text: this.add.text(cityIso(2, 2).x, cityIso(2, 2).y - 122, t('temple'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
