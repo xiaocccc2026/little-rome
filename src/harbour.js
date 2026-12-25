@@ -104,8 +104,9 @@ export function settleShip(city) {
   city.harbour.last = {
     amounts: Object.fromEntries(rows.map(({ good, amount }) => [good, amount])), income, spending, net
   };
+  const amount = rows.reduce((sum, row) => sum + (row.way === 'sell' ? row.amount : 0), 0);
+  if (city.record) city.record.sold += amount; // for a badge (#75)
   if (city.harbour.sales) {
-    const amount = rows.reduce((sum, row) => sum + (row.way === 'sell' ? row.amount : 0), 0);
     city.harbour.sales = [...city.harbour.sales.filter(({ day }) => day > city.gameDay - YEAR), { day: city.gameDay, amount }];
   }
   noteSales(city, city.harbour.last.amounts);

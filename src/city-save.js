@@ -12,6 +12,7 @@ import { isPetitions } from './petitions.js';
 import { SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
 import { ORDER_COSTS } from './orders.js';
+import { isRecord, startingRecord } from './record.js';
 import { GOODS } from './trade.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
@@ -122,10 +123,12 @@ export function restoreCity(saved) {
   // Before v0.2.79 nobody kept the festivals and fires of the year (#72).
   Object.assign(state.events, { held: state.events.held ?? [], fires: state.events.fires ?? [] });
   if (!isEvents(state.events)) fail('events');
-  if (!isPetitions(state.petitions)) fail('petitions'); // none before v0.2.81 (#74): nobody has asked yet
+  if (!isPetitions(state.petitions)) fail('petitions'); // none before v0.2.82 (#74): nobody has asked yet
   if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');
+  if (!saved.record) state.record = startingRecord(state.gameDay); // before v0.2.81 (#75)
+  if (!isRecord(state.record)) fail('record');
   state.chronicle ??= null; // before v0.2.68 (#55)
   if (!isChronicle(state.chronicle)) fail('chronicle');
   if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined
