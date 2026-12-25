@@ -1,6 +1,7 @@
 // How shall the new city begin (#58)? Plain DOM; the starts themselves are
 // in src/scenarios.js.
 import { SCENARIO_IDS } from './scenarios.js';
+import { pictureUrl } from './picture-url.js';
 
 export function createStartSheet({ sheet, t }) {
   const element = (tag, parent, className) => {
@@ -37,7 +38,7 @@ export function createStartSheet({ sheet, t }) {
       button.dataset.start = id;
       button.disabled = id !== 'road' && !open;
       const image = element('img', button);
-      Object.assign(image, { src: `assets/ui/opening-${id}.png`, alt: '', width: 160, height: 96 });
+      Object.assign(image, { src: pictureUrl(`assets/ui/opening-${id}.png`), alt: '', width: 160, height: 96 });
       const words = element('span', button);
       element('b', words).textContent = t(`start_${id}`);
       element('span', words).textContent = t(`startText_${id}`);
