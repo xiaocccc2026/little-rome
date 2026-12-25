@@ -87,3 +87,10 @@ test('nobody sits under the aqueduct or on the spring', () => {
   for (const tile of [cat, bird]) assert.ok(!now.includes(String(tile)), String(tile));
   assert.notDeepEqual(pastureFor(crossed, TREES), pasture);
 });
+
+test('nobody sits on a flower bed the player put down', () => {
+  const { cats: [[cat]] } = yardsFor(grown, TREES);
+  const [x, y] = cat;
+  assert.ok(openGround(grown, TREES)(x, y));
+  assert.ok(!openGround({ ...grown, decor: [{ kind: 'flowers', x, y }] }, TREES)(x, y));
+});
