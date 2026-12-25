@@ -375,7 +375,7 @@
     .album-frame.large img { width: 960px; max-width: none; }
     .album-pages figcaption { margin: 6px 0; font-size: 0.88rem; font-weight: bold; text-align: center; }
     /* The codex (#75). */
-    #codex-sheet {
+    #codex-sheet, #diary-sheet {
       z-index: 5;
       top: 50%;
       left: 50%;
@@ -386,8 +386,14 @@
       padding: 12px;
       overflow: auto;
     }
-    #codex-sheet[hidden] { display: none; }
-    #codex-sheet h2 { margin: 0; font-size: 1rem; }
+    #codex-sheet[hidden], #diary-sheet[hidden], #diary-open[hidden] { display: none; }
+    /* What happened to one of the people (#160). */
+    #diary-sheet { width: min(400px, calc(100vw - 20px)); }
+    #diary-sheet ol { margin: 8px 0 0; padding: 0; list-style: none; }
+    #diary-sheet li { padding: 7px 0; border-top: 2px solid #dfc495; font-size: 0.88rem; line-height: 1.4; }
+    #diary-sheet li b { display: block; font-size: 0.8rem; color: #8c3828; }
+    #diary-open { position: absolute; z-index: 2; top: 0; left: 0; min-height: var(--tap, 32px); padding: 4px 12px; }
+    #codex-sheet h2, #diary-sheet h2 { margin: 0; font-size: 1rem; }
     #codex-sheet p { margin: 0 0 10px; font-size: 0.85rem; line-height: 1.4; }
     .codex-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0; }
     .codex-tabs button[aria-pressed="true"] { background: #ecc049; }
@@ -994,6 +1000,8 @@
     <section id="album-sheet" class="ui" role="dialog" aria-labelledby="album-title" hidden></section>
     <section id="year-sheet" class="ui" role="dialog" aria-labelledby="year-title" hidden></section>
     <section id="codex-sheet" class="ui" role="dialog" aria-labelledby="codex-title" hidden></section>
+    <section id="diary-sheet" class="ui" role="dialog" aria-labelledby="diary-title" hidden></section>
+    <button id="diary-open" type="button" hidden></button>
     <section id="places-sheet" class="ui" role="dialog" aria-labelledby="places-title" hidden></section>
     <section id="rating-sheet" class="ui" role="dialog" aria-labelledby="rating-title" hidden></section>
     <section id="cityhall-sheet" class="ui" role="dialog" aria-labelledby="cityhall-title" hidden></section>
@@ -1076,6 +1084,9 @@
         "./src/sky.js": "./src/sky.js?v=0.2.94",
         "./src/sky-view.js": "./src/sky-view.js?v=0.2.94",
         "./src/petitions.js": "./src/petitions.js?v=0.2.94",
+        "./src/diary.js": "./src/diary.js?v=0.2.94",
+        "./src/diary-words.js": "./src/diary-words.js?v=0.2.94",
+        "./src/diary-sheet.js": "./src/diary-sheet.js?v=0.2.94",
         "./src/street-talk.js": "./src/street-talk.js?v=0.2.94",
         "./src/river-raids.js": "./src/river-raids.js?v=0.2.94",
         "./src/harvests.js": "./src/harvests.js?v=0.2.94",
