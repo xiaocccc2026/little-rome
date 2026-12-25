@@ -22,7 +22,7 @@ import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.56';
+const APP_VERSION = '0.2.57';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 const translations = {
