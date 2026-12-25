@@ -102,6 +102,7 @@ export function restoreCity(saved) {
     || !isAmount(state.foodStock)) fail('stock');
   if (!isHarbour(state.harbour)) fail('harbour');
   if (!saved.routes) routesFromNow(state); // no neighbours before v0.2.90 (#106)
+  for (const town of Object.values(state.routes.towns ?? {})) town.paved ??= false; // ways that were never paved
   if (!isRoutes(state.routes)) fail('routes');
   for (const list of ['roads', 'residences', 'buildings', 'walls', 'projects']) {
     if (!Array.isArray(state[list]) || !state[list].every(isPlaced)) fail(list);

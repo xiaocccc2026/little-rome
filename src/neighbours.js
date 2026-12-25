@@ -2,7 +2,7 @@
 // one of them; from then on its carts come every month and trade, beside the
 // merchant ship, until the player stops them. Pure rules; the words and
 // buttons are on the trade sheet (src/trade-sheet.js).
-import { ROUTES } from './balance.js';
+import { PAVED, ROUTES } from './balance.js';
 import { GRANARY_CAPACITY } from './game-state.js';
 import { RATIONS_PER_SACK } from './harbour.js';
 import { scenarioOf } from './scenarios.js';
@@ -15,7 +15,7 @@ export const ROUTE_IDS = Object.keys(ROUTES);
 const MONTH = 30;
 const CARTS_DAY = 26; // of the month: after the ship, before the month is settled
 
-export const startingRoutes = () => ({ towns: Object.fromEntries(ROUTE_IDS.map((id) => [id, { open: false, on: false }])), month: -1, last: null });
+export const startingRoutes = () => ({ towns: Object.fromEntries(ROUTE_IDS.map((id) => [id, { open: false, on: false, paved: false }])), month: -1, last: null });
 
 const monthOf = (city) => Math.floor((city.gameDay - CARTS_DAY) / MONTH);
 // A city from before the neighbours owes nothing for the months behind it.
@@ -23,9 +23,13 @@ export function routesFromNow(city) {
   city.routes = { ...startingRoutes(), month: monthOf(city) };
 }
 
-// Can the way to this town be opened now? { cost } and, if not, what is `left` to save.
+// The most the carts of this town carry in a month.
+export const quotaOf = (city, id) => Math.floor(ROUTES[id].quota * (city.routes.towns[id].paved ? PAVED.carts : 1));
+
+// The next thing to pay for on this way: opening it, then paving it. { cost }
+// and what is `left` to save for it.
 export function routeCost(city, id) {
-  const { cost } = ROUTES[id];
+  const cost = ROUTES[id].cost * (city.routes.towns[id].open ? PAVED.cost : 1);
   return { cost, left: Math.max(0, cost - city.denarii) };
 }
 // Pays and opens; says whether it did. Opened ways trade from the next carts on.
@@ -34,6 +38,15 @@ export function openRoute(city, id) {
   if (town.open || routeCost(city, id).left > 0) return false;
   city.denarii -= ROUTES[id].cost;
   Object.assign(town, { open: true, on: true });
+  return true;
+}
+// Paves an open way, once.
+export function paveRoute(city, id) {
+  const town = city.routes.towns[id];
+  const { cost, left } = routeCost(city, id);
+  if (!town.open || town.paved || left > 0) return false;
+  city.denarii -= cost;
+  town.paved = true;
   return true;
 }
 export function toggleRoute(city, id) {
@@ -46,7 +59,7 @@ export function toggleRoute(city, id) {
 export function routePlan(city) {
   let money = Math.max(0, city.denarii);
   const stock = { ...city.stock };
-  const plan = ROUTE_IDS.map((id) => ({ id, ...ROUTES[id], ...city.routes.towns[id] }))
+  const plan = ROUTE_IDS.map((id) => ({ id, ...ROUTES[id], ...city.routes.towns[id], quota: quotaOf(city, id) }))
     .sort((a, b) => (GOODS[b.good].way === 'sell') - (GOODS[a.good].way === 'sell'));
   return plan.map(({ id, good, price, quota, open, on }) => {
     const { way } = GOODS[good];
@@ -88,11 +101,11 @@ export function settleRoutes(city) {
 
 // Rations a month the carts bring.
 export const foodByRoad = (city) => ROUTE_IDS.reduce((sum, id) => {
-  const { good, quota } = ROUTES[id];
   const { open, on } = city.routes.towns[id];
-  return sum + (good === 'wheat' && open && on ? quota * RATIONS_PER_SACK : 0);
+  return sum + (ROUTES[id].good === 'wheat' && open && on ? quotaOf(city, id) * RATIONS_PER_SACK : 0);
 }, 0);
 
 export const isRoutes = (routes) => Boolean(routes) && Number.isInteger(routes.month)
-  && ROUTE_IDS.every((id) => typeof routes.towns?.[id]?.open === 'boolean' && typeof routes.towns[id].on === 'boolean')
+  && ROUTE_IDS.every((id) => typeof routes.towns?.[id]?.open === 'boolean' && typeof routes.towns[id].on === 'boolean'
+    && typeof routes.towns[id].paved === 'boolean')
   && (routes.last === null || Number.isFinite(routes.last?.net));
