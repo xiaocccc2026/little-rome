@@ -2,7 +2,7 @@
 
 每張圖一行。不確定的就寫不確定；放廣告或商業使用之前，不確定的要先查清楚或刪掉。
 
-遊戲現在只載入 `buildings/`、`people/`、`pixel/` 的 PNG。`.webp` 是舊圖，遊戲已經不用。
+遊戲只載入 `buildings/`、`people/`、`pixel/` 的 PNG。
 
 「日期」是放進 repo 的日期。Phaser 3.90 從 jsDelivr 載入，MIT 授權。沒有放字型檔和音檔，環境音由程式即時合成。
 
@@ -37,16 +37,6 @@
 | `buildings/warehouse-2.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/warehouse-3.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/workshop-pottery.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
-| `farm/vineyard.webp` | 不確定，沒有紀錄 | 2026-12-23 | 不確定 |
-| `farm/wheat.webp` | 不確定，沒有紀錄 | 2026-12-23 | 不確定 |
-| `housing/house-0.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `housing/house-1.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `housing/house-2.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `housing/house-3.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `housing/house-4.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `housing/house-5.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `housing/house-6.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `housing/house-7.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
 | `people/builder.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-amphora.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/cart-empty.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -117,12 +107,3 @@
 | `pixel/water-north-1.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `pixel/water-south-0.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `pixel/water-south-1.png` | `tools/generate-pixel-tiles.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
-| `public/temple.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `public/theater.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `supply/dock.webp` | 不確定，沒有紀錄 | 2026-12-25 | 不確定 |
-| `supply/granary.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `supply/market.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `supply/warehouse-1.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `supply/warehouse-2.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `supply/warehouse-3.webp` | 不確定，沒有紀錄 | 2026-12-21 | 不確定 |
-| `workshop/pottery.webp` | 不確定，沒有紀錄 | 2026-12-23 | 不確定 |
