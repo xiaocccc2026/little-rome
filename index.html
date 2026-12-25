@@ -375,7 +375,7 @@
     #tutorial-card strong { display: block; margin-top: 4px; font-size: 1rem; }
     #tutorial-card p { margin: 4px 0 0; line-height: 1.45; }
     .tutorial-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #84644f; font-weight: bold; }
-    #tutorial-skip { min-height: max(30px, calc(var(--tap) - 4px)); padding: 2px 9px; }
+    #tutorial-skip { min-height: 30px; padding: 2px 9px; }
     #tutorial-frame {
       position: absolute;
       z-index: 5;
@@ -579,6 +579,7 @@
       cursor: pointer;
     }
     .panel-heading > button { min-width: var(--tap); }
+    .touch #tutorial-skip, .touch #goal-bar { min-height: var(--tap); }
     .touch select { font-size: 16px; } /* smaller, and an iPhone zooms in on it */
     button:hover, select:hover { background: #f6e8c6; }
     button:focus-visible, select:focus-visible { outline: 3px solid #3f6a75; outline-offset: 2px; }
