@@ -22,7 +22,7 @@ import {
 } from '../src/game-state.js';
 import { adviceFor, advanceGoals, currentGoal, goalsDone } from '../src/guidance.js';
 import { advanceEvents, answerCard, arrivalRate, cardOf, growSteps } from '../src/events.js';
-import { growHouses } from '../src/housing.js';
+import { growthStep } from '../src/housing.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
 
@@ -64,7 +64,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
         }
       }
     }
-    if (day % 6 === 0) for (let step = 0; step < growSteps(city); step += 1) growHouses(city);
+    if (day % 6 === 0) growthStep(city, growSteps(city));
     if (day % 30 === 0) {
       settleCityMonth(city);
       seen.monthlyUnemployment.push(unemploymentRate(city));
