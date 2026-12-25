@@ -3,21 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runInNewContext } from 'node:vm';
+import { translations } from '../src/i18n.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const html = readFileSync(path.join(here, '..', 'src', 'main.js'), 'utf8');
+const mainJs = readFileSync(path.join(here, '..', 'src', 'main.js'), 'utf8');
 const indexHtml = readFileSync(path.join(here, '..', 'index.html'), 'utf8');
 const locales = ['zh-TW', 'en', 'ja'];
 
-function readTranslations() {
-  const match = html.match(/const translations = (\{[\s\S]*?\n\});/);
-  assert.ok(match, 'src/main.js should define the translations table');
-  return runInNewContext(`(${match[1]})`);
-}
-
-test('src/main.js translation locales have identical keys', () => {
-  const translations = readTranslations();
+test('src/i18n.js translation locales have identical keys', () => {
   const expectedLocales = [...locales].sort();
   assert.deepEqual(Object.keys(translations).sort(), expectedLocales);
 
@@ -31,9 +24,7 @@ test('src/main.js translation locales have identical keys', () => {
   }
 });
 
-test('src/main.js translation values are non-empty strings', () => {
-  const translations = readTranslations();
-
+test('src/i18n.js translation values are non-empty strings', () => {
   for (const locale of locales) {
     for (const [key, value] of Object.entries(translations[locale])) {
       assert.equal(typeof value, 'string', `${locale}.${key} should be a string`);
@@ -43,7 +34,7 @@ test('src/main.js translation values are non-empty strings', () => {
 });
 
 test('APP_VERSION matches the version displayed by #version', () => {
-  const appVersion = html.match(/const APP_VERSION = '([^']+)';/);
+  const appVersion = mainJs.match(/const APP_VERSION = '([^']+)';/);
   const displayedVersion = indexHtml.match(/<span id="version">([^<]*)<\/span>/);
 
   assert.ok(appVersion, 'src/main.js should define APP_VERSION');
