@@ -675,6 +675,8 @@
       #settings-sheet { width: min(560px, calc(100vw - 20px)); }
       #settings-look, #settings-game { grid-template-columns: 1fr 1fr; }
       #trade-sheet { bottom: 10px; width: min(560px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+      #event-card { bottom: 10px; z-index: 4; width: min(480px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow: auto; }
+      .event-answers { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
       /* One thing at a time, as when it stands upright. */
       #app:not(.panel-collapsed) #event-card, #app:not(.panel-collapsed) #goal-bar,
       #order-bar:not([hidden]) ~ #event-card, #app.tutoring #goal-bar, #app.tutoring #event-card { display: none; }
