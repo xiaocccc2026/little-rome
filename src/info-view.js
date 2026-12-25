@@ -79,6 +79,5 @@ export function createInfoView({ button, bar, city, t, fill, nameOf, onChange, o
     onChange(null);
   }
   button.addEventListener('click', () => (view === null ? show(last) : close()));
-  bar.addEventListener('keydown', (event) => { if (event.key === 'Escape') { close(); button.focus(); } });
   return { render, close, get isOpen() { return view !== null; } };
 }

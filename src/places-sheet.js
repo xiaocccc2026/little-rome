@@ -165,7 +165,6 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, live
     if (file) run(on.load, picking, file);
   });
   closeButton.addEventListener('click', close);
-  sheet.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   return {
     async open(because = null) {
       onOpen();

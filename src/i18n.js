@@ -1243,6 +1243,13 @@ export const translations = {
 
 for (const [locale, words] of Object.entries(STORY_WORDS)) Object.assign(translations[locale], words);
 for (const [locale, words] of Object.entries(romeWords)) Object.assign(translations[locale], words); // (#116)
+// Playing by keyboard (#109)
+const KEYBOARD = {
+  'zh-TW': { pauseKey: '空白鍵', speedKeys: '數字鍵 1 到 6' },
+  en: { pauseKey: 'Space', speedKeys: 'Keys 1 to 6' },
+  ja: { pauseKey: 'スペースキー', speedKeys: '数字キー 1〜6' }
+};
+for (const [locale, words] of Object.entries(KEYBOARD)) Object.assign(translations[locale], words);
 
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {

@@ -131,7 +131,6 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute }) {
 
   const close = () => { sheet.hidden = true; };
   closeButton.addEventListener('click', close);
-  sheet.addEventListener('keydown', ({ key }) => { if (key === 'Escape') close(); });
   return {
     // `town` is the neighbour the advisor speaks of.
     open(town = null) {

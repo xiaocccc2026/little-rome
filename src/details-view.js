@@ -79,7 +79,6 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, 
   }
   closeButton.addEventListener('click', () => onClose());
   moveButton.addEventListener('click', () => onMove(thing));
-  card.addEventListener('keydown', (event) => { if (event.key === 'Escape') onClose(); });
   return {
     render, close,
     get thing() { return thing; },

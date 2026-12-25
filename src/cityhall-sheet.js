@@ -109,7 +109,6 @@ export function createCityHallSheet({ sheet, city, t, fill, onOpen, onChange }) 
     sheet.hidden = true;
   }
   closeButton.addEventListener('click', close);
-  sheet.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   return {
     render, close,
     open() {

@@ -61,7 +61,6 @@ export function createStartSheet({ sheet, t, fill }) {
     answer = null;
   }
   closeButton.addEventListener('click', () => finish(null));
-  sheet.addEventListener('keydown', (event) => { if (event.key === 'Escape') finish(null); });
 
   function render() {
     if (sheet.hidden) return;

@@ -145,7 +145,6 @@ export function createYearView({ sheet, button, toggle, city, t, fill, yearText,
   }
   const close = () => { sheet.hidden = true; };
   closeButton.addEventListener('click', close);
-  sheet.addEventListener('keydown', ({ key }) => { if (key === 'Escape') close(); });
   function open() {
     onOpen();
     shown = null;

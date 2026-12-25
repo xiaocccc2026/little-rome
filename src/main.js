@@ -84,6 +84,7 @@ import { createPerf } from './perf.js';
 import { paceFor, setPace } from './pace.js';
 import { createSettings } from './settings.js';
 import { createSettingsSheet } from './settings-view.js';
+import { watchSheets } from './sheet-focus.js';
 import { openingTutorial } from './tutorial.js';
 import { createTutorial } from './tutorial-view.js';
 import { createGround, groundScreen, paletteNumbers, readPixels } from './ground-paint.js';
@@ -534,6 +535,8 @@ function updateLanguage() {
   pauseButton.textContent = city.paused ? t('resume') : t('pause');
   speedInput.setAttribute('aria-label', t('gameSpeed'));
   speedLabel.textContent = t('speed');
+  pauseButton.title = t('pauseKey');
+  speedInput.title = t('speedKeys');
   saveButton.textContent = t('save');
   languageLabel.textContent = t('language');
   languageInput.value = activeLocale;
@@ -3449,5 +3452,28 @@ const game = new Phaser.Game({
 });
 if (!titleView.isOpen) showMessage(openingMessage);
 updateLanguage();
+// Focus, Escape and the keys for the clock, for every sheet at once (#109).
+// A new sheet needs a line here.
+watchSheets({
+  app, map: document.getElementById('game'), homes: '.title-go, #panel-toggle, #appreciation-exit',
+  drawer: { element: document.getElementById('side-panel'), toggle: panelToggle, isShut: () => app.classList.contains('panel-collapsed') },
+  surfaces: [
+    ['order-bar', endOrder, { soft: true }], ['decor-bar', decorBar.stop, { soft: true }],
+    ['info-bar', infoView.close, { soft: true }], ['detail-card', () => sceneView?.select(null), { soft: true }],
+    ['year-sheet', yearView.close], ['cityhall-sheet', cityHallSheet.close],
+    ['settings-sheet', settingsSheet.close], ['trade-sheet', tradeSheet.close], ['rating-sheet', ratingSheet.close],
+    ['news-sheet', newsSheet.close], ['album-sheet', albumSheet.close], ['codex-sheet', codexSheet.close],
+    ['places-sheet', placesSheet.close], ['start-sheet', startSheet.close, { modal: true }],
+    ['postcard-sheet', postcardSheet.close], ['ending', endingView.close, { modal: true }], ['elsewhere', null, { modal: true }]
+  ].map(([id, close, kind]) => ({ element: document.getElementById(id), close, ...kind })),
+  isBusy: () => titleView.isOpen || app.classList.contains('appreciation'),
+  onKey: ({ pause, speed }) => {
+    if (pause) pauseButton.click();
+    else {
+      speedInput.selectedIndex = speed;
+      speedInput.dispatchEvent(new Event('change'));
+    }
+  }
+});
 titleView.start();
 tutorial.start();
