@@ -13,7 +13,7 @@ import { playCity } from './play-city.mjs';
 test('on the advisor\'s word: a goal in a minute, the arch in 50 to 60, always something to do, money and work in bounds', () => {
   const report = playthrough('advisor', { years: 5 });
   assert.ok(minuteOf(report.goals[0].day) <= 1, `first goal after ${minuteOf(report.goals[0].day)} minutes`);
-  assert.ok(minuteOf(report.arch) >= 50 && minuteOf(report.arch) <= 60, `arch after ${minuteOf(report.arch)} minutes`);
+  assert.ok(minuteOf(report.ending) >= 50 && minuteOf(report.ending) <= 60, `arch after ${minuteOf(report.ending)} minutes`);
   assert.ok(minuteOf(report.idle) <= 3, `${minuteOf(report.idle)} minutes with nothing to do, day ${report.idleAt}`);
   assert.ok(report.richMonths < 6 && report.leastMoney >= 0);
   assert.ok(report.mostUnemployed <= 0.2, `${report.mostUnemployed}`);
@@ -23,7 +23,7 @@ test('on the advisor\'s word: a goal in a minute, the arch in 50 to 60, always s
 
 test('one order every two months: slower, never stuck, and the arch still comes', () => {
   const report = playthrough('lazy', { look: false });
-  assert.ok(report.arch !== null, `stopped at ${report.goals.at(-1).goal}`);
+  assert.ok(report.ending !== null, `stopped at ${report.goals.at(-1).goal}`);
   assert.ok(report.leastMoney >= 0);
   assert.equal(report.hungryDays, 0);
 });
