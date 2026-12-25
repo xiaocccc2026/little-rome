@@ -241,7 +241,8 @@ export const translations = {
     advice_homesWaiting: '有 {count} 間住宅在等：{order}。蓋了房子會變好，住更多人。',
     // Titles, the arch and the ending (#45)
     title: '名分', title_hamlet: '小村', title_village: '村鎮', title_town: '城鎮', title_roman: '羅馬的城',
-    titleReached: '從今天起，這裡是{title}了！', titleNext: '下一級要：{goal}', startTitle: '新的城要從哪裡開始？', startLocked: '蓋好凱旋門後開放', start_road: '羅馬路上的小城', start_port: '河港', start_frontier: '邊境小村',
+    titleReached: '從今天起，這裡是{title}了！', titleNext: '下一級要：{goal}', nightOn: '夜晚：開', nightOff: '夜晚：關', weatherOn: '天氣：開', weatherOff: '天氣：關',
+    startTitle: '新的城要從哪裡開始？', startLocked: '蓋好凱旋門後開放', start_road: '羅馬路上的小城', start_port: '河港', start_frontier: '邊境小村',
     startText_road: '有城牆、劇場和麥田，什麼都能慢慢來。', startText_port: '城外只種得下一塊田，糧食靠船。一個月來兩艘船，倉庫也大一倍。', startText_frontier: '六十個人、八百第納里，沒有城牆，也沒有劇場。',
     startGoal_road: '目標：蓋好凱旋門', startGoal_port: '目標：一年賣出 1100 份貨', startGoal_frontier: '目標：自己圍起城牆',
     noField: '城外只種得下這一塊田。糧食要靠船，去碼頭交易買小麥。', spot_noField: '城外只種得下一塊田', districtNeedsWall: '先把城牆圍起來，再擴建。', spot_needsWall: '要先有城牆', spot_wallLine: '這裡要留給城牆。',
@@ -523,7 +524,8 @@ export const translations = {
     advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.',
     // Titles, the arch and the ending (#45)
     title: 'RANK', title_hamlet: 'Hamlet', title_village: 'Village', title_town: 'Town', title_roman: 'City',
-    titleReached: 'New rank: {title}!', titleNext: 'For the next rank: {goal}', startTitle: 'Where does the new city begin?', startLocked: 'Opens once you finish the arch', start_road: 'Town on the road to Rome', start_port: 'River port', start_frontier: 'Frontier village',
+    titleReached: 'New rank: {title}!', titleNext: 'For the next rank: {goal}', nightOn: 'Nights: on', nightOff: 'Nights: off', weatherOn: 'Weather: on', weatherOff: 'Weather: off',
+    startTitle: 'Where does the new city begin?', startLocked: 'Opens once you finish the arch', start_road: 'Town on the road to Rome', start_port: 'River port', start_frontier: 'Frontier village',
     startText_road: 'Walls, a theatre and a wheat farm. Take your time.', startText_port: 'Room for one field only: food comes by ship. Two ships a month and a warehouse twice the size.', startText_frontier: 'Sixty people, 800 denarii, no walls and no theatre.',
     startGoal_road: 'Goal: finish the triumphal arch', startGoal_port: 'Goal: sell 1100 goods in a year', startGoal_frontier: 'Goal: put up your own walls',
     noField: 'There is ground for this one field only. Buy wheat from the ships under Dock trade.', spot_noField: 'there is ground for one field only', districtNeedsWall: 'Put up the city walls first, then expand.', spot_needsWall: 'the city needs walls first', spot_wallLine: 'This ground is kept for the walls.',
@@ -805,7 +807,8 @@ export const translations = {
     advice_homesWaiting: '住宅{count}軒が待っています（{order}）。良い家には人が多く住めます。',
     // Titles, the arch and the ending (#45)
     title: '格', title_hamlet: '小村', title_village: '村', title_town: '町', title_roman: 'ローマの都市',
-    titleReached: '今日からここは{title}です！', titleNext: '次の格まで：{goal}', startTitle: '新しい都市をどこから始めますか？', startLocked: '凱旋門を建てると選べます', start_road: 'ローマ街道の町', start_port: '川の港', start_frontier: '辺境の村',
+    titleReached: '今日からここは{title}です！', titleNext: '次の格まで：{goal}', nightOn: '夜：オン', nightOff: '夜：オフ', weatherOn: '天気：オン', weatherOff: '天気：オフ',
+    startTitle: '新しい都市をどこから始めますか？', startLocked: '凱旋門を建てると選べます', start_road: 'ローマ街道の町', start_port: '川の港', start_frontier: '辺境の村',
     startText_road: '城壁も劇場も麦畑もあります。ゆっくりどうぞ。', startText_port: '畑は一つしか作れず、食料は船が頼りです。船は月に2隻、倉庫は2倍です。', startText_frontier: '住民60人、800デナリウス。城壁も劇場もありません。',
     startGoal_road: '目標：凱旋門を建てる', startGoal_port: '目標：1年で商品を1100個売る', startGoal_frontier: '目標：自分の城壁を築く',
     noField: '畑はこの一つしか作れません。埠頭の取引で船から小麦を買いましょう。', spot_noField: '畑は一つしか作れません', districtNeedsWall: '先に城壁を築いてから広げましょう。', spot_needsWall: '先に城壁が必要です', spot_wallLine: 'ここは城壁のために空けておきます。',
