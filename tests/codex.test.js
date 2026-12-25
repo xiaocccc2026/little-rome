@@ -36,6 +36,7 @@ const CITIES = {
   people: [Object.assign(later(5), { mostPeople: 999 }), (city) => { city.mostPeople = 1000; }],
   ratings: [later(5), (city) => { city.cheered = 60; }],
   visitors: [Object.assign(later(5), { visitors: { ...later(5).visitors, met: { poet: 2, trader: 3 } } }), (city) => { city.visitors.met.veteran = 4; }],
+  senate: [Object.assign(later(5), { senate: { ...later(5).senate, kept: 2 } }), (city) => { city.senate.kept = 3; }],
   arch: [later(5), (city) => { city.built.arch = 1; }],
   arena: [later(5), (city) => { city.built.arena = 1; }]
 };

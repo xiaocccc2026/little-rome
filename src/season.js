@@ -310,10 +310,14 @@ function dateOf(gameDay) {
   };
 }
 
+/** Days between the card that asks about a festival and its first day. */
+const FESTIVAL_NOTICE_DAYS = 11;
+
 /** The festival's first day as a yearDay (0-359). */
 const festivalStart = ({ month, day }) => getDayOfYear(month, day) - 1;
 
 export {
+  FESTIVAL_NOTICE_DAYS,
   dateOf,
   festivalStart,
   SEASONS,

@@ -10,15 +10,17 @@
 //                                       30 days from any fire (#74, src/petitions.js)
 import { ARRIVALS } from './balance.js';
 import { inLastYear, welcome } from './city-rating.js';
-import { FESTIVALS, dateOf, festivalStart } from './season.js';
+import { FESTIVALS, FESTIVAL_NOTICE_DAYS, dateOf, festivalStart } from './season.js';
 import { unemploymentRate } from './game-state.js';
 import { answerPetition, isPetitionCard, petitionCosts, petitionDay } from './petitions.js';
+import { policyOf } from './policies.js';
+import { senateDay } from './senate.js';
 import { homesReached, isServing, rangeOf, tilesOfBuilding } from './services.js';
 
 // The last days of every card run at normal speed: 22 real seconds to read
 // it, whatever speed the player chose. A paused game does not count down.
 export const READING_DAYS = 11;
-export const FESTIVAL_NOTICE = READING_DAYS;
+export const FESTIVAL_NOTICE = FESTIVAL_NOTICE_DAYS;
 const FIREWOOD_DAY = 244;
 const WINTER_DAY = 270;
 export const FIRE_WINDOWS = [[119, 184], [304, 349]];
@@ -104,7 +106,10 @@ export function cardOf(city) {
   if (!card || (card.type === 'fire' && !burntAt(city, card))) return null;
   const people = city.population;
   const costs = {
-    festival: () => ({ big: 20 + Math.round(people * 0.15), small: 8 + Math.round(people * 0.05), none: 0 }),
+    festival: () => {
+      const { cost } = policyOf(city, 'festivals'); // (#116)
+      return { big: Math.round((20 + Math.round(people * 0.15)) * cost), small: Math.round((8 + Math.round(people * 0.05)) * cost), none: 0 };
+    },
     firewood: () => ({ buy: 10 + Math.round(people * 0.05), none: 0 }),
     fire: () => {
       const item = burntAt(city, card);
@@ -137,7 +142,7 @@ export function answerCard(city, id) {
   events.card = null;
   if (card.type === 'festival' && id !== 'none') {
     const { duration } = FESTIVALS.find((festival) => festival.id === card.id);
-    events.festival = { id: card.id, size: id, from: card.until, until: card.until + duration };
+    events.festival = { id: card.id, size: id, from: card.until, until: card.until + Math.ceil(duration * policyOf(city, 'festivals').days) };
     events.held = [...events.held.filter(({ day }) => day > events.day - 360), { day: events.day, size: id }];
   }
   if (card.type === 'firewood' && id === 'buy') events.firewoodYear = dateOf(events.day).year;
@@ -168,7 +173,7 @@ function workThroughDay(city, news) {
     const item = breakOut(city);
     if (item) news.push({ type: 'fire', item }, { type: 'card' });
   }
-  news.push(...petitionDay(city));
+  news.push(...petitionDay(city), ...senateDay(city));
 }
 
 // Call as time passes; works through every day since the last call.
@@ -209,14 +214,18 @@ export function festivalOn({ events: { festival }, gameDay }) {
 const isTalkedAbout = ({ events: { festival }, gameDay }) =>
   Boolean(festival) && gameDay >= festival.from && gameDay < festival.until + AFTERGLOW[festival.size];
 // Houses that may grow at each step (src/housing.js), and how much faster people come.
-export const growSteps = (city) => (isTalkedAbout(city) ? 2 : 1);
+// Small rations let none grow (#116); an empty granary still makes them worse.
+export const growSteps = (city) => {
+  const { grow } = policyOf(city, 'rations');
+  return grow === null ? Number(city.foodStock <= 0) : (isTalkedAbout(city) ? 2 : 1) + grow;
+};
 // A second gate, in the north, lets a household in every three days instead of four (#52).
 // Word gets round when many have no work: then half as many come (#57).
 export const arrivalRate = (city) => {
   const days = isTalkedAbout(city) && city.events.festival.size === 'big' ? ARRIVALS.festival
     : city.built['district-north'] > 0 ? ARRIVALS.north : ARRIVALS.usual;
   const grateful = city.petitions.welcomeUntil > city.gameDay ? ARRIVALS.grateful : 1; // (#74)
-  return welcome(city) * grateful * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
+  return welcome(city) * grateful * policyOf(city, 'tax').arrivals * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
 };
 
 export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;

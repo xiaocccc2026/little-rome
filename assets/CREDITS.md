@@ -317,6 +317,7 @@
 | `ui/emblem-people.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-road.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-school.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/emblem-senate.png` | 逐點畫的 16×16 圖 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-star.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-trade.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-well.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

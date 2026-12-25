@@ -190,10 +190,12 @@ test('when the home is taken down, the card and the promise go quietly', () => {
   const open = asked('path');
   gone(open, open.events.card);
   assert.equal(cardOf(open), null);
+  open.senate.next = 999; // no letter from Rome meanwhile (#116)
   assert.deepEqual(goTo(open, 501), []);
   const promised = asked('path');
   answerCard(promised, 'yes');
   gone(promised, promised.petitions.promise);
+  promised.senate.next = 999;
   assert.deepEqual(goTo(promised, 501), []);
   assert.equal(promiseOf(promised), null);
   assert.equal(promised.petitions.report, null);

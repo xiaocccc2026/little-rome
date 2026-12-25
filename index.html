@@ -238,6 +238,32 @@
     #rating-sheet p { margin: 6px 0; font-size: 0.82rem; line-height: 1.45; }
     .rating-more button { width: 100%; margin: 4px 0 0; text-align: center; }
     #rating-sheet .rating-note { margin-bottom: 0; color: #84644f; }
+    /* The city hall (#116). */
+    #cityhall-sheet {
+      z-index: 5; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(420px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+      padding: 12px; overflow: auto;
+    }
+    #cityhall-sheet[hidden], .hall-answers button[hidden], #cityhall-sheet small:empty { display: none; }
+    #cityhall-sheet h2 { margin: 0; font-size: 1rem; }
+    #cityhall-sheet section { margin-top: 8px; padding: 9px 10px; background: #dfc495; }
+    #cityhall-sheet .hall-letter { background: #f6e8c6; border: 2px solid #a52a38; }
+    #cityhall-sheet p { margin: 5px 0 0; font-size: 0.85rem; line-height: 1.45; }
+    #cityhall-sheet small { display: block; margin-top: 4px; color: #84644f; font-size: 0.8rem; line-height: 1.4; }
+    .hall-answers { display: flex; gap: 6px; }
+    .hall-answers button { flex: 1; margin: 8px 0 0; text-align: center; }
+    .hall-answers button:first-child { background: #ecc049; }
+    .hall-answers button:disabled { opacity: 0.45; cursor: default; }
+    .hall-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .hall-choices button { margin: 0; padding: 0 4px; text-align: center; }
+    .hall-choices button[aria-pressed="true"] { background: #ecc049; }
+    #cityhall.new::after { content: "●"; margin-left: 6px; color: #a52a38; }
+    /* What Rome asks, on the left under the buttons. */
+    #rome-bar {
+      top: calc(max(10px, env(safe-area-inset-top)) + 86px); left: max(10px, env(safe-area-inset-left));
+      max-width: min(320px, calc(100vw - 90px)); padding: 6px 12px; color: #a52a38; font-size: 0.82rem; font-weight: bold; text-align: left;
+    }
+    #rome-bar[hidden], #app:not(.panel-collapsed) #rome-bar, #app.tutoring #rome-bar { display: none; }
     #trade-sheet[hidden] { display: none; }
     #trade-sheet h2 { margin: 0; font-size: 1rem; }
     #trade-sheet p { margin: 6px 0; font-size: 0.85rem; line-height: 1.4; }
@@ -712,6 +738,7 @@
           <button type="button" id="order-district-south"></button>
         </div>
         <button id="demolish" type="button"></button>
+        <button id="cityhall" type="button"></button>
         <button id="ratings" type="button"></button>
         <button id="trade" type="button"></button>
         <button id="album" type="button"><img src="assets/ui/icon-album.png" width="22" height="22" alt=""><span id="album-label"></span></button>
@@ -742,6 +769,7 @@
     <section id="codex-sheet" class="ui" role="dialog" aria-labelledby="codex-title" hidden></section>
     <section id="places-sheet" class="ui" role="dialog" aria-labelledby="places-title" hidden></section>
     <section id="rating-sheet" class="ui" role="dialog" aria-labelledby="rating-title" hidden></section>
+    <section id="cityhall-sheet" class="ui" role="dialog" aria-labelledby="cityhall-title" hidden></section>
     <section id="trade-sheet" class="ui" role="dialog" aria-labelledby="trade-title" hidden></section>
     <section id="start-sheet" class="ui" role="dialog" aria-modal="true" aria-labelledby="start-title" hidden></section>
     <section id="elsewhere" role="dialog" aria-modal="true" aria-labelledby="elsewhere-text" hidden>
@@ -787,6 +815,7 @@
     <section id="tutorial-card" class="ui" aria-live="polite" hidden></section>
     <div id="tutorial-frame" aria-hidden="true" hidden></div>
     <button id="goal-bar" class="ui" type="button" hidden></button>
+    <button id="rome-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>
     <button id="postcard" type="button"></button>
@@ -815,6 +844,10 @@
         "./src/advisor.js": "./src/advisor.js?v=0.2.88",
         "./src/sky.js": "./src/sky.js?v=0.2.88",
         "./src/sky-view.js": "./src/sky-view.js?v=0.2.88",
+        "./src/policies.js": "./src/policies.js?v=0.2.88",
+        "./src/senate.js": "./src/senate.js?v=0.2.88",
+        "./src/cityhall-sheet.js": "./src/cityhall-sheet.js?v=0.2.88",
+        "./src/i18n-rome.js": "./src/i18n-rome.js?v=0.2.88",
         "./src/petitions.js": "./src/petitions.js?v=0.2.88",
         "./src/save.js": "./src/save.js?v=0.2.88",
         "./src/public.js": "./src/public.js?v=0.2.88",

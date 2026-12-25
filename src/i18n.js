@@ -1,5 +1,7 @@
 // Every word the player reads, in three languages. All three must have
 // the same keys (tests/i18n.test.js).
+import { romeWords } from './i18n-rome.js';
+
 export const translations = {
   'zh-TW': {
     // Settings and the first steps (#68)
@@ -1170,6 +1172,8 @@ export const translations = {
     advice_cityFullSave: '城内はいっぱいで、{percent}%の人に仕事がありません。凱旋門のためにお金をためましょう。あと{left} デナリウス。'
   }
 };
+
+for (const [locale, words] of Object.entries(romeWords)) Object.assign(translations[locale], words); // (#116)
 
 // Before a village has its wall (#58), nothing is inside or outside of it.
 const UNWALLED = {

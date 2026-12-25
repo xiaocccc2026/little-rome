@@ -26,6 +26,7 @@ export const BADGES = {
   people: { emblem: 'people', won: ({ mostPeople }) => mostPeople >= 1000 },
   ratings: { emblem: 'star', won: ({ cheered }) => cheered >= 60 },
   visitors: { emblem: 'mask', won: ({ visitors }) => VISITORS.every((id) => visitors.met[id] !== undefined) },
+  senate: { emblem: 'senate', won: ({ senate }) => senate.kept >= 3 }, // (#116)
   arch: { emblem: 'arch', won: ({ built }) => built.arch >= 1 },
   arena: { emblem: 'arena', won: ({ built }) => built.arena >= 1 } // (#73)
 };
