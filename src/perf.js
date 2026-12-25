@@ -91,7 +91,7 @@ export function createPerf(enabled) {
   const box = document.createElement('pre');
   box.id = 'perf-readout';
   box.style.cssText = 'position:absolute;z-index:2;margin:0;padding:4px 7px;pointer-events:none;'
-    + 'top:calc(max(10px,env(safe-area-inset-top)) + 86px);left:max(10px,env(safe-area-inset-left));'
+    + 'top:var(--under-buttons);left:max(10px,env(safe-area-inset-left));'
     + 'background:#2a1c22;color:#f3eedd;font:12px/1.35 monospace';
   document.getElementById('app').append(box);
 

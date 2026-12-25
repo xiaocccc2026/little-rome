@@ -371,7 +371,7 @@ export const translations = {
     advice_needClearingMixed: '城內沒有空地可以{order}，要先拆 {count} 處。',
     advice_buyWheat: '城外沒有能種田的地了，糧食不夠吃。商船有小麥，一船買 {amount} 袋。', goal_money6000: '國庫存到 6000',
     advice_buyMarble: '凱旋門還缺 {left} 塊大理石，只有商船有賣，一船最多 {amount} 塊。現在就開始買。',
-    adviceTrade: '每船買 {amount} 塊大理石',
+    adviceTrade: '每船買 {amount} 份{good}',
     advice_marbleComing: '大理石還差 {left} 塊，商船每個月會送來。先照顧好城裡的人。',
     advice_saveForArch: '蓋凱旋門還差 {left} 第納里，先存錢。',
     advice_archReady: '錢和大理石都齊了，動工蓋凱旋門吧！',
@@ -455,7 +455,7 @@ export const translations = {
     news_goals_0: 'Another goal reached, {count} in all.', news_goals_1: 'The senate notes goal number {count}.', news_goals_2: 'Goals reached so far: {count}.',
     news_nothingBuilt_0: 'No new building work this month.', news_nothingBuilt_1: 'The builders had a month off.', news_nothingBuilt_2: 'All quiet on the building sites.',
     news_fire_0: 'Burnt and waiting for repair: {count}.', news_fire_1: 'Fire damage still to repair: {count}.', news_fire_2: 'The smell of smoke lingers. To repair: {count}.',
-    news_food_0: 'The city eats more than it grows. Stores last {months} more month(s) at most.', news_food_1: 'The granary is emptying, about {months} month(s) left.', news_food_2: 'Time for more farms: food for {months} month(s).',
+    news_food_0: 'The city eats more than it grows. Stores last {months} more months at most.', news_food_1: 'The granary is emptying, about {months} months left.', news_food_2: 'Time for more farms: food for {months} months.',
     news_jobs_0: '{percent}% cannot find work.', news_jobs_1: 'The forum is full of job seekers: {percent}%.', news_jobs_2: 'Too few jobs, {percent}% are idle.',
     news_service_0: 'Homes still without {what}: {count}.', news_service_1: 'People ask about {what}. Homes waiting: {count}.', news_service_2: 'Out of reach of {what}: {count} homes.',
     news_calm_0: 'Nothing to worry about.', news_calm_1: 'All is well. A month of sunshine.', news_calm_2: 'A peaceful month.',
@@ -770,7 +770,7 @@ export const translations = {
     advice_needClearingMixed: 'No free plot inside the walls for this order: {order}. Clear {count} things first.',
     advice_buyWheat: 'No land is left for farms and food is running short. The ship sells wheat: buy {amount} sacks each time.', goal_money6000: 'save 6000 denarii',
     advice_buyMarble: 'The arch still needs {left} blocks of marble. Only the ship sells it, {amount} at most each time. Start buying now.',
-    adviceTrade: 'Buy {amount} marble a ship',
+    adviceTrade: 'Buy {amount} a ship: {good}',
     advice_marbleComing: '{left} blocks of marble to go. A ship brings some every month. Look after the city meanwhile.',
     advice_saveForArch: 'The arch needs {left} more denarii. Save up.',
     advice_archReady: 'The money and the marble are here. Build the triumphal arch!',
@@ -1113,7 +1113,7 @@ export const translations = {
     badge_ratings: 'どれも良い町',
     badgeHow_ratings: '四つの評価が同時に60になる',
     badge_visitors: '三人のお客',
-    badgeHow_visitors: '詩人、商人、老兵に会う',
+    badgeHow_visitors: '詩人、商人、古参兵に会う',
     about_arena: 'ローマ人がいちばん好きな場所。百人に仕事があり、盛大な祭りでは満員になります。', about_aqueduct: '町の北の水源から水を引きます。途中が切れると止まります。', about_fountain: 'となりに水道橋があれば水が出ます。井戸より遠くの家まで届きます。',
     badge_arena: '闘技場', badgeHow_arena: '闘技場を完成させる',
     badge_arch: '凱旋門',
@@ -1157,7 +1157,7 @@ export const translations = {
     advice_needClearingMixed: '城内に空き地がありません（{order}）。先に{count}か所を取り壊しましょう。',
     advice_buyWheat: '畑にできる土地がなく、食料が足りません。商船の小麦を1隻に{amount}袋買いましょう。', goal_money6000: '国庫に6000ためる',
     advice_buyMarble: '凱旋門の大理石があと{left}個必要です。売っているのは商船だけで、1隻に{amount}個まで。今から買いましょう。',
-    adviceTrade: '1隻ごとに大理石を{amount}個買う',
+    adviceTrade: '1隻ごとに{good}を{amount}個買う',
     advice_marbleComing: '大理石はあと{left}個。商船が毎月運んできます。その間は街の世話をしましょう。',
     advice_saveForArch: '凱旋門まであと{left} デナリウス。お金をためましょう。',
     advice_archReady: 'お金も大理石もそろいました。凱旋門を建てましょう！',
@@ -1179,3 +1179,14 @@ const UNWALLED = {
 };
 export const unwalled = (locale, text) => UNWALLED[locale]
   .reduce((words, [from, to]) => words.replaceAll(from, to), text);
+
+// "1 homes are waiting" should be "1 home is waiting". Chinese and Japanese
+// have one form for every number.
+const ONE = {
+  homes: 'home', people: 'person', days: 'day', months: 'month', tiles: 'tile', pictures: 'picture', jobs: 'job',
+  badges: 'badge', things: 'thing', blocks: 'block', sacks: 'sack', rations: 'ration'
+};
+const ALONE = { are: 'is', move: 'moves', block: 'blocks' };
+const SINGLE = new RegExp(`(?<![\\d,.])1 (more )?(${Object.keys(ONE).join('|')})\\b(?: (${Object.keys(ALONE).join('|')})\\b)?`, 'g');
+export const counted = (locale, text) => (locale !== 'en' ? text
+  : text.replace(SINGLE, (_, more = '', word, verb) => `1 ${more}${ONE[word]}${verb ? ` ${ALONE[verb]}` : ''}`));

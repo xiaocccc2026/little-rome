@@ -31,15 +31,24 @@
     }, true);
     setTimeout(loadFailed, 60000);
   </script>
+  <script>
+    // Fingers need bigger buttons than a mouse. ?touch=1 asks for them too.
+    document.documentElement.classList.toggle('touch',
+      matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).get('touch') === '1');
+  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <style>
     * { box-sizing: border-box; }
+    /* The height of a button: what a mouse needs, or a thumb. */
+    :root { --tap: 36px; --under-bar: calc(max(10px, env(safe-area-inset-top)) + 42px); --under-buttons: calc(var(--under-bar) + var(--tap) + 6px); }
+    :root.touch { --tap: 44px; }
     html, body { width: 100%; height: 100%; }
     body {
       margin: 0;
       min-height: 100vh;
       min-height: 100dvh;
       overflow: hidden;
+      touch-action: manipulation; /* two quick taps are two taps, not a zoom */
       background: #648540;
       color: #2a1c22;
       font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif;
@@ -96,7 +105,7 @@
     #top-controls {
       position: absolute;
       z-index: 3;
-      top: calc(max(10px, env(safe-area-inset-top)) + 42px);
+      top: var(--under-bar);
       left: max(10px, env(safe-area-inset-left));
       display: flex;
       gap: 6px;
@@ -104,7 +113,7 @@
     /* Read out, not shown: the picker already says 1x. */
     #speed-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #side-panel {
-      top: calc(max(10px, env(safe-area-inset-top)) + 84px);
+      top: var(--under-buttons);
       bottom: 58px;
       left: max(10px, env(safe-area-inset-left));
       width: min(310px, calc(100vw - 20px));
@@ -137,10 +146,10 @@
     #panel-toggle {
       position: absolute;
       z-index: 4;
-      top: calc(max(10px, env(safe-area-inset-top)) + 42px);
+      top: var(--under-bar);
       right: max(10px, env(safe-area-inset-right));
       width: 44px;
-      height: 36px;
+      height: var(--tap);
       padding: 0;
       font-size: 1.2rem;
     }
@@ -168,7 +177,7 @@
     }
     #order-bar[hidden] { display: none; }
     #goal-bar {
-      top: calc(max(10px, env(safe-area-inset-top)) + 42px);
+      top: var(--under-bar);
       right: calc(max(10px, env(safe-area-inset-right)) + 50px);
       max-width: calc(100vw - 78px);
       padding: 6px 12px;
@@ -251,14 +260,14 @@
     }
     .trade-row .trade-facts { grid-column: 2 / 4; color: #84644f; font-size: 0.78rem; text-align: right; }
     .trade-stepper { display: flex; align-items: center; gap: 4px; }
-    .trade-stepper button { width: 38px; padding: 0; }
+    .trade-stepper button { width: max(38px, var(--tap)); padding: 0; }
     .trade-stepper button:disabled { opacity: 0.45; cursor: default; }
     .trade-stepper output { min-width: 28px; font-weight: bold; text-align: center; }
     .trade-keep { display: flex; grid-column: 1 / 4; align-items: center; gap: 6px; font-size: 0.8rem; }
     .trade-result { font-size: 0.85rem; font-weight: bold; text-align: right; }
     .trade-result.short { color: #8c3828; }
     #trade-sheet .trade-total { padding-top: 8px; border-top: 2px solid #2a1c22; font-weight: bold; }
-    #news, #settings { position: relative; display: grid; place-items: center; width: 40px; padding: 0; }
+    #news, #settings { position: relative; display: grid; place-items: center; width: max(40px, var(--tap)); padding: 0; }
     #news[hidden] { display: none; }
     #news img, #settings img, #album img { image-rendering: pixelated; }
     #codex { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -272,14 +281,14 @@
     #news-sheet[hidden], #album-sheet[hidden] { display: none; }
     #news-sheet h2, #album-sheet h2 { margin: 0; font-size: 1rem; }
     #news-sheet {
-      top: calc(max(10px, env(safe-area-inset-top)) + 84px);
+      top: var(--under-buttons);
       left: max(10px, env(safe-area-inset-left));
       width: min(330px, calc(100vw - 20px));
     }
     #news-sheet ol { margin: 0 0 10px; padding: 0; list-style: none; }
     #news-sheet li { padding: 7px 0; border-top: 2px solid #dfc495; font-size: 0.88rem; line-height: 1.4; }
     .sheet-paging { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.85rem; }
-    .sheet-paging button { min-width: 38px; padding: 0 8px; }
+    .sheet-paging button { min-width: max(38px, var(--tap)); padding: 0 8px; }
     .sheet-paging button:disabled { opacity: 0.45; cursor: default; }
     #album-sheet {
       top: 50%;
@@ -336,7 +345,7 @@
     /* Settings and the tutorial (#68). */
     #settings-sheet {
       z-index: 5;
-      top: calc(max(10px, env(safe-area-inset-top)) + 84px);
+      top: var(--under-buttons);
       left: max(10px, env(safe-area-inset-left));
       width: min(330px, calc(100vw - 20px));
       max-height: calc(100vh - 150px);
@@ -351,10 +360,10 @@
     #settings-look button, #settings-game button { text-align: left; }
     .volume { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 10px; }
     .volume button { margin: 0; }
-    .volume input { width: 100%; height: 34px; margin: 0; accent-color: #8c3828; }
+    .volume input { width: 100%; height: var(--tap); margin: 0; accent-color: #8c3828; }
     #tutorial-card {
       z-index: 4;
-      top: calc(max(10px, env(safe-area-inset-top)) + 86px);
+      top: var(--under-buttons);
       right: max(10px, env(safe-area-inset-right));
       width: min(320px, calc(100vw - 20px));
       padding: 10px 12px;
@@ -365,7 +374,7 @@
     #tutorial-card strong { display: block; margin-top: 4px; font-size: 1rem; }
     #tutorial-card p { margin: 4px 0 0; line-height: 1.45; }
     .tutorial-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #84644f; font-weight: bold; }
-    #tutorial-skip { min-height: 30px; padding: 2px 9px; }
+    #tutorial-skip { min-height: max(30px, calc(var(--tap) - 4px)); padding: 2px 9px; }
     #tutorial-frame {
       position: absolute;
       z-index: 5;
@@ -510,7 +519,7 @@
     .card-preview img { display: block; width: 100%; }
     .card-preview img[hidden], #postcard-sheet button[hidden] { display: none; }
     .card-name { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: bold; }
-    .card-name input { flex: 1; min-width: 0; min-height: 36px; border: 2px solid #2a1c22; padding: 4px 9px; background: #fff8e4; color: #2a1c22; font: inherit; font-size: 16px; }
+    .card-name input { flex: 1; min-width: 0; min-height: var(--tap); border: 2px solid #2a1c22; padding: 4px 9px; background: #fff8e4; color: #2a1c22; font: inherit; font-size: 16px; }
     .card-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 10px 0; }
     .card-options button[aria-pressed="true"], .card-save { background: #ecc049; }
     .card-save:disabled { opacity: 0.45; }
@@ -558,7 +567,7 @@
     #app.appreciation .ui, #app.appreciation #top-controls, #app.appreciation #panel-toggle { display: none !important; }
     #app.panel-collapsed #side-panel { transform: translateX(calc(-100% - 20px)); }
     button, select {
-      min-height: 36px;
+      min-height: var(--tap);
       border: 2px solid #2a1c22;
       padding: 6px 9px;
       background: #dfc495;
@@ -567,6 +576,8 @@
       font: bold 0.9rem "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif;
       cursor: pointer;
     }
+    .panel-heading > button { min-width: var(--tap); }
+    .touch select { font-size: 16px; } /* smaller, and an iPhone zooms in on it */
     button:hover, select:hover { background: #f6e8c6; }
     button:focus-visible, select:focus-visible { outline: 3px solid #3f6a75; outline-offset: 2px; }
     button[aria-pressed="true"], button[aria-selected="true"] { background: #ecc049; }
