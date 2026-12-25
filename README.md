@@ -26,6 +26,10 @@
 - 測試：`node --test tests/*.test.js`；用真的瀏覽器檢查：`node tools/browser-check.mjs`
 - 每次改版，`src/main.js` 的 `APP_VERSION`、`index.html` 和這裡的連結要一起改版號。
 
+## 授權
+- 程式碼：MIT License（見 [LICENSE](LICENSE)）
+- 圖像素材：CC BY 4.0（見 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)），使用時請標示來源
+
 ## Tech Stack
 - Phaser 3.90 (jsDelivr CDN,不打包)
 - JavaScript ES modules（src/main.js 載入）, Node test

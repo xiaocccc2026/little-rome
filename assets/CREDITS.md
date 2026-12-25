@@ -2,6 +2,8 @@
 
 每張圖一行。不確定的就寫不確定；放廣告或商業使用之前，不確定的要先查清楚或刪掉。
 
+圖像素材以 CC BY 4.0 授權釋出（見根目錄 `LICENSE-ASSETS.md`）；程式碼為 MIT（見 `LICENSE`）。
+
 遊戲只載入 `buildings/`、`people/`、`pixel/` 的 PNG。
 
 「日期」是放進 repo 的日期。Phaser 3.90 從 jsDelivr 載入，MIT 授權。沒有放字型檔和音檔，環境音由程式即時合成。
