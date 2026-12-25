@@ -5,6 +5,7 @@ import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY
 import { DRINKS, aqueductArt, aqueductSite, isBesideWater } from './aqueduct.js';
 import { createSkyView, loadSky } from './sky-view.js';
 import { createCrittersView, loadCritters } from './critters-view.js';
+import { createRiverLifeView, loadRiverLife } from './river-life-view.js';
 import { hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
@@ -1135,6 +1136,7 @@ const game = new Phaser.Game({
       }
       loadSky(this.load);
       if (!calm) loadCritters(this.load);
+      if (!calm) loadRiverLife(this.load);
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png`);
       }
@@ -2681,6 +2683,7 @@ const game = new Phaser.Game({
       eventsView.update(0);
       // Animals and hearth smoke (#95), unless the player asked for calm.
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: standingTrees, people: () => walkers });
+      const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
       const tellEvents = (news) => {
         for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
@@ -2890,6 +2893,7 @@ const game = new Phaser.Game({
           advanceVisitors(city);
           advanceRecord(city);
           critters?.settle();
+          riverLife?.settle();
           showSpecial();
           clearRubble();
           checkGoals();
@@ -2904,9 +2908,11 @@ const game = new Phaser.Game({
         eventsView.update(this.time.now);
         // In real time, like the sky: nobody runs because the days go faster.
         if (critters) {
-          perf.time('critters', () => critters.update(Math.min(delta, 250) / 1000, {
-            night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear'
-          }));
+          const sight = { night: sky.darkness > 0.6, wet: settings.get('weather') && weatherOn(city.gameDay) !== 'clear' };
+          perf.time('critters', () => {
+            critters.update(Math.min(delta, 250) / 1000, sight);
+            riverLife.update(Math.min(delta, 250) / 1000, sight);
+          });
         }
         const step = 38 * speed * delta / 1000;
         immigrationTimer -= gameDelta;
