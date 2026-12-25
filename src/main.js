@@ -45,7 +45,8 @@ import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { translations, unwalled } from './i18n.js';
-import { createAmbientSound } from './sound.js';
+import { createSound } from './sound.js';
+import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
 import { createSettings } from './settings.js';
 import { createSettingsSheet } from './settings-view.js';
@@ -55,7 +56,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.76';
+const APP_VERSION = '0.2.78';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 const settings = createSettings({ storage: () => window.localStorage, languages: navigator.languages });
@@ -93,7 +94,7 @@ const panelToggle = document.getElementById('panel-toggle');
 const panelClose = document.getElementById('panel-close');
 const appreciationButton = document.getElementById('appreciation');
 const appreciationExit = document.getElementById('appreciation-exit');
-const ambientSoundButton = document.getElementById('ambient-sound');
+const sound = createSound({ volumes: volumesFrom(settings) }); // (#71)
 const messageBar = document.getElementById('message-bar');
 const ordersTab = document.getElementById('orders-tab');
 const advisorsTab = document.getElementById('advisors-tab');
@@ -193,7 +194,10 @@ function renderGuidance() {
 
 function checkGoals() {
   const reached = advanceGoals(city);
-  if (reached.length) showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
+  if (reached.length) {
+    showMessage('goalReached', { goal: t(`goal_${reached.at(-1)}`) });
+    sound.play('goal');
+  }
   const title = advanceTitle(city);
   const next = nextTitleAt(city);
   if (title) endingView.celebrate(title, next && t(`goal_people${next}`), t(`titleTop_${city.scenario}`));
@@ -234,6 +238,7 @@ function renderStats() {
   const festival = document.createElement('span');
   festival.className = 'festival';
   const held = festivalOn(city);
+  sound.setMood({ season: currentSeason, festival: Boolean(held) });
   if (held) festival.textContent = ` · ${t(FESTIVAL_NAMES[held.id])}`;
   document.getElementById('season-value').replaceChildren(seasonName, festival);
 }
@@ -372,7 +377,7 @@ function updateLanguage() {
   panelClose.setAttribute('aria-label', t('close'));
   appreciationButton.textContent = t('appreciation');
   appreciationExit.textContent = t('restore');
-  updateAmbientSoundButton();
+  volumeView.render();
   renderStats();
   versionLabel.textContent = `v${APP_VERSION}`;
   versionLabel.title = t('versionNote');
@@ -477,6 +482,7 @@ function endOrder() {
 }
 
 function refuseOrder(kind, { reason, things, ...lacking }) {
+  if (reason === 'noMoney') sound.play('noMoney');
   endOrder();
   if (isDistrict(kind) && reason !== 'noMoney') {
     // Something stands where the wall or the street has to go (#52).
@@ -613,6 +619,7 @@ function carryOutDemolish({ things }) {
   }
   endOrder();
   sceneView.showDemolished(things, done);
+  sound.play('demolish');
   renderStats();
   showMessage(things[0].type === 'site' ? (done.marble ? 'siteCancelledMarble' : 'siteCancelled') : 'demolished', done);
   autosave();
@@ -633,6 +640,7 @@ orderConfirm.addEventListener('click', () => {
   endOrder();
   renderStats();
   sceneView.startProject(placed.project);
+  sound.play('confirm');
   showMessage('orderPlaced', { cost: placed.project.cost });
   autosave();
 });
@@ -645,18 +653,10 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-const updateAmbientSoundButton = createAmbientSound(ambientSoundButton, t);
-const soundIsOn = () => ambientSoundButton.getAttribute('aria-pressed') === 'true';
-ambientSoundButton.addEventListener('click', () => settings.set({ sound: soundIsOn() }));
-// A browser plays nothing before the first touch, so sound left on last
+const volumeView = createVolumeView({ box: document.getElementById('settings-look'), settings, sound, t });
+// A browser plays nothing before the first touch, so what was left on last
 // time comes back with it (#68).
-if (settings.get('sound')) {
-  const wake = ({ target }) => {
-    ['pointerup', 'keydown'].forEach((type) => document.removeEventListener(type, wake, true));
-    if (!soundIsOn() && !ambientSoundButton.contains(target)) ambientSoundButton.click();
-  };
-  ['pointerup', 'keydown'].forEach((type) => document.addEventListener(type, wake, true));
-}
+['pointerup', 'keydown'].forEach((type) => document.addEventListener(type, () => sound.touch(), true));
 
 // Saves (#6): the whole city goes through src/save.js. Slot 0 is the
 // player's own save. Slot 1 is kept up to date by the game. The second and
@@ -913,6 +913,7 @@ placesButton.addEventListener('click', async () => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') autosave();
+  sound.setHidden(document.visibilityState === 'hidden');
 });
 
 // Carry on with the last city. A browser that never answers must not
@@ -969,6 +970,8 @@ const game = new Phaser.Game({
   // device (or headless CI) 5x still crawled and a month took hours.
   fps: { smoothStep: false },
   // Pixel art (#15): nearest-neighbour only, never smoothed.
+  // The game has its own sound (#71); one AudioContext is enough.
+  audio: { noAudio: true },
   render: { pixelArt: true, antialias: false, roundPixels: true },
   scene: {
     preload() {
@@ -2058,6 +2061,7 @@ const game = new Phaser.Game({
       };
       const finishMarket = () => {
         site.complete = true;
+        sound.play('built');
         showBuilding(site);
         siteLabel.setText(t('market'));
         dismissCrew(site);
@@ -2142,6 +2146,7 @@ const game = new Phaser.Game({
         repaintAround([...project.tiles, ...(project.streets ?? [])]);
         refreshSimulation();
         showMessage(`built_${project.kind}`);
+        sound.play('built');
         autosave();
       };
 
@@ -2346,6 +2351,7 @@ const game = new Phaser.Game({
           else continue;
           repaintAround(item.residents !== undefined ? [[item.x, item.y]] : tilesOfBuilding(item));
           showMessage(type === 'fire' ? 'fireStarted' : 'fireRepaired');
+          sound.play(type === 'fire' ? 'fire' : 'repaired');
         }
         if (news.length) autosave();
       };
@@ -2488,12 +2494,20 @@ const game = new Phaser.Game({
           repaintAround([[grown.home.x, grown.home.y]]);
           markChange(grown.home, grown.change);
           showNews(grown.change > 0 ? 'houseGrew' : 'houseFell');
+          if (grown.change > 0) sound.play('houseUp');
         }
         const held = festivalOn(city);
-        if (held && !hadFestival) showNews(FESTIVAL_NAMES[held.id]);
+        if (held && !hadFestival) {
+          showNews(FESTIVAL_NAMES[held.id]);
+          sound.play('festival');
+        }
         if (Boolean(held) !== hadFestival) showVisitors();
         const phases = harbour.update();
-        if (phases.some((phase, index) => phase === 'docked' && shipPhases[index] !== phase)) showNews('shipArrived');
+        if (phases.some((phase, index) => phase === 'docked' && shipPhases[index] !== phase)) {
+          showNews('shipArrived');
+          sound.play('shipIn');
+        }
+        if (phases.some((phase, index) => phase === 'out' && shipPhases[index] === 'docked')) sound.play('shipOut');
         shipPhases = phases;
         if (passed(1)) {
           advanceVisitors(city);
@@ -2554,6 +2568,7 @@ const game = new Phaser.Game({
             builder.x += builder.place[0];
             builder.y += builder.place[1];
             showPerson(builder);
+            if (builders.every(({ arrived }) => arrived)) sound.play('work');
           });
           if (!builders.every((builder) => builder.arrived)) continue;
           if (job === site) {

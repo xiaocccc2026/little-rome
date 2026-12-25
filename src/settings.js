@@ -20,6 +20,10 @@ const isPlain = (value) => typeof value === 'object' && value !== null && !Array
 const GOOD = {
   locale: (value) => LOCALES.includes(value),
   sound: (value) => typeof value === 'boolean',
+  effects: (value) => typeof value === 'boolean',
+  music: (value) => typeof value === 'boolean',
+  // How loud each line is when it is on (#71); `sound` is the ambience.
+  levels: (value) => isPlain(value) && ['ambience', 'effects', 'music'].every((line) => value[line] > 0 && value[line] <= 1),
   labels: (value) => typeof value === 'boolean',
   starts: (value) => typeof value === 'boolean', // are the other starts open (#58)?
   tutorial: (value) => isPlain(value) && ['on', 'done', 'skipped'].includes(value.status)
@@ -42,7 +46,8 @@ export function parseSettings(text) {
 
 // `storage` is a function: just asking for localStorage can throw.
 export function createSettings({ storage, languages }) {
-  const defaults = { locale: localeFor(languages), sound: false, labels: false, starts: false, tutorial: null };
+  const defaults = { locale: localeFor(languages), sound: false, effects: true, music: false,
+    levels: { ambience: 0.7, effects: 0.7, music: 0.7 }, labels: false, starts: false, tutorial: null };
   let kept = {};
   try {
     kept = parseSettings(storage().getItem(SETTINGS_KEY));

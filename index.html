@@ -286,6 +286,9 @@
     #settings-sheet h3 { margin: 14px 0 8px; font-size: 0.9rem; }
     #settings-look, #settings-game { display: grid; gap: 7px; }
     #settings-look button, #settings-game button { text-align: left; }
+    .volume { display: grid; grid-template-columns: 1fr 110px; align-items: center; gap: 10px; }
+    .volume button { margin: 0; }
+    .volume input { width: 100%; height: 34px; margin: 0; accent-color: #8c3828; }
     #tutorial-card {
       z-index: 4;
       top: calc(max(10px, env(safe-area-inset-top)) + 86px);
@@ -468,7 +471,7 @@
   <main id="app" class="panel-collapsed">
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.76</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.2.78</span></div>
       <div id="stats">
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="#ecc049" d="M3 1h5v2h2v5h-2v2h-5v-2h-2v-5h2z"/><path fill="#c08a26" d="M5 3h2v5h-2z"/></svg><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v5h2v6h-9v-6h2z"/><path fill="#f1ab6b" d="M4 1h3v3h-3z"/><path fill="#a52a38" d="M2 6h7v4h-7z"/></svg><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -584,7 +587,18 @@
       <h3 id="settings-look-heading"></h3>
       <!-- Sound and view: the volume and the night go here. -->
       <div id="settings-look">
-        <button id="ambient-sound" type="button" aria-pressed="false"></button>
+        <div class="volume">
+          <button id="ambient-sound" data-line="ambience" type="button" aria-pressed="false"></button>
+          <input data-level="ambience" type="range" min="0" max="10" step="1">
+        </div>
+        <div class="volume">
+          <button data-line="effects" type="button" aria-pressed="false"></button>
+          <input data-level="effects" type="range" min="0" max="10" step="1">
+        </div>
+        <div class="volume">
+          <button data-line="music" type="button" aria-pressed="false"></button>
+          <input data-level="music" type="range" min="0" max="10" step="1">
+        </div>
         <button id="detail-labels" type="button" aria-pressed="false"></button>
       </div>
       <h3 id="settings-game-heading"></h3>
@@ -608,63 +622,65 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/game-state.js": "./src/game-state.js?v=0.2.76",
-        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.76",
-        "./src/migration.js": "./src/migration.js?v=0.2.76",
-        "./src/economy.js": "./src/economy.js?v=0.2.76",
-        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.76",
-        "./src/city-art.js": "./src/city-art.js?v=0.2.76",
-        "./src/people-art.js": "./src/people-art.js?v=0.2.76",
-        "./src/street-life.js": "./src/street-life.js?v=0.2.76",
-        "./src/orders.js": "./src/orders.js?v=0.2.76",
-        "./src/city-save.js": "./src/city-save.js?v=0.2.76",
-        "./src/housing.js": "./src/housing.js?v=0.2.76",
-        "./src/guidance.js": "./src/guidance.js?v=0.2.76",
-        "./src/advisor.js": "./src/advisor.js?v=0.2.76",
-        "./src/save.js": "./src/save.js?v=0.2.76",
-        "./src/public.js": "./src/public.js?v=0.2.76",
-        "./src/demolish.js": "./src/demolish.js?v=0.2.76",
-        "./src/i18n.js": "./src/i18n.js?v=0.2.76",
-        "./src/sound.js": "./src/sound.js?v=0.2.76",
-        "./src/perf.js": "./src/perf.js?v=0.2.76",
-        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.76",
-        "./src/trade.js": "./src/trade.js?v=0.2.76",
-        "./src/harbour.js": "./src/harbour.js?v=0.2.76",
-        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.76",
-        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.76",
-        "./src/education.js": "./src/education.js?v=0.2.76",
-        "./src/health.js": "./src/health.js?v=0.2.76",
-        "./src/water.js": "./src/water.js?v=0.2.76",
-        "./src/services.js": "./src/services.js?v=0.2.76",
-        "./src/season.js": "./src/season.js?v=0.2.76",
-        "./src/events.js": "./src/events.js?v=0.2.76",
-        "./src/event-card.js": "./src/event-card.js?v=0.2.76",
-        "./src/events-view.js": "./src/events-view.js?v=0.2.76",
-        "./src/people-names.js": "./src/people-names.js?v=0.2.76",
-        "./src/townspeople.js": "./src/townspeople.js?v=0.2.76",
-        "./src/people-talk.js": "./src/people-talk.js?v=0.2.76",
-        "./src/chronicle.js": "./src/chronicle.js?v=0.2.76",
-        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.76",
-        "./src/album.js": "./src/album.js?v=0.2.76",
-        "./src/places.js": "./src/places.js?v=0.2.76",
-        "./src/places-sheet.js": "./src/places-sheet.js?v=0.2.76",
-        "./src/chains.js": "./src/chains.js?v=0.2.76",
-        "./src/districts.js": "./src/districts.js?v=0.2.76",
-        "./src/balance.js": "./src/balance.js?v=0.2.76",
-        "./src/visitors.js": "./src/visitors.js?v=0.2.76",
-        "./src/workshops.js": "./src/workshops.js?v=0.2.76",
-        "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.76",
-        "./src/titles.js": "./src/titles.js?v=0.2.76",
-        "./src/ending-view.js": "./src/ending-view.js?v=0.2.76",
-        "./src/settings.js": "./src/settings.js?v=0.2.76",
-        "./src/settings-view.js": "./src/settings-view.js?v=0.2.76",
-        "./src/tutorial.js": "./src/tutorial.js?v=0.2.76",
-        "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.2.76",
-        "./src/scenarios.js": "./src/scenarios.js?v=0.2.76",
-        "./src/start-sheet.js": "./src/start-sheet.js?v=0.2.76"
+        "./src/game-state.js": "./src/game-state.js?v=0.2.78",
+        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.2.78",
+        "./src/migration.js": "./src/migration.js?v=0.2.78",
+        "./src/economy.js": "./src/economy.js?v=0.2.78",
+        "./src/pixel-art.js": "./src/pixel-art.js?v=0.2.78",
+        "./src/city-art.js": "./src/city-art.js?v=0.2.78",
+        "./src/people-art.js": "./src/people-art.js?v=0.2.78",
+        "./src/street-life.js": "./src/street-life.js?v=0.2.78",
+        "./src/orders.js": "./src/orders.js?v=0.2.78",
+        "./src/city-save.js": "./src/city-save.js?v=0.2.78",
+        "./src/housing.js": "./src/housing.js?v=0.2.78",
+        "./src/guidance.js": "./src/guidance.js?v=0.2.78",
+        "./src/advisor.js": "./src/advisor.js?v=0.2.78",
+        "./src/save.js": "./src/save.js?v=0.2.78",
+        "./src/public.js": "./src/public.js?v=0.2.78",
+        "./src/demolish.js": "./src/demolish.js?v=0.2.78",
+        "./src/i18n.js": "./src/i18n.js?v=0.2.78",
+        "./src/sound.js": "./src/sound.js?v=0.2.78",
+        "./src/sound-kit.js": "./src/sound-kit.js?v=0.2.78",
+        "./src/volume-view.js": "./src/volume-view.js?v=0.2.78",
+        "./src/perf.js": "./src/perf.js?v=0.2.78",
+        "./src/ground-paint.js": "./src/ground-paint.js?v=0.2.78",
+        "./src/trade.js": "./src/trade.js?v=0.2.78",
+        "./src/harbour.js": "./src/harbour.js?v=0.2.78",
+        "./src/harbour-view.js": "./src/harbour-view.js?v=0.2.78",
+        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.2.78",
+        "./src/education.js": "./src/education.js?v=0.2.78",
+        "./src/health.js": "./src/health.js?v=0.2.78",
+        "./src/water.js": "./src/water.js?v=0.2.78",
+        "./src/services.js": "./src/services.js?v=0.2.78",
+        "./src/season.js": "./src/season.js?v=0.2.78",
+        "./src/events.js": "./src/events.js?v=0.2.78",
+        "./src/event-card.js": "./src/event-card.js?v=0.2.78",
+        "./src/events-view.js": "./src/events-view.js?v=0.2.78",
+        "./src/people-names.js": "./src/people-names.js?v=0.2.78",
+        "./src/townspeople.js": "./src/townspeople.js?v=0.2.78",
+        "./src/people-talk.js": "./src/people-talk.js?v=0.2.78",
+        "./src/chronicle.js": "./src/chronicle.js?v=0.2.78",
+        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.78",
+        "./src/album.js": "./src/album.js?v=0.2.78",
+        "./src/places.js": "./src/places.js?v=0.2.78",
+        "./src/places-sheet.js": "./src/places-sheet.js?v=0.2.78",
+        "./src/chains.js": "./src/chains.js?v=0.2.78",
+        "./src/districts.js": "./src/districts.js?v=0.2.78",
+        "./src/balance.js": "./src/balance.js?v=0.2.78",
+        "./src/visitors.js": "./src/visitors.js?v=0.2.78",
+        "./src/workshops.js": "./src/workshops.js?v=0.2.78",
+        "./src/workshop-view.js": "./src/workshop-view.js?v=0.2.78",
+        "./src/titles.js": "./src/titles.js?v=0.2.78",
+        "./src/ending-view.js": "./src/ending-view.js?v=0.2.78",
+        "./src/settings.js": "./src/settings.js?v=0.2.78",
+        "./src/settings-view.js": "./src/settings-view.js?v=0.2.78",
+        "./src/tutorial.js": "./src/tutorial.js?v=0.2.78",
+        "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.2.78",
+        "./src/scenarios.js": "./src/scenarios.js?v=0.2.78",
+        "./src/start-sheet.js": "./src/start-sheet.js?v=0.2.78"
       }
     }
   </script>
-  <script type="module" src="src/main.js?v=0.2.76"></script>
+  <script type="module" src="src/main.js?v=0.2.78"></script>
 </body>
 </html>
