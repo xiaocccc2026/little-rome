@@ -104,7 +104,7 @@ test('the city layout lives in the state: roads, residences, buildings', () => {
   // Residences: 40 plots, nine occupied.
   assert.equal(city.residences.length, 40);
   assert.equal(city.residences.filter((home) => home.residents > 0).length, 9);
-  assert.ok(city.residences.every((home) => home.capacity === 28 && home.level === 1));
+  assert.ok(city.residences.every((home) => home.capacity === 28 && home.level >= 0 && home.level < 7));
   // Buildings: two public, market still a construction site, dock by the river.
   assert.deepEqual(
     city.buildings.filter((b) => b.public).map((b) => b.kind),
@@ -133,7 +133,7 @@ test('settlement defaults read the city itself', () => {
     balance: city.denarii,
     deficitMonths: 0,
     taxRate: city.taxRatePercent,
-    residences: city.residences.map((home) => ({ level: home.level, population: home.residents })),
+    residences: city.residences.map((home) => ({ level: home.level + 1, population: home.residents })),
     maintenance: {
       roadCount: city.roads.length,
       publicBuildings: city.buildings.filter((b) => b.public)

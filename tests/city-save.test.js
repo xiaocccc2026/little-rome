@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { restoreCity, serializeCity } from '../src/city-save.js';
-import { createGameState, populationOf, settleCityMonth } from '../src/game-state.js';
+import { SECONDS_PER_DAY, createGameState, populationOf, settleCityMonth } from '../src/game-state.js';
 import { advanceProject, completeProject, placeOrder, planOrder } from '../src/orders.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from '../src/save.js';
 
@@ -15,7 +15,7 @@ function playedCity() {
   city.buildings.find(({ kind }) => kind === 'market').progress = 41.5;
   city.buildings[0].workersAssigned = 3;
   city.gameDay = 31;
-  city.elapsedGameSeconds = 1800.25;
+  city.elapsedGameSeconds = 60.25;
   city.speedScale = 5;
   settleCityMonth(city);
   return city;
@@ -48,6 +48,20 @@ test('a version 2 save loads, with the starting layout and its own numbers', () 
   assert.deepEqual([city.warehouseStock, city.foodStock], [55, 1400]);
   assert.deepEqual(city.roads, createGameState().roads);
   assert.equal(restoreCity({ funds: 10, population: 40, speed: 1, paused: false }).population, 40);
+});
+
+test('a v0.2.54 save keeps its date and gets house levels and order counts', () => {
+  const city = playedCity();
+  const saved = serializeCity(city);
+  delete saved.built;
+  delete saved.goalsDone;
+  saved.elapsedGameSeconds = 30 * 60 + 5;
+  saved.residences.forEach((home) => { home.level = 1; });
+  const restored = restoreCity(saved);
+  assert.equal(restored.gameDay, 31);
+  assert.equal(restored.elapsedGameSeconds, 30 * SECONDS_PER_DAY);
+  assert.equal(restored.built.housing, 1);
+  assert.ok(restored.residences.some(({ level }) => level > 3));
 });
 
 test('broken saves are refused', () => {

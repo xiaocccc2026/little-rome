@@ -203,7 +203,7 @@ export function advanceProject(project, builders, gameSeconds) {
 }
 
 export function newResidence(x, y, residents = 0) {
-  return { x, y, residents, capacity: 28, level: 1, workersRecruited: 0, buildersAssigned: 0 };
+  return { x, y, residents, capacity: 28, level: 0, workersRecruited: 0, buildersAssigned: 0 };
 }
 
 // The site becomes part of the city. Returns what was added.
@@ -211,6 +211,7 @@ export function completeProject(city, project) {
   const index = city.projects.indexOf(project);
   if (index < 0) throw new Error('Unknown project');
   city.projects.splice(index, 1);
+  city.built[project.kind] += 1;
   if (project.kind === 'road') {
     const added = project.tiles.map(([x, y]) => ({ x, y }));
     city.roads.push(...added);

@@ -401,3 +401,32 @@ export function shadePixels({ width, height, data }, isShaded) {
     }
   }
 }
+
+// Seasons (#8): the greens step over to other colours of the same
+// palette, so shadows, tufts and flowers keep their place.
+export const SEASON_GROUND = {
+  spring: {},
+  summer: { G1: 'G2', G2: 'G3', G3: 'G4', G4: 'E3' },
+  autumn: { G3: 'E2', G4: 'Y0' },
+  winter: { G0: 'S0', G1: 'S2', G2: 'S4', G3: 'S3', G4: 'S3' }
+};
+export const SEASON_LEAVES = {
+  spring: {},
+  summer: {},
+  autumn: { G1: 'T1', G2: 'T2', G3: 'Y0', G4: 'Y1' },
+  winter: { G2: 'S2', G3: 'S3', G4: 'S4' }
+};
+
+export function recolourPixels({ data }, swaps) {
+  const rgb = (key) => parseInt(PALETTE[key].slice(1), 16);
+  const table = new Map(Object.entries(swaps).map(([from, to]) => [rgb(from), rgb(to)]));
+  if (!table.size) return;
+  for (let index = 0; index < data.length; index += 4) {
+    if (data[index + 3] === 0) continue;
+    const colour = table.get((data[index] << 16) | (data[index + 1] << 8) | data[index + 2]);
+    if (colour === undefined) continue;
+    data[index] = colour >> 16;
+    data[index + 1] = (colour >> 8) & 255;
+    data[index + 2] = colour & 255;
+  }
+}
