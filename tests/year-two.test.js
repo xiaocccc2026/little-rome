@@ -35,3 +35,14 @@ test('following the advisor for three years keeps work, goals and buildable orde
   assert.ok(city.population > 1000, `population only reached ${city.population}`);
   assert.ok(city.denarii >= 0);
 });
+
+// Review of v0.2.60: more than two years on the advisor's word gave seven
+// libraries. Work must come from different buildings.
+test('the advisor gives work with a mix of buildings, not one library after another', () => {
+  const { city } = playCity({ years: 5 });
+  const { school, bathhouse, library } = city.built;
+  const services = school + bathhouse + library;
+  for (const [kind, count] of Object.entries({ school, bathhouse, library })) {
+    assert.ok(count >= 2 && count <= services / 2, `${count} of ${services} are a ${kind}`);
+  }
+});

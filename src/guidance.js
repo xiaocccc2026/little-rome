@@ -7,10 +7,10 @@
 // when no road helps it names the houses to take down (#41).
 import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
-import { clearingFor } from './demolish.js';
+import { clearingFor, orderOf } from './demolish.js';
 import { homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { ORDER_COSTS, ORDER_SPECS, openGround, orderChoices } from './orders.js';
-import { SERVICES, homesReached } from './services.js';
+import { SERVICES, homesReached, servicesOf } from './services.js';
 
 const YEAR = 360;
 
@@ -75,13 +75,12 @@ export function advanceGoals(city) {
   return reached;
 }
 
-// Orders that give people work. The current goal's building goes
-// first when it is one of these, so following the advisor also walks
-// the goals. After that, a kind never built yet, so the city gets a
-// school, a bathhouse and a library; then the library again, because
-// twenty workers on a 2x2 plot is what keeps unemployment down once
-// the inside of the walls fills up, and farms, which use no inside
-// ground at all.
+// Orders that give people work. The current goal's building goes first
+// when it is one of these, so following the advisor also walks the goals.
+// Then a kind never built yet, then a service some houses still lack, then
+// whichever there are fewest of, so work does not come as one library after
+// another (#43). Between equals this order counts: twenty workers on a 2x2
+// plot help most, and farms use no ground inside the walls.
 const JOB_ORDERS = ['library', 'vegetable-farm', 'farm', 'school', 'bathhouse'];
 
 // Finding room is the slow part (70 ms on a year-three city), and it
@@ -144,8 +143,14 @@ function goalOrder(city) {
 const needsPlot = (kind) => Boolean(kind && ORDER_SPECS[kind].inside && kind !== 'housing');
 function jobOrder(city, search) {
   const goal = goalOrder(city);
-  const kinds = [...JOB_ORDERS].sort((a, b) =>
-    ((city.built[a] ?? 0) > 0) - ((city.built[b] ?? 0) > 0));
+  const reached = servicesOf(city, { planned: true });
+  const lacking = (kind) => (ORDERABLE.includes(kind)
+    ? city.residences.filter((home) => !reached.get(home)?.has(kind)).length : 0);
+  const rank = new Map(JOB_ORDERS.map((kind) => {
+    const count = [...city.buildings, ...city.projects].filter((item) => orderOf(item) === kind).length;
+    return [kind, count === 0 ? -2 : lacking(kind) >= WORTH_BUILDING ? -1 : count];
+  }));
+  const kinds = [...JOB_ORDERS].sort((a, b) => rank.get(a) - rank.get(b));
   if (JOB_ORDERS.includes(goal)) {
     kinds.splice(kinds.indexOf(goal), 1);
     kinds.unshift(goal);

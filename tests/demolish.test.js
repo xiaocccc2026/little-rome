@@ -213,3 +213,17 @@ test('the advisor looks for room again only when the city changed', () => {
   const { order, turn } = adviceFor(city);
   if (order) assert.ok(planOrder(city, order, turn ?? 0).plan, 'fresh after a change');
 });
+
+test('a farm ordered in v0.2.57, which kept no access, can be taken down; the first one cannot', () => {
+  const city = roomy();
+  const farm = build(city, 'farm');
+  delete farm.access;
+  const saved = reopened(city);
+  const [first, ordered] = saved.buildings.filter(({ kind }) => kind === 'wheat-farm');
+  assert.equal(planDemolish(saved, [{ type: 'building', item: first }]).reason, 'original');
+  const before = saved.denarii;
+  demolish(saved, [{ type: 'building', item: ordered }]);
+  assert.equal(saved.denarii, before + 20);
+  assert.ok(!saved.buildings.includes(ordered));
+  assert.equal(saved.built.farm, 0);
+});

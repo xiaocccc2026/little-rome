@@ -90,8 +90,9 @@ export function planDemolish(city, things) {
     }
     if (type === 'building') {
       // What the city started with cannot be ordered again, and routes,
-      // saves and the harbour count on it.
-      if (!item.access || !ORDER_SPECS[orderOf(item)]) return { reason: 'original', tiles };
+      // saves and the harbour count on it. Farms ordered before v0.2.58
+      // kept no access, but only ordered ones have jobs of their own.
+      if ((!item.access && !item.jobs) || !ORDER_SPECS[orderOf(item)]) return { reason: 'original', tiles };
       refund += half(ORDER_COSTS[orderOf(item)]);
       jobs += item.jobs ?? item.workersRequired ?? 0;
     }
