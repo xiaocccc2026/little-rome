@@ -53,7 +53,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
       if (market.progress >= 100) market.complete = true;
     }
     for (const project of [...city.projects]) {
-      if (advanceProject(project, 3, 2)) completeProject(city, project);
+      if (advanceProject(project, 3, 2, city)) completeProject(city, project);
     }
     for (const building of city.buildings.filter(({ public: isPublic }) => isPublic)) {
       if (building.workersAssigned < building.workersRequired) building.workersAssigned += 1;

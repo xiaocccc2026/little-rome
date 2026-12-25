@@ -387,5 +387,9 @@ Run browser tests in Chromium and at least one WebKit or Firefox build. In manua
 | 環境音 | street sounds | 環境音 |  |
 | 音效、配樂 | effects, music | 効果音、音楽 |  |
 | 地圖標籤 | map labels | 地図のラベル |  |
+| 競技場 | arena | 闘技場 |  |
+| 水道橋 | aqueduct | 水道橋 |  |
+| 噴水池 | fountain | 噴水 |  |
+| 水源 | spring | 水源 |  |
 
 語言存在 `localStorage`（`src/settings.js`），城市的存檔照舊在 IndexedDB。

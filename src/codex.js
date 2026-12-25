@@ -26,7 +26,8 @@ export const BADGES = {
   people: { emblem: 'people', won: ({ mostPeople }) => mostPeople >= 1000 },
   ratings: { emblem: 'star', won: ({ cheered }) => cheered >= 60 },
   visitors: { emblem: 'mask', won: ({ visitors }) => VISITORS.every((id) => visitors.met[id] !== undefined) },
-  arch: { emblem: 'arch', won: ({ built }) => built.arch >= 1 }
+  arch: { emblem: 'arch', won: ({ built }) => built.arch >= 1 },
+  arena: { emblem: 'arena', won: ({ built }) => built.arena >= 1 } // (#73)
 };
 export const BADGE_IDS = Object.keys(BADGES);
 
@@ -39,7 +40,8 @@ export function takeBadges(kept, city, now = Date.now()) {
 // Everything that can be ordered has a place on the page of buildings.
 const PICTURES = {
   road: 'assets/pixel/road-15.png', housing: `assets/buildings/${houseArt({ level: 3, x: 0, y: 0 })}.png`,
-  'district-north': 'assets/buildings/wall-tower.png', 'district-south': 'assets/buildings/wall-gate-y.png', 'city-wall': 'assets/buildings/wall-x.png'
+  'district-north': 'assets/buildings/wall-tower.png', 'district-south': 'assets/buildings/wall-gate-y.png', 'city-wall': 'assets/buildings/wall-x.png',
+  aqueduct: 'assets/buildings/aqueduct-x.png', fountain: 'assets/buildings/fountain-dry.png'
 };
 export const codexBuildings = (city) => ORDER_KINDS.map((kind) => ({
   kind, count: city.built[kind],
