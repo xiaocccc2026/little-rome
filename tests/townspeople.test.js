@@ -8,7 +8,7 @@ import { translations } from '../src/i18n.js';
 import { PEOPLE_NAMES } from '../src/people-names.js';
 import { personText } from '../src/people-talk.js';
 import { CARTS, STROLLERS } from '../src/street-life.js';
-import { CITIZENS, citizenOf, nameOf } from '../src/townspeople.js';
+import { citizenOf, citizens, nameOf } from '../src/townspeople.js';
 import { playCity } from './play-city.mjs';
 
 const everyone = (city) => STROLLERS.map((_, index) => citizenOf(city, index));
@@ -43,14 +43,14 @@ test('everyone works at a building that stands and has workers', () => {
 
 test('the same person after opening the city again; nobody shares a name', () => {
   assert.deepEqual(everyone(reopened(grown)), everyone(grown));
-  assert.equal(new Set(CITIZENS.map(({ name }) => name.en)).size, CITIZENS.length);
+  assert.equal(new Set(citizens().map(({ name }) => name.en)).size, citizens().length);
   for (const list of Object.values(PEOPLE_NAMES)) {
     for (const locale of ['zh-TW', 'en', 'ja']) assert.equal(new Set(list.map((name) => name[locale])).size, list.length);
   }
 });
 
 test('guards and visitors never carry the name of one of the twelve', () => {
-  const taken = new Set(CITIZENS.map(({ name }) => name.en));
+  const taken = new Set(citizens().map(({ name }) => name.en));
   for (let index = 0; index < 60; index += 1) {
     for (const look of ['man', 'woman-teal']) assert.ok(!taken.has(nameOf(look, index, 5).en));
   }

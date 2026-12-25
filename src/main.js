@@ -21,6 +21,7 @@ import {
 } from './city-art.js';
 import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
+import { promiseOf } from './petitions.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
 import { COVER_WIDTH, createAlbum, photoArea, takePhoto } from './album.js';
@@ -34,8 +35,8 @@ import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
-import { personText } from './people-talk.js';
-import { citizenOf } from './townspeople.js';
+import { homeText, personText } from './people-talk.js';
+import { citizenOf, citizens } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
@@ -62,7 +63,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.81';
+const APP_VERSION = '0.2.82';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -168,6 +169,7 @@ const peopleMet = () => VISITORS.map((id) => {
 });
 
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
+const citizenName = (index) => citizens()[index].name[activeLocale];
 let messageAt = 0;
 function showMessage(key, params = {}) {
   messageAt = performance.now();
@@ -189,11 +191,18 @@ const advisorOrder = document.getElementById('advisor-order');
 function renderGuidance() {
   const goal = currentGoal(city);
   const record = goal ? null : nextRecord(city);
-  goalBar.hidden = !goal && !record;
-  if (record) goalBar.textContent = fill('record', record);
+  const promise = promiseOf(city);
+  goalBar.hidden = !goal && !record && !promise;
+  goalBar.textContent = record ? fill('record', record) : '';
   if (goal) {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
+  }
+  // What was promised to someone, and how long there still is (#74).
+  if (promise) {
+    const line = document.createElement('small');
+    line.textContent = fill('promise', { name: citizenName(promise.person), what: t(`promise_${promise.id}`), days: promise.days });
+    goalBar.append(line);
   }
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
@@ -287,7 +296,7 @@ ratingsButton.addEventListener('click', () => ratingSheet.open());
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
   sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
-  city, t, fill, dateText: monthText, onOpen: () => clearTheView()
+  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView()
 });
 const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
@@ -343,9 +352,14 @@ const settingsSheet = createSettingsSheet({
 const eventCard = createEventCard({
   card: document.getElementById('event-card'), city, t, fill,
   onLook: (x, y) => sceneView?.lookAt(x, y),
-  onAnswer: ({ type, id, cost }) => {
-    showMessage(`answered_${type}_${id}`, { cost });
+  personOf: (index) => {
+    const { look } = citizens()[index];
+    return { name: citizenName(index), home: homeText(city, citizenOf(city, index).home, { t, fill }), look, ...frameOf(look) };
+  },
+  onAnswer: ({ type, id, cost, person }) => {
+    showMessage(`answered_${type}_${id}`, { cost, name: person === undefined ? '' : citizenName(person) });
     renderStats();
+    refreshSimulationLabels(); // twelve people may have moved in (#74)
     autosave();
   }
 });
@@ -2540,8 +2554,13 @@ const game = new Phaser.Game({
       const eventsView = createEventsView({ scene: this, city, placeArt, cityIso, isFree: (x, y) => !thingOn(city, x, y) });
       eventsView.update(0);
       const tellEvents = (news) => {
-        for (const { type, item } of news) {
+        for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
+          if (type.startsWith('petition')) {
+            showMessage(type, { name: citizenName(person), count });
+            if (type !== 'petitionLate') sound.play('goal');
+            renderStats();
+          }
           if (!item) continue;
           if (city.residences.includes(item)) showHouse(item);
           else if (city.buildings.includes(item)) showBuilding(item);
