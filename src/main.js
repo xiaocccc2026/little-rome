@@ -22,8 +22,9 @@ import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.55';
+const APP_VERSION = '0.2.56';
 const LABEL_DEPTH = 100000;
+const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 const translations = {
   'zh-TW': {
     loading: '載入中…', pause: '暫停', resume: '繼續', speed: '速度',
@@ -324,8 +325,10 @@ function renderStats() {
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
   document.getElementById('date-value').textContent = formatDate();
   const seasonName = t(currentSeason);
-  const festivalName = festivalActive ? ` · ${t(festivalActive.nameKey)}` : '';
-  document.getElementById('season-value').textContent = `${seasonName}${festivalName}`;
+  const festival = document.createElement('span');
+  festival.className = 'festival';
+  if (festivalActive) festival.textContent = ` · ${t(festivalActive.nameKey)}`;
+  document.getElementById('season-value').replaceChildren(seasonName, festival);
 }
 
 function setPanelTab(tab) {
@@ -493,7 +496,7 @@ appreciationExit.addEventListener('click', () => setAppreciationMode(false));
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && app.classList.contains('appreciation')) {
     setAppreciationMode(false);
-    appreciationButton.focus();
+    panelToggle.focus();
   }
 });
 
@@ -1398,8 +1401,8 @@ const game = new Phaser.Game({
       }
 
       landmarkLabels = [
-        { key: 'walls', text: this.add.text(cityIso(7, -4).x, cityIso(7, -4).y - 46, t('walls'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) },
-        { key: 'legion', text: this.add.text(cityIso(16, 4).x, cityIso(16, 4).y - 24, t('legion'), { fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 4, y: 2 } }).setOrigin(0.5) }
+        { key: 'walls', text: this.add.text(cityIso(7, -4).x, cityIso(7, -4).y - 46, t('walls'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) },
+        { key: 'legion', text: this.add.text(cityIso(16, 4).x, cityIso(16, 4).y - 24, t('legion'), { fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 4, y: 2 } }).setOrigin(0.5) }
       ];
 
       // Houses and facilities are the state objects themselves, so
@@ -1435,9 +1438,9 @@ const game = new Phaser.Game({
           needsStaff: this.add.image(Math.round(at.x) - 5, Math.round(at.y) - 8, 'needs-staff')
             .setOrigin(0, 0).setDepth(LABEL_DEPTH - 3),
           label: this.add.text(at.x, at.y, '', {
-            fontSize: '11px',
-            color: '#493625',
-            backgroundColor: '#f3dfad',
+            fontFamily: LABEL_FONT, fontSize: '14px',
+            color: PALETTE.K,
+            backgroundColor: PALETTE.P3,
             padding: { x: 4, y: 2 }
           }).setOrigin(0.5)
         });
@@ -1446,9 +1449,9 @@ const game = new Phaser.Game({
       const site = buildingOf(city, 'market');
       const sitePosition = labelPoint('market', site.x, site.y);
       const siteLabel = this.add.text(sitePosition.x, sitePosition.y, '', {
-        fontSize: '12px',
-        color: '#493625',
-        backgroundColor: '#f3dfad',
+        fontFamily: LABEL_FONT, fontSize: '14px',
+        color: PALETTE.K,
+        backgroundColor: PALETTE.P3,
         padding: { x: 4, y: 2 }
       }).setOrigin(0.5);
       const updateSiteLabel = () => {
@@ -1459,9 +1462,9 @@ const game = new Phaser.Game({
       };
       const roadLabelPosition = cityIso(19, 17);
       const roadLabel = this.add.text(roadLabelPosition.x + 48, roadLabelPosition.y - 18, t('roadToRome'), {
-        fontSize: '12px',
-        color: '#493625',
-        backgroundColor: '#f3dfad',
+        fontFamily: LABEL_FONT, fontSize: '14px',
+        color: PALETTE.K,
+        backgroundColor: PALETTE.P3,
         padding: { x: 4, y: 2 }
       }).setOrigin(0.5);
 
@@ -1512,9 +1515,9 @@ const game = new Phaser.Game({
         sprite.index = 1;
         sprite.facility = facility;
         sprite.marker = this.add.text(sprite.x, sprite.y - 24, t('recruiter'), {
-          fontSize: '9px',
-          color: '#493625',
-          backgroundColor: '#f3dfad',
+          fontFamily: LABEL_FONT, fontSize: '14px',
+          color: PALETTE.K,
+          backgroundColor: PALETTE.P3,
           padding: { x: 2, y: 1 }
         }).setOrigin(0.5);
         return sprite;
@@ -1554,7 +1557,7 @@ const game = new Phaser.Game({
       }
       let selected = null;
       const selectionLabel = this.add.text(0, 0, '', {
-        fontSize: '14px', color: '#493625', backgroundColor: '#f3dfad', padding: { x: 6, y: 4 }, align: 'center'
+        fontFamily: LABEL_FONT, fontSize: '14px', color: PALETTE.K, backgroundColor: PALETTE.P3, padding: { x: 6, y: 4 }, align: 'center'
       }).setOrigin(0.5, 1).setDepth(LABEL_DEPTH + 1).setVisible(false);
       function refreshSelection() {
         if (selected) selectionLabel.setText(describe(selected));
@@ -1779,8 +1782,9 @@ const game = new Phaser.Game({
         ...recruiters.map((recruiter) => recruiter.marker)
       ];
       // Labels read on top of every sprite.
-      [...detailLabels, ...landmarkLabels.map(({ text }) => text), roadLabel]
-        .forEach((label) => label.setDepth(LABEL_DEPTH));
+      const mapLabels = [...detailLabels, ...landmarkLabels.map(({ text }) => text), roadLabel];
+      mapLabels.forEach((label) => label.setDepth(LABEL_DEPTH));
+      mapLabels.push(selectionLabel);
       applyLabelVisibility();
       refreshSimulationLabels = refreshSimulation;
       refreshSimulation();
@@ -1934,7 +1938,7 @@ const game = new Phaser.Game({
           camera.scrollY = snapScroll(camera.scrollY, camera.zoom);
         }
         // Same size on screen at every zoom, so the words stay sharp.
-        if (selectionLabel.visible) selectionLabel.setScale(1 / camera.zoom);
+        mapLabels.forEach((label) => label.setScale(1 / camera.zoom));
         const arrow = preview.at(-1);
         if (arrow) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused) return;
@@ -1942,6 +1946,7 @@ const game = new Phaser.Game({
         const gameDelta = delta * city.speedScale / 1000;
         city.elapsedGameSeconds += gameDelta;
         city.gameDay = Math.floor(city.elapsedGameSeconds / SECONDS_PER_DAY) + 1;
+        const hadFestival = Boolean(festivalActive);
         updateSeasonState(delta);
         showSeason();
         const passed = (days) => Math.floor((city.gameDay - 1) / days) !== Math.floor((previousDay - 1) / days);
@@ -1955,6 +1960,7 @@ const game = new Phaser.Game({
             showNews(grown.change > 0 ? 'houseGrew' : 'houseFell');
           }
         }
+        if (festivalActive && !hadFestival) showNews(festivalActive.nameKey);
         if (passed(1)) {
           checkGoals();
           renderStats();
