@@ -5,7 +5,7 @@ import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY
 import { DRINKS, aqueductArt, aqueductSite, isBesideWater } from './aqueduct.js';
 import { createSkyView, loadSky } from './sky-view.js';
 import { createCrittersView, loadCritters } from './critters-view.js';
-import { challengeDays, hasWall, scenarioOf } from './scenarios.js';
+import { challengeDays, harvestOf, hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
 import { createWorkshopView } from './workshop-view.js';
@@ -2168,8 +2168,8 @@ const game = new Phaser.Game({
           granary: () => `${t('food')} ${Math.round(city.foodStock)}`,
           warehouse: () => `${t('goods')} ${Math.floor(totalStock(city.stock))}/${shelfRoom()}\n${
             Object.entries(city.stock).map(([good, amount]) => `${t(`good_${good}`)} ${Math.floor(amount)}`).join(' · ')}`,
-          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
-          'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
+          'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM * harvestOf(city)}`,
+          'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM * harvestOf(city)}`
         }[thing.kind] ?? (chainOf(thing.kind) && (() => worksText(thing)));
         return detail ? `${name} · ${detail()}` : `${name}${serves}`;
       }
