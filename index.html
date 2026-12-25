@@ -394,7 +394,8 @@
     #order-bar:not([hidden]) ~ #detail-card { display: none; }
     @media (max-width: 700px) { #detail-card { left: 10px; right: 10px; width: auto; max-height: 45vh; max-height: 45dvh; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--message, 32px) + 8px); } }
     #app:not(.panel-collapsed) #info-bar { z-index: 2; }
-<<<<<<< HEAD
+    #info-bar:not([hidden]) ~ #rome-bar { display: none; } /* they would share a place */
+    @media (max-height: 500px) { #detail-card { max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); } }
     /* The year report (#129). */
     #year-report { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     #year-report.unread::after { content: ""; width: 8px; height: 8px; border: 2px solid #2a1c22; background: #a52a38; }
@@ -433,10 +434,6 @@
     .year-months span:first-child { padding-right: 5px; text-align: right; }
     #year-sheet ol { margin: 4px 0 0; padding: 0; list-style: none; }
     #year-sheet li { display: grid; grid-template-columns: 4.6em 1fr; gap: 6px; padding: 6px 0; border-top: 2px solid #dfc495; font-size: 0.85rem; line-height: 1.4; }
-=======
-    #info-bar:not([hidden]) ~ #rome-bar { display: none; } /* they would share a place */
-    @media (max-height: 500px) { #detail-card { max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); } }
->>>>>>> feat/insight
     /* Settings and the tutorial (#68). */
     #settings-sheet {
       z-index: 5;
