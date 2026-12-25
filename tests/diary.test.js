@@ -118,8 +118,8 @@ test('kept and opened again it goes on the same; a broken one is refused', () =>
   for (const broken of [null, { ...startingDiary(), pages: [] }, { ...startingDiary(), pages: citizens().map(() => [{ day: 1, what: 'flood', way: 0 }]) }]) assert.equal(isDiary(broken), false);
 });
 
-test('words for everything, for children too, in three languages, without gaps', () => {
-  const keys = [...WHATS.map((what) => `diary_${what}`), ...SEEN.map((what) => `diary_${what}_kid`)].flatMap((key) => Array.from({ length: WAYS }, (_, way) => `${key}_${way}`)).sort();
+test('words for everything, for children and the old too, in three languages, without gaps', () => {
+  const keys = ['diary', 'diaryOf', 'diaryEmpty', ...[...WHATS.map((what) => `diary_${what}`), ...SEEN.flatMap((what) => [`diary_${what}_kid`, `diary_${what}_elder`])].flatMap((key) => Array.from({ length: WAYS }, (_, way) => `${key}_${way}`))].sort();
   for (const words of Object.values(DIARY_WORDS)) assert.deepEqual(Object.keys(words).sort(), keys);
   const city = start(7);
   live(city, 2, FOUR);
@@ -133,4 +133,7 @@ test('words for everything, for children too, in three languages, without gaps',
   const child = citizens().findIndex(({ look }) => isChild(look));
   city.diary.pages[child] = [{ day: 3, what: 'arch', way: 0 }];
   assert.equal(diaryOf(city, child, inWords('en'))[0].text, DIARY_WORDS.en.diary_arch_kid_0);
+  const elder = citizens().findIndex(({ look }) => look.startsWith('elder'));
+  city.diary.pages[elder] = [{ day: 3, what: 'arch', way: 0 }];
+  assert.equal(diaryOf(city, elder, inWords('en'))[0].text, DIARY_WORDS.en.diary_arch_elder_0);
 });
