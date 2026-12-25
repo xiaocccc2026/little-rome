@@ -23,3 +23,8 @@ test('the opening screen is in the page from the start, and a failed load takes 
   assert.match(page, /<section id="title-screen">/);
   assert.match(page.match(/function loadFailed\(\) \{[\s\S]*?\n {4}\}/)[0], /title\.hidden = true/);
 });
+
+test('the bars under the opening screen keep their size, so the map is centred between them', () => {
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [, rule] of page.matchAll(/(?:#app\.titled [^{]*|#message-bar:empty )\{([^}]*)\}/g)) assert.doesNotMatch(rule, /display: none/);
+});
