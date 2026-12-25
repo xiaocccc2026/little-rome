@@ -42,7 +42,7 @@ export const pick = (tiles, most, far, worth) => {
 // Grass that nothing stands on. `trees` are the ones still standing.
 export function openGround(city, trees) {
   const taken = new Set([
-    ...city.roads, ...city.residences, ...city.walls, ...city.aqueducts, ...trees
+    ...city.roads, ...city.residences, ...city.walls, ...city.aqueducts, ...city.decor, ...trees
   ].map(({ x, y }) => keyOf(x, y)));
   for (const [x, y] of [
     ...city.projects.flatMap(({ tiles }) => tiles), ...city.buildings.flatMap(tilesOfBuilding), ...FESTIVAL_SITES, city.spring

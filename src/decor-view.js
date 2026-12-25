@@ -8,7 +8,7 @@ import { pictureUrl } from './picture-url.js';
 // From the lower corner of the tile, as in docs/art/pixel-sample/decor.json.
 export const DECOR_ART = Object.freeze({
   'flowers-spring': [20, 26], 'flowers-summer': [20, 26], 'flowers-autumn': [20, 26], 'flowers-winter': [20, 26],
-  'bench-x': [14, 28], 'bench-x-winter': [14, 30], 'bench-y': [14, 28], 'bench-y-winter': [14, 30],
+  'bench-x': [11, 23], 'bench-x-winter': [11, 24], 'bench-y': [11, 23], 'bench-y-winter': [11, 24],
   paving: [24, 24]
 });
 export const PAVING = 'decor-paving'; // the ground tile

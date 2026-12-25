@@ -42,12 +42,12 @@ def bed(season):
     save(f'flowers-{season}',o)
 # ------------------------------------------------ benches: a plank on two marble feet
 def bench(axis,snow):
-    o=canvas(); L,D=.78,.27; x,y=(1-L)/2,(1-D)/2
+    o=canvas(); L,D=.6,.24; x,y=(1-L)/2,(1-D)/2
     put=lambda a,b,z,w,d,h,*c: box(o,*((a,b) if axis=='x' else (b,a)),z,*((w,d) if axis=='x' else (d,w)),h,*c)
-    for a in ((x+.06),(x+L-.2)): put(a,y+.03,0,.14,D-.06,6,'S4','S1','S3')
+    for a in ((x+.04),(x+L-.15)): put(a,y+.03,0,.11,D-.06,3,'S4','S1','S3')
     grain=lambda u,v:np.where(np.abs((v if axis=='x' else u)-.5)<.12,IX['E2'],IX['E3'])
-    put(x,y,6,L,D,3,'E2','E0',grain)
-    if snow: put(x+.03,y+.02,9,L-.06,D-.04,2,'S3','S2','S4')
+    put(x,y,3,L,D,2,'E2','E0',grain)
+    if snow: put(x+.03,y+.02,5,L-.06,D-.04,2,'S3','S2','S4')
     o.outline('K'); save(f'bench-{axis}'+('-winter' if snow else ''),o)
 # ------------------------------------------------ paving, painted into the ground like a street tile
 def paving():
