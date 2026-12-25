@@ -171,10 +171,10 @@ const JOB_ORDERS = ['library', 'vegetable-farm', 'farm', 'school', 'bathhouse'];
 // only changes when something is built, removed or paid for. Remember the
 // answers until then (#41).
 const DEAREST = Math.max(...Object.entries(ORDER_COSTS)
-  .filter(([kind]) => kind !== 'arch' && kind !== 'arena' && !isDistrict(kind)).map(([, cost]) => cost));
+  .filter(([kind]) => kind !== 'arch' && kind !== 'arena' && kind !== 'lighthouse' && !isDistrict(kind)).map(([, cost]) => cost));
 const spots = (list) => list.map(({ x, y, kind }) => `${x},${y}${kind ?? ''}`).join(' ');
 const layoutOf = (city) => [
-  Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, lacks(city, 'arena')?.reason, spots(city.aqueducts), spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
+  Math.min(city.denarii, DEAREST), lacks(city, 'arch')?.reason, lacks(city, 'arena')?.reason, lacks(city, 'lighthouse')?.reason, spots(city.aqueducts), spots(city.roads), spots(city.residences), spots(city.buildings), spots(city.projects)
 ].join('|');
 let known = { layout: null, answers: new Map() };
 
@@ -530,6 +530,39 @@ function arenaAdvice(city, search) {
   return plan ? { key: 'arena', params: { cost: ORDER_COSTS.arena }, order: 'arena', turn: plan.turn } : null;
 }
 
+// A city of 1,200 with money to spare: the lighthouse (#173). Its marble
+// is the arch's marble, so on the road to the arch it waits until the
+// arch stands; the other starts have no arch to save for. The marble
+// only comes by ship, so the advisor starts buying it in good time, but
+// only once there is ground by the river, or a road that would open it.
+const LIGHTHOUSE_SAVINGS = 3600; // four times the price of all three parts
+function lighthouseAdvice(city, search) {
+  const missing = lacks(city, 'lighthouse');
+  if (city.denarii <= LIGHTHOUSE_SAVINGS || missing?.reason === 'oneLighthouse'
+    || missing?.reason === 'needsPeople' || (hasArchGoal(city) && !(city.built.arch > 0))) return null;
+  if (missing?.reason === 'noMarble') {
+    if (city.harbour.orders.marble.on) return null; // already coming; other advice goes on
+    const ground = orderChoices(city, 'lighthouse').length || search.clearing('lighthouse')
+      || search.choices('road').some((plan) => orderChoices(
+        { ...city, roads: [...city.roads, ...plan.tiles.map(([x, y]) => ({ x, y }))] }, 'lighthouse').length);
+    if (!ground) return null;
+    return {
+      key: 'buyMarbleLighthouse', order: null, trade: { good: 'marble', amount: GOODS.marble.quota },
+      params: { left: missing.marble - missing.have, amount: GOODS.marble.quota }
+    };
+  }
+  if (missing) return null;
+  const plan = search.choices('lighthouse').find(search.keepsOpen);
+  if (plan) return { key: 'lighthouse', params: { cost: ORDER_COSTS.lighthouse * 3 }, order: 'lighthouse', turn: plan.turn };
+  const road = search.roadUnlocking(['lighthouse']) ?? search.roadToward('lighthouse');
+  if (road) return { key: 'lighthouseRoad', params: {}, ...road };
+  const clearing = search.clearing('lighthouse');
+  return clearing ? {
+    key: 'lighthouseClearing', params: { count: clearing.length }, order: null,
+    demolish: clearing.map(({ item: { x, y } }) => [x, y])
+  } : null;
+}
+
 // Nothing presses: the lowest rating that a building can still raise (#72).
 // The city's savings and its last plots go first.
 const GOOD_RATING = 80;
@@ -693,6 +726,8 @@ function mostUrgent(city, search) {
   // Before houses take the last plot that is large enough.
   const arena = arenaAdvice(city, search);
   if (arena) return arena;
+  const lighthouse = lighthouseAdvice(city, search);
+  if (lighthouse) return lighthouse;
   if (urgent?.category === 'unemployment') {
     return jobAdvice(city, search, Math.round(urgent.value * 100), true);
   }

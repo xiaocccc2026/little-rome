@@ -120,6 +120,11 @@ export const CITY_ART = {
   'house-7b-damaged': { tiles: [1, 1], size: [50, 65], anchor: [26, 65], height: 46 },
   'house-7c': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 },
   // The arena, the aqueduct and its fountains (#73).
+  // The lighthouse (#173); the plot is flat stone, so it casts its shadow short.
+  'lighthouse-site-1': { tiles: [2, 2], size: [92, 53], anchor: [46, 54], height: 0 },
+  'lighthouse-site-2': { tiles: [2, 2], size: [92, 70], anchor: [46, 71], height: 16 },
+  'lighthouse-site-3': { tiles: [2, 2], size: [92, 95], anchor: [46, 96], height: 30 },
+  'lighthouse': { tiles: [2, 2], size: [92, 132], anchor: [46, 133], height: 44 },
   'arena-site-1': { tiles: [5, 5], size: [216, 89], anchor: [110, 106], height: 0 },
   'arena-site-2': { tiles: [5, 5], size: [216, 105], anchor: [110, 122], height: 16 },
   'arena-site-3': { tiles: [5, 5], size: [216, 118], anchor: [110, 135], height: 30 },
@@ -190,7 +195,7 @@ export const EFFECT_ART = {
 // Pictures that have a second one with snow on the roof (#70), in
 // assets/winter/. The rest look the same all year.
 export const WINTER_ART = new Set([
-  'clinic', 'small-temple',
+  'clinic', 'small-temple', 'lighthouse',
   'bathhouse', 'farm-olive', 'farm-vegetable', 'farm-vineyard', 'farm-wheat', 'granary', 'house-0',
   'house-1', 'house-2', 'house-2b', 'house-2c', 'house-3', 'house-3b', 'house-3c', 'house-4', 'house-4b',
   'house-4c', 'house-5', 'house-5b', 'house-5c', 'house-6', 'house-6b', 'house-6c', 'house-7', 'house-7b',
@@ -260,7 +265,7 @@ export function artFor(building, { warehouseLevel = 1, crowded = false } = {}) {
 // The arch is 3x3 and the arena 5x5; both rise in three steps (#45, #73). The
 // theater keeps the first of the arch's, stones on bare ground: the next two
 // already look like an arch (#107).
-export const siteArt = ([w], progress, kind = null) => (kind === 'theater' ? 'arch-site-1' : w === 3 || w === 5 ? `${w === 3 ? 'arch' : 'arena'}-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
+export const siteArt = ([w], progress, kind = null) => (kind === 'theater' ? 'arch-site-1' : kind === 'lighthouse' ? `lighthouse-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}` : w === 3 || w === 5 ? `${w === 3 ? 'arch' : 'arena'}-site-${progress < 34 ? 1 : progress < 67 ? 2 : 3}`
   : `${{ 1: 'site-1x1', 2: 'market-site', 4: 'site-4x4' }[w]}-${progress < 40 ? 1 : 2}`);
 
 // Which of the three looks a plot has, from where it is: '' for about half

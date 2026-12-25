@@ -31,7 +31,8 @@ export const BADGES = {
   drought: { emblem: 'drought', won: (city) => beatChallenge(city, 'drought') }, // (#126)
   poor: { emblem: 'poor', won: (city) => beatChallenge(city, 'poor') },
   arch: { emblem: 'arch', won: ({ built }) => built.arch >= 1 },
-  arena: { emblem: 'arena', won: ({ built }) => built.arena >= 1 } // (#73)
+  arena: { emblem: 'arena', won: ({ built }) => built.arena >= 1 }, // (#73)
+  lighthouse: { emblem: 'lighthouse', won: ({ built }) => built.lighthouse >= 1 } // (#173)
 };
 export const BADGE_IDS = Object.keys(BADGES);
 

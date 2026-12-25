@@ -12,8 +12,14 @@ import { roomFor } from './warehouse-stock.js';
 
 export const MONTH_DAYS = 30;
 // Days into the month. The ship is a matter of the date alone, so a save
-// made while it lies at the dock opens with it still there.
+// made while it lies at the dock opens with it still there. With the
+// lighthouse standing (#173) it comes a day earlier and leaves a day
+// later: the docked days grow by two, the sailing days stay the same.
 export const SHIP_DAYS = { in: 4, docked: 12, out: 20, away: 28 };
+export const hasLighthouse = (city) => city.buildings.some(({ kind }) => kind === 'lighthouse');
+export const shipDays = (city) => (hasLighthouse(city)
+  ? { in: SHIP_DAYS.in - 1, docked: SHIP_DAYS.docked - 1, out: SHIP_DAYS.out + 1, away: SHIP_DAYS.away + 1 }
+  : SHIP_DAYS);
 export { RATIONS_PER_SACK };
 const BONUS = 0.2;
 const YEAR = 360;
@@ -26,18 +32,18 @@ const cycleOf = (city) => MONTH_DAYS / shipsOf(city);
 
 // Where a ship is: `at` runs 0..1 through the phase, `days` is how long
 // until it docks (or, when docked, until it leaves).
-function whereIs(started, index, cycle) {
+function whereIs(started, index, cycle, days) {
   // The second ship has not come before its first half month.
   const day = started < index * cycle ? 0 : (started - index * cycle) % MONTH_DAYS;
-  const phase = day < SHIP_DAYS.in || day >= SHIP_DAYS.away ? 'away'
-    : day < SHIP_DAYS.docked ? 'in'
-      : day < SHIP_DAYS.out ? 'docked' : 'out';
-  const ends = { in: SHIP_DAYS.docked, docked: SHIP_DAYS.out, out: SHIP_DAYS.away }[phase];
-  const at = phase === 'away' ? 0 : (day - SHIP_DAYS[phase]) / (ends - SHIP_DAYS[phase]);
-  const next = phase === 'docked' ? SHIP_DAYS.out : SHIP_DAYS.docked;
+  const phase = day < days.in || day >= days.away ? 'away'
+    : day < days.docked ? 'in'
+      : day < days.out ? 'docked' : 'out';
+  const ends = { in: days.docked, docked: days.out, out: days.away }[phase];
+  const at = phase === 'away' ? 0 : (day - days[phase]) / (ends - days[phase]);
+  const next = phase === 'docked' ? days.out : days.docked;
   return { phase, at, days: Math.max(1, Math.ceil(next - day + (next > day ? 0 : MONTH_DAYS))) };
 }
-export const shipsAt = (city) => Array.from({ length: shipsOf(city) }, (_, index) => whereIs(dayOf(city), index, cycleOf(city)));
+export const shipsAt = (city) => Array.from({ length: shipsOf(city) }, (_, index) => whereIs(dayOf(city), index, cycleOf(city), shipDays(city)));
 // The one that matters now: at the dock, or else the next to arrive.
 export const shipAt = (city) => shipsAt(city)
   .sort((a, b) => (b.phase === 'docked') - (a.phase === 'docked') || a.days - b.days)[0];
@@ -86,8 +92,10 @@ export function tradePlan(city) {
 }
 
 // The number of the newest ship that has already left, from 0. With one
-// ship that is its month.
-const monthLeft = (city) => Math.floor((dayOf(city) - SHIP_DAYS.out) / cycleOf(city));
+// ship that is its month. The count follows the leaving day as it is
+// now, so a lighthouse finished just after a ship left does not make
+// that ship pay twice, and one taken down does not skip a payment.
+const monthLeft = (city) => Math.floor((dayOf(city) - shipDays(city).out) / cycleOf(city));
 
 // Loads sold in the last twelve months, for cities that live by it (#58).
 export const soldInYear = ({ harbour, gameDay }) => (harbour.sales ?? [])

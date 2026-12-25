@@ -141,7 +141,7 @@ function createGameState(scenario = 'road') {
     immigrantsArrived: 0, // households, not people
     built: { road: 0, housing: 0, farm: 0, 'vegetable-farm': 0, school: 0, bathhouse: 0, library: 0, well: 0, prefecture: 0, 'small-temple': 0, clinic: 0, theater: 0,
       'clay-pit': 0, workshop: 0, 'olive-farm': 0, 'oil-press': 0, vineyard: 0, winery: 0, arch: 0, 'district-north': 0, 'district-south': 0, 'city-wall': 0, statue: 0,
-      arena: 0, fountain: 0, aqueduct: 0 }, // orders finished
+      arena: 0, fountain: 0, aqueduct: 0, lighthouse: 0 }, // orders finished
     deliveries: [], // carts on the road (src/workshops.js)
     chronicle: null, // the monthly paper (src/chronicle.js), begun by main.js
     yearbook: null, // the year report (src/yearbook.js), begun by main.js (#129)
@@ -196,7 +196,7 @@ function settleCityMonth(city, overrides = {}) {
     ?? city.residences.map((home) => ({ level: home.level + 1, population: home.residents }));
   const roadCount = overrides.roadCount ?? city.roads.length;
   const publicBuildings = overrides.publicBuildings
-    ?? city.buildings.filter((building) => building.public);
+    ?? city.buildings.filter((building) => building.public || building.monthlyMaintenance);
   const result = settleMonth({
     balance: city.denarii,
     deficitMonths: city.deficitMonths,

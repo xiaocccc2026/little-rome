@@ -4,7 +4,7 @@
 import { helpOf } from './guests.js';
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
-import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, WORK } from './balance.js';
+import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, LIGHTHOUSE, WORK } from './balance.js';
 import { newWorks } from './chains.js';
 import { DISTRICTS, DISTRICT_KINDS, areasOf, districtPlan, onRing, inside as insideBox, isDistrict, openDistrict, plannedFor, touches as touchesBox } from './districts.js';
 import { hasWall, scenarioOf } from './scenarios.js';
@@ -53,6 +53,9 @@ export const ORDER_SPECS = {
   // Something big for a rich city (#73). The arena is paid in three parts,
   // each before its stage is built; a city has one, but may take it down.
   arena: { cost: COSTS.arena, stages: 3, tiles: [5, 5], workersRequired: 100, monthlyMaintenance: 3, inside: true, single: 'oneArena' },
+  // By the river, outside the walls, paid like the arena (#173).
+  lighthouse: { cost: COSTS.lighthouse, stages: 3, tiles: [2, 2], jobs: 0, inside: false, shore: true, single: 'oneLighthouse',
+    people: LIGHTHOUSE.people, marble: LIGHTHOUSE.marble, monthlyMaintenance: LIGHTHOUSE.upkeep },
   fountain: { cost: COSTS.fountain, tiles: [1, 1], workersRequired: 4, monthlyMaintenance: 1, inside: true },
   aqueduct: { cost: COSTS.aqueduct }, // for each tile, see src/aqueduct.js
   // More city (#52), see src/districts.js.
@@ -81,7 +84,7 @@ const inBounds = (x, y, north) => x >= BOUNDS.west && x <= BOUNDS.east && y >= n
   && x - y <= 34; // the right edge of the picture
 const northOf = (city) => (city.built['district-north'] > 0 ? BOUNDS.north : NORTH_BEFORE);
 // Within two tiles of the river.
-const nearRiver = ([x, y]) => [-2, -1, 0, 1, 2].some((dx) => [-2, -1, 0, 1, 2].some((dy) => !isGrass(x + dx, y + dy)));
+export const nearRiver = ([x, y]) => [-2, -1, 0, 1, 2].some((dx) => [-2, -1, 0, 1, 2].some((dy) => !isGrass(x + dx, y + dy)));
 const fromCentre = (x, y) => Math.hypot(x - CENTRE[0], y - CENTRE[1]);
 
 export function roadKeysOf(city) {
@@ -268,9 +271,10 @@ export const hasTheOne = (city, kind) => Boolean(ORDER_SPECS[kind].once || ORDER
 // What keeps the city from ordering this at all, wherever it stands:
 // { reason, cost, ... }, or null when it can be paid for.
 export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
-  const { marble = 0, single, gift } = ORDER_SPECS[kind];
+  const { marble = 0, single, gift, people } = ORDER_SPECS[kind];
   if (gift && !statueWaits(city)) return { reason: 'noStatue', cost };
   if (hasTheOne(city, kind)) return { reason: single ?? 'onlyOne', cost };
+  if (people && city.population < people) return { reason: 'needsPeople', cost, people, population: city.population };
   if (kind === 'city-wall' && hasWall(city)) return { reason: 'onlyOne', cost };
   if (isDistrict(kind) && kind !== 'city-wall' && !hasWall(city)) return { reason: 'needsWall', cost };
   if (isField(kind) && fieldsOf(city) >= scenarioOf(city).fields) return { reason: 'noField', cost };
@@ -584,6 +588,8 @@ export function completeProject(city, project) {
     building.monthlyMaintenance = spec.monthlyMaintenance;
   } else {
     building.jobs = spec.jobs;
+    // Kept up by the month without a staff of its own: the lighthouse (#173).
+    if (spec.monthlyMaintenance) building.monthlyMaintenance = spec.monthlyMaintenance;
     Object.assign(building, newWorks(building.kind));
   }
   city.buildings.push(building);

@@ -6,6 +6,7 @@ import { DRINKS, aqueductArt, aqueductSite, isBesideWater } from './aqueduct.js'
 import { createSkyView, loadSky } from './sky-view.js';
 import { createCrittersView, loadCritters } from './critters-view.js';
 import { createRiverLifeView, loadRiverLife } from './river-life-view.js';
+import { createLighthouseView, loadLighthouse } from './lighthouse-view.js';
 import { challengeDays, harvestOf, hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
@@ -98,7 +99,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.97';
+const APP_VERSION = '0.2.98';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -814,7 +815,7 @@ function refuseOrder(kind, { reason, things, ...lacking }) {
   const houses = clearing && clearing.every(({ type }) => type === 'house');
   if (reason === 'noMoney') showMessage('orderNoMoney', lacking);
   else if (reason === 'noMarble') showMessage('orderNoMarble', lacking);
-  else if (['onlyOne', 'oneArena', 'oneTheater'].includes(reason)) showMessage(`spot_${reason}`);
+  else if (['onlyOne', 'oneArena', 'oneTheater', 'oneLighthouse', 'needsPeople'].includes(reason)) showMessage(`spot_${reason}`, lacking);
   else if (clearing) showMessage(houses ? 'advice_needClearing' : 'advice_needClearingMixed', { order: t(kind), count: clearing.length });
   else showMessage(`orderNoSpot_${kind}`);
 }
@@ -1558,6 +1559,7 @@ const game = new Phaser.Game({
       if (!calm) loadCritters(this.load);
       loadFestive(this.load, calm);
       if (!calm) loadRiverLife(this.load);
+      loadLighthouse(this.load);
       for (const tile of PIXEL_TILES) {
         this.load.image(tile.key, `assets/pixel/${tile.key}.png?v=${APP_VERSION}`);
       }
@@ -3201,6 +3203,7 @@ const game = new Phaser.Game({
       const critters = calm ? null : createCrittersView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], people: () => walkers });
       const festive = createFestiveView({ scene: this, city, cityIso, trees: () => [...standingTrees(), ...city.decor], calm, glow: SKY_DEPTH + 1 }); // (#102)
       const riverLife = calm ? null : createRiverLifeView({ scene: this, city, cityIso, harbour, makePerson, movePerson, removePerson });
+      const lighthouse = createLighthouseView({ scene: this, city, cityIso, depth: SKY_DEPTH + 1, calm }); // (#173)
       const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers, calm, top: LABEL_DEPTH - 1 });
       storiesView.update();
       if (settings.get('saver')) critters?.show(false);
@@ -3388,6 +3391,7 @@ const game = new Phaser.Game({
         sound.setTitle(titleView.isOpen);
         sound.setWeather(sky.weather);
         running.forEach((sprite) => sprite.setFrame(Math.floor(this.time.now / 150) % 4));
+        lighthouse.update(this.time.now, sky.darkness);
         const arrow = preview.at(-1);
         if (arrow?.getData('top')) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
         if (city.paused || wholeCity || titleView.isOpen) return;
@@ -3543,10 +3547,10 @@ const game = new Phaser.Game({
             // The arena is paid stage by stage (#73).
             const view = projectViews.get(job);
             const waits = waitsForMoney(city, job);
-            if (waits && !view.waits) showMessage('arenaWaits', { cost: ORDER_COSTS[job.kind] });
+            if (waits && !view.waits) showMessage(`${job.kind}Waits`, { cost: ORDER_COSTS[job.kind] });
             view.waits = waits;
             if (job.paid !== paid) {
-              showMessage('arenaStage', { cost: ORDER_COSTS[job.kind] });
+              showMessage(`${job.kind}Stage`, { cost: ORDER_COSTS[job.kind] });
               renderStats();
               autosave();
             }

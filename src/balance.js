@@ -15,9 +15,13 @@ export const COSTS = Object.freeze({
   'district-north': 4000, 'district-south': 7000, 'city-wall': 3500,
   arch: 20500, statue: 0,
   arena: 500, // for each of its three stages (#73)
+  lighthouse: 300, // the same way (#173)
   fountain: 15, aqueduct: 8 // a tile
 });
 export const ARCH_MARBLE = 30; // three shiploads
+// The lighthouse (#173): a big city's harbour work. The ship lies at
+// the dock a day longer at each end once it stands (src/harbour.js).
+export const LIGHTHOUSE = Object.freeze({ people: 1200, marble: 30, upkeep: 6 });
 export const JOBS = 10; // people a farm or a workshop employs
 
 // Work to build, in the unit the market site uses (100 = the market), and
@@ -26,7 +30,7 @@ export const WORK = Object.freeze({
   road: 5, housing: 25, farm: 60, 'vegetable-farm': 60,
   school: 80, bathhouse: 80, library: 100, well: 15, prefecture: 40, 'small-temple': 70, clinic: 40, theater: 110,
   'clay-pit': 40, workshop: 60, 'olive-farm': 60, 'oil-press': 60, vineyard: 60, winery: 60, arch: 220, statue: 5,
-  arena: 360, fountain: 25, aqueduct: 6,
+  arena: 360, lighthouse: 180, fountain: 25, aqueduct: 6,
   'district-north': 160, 'district-south': 220, 'city-wall': 260
 });
 export const BUILDER_RATE = 0.4;

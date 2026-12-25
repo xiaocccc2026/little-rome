@@ -2,7 +2,7 @@
 // far away, a veteran. They walk in without a word, wait to be noticed and
 // give one small thing, once. Whoever is missed comes again next year.
 // Pure rules; the walking is in src/main.js.
-import { SHIP_DAYS, MONTH_DAYS } from './harbour.js';
+import { MONTH_DAYS, shipDays } from './harbour.js';
 import { artFor, footprint } from './city-art.js';
 import { dateOf } from './season.js';
 import { GOODS } from './trade.js';
@@ -43,7 +43,8 @@ const HERE = {
     const { came } = city.visitors;
     if (came === null) return false;
     const day = city.gameDay - 1 - came * MONTH_DAYS;
-    return day >= SHIP_DAYS.docked && day < MONTH_DAYS + SHIP_DAYS.out;
+    const days = shipDays(city);
+    return day >= days.docked && day < MONTH_DAYS + days.out;
   },
   architect: (city) => guestIsHere(city, 'architect'),
   engineer: (city) => guestIsHere(city, 'engineer'),
@@ -59,7 +60,7 @@ export const visitorsHere = (city) => EVERYONE.filter((id) => HERE[id](city));
 // has sold enough, and off one a year later when nobody noticed him.
 export function advanceVisitors(city) {
   const month = monthOf(city);
-  if ((city.gameDay - 1) % MONTH_DAYS >= SHIP_DAYS.docked && comesInMonth(city, month)) city.visitors.came = month;
+  if ((city.gameDay - 1) % MONTH_DAYS >= shipDays(city).docked && comesInMonth(city, month)) city.visitors.came = month;
 }
 
 // The player noticed one. True the first time, when the gift is given.

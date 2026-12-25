@@ -186,6 +186,13 @@ export function demolish(city, picked) {
 // Returns things for planDemolish, or null.
 export function clearingFor(city, kind) {
   const spec = ORDER_SPECS[kind];
+  // The lighthouse (#173): the few shore plots are often under a farm or
+  // the clay pit by the time the city is big enough. A farm goes first:
+  // the city has others, and the clay chain has only the one pit.
+  if (kind === 'lighthouse') {
+    return cheapestClearing(city, kind, city.buildings.filter((item) => item.access
+      && ORDER_SPECS[orderOf(item)]?.inside === false && !staysPut(item)));
+  }
   if (!spec?.inside || kind === 'housing' || spec.gift || spec.stages) return null;
   return cheapestClearing(city, kind, []) ?? (spec.once
     ? cheapestClearing(city, kind, city.buildings.filter((item) => item.access && ORDER_SPECS[orderOf(item)]?.inside)) : null);
@@ -202,7 +209,7 @@ function cheapestClearing(city, kind, buildings) {
   for (const { tiles } of spotPlans(open, kind)) {
     const inTheWay = [...new Set(tiles.map((tile) => standing.get(keyOf(...tile))).filter(Boolean))];
     if (!inTheWay.length) continue;
-    const score = inTheWay.reduce((sum, { type, item }) => sum + (type === 'house' ? 1000 + item.residents : 4000), 0);
+    const score = inTheWay.reduce((sum, { type, item }) => sum + (type === 'house' ? 1000 + item.residents : item.kind === 'clay-pit' ? 8000 : 4000), 0);
     if (!best || score < best.score) best = { score, inTheWay };
   }
   return best?.inTheWay ?? null;

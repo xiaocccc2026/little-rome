@@ -30,5 +30,9 @@
  "bathhouse": {"tiles": [2, 2], "size": [92, 76], "anchor": [46, 77]},
  "library": {"tiles": [2, 2], "size": [92, 90], "anchor": [46, 91]},
  "well": {"tiles": [1, 1], "size": [37, 51], "anchor": [19, 55]},
- "farm-vegetable": {"tiles": [4, 4], "size": [188, 109], "anchor": [94, 110]}
+ "farm-vegetable": {"tiles": [4, 4], "size": [188, 109], "anchor": [94, 110]},
+ "lighthouse-site-1": {"tiles": [2, 2], "size": [92, 53], "anchor": [46, 54]},
+ "lighthouse-site-2": {"tiles": [2, 2], "size": [92, 70], "anchor": [46, 71]},
+ "lighthouse-site-3": {"tiles": [2, 2], "size": [92, 95], "anchor": [46, 96]},
+ "lighthouse": {"tiles": [2, 2], "size": [92, 132], "anchor": [46, 133]}
 }
