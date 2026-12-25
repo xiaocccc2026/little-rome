@@ -414,6 +414,17 @@ function marbleOrder(city) {
   };
 }
 
+// No place for a house and no road that makes one, but the goal's building
+// has a place: that comes first, on the plot kept for the arch if need be,
+// for later there are houses to clear. The advisor once paved for two years
+// beside that plot.
+function goalOnLastPlot(city, search) {
+  const kind = goalOrder(city);
+  if (!needsPlot(kind) || kind === 'arch' || lacks(city, kind) || (!search.choices('housing').length && search.roadUnlocking(['housing']))) return null;
+  const turn = search.choices(kind)[0]?.turn ?? (orderChoices(city, kind).length ? 0 : null);
+  return turn === null ? null : { key: 'goalNext', params: { building: kind }, order: kind, turn };
+}
+
 // People without work and nowhere left to build, not even by clearing: say
 // so, and turn to what can be done now, which is the arch (#45).
 function cityFull(city, search, percent) {
@@ -594,6 +605,10 @@ function mostUrgent(city, search) {
     .reduce((sum, home) => sum + home.capacity - home.residents, 0);
   if (vacant < 30) {
     const { order, turn } = orRoad(city, search, ['housing'], true);
+    if (order !== 'housing') {
+      const goal = goalOnLastPlot(city, search);
+      if (goal) return goal;
+    }
     return order === 'road'
       ? { key: 'needRoad', params: {}, order, turn }
       : { key: 'housingFull', params: { vacant }, order, ...(turn ? { turn } : {}) };

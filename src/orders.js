@@ -1,6 +1,7 @@
 // The player's orders (#5): the city picks the spot, the player says yes
 // or asks for another, builders walk over and the thing gets built.
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
+import { helpOf } from './guests.js';
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
 import { ARCH_MARBLE, BUILDER_RATE, COSTS, JOBS, WORK } from './balance.js';
@@ -522,7 +523,7 @@ export function advanceProject(project, builders, gameSeconds, city = null) {
     project.cost += cost;
     project.paid += 1;
   }
-  project.progress = Math.min(paidFor(), project.progress + builders * gameSeconds * BUILDER_RATE * 100 / work);
+  project.progress = Math.min(paidFor(), project.progress + builders * gameSeconds * BUILDER_RATE * (city ? helpOf(city, 'architect') : 1) * 100 / work);
   return project.progress >= 100;
 }
 

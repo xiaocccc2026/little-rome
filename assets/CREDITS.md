@@ -217,6 +217,12 @@
 | `people/trader.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-trader.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-trader-unknown.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/architect.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `people/engineer.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/portrait-architect.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/portrait-architect-unknown.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/portrait-engineer.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/portrait-engineer-unknown.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/veteran.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-veteran.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-veteran-unknown.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -374,6 +380,17 @@
 | `critters/hearth.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/pigeon.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `critters/sheep.png` | `docs/art/pixel-sample/critters.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/crier.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/garland.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/hoop.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/lamp.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/plants.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/wares.png` | `docs/art/pixel-sample/festive.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/drake.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/duck.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/fisher.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/glint.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `critters/wake.png` | `docs/art/pixel-sample/river.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-192.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512-maskable.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
