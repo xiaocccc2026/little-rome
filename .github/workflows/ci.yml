@@ -16,3 +16,5 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/*.test.js
+      # ubuntu-latest already ships Chrome, so no browser download/cache needed.
+      - run: node tools/browser-check.mjs
