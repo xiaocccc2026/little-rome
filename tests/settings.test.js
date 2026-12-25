@@ -59,3 +59,11 @@ test('a browser that refuses storage still opens the game', () => {
   full.set({ sound: true });
   assert.equal(full.get('sound'), true);
 });
+
+test('buttons are big enough for a thumb on a touch screen (#120)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(page, /:root\.touch \{ --tap: 44px; \}/);
+  assert.match(page, /button, select \{\s*min-height: var\(--tap\);/);
+  assert.match(page, /pointer: coarse/);
+});
