@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RECENT_LIMIT, canRepeat, noteBuilt, recentRow } from '../src/recent.js';
+import { RECENT_LIMIT, canRepeat, noteBuilt, recentIsGoal, recentRow } from '../src/recent.js';
 import { ORDER_SPECS } from '../src/orders.js';
 import { parseSettings } from '../src/settings.js';
 
@@ -37,4 +37,10 @@ test('the list is kept with the settings, and nonsense is not', () => {
   assert.deepEqual(parseSettings('{"recent":["well"]}'), { recent: ['well'] });
   assert.deepEqual(parseSettings('{"recent":[1]}'), {});
   assert.deepEqual(parseSettings('{"recent":"well"}'), {});
+});
+
+test('the heading says goal until something repeatable was built', () => {
+  assert.equal(recentIsGoal([], ORDER_SPECS), true);
+  assert.equal(recentIsGoal(['arch', 'zeppelin'], ORDER_SPECS), true);
+  assert.equal(recentIsGoal(['well'], ORDER_SPECS), false);
 });

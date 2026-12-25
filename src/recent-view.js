@@ -1,15 +1,16 @@
 // The row of kinds built last, on top of the orders (#157). The rules are in
 // src/recent.js; `kinds()` says what to show, `onPick(kind)` starts the order.
-export function createRecentView({ row, heading, t, fill, kinds, costOf, onPick }) {
+export function createRecentView({ row, heading, t, fill, kinds, headingKey, costOf, onPick }) {
   let shown = '';
   return {
     render(anew = false) {
       const list = kinds();
-      if (!anew && shown === list.join()) return;
-      shown = list.join();
-      heading.textContent = t('recentBuilt');
+      const key = `${headingKey()}:${list.join()}`;
+      if (!anew && shown === key) return;
+      shown = key;
+      heading.textContent = t(headingKey());
       heading.hidden = row.hidden = !list.length;
-      row.setAttribute('aria-label', t('recentBuilt'));
+      row.setAttribute('aria-label', t(headingKey()));
       row.replaceChildren(...list.map((kind) => {
         const button = document.createElement('button');
         button.type = 'button';

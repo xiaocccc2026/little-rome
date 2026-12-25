@@ -3,7 +3,9 @@
 export const controlWords = {
   'zh-TW': {
     undo: '復原',
-    recentBuilt: '最近蓋過的',
+    recentBuilt: '最近蓋過的', goalBuilt: '目標要蓋的',
+    findOrder: '打字找建築，例如：水', findNone: '沒有這種建築，最接近的是：',
+    findShort: '還差 {left} 第納里', findPerTile: '每格 {cost} 第納里',
     undoneOrder: '已復原：{thing}不蓋了，退回 {refund} 第納里。',
     undoneOrderMarble: '已復原：{thing}不蓋了，退回 {refund} 第納里和 {marble} 塊大理石。',
     undoneDemolish: '已復原：{thing}回來了，付回 {refund} 第納里。',
@@ -24,7 +26,9 @@ export const controlWords = {
   },
   en: {
     undo: 'Undo',
-    recentBuilt: 'Built lately',
+    recentBuilt: 'Built lately', goalBuilt: 'For the goal',
+    findOrder: 'Type to find a building, e.g. water', findNone: 'No such building. The nearest are:',
+    findShort: '{left} denarii short', findPerTile: '{cost} denarii a tile',
     undoneOrder: 'Undone: no {thing} here. {refund} denarii came back.',
     undoneOrderMarble: 'Undone: no {thing} here. {refund} denarii and {marble} marble came back.',
     undoneDemolish: 'Undone: {thing} is back. You returned {refund} denarii.',
@@ -45,7 +49,9 @@ export const controlWords = {
   },
   ja: {
     undo: '元に戻す',
-    recentBuilt: '最近建てたもの',
+    recentBuilt: '最近建てたもの', goalBuilt: '目標の建物',
+    findOrder: '入力して建物を探す（例：水）', findNone: 'その建物はありません。近いのは：',
+    findShort: 'あと {left} デナリウス', findPerTile: '1マス {cost} デナリウス',
     undoneOrder: '元に戻しました：{thing}の工事をやめ、{refund} デナリウスが戻りました。',
     undoneOrderMarble: '元に戻しました：{thing}の工事をやめ、{refund} デナリウスと大理石{marble}個が戻りました。',
     undoneDemolish: '元に戻しました：{thing}が戻り、{refund} デナリウスを返しました。',

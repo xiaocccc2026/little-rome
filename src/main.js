@@ -70,7 +70,8 @@ import { createUndo } from './undo.js';
 import { createUndoView } from './undo-view.js';
 import { loadDecor, createDecorView, PAVING } from './decor-view.js';
 import { createDecorBar } from './decor-bar.js';
-import { noteBuilt, recentRow } from './recent.js';
+import { noteBuilt, recentIsGoal, recentRow } from './recent.js';
+import { createFindOrderView } from './find-order-view.js';
 import { createRecentView } from './recent-view.js';
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
@@ -97,7 +98,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.95';
+const APP_VERSION = '0.2.96';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -460,6 +461,7 @@ const undo = createUndo(city);
 const recentView = createRecentView({
   row: document.getElementById('recent-orders'), heading: document.getElementById('recent-heading'), t, fill,
   kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS),
+  headingKey: () => (recentIsGoal(settings.get('recent'), ORDER_SPECS) ? 'goalBuilt' : 'recentBuilt'),
   costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => startOrder(kind)
 });
 const undoView = createUndoView({
@@ -596,6 +598,7 @@ function updateLanguage() {
   renderOrderBar();
   decorBar.render();
   recentView.render(true);
+  findOrderView.refresh();
   document.getElementById('budget-label').textContent = t('denarii');
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
@@ -679,7 +682,7 @@ panelToggle.addEventListener('click', () => {
   renderAdvice();
 });
 panelClose.addEventListener('click', () => panelToggle.click());
-ordersTab.addEventListener('click', () => setPanelTab('orders'));
+ordersTab.addEventListener('click', () => { setPanelTab('orders'); findOrderView.refresh(); });
 advisorsTab.addEventListener('click', () => setPanelTab('advisors'));
 
 // Orders (#5): the city suggests a spot, the player accepts it, asks for
@@ -916,6 +919,31 @@ showGroup('homes');
 for (const kind of ORDER_KINDS) {
   document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
 }
+// Finding an order by typing (#157): every kind on show, priced as the
+// panel prices it; what the city cannot pay for says how short it is.
+const findOrderView = createFindOrderView({
+  input: document.getElementById('find-order'), results: document.getElementById('find-results'), t, fill,
+  kinds: () => ORDER_KINDS.filter((kind) => !document.getElementById(`order-${kind}`).hidden),
+  translations,
+  lineOf: (kind) => {
+    const cost = ORDER_COSTS[kind];
+    const short = Math.max(0, cost - city.denarii);
+    if (isDistrict(kind)) return { text: districtLine(kind), short: city.built[kind] > 0 ? 0 : short };
+    if (kind === 'road' || kind === 'aqueduct') return { text: fill('findPerTile', { cost }), short };
+    const text = fill(ORDER_SPECS[kind].stages ? 'costStages' : 'cost', { cost }) + marbleFor(kind);
+    return { text, short };
+  },
+  onPick: (kind) => startOrder(kind)
+});
+document.addEventListener('keydown', (event) => {
+  const where = event.target;
+  if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (where instanceof HTMLElement && (where.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(where.tagName))) return;
+  event.preventDefault();
+  setPanelTab('orders');
+  if (app.classList.contains('panel-collapsed')) panelToggle.click();
+  findOrderView.focus();
+});
 demolishButton.addEventListener('click', () => { startDemolish(); showMessage('demolishHint'); });
 moveButton.addEventListener('click', () => startMove());
 advisorOrder.addEventListener('click', () => {

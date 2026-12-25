@@ -1,5 +1,5 @@
 // Finding an order by typing (#157): names in all three languages and the
-// words people think of instead. Rules only; the box is not made yet.
+// words people think of instead. The box is src/find-order-view.js.
 const WORDS = {
   road: '路 街 走 street path 道',
   housing: '房子 家 住 人口 移民 house people population 家 人口',
