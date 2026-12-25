@@ -78,6 +78,7 @@ import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { counted, translations, unwalled, withCommas } from './i18n.js';
+import { tuneFor } from './event-tunes.js';
 import { createSound } from './sound.js';
 import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
@@ -2822,6 +2823,7 @@ const game = new Phaser.Game({
         refreshSimulation();
         showMessage(`built_${project.kind}`);
         sound.play('built');
+        if (project.kind === 'arch') sound.event('arch'); // (#162)
         autosave();
       };
 
@@ -3092,6 +3094,8 @@ const game = new Phaser.Game({
       if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
+          const tune = tuneFor({ type, item, ...rest }, city.events.card); // (#162)
+          if (tune) sound.event(tune);
           if (type === 'story') {
             // What the city has to get ready for must not be missed (#115).
             (person === undefined ? showMessage : showNews)(rest.what, { ...rest, ...storyParams({ person, ...rest }, { t, locale: activeLocale }) });
