@@ -3,13 +3,13 @@ import { advanceWarehouseStock, warehouseFillLevel } from './warehouse-stock.js'
 import { chooseImmigrantHome } from './migration.js';
 import {
   PALETTE, PIXEL_TILES, TILE_W, TILE_H,
-  clampZoom, riverKind, snapZoom,
+  anchoredScroll, clampZoom, riverKind, snapScroll, snapZoom, stepZoom,
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.48';
+const APP_VERSION = '0.2.49';
 const SAVE_SCHEMA_VERSION = 2;
 const translations = {
   'zh-TW': {
@@ -216,15 +216,6 @@ function updateSeasonState(delta = 0) {
   festivalProgress = festivalActive
     ? (seasonDay - festivalActive.day) / festivalActive.duration
     : 0;
-}
-
-function mixColor(from, to, amount) {
-  const channel = (shift) => {
-    const start = (from >> shift) & 0xff;
-    const end = (to >> shift) & 0xff;
-    return Math.round(start + (end - start) * amount);
-  };
-  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
 }
 
 const speedInput = document.getElementById('speed');
@@ -696,7 +687,10 @@ loadButton.addEventListener('click', async () => {
 });
 
 const game = new Phaser.Game({
-  type: Phaser.CANVAS,
+  // AUTO (WebGL, Canvas fallback): the Canvas renderer stretched one
+  // row/column of pixels at the screen centre at 2x, so pixel sizes
+  // were uneven at 1280x720 and 1440x900; WebGL is exact (#16).
+  type: Phaser.AUTO,
   width: window.innerWidth,
   height: window.innerHeight,
   parent: 'game',
@@ -867,8 +861,10 @@ const game = new Phaser.Game({
       this.scale.on('resize', () => camera.setBounds(0, 0, worldWidth, worldHeight));
 
       let targetZoom = camera.zoom;
-      let wheelSnapTimer = null;
       const snapTargetZoom = () => { targetZoom = snapZoom(targetZoom); };
+      // Wheel steps one level per notch (#16). Trackpads send many
+      // small deltas, so accumulate until they add up to a notch.
+      let wheelAccum = 0;
       let lastPointer = { x: 0, y: 0 };
       let zoomAnchor = { x: 0, y: 0 };
       let dragState = null;
@@ -964,10 +960,11 @@ const game = new Phaser.Game({
       this.input.on('wheel', (pointer, _, deltaX, deltaY) => {
         lastPointer = { x: pointer.x, y: pointer.y };
         zoomAnchor = { x: pointer.x, y: pointer.y };
-        targetZoom = clampZoom(targetZoom * Math.exp(-deltaY * 0.0015));
-        // Wheel has no release event: snap once it stops turning.
-        clearTimeout(wheelSnapTimer);
-        wheelSnapTimer = setTimeout(snapTargetZoom, 160);
+        wheelAccum += deltaY;
+        if (Math.abs(wheelAccum) >= 40) {
+          targetZoom = stepZoom(targetZoom, wheelAccum < 0 ? 1 : -1);
+          wheelAccum = 0;
+        }
       });
 
       // Roads first: the ground pass below needs them to pick road
@@ -1026,7 +1023,7 @@ const game = new Phaser.Game({
               key = `road-${mask}`;
             }
           } else {
-            const variants = kind === 'grass' ? 4 : kind === 'water' ? 3 : 2;
+            const variants = kind === 'grass' ? 8 : kind === 'water' ? 3 : 2;
             key = `${kind}-${terrainNoise(x, y, 7) % variants}`;
           }
           const source = tileSource(key);
@@ -1083,8 +1080,8 @@ const game = new Phaser.Game({
           .setDepth(position.y + th * 2);
       };
       addFarmPlot('farm-wheat', 22, 0);
-      addFarmPlot('farm-vineyard', -1, 13);
-      [[-4,9,0.62],[-2,11,0.68],[1,13,0.62],[-6,15,0.67],[15,-4,0.65],[-10,18,0.7]]
+      addFarmPlot('farm-vineyard', -3, 10);
+      [[-4,9,0.62],[-2,11,0.68],[1,12,0.62],[-6,11,0.67],[15,-4,0.65],[-10,22,0.7]]
         .forEach(([x, y, scale]) => {
           const p = iso(x, y);
           drawTree(g, p.x, p.y + 15, scale);
@@ -1110,10 +1107,19 @@ const game = new Phaser.Game({
       for (const [cellX, cellY] of bridgeCells) {
         const p = cityIso(cellX, cellY);
         if (riverKind(cellX + 4, cellY).startsWith('water')) {
-          // Pier shadow falls to the right on the water.
-          g.fillStyle(paletteColor('W0')).fillRect(p.x + 2, p.y + 30, 16, 3);
-          g.fillStyle(paletteColor('S1')).fillRect(p.x - 3, p.y + 6, 6, 26);
-          g.fillStyle(paletteColor('S0')).fillRect(p.x + 1, p.y + 6, 2, 26);
+          // Pier: stepped stone courses, lit left face, shaded right,
+          // shadow on the water to the right. Rectangles only, so it
+          // reads as the same pixel art as the deck (#16).
+          g.fillStyle(paletteColor('W0')).fillRect(p.x + 4, p.y + 32, 18, 3);
+          g.fillStyle(paletteColor('S2')).fillRect(p.x - 5, p.y + 8, 5, 24);
+          g.fillStyle(paletteColor('S1')).fillRect(p.x, p.y + 8, 4, 24);
+          g.fillStyle(paletteColor('S0')).fillRect(p.x + 4, p.y + 8, 2, 24);
+          for (let course = 0; course < 4; course += 1) {
+            g.fillStyle(paletteColor('S0'))
+              .fillRect(p.x - 5, p.y + 13 + course * 6, 11, 1);
+          }
+          g.fillStyle(paletteColor('S3')).fillRect(p.x - 7, p.y + 5, 15, 3);
+          g.fillStyle(paletteColor('S1')).fillRect(p.x - 7, p.y + 30, 13, 3);
         }
         for (const side of [-1, 1]) {
           const postX = p.x + side * 12;
@@ -1124,17 +1130,23 @@ const game = new Phaser.Game({
         }
       }
       if (bridgeCells.length > 1) {
+        // Rails as stair-stepped pixel segments along the deck edge
+        // (+y direction: screen -24,+12 per cell), not smooth lines.
         for (const side of [-1, 1]) {
           const first = cityIso(bridgeCells[0][0], bridgeCells[0][1]);
           const last = cityIso(
             bridgeCells[bridgeCells.length - 1][0],
             bridgeCells[bridgeCells.length - 1][1]);
-          g.lineStyle(3, paletteColor(side < 0 ? 'E1' : 'E0'), 1)
-            .lineBetween(first.x + side * 12, first.y + side * 6 - 10,
-              last.x + side * 12, last.y + side * 6 - 10);
-          g.lineStyle(1, paletteColor('E2'), 1)
-            .lineBetween(first.x + side * 12, first.y + side * 6 - 12,
-              last.x + side * 12, last.y + side * 6 - 12);
+          const fromX = first.x + side * 12;
+          const fromY = first.y + side * 6 - 11;
+          const steps = Math.max(1, Math.round(Math.abs(last.x - first.x) / 4));
+          for (let step = 0; step <= steps; step += 1) {
+            const rx = Math.round(fromX + (last.x - first.x) * step / steps);
+            const ry = Math.round(fromY + (last.y - first.y) * step / steps);
+            g.fillStyle(paletteColor(side < 0 ? 'E1' : 'E0'))
+              .fillRect(rx - 2, ry, 5, 3);
+            g.fillStyle(paletteColor('E2')).fillRect(rx - 2, ry, 5, 1);
+          }
         }
       }
 
@@ -1520,11 +1532,11 @@ const game = new Phaser.Game({
       // only (docks transfer goods, they do not store them). Anchored
       // like other supply buildings; program dock/ship stays fallback.
       if (this.textures.exists('supply-dock')) {
-        addSupplyBuilding('supply-dock', 13, 9, 3.4);
+        addSupplyBuilding('supply-dock', 12, 13, 3.4);
       } else {
-        drawDock(12, 8);
+        drawDock(11, 12);
 
-        const ship = cityIso(16, 10);
+        const ship = cityIso(15, 16);
         groundShadow(g, ship.x + 1, ship.y + 14, 64, 18, 0.2);
         polygon(g, [
           { x: ship.x - 34, y: ship.y + 1 }, { x: ship.x - 23, y: ship.y + 16 },
@@ -1930,7 +1942,6 @@ const game = new Phaser.Game({
       });
 
       const seasonalCanopies = this.add.graphics().setDepth(70);
-      const ambientTintOverlay = this.add.graphics().setDepth(71);
       const festivalArtwork = this.add.graphics().setDepth(72);
       const treeSites = [[9,0,0.82],[13,0,0.78],[17,3,0.78],[8,12,0.82],[4,10,0.75],[15,-2,0.78]]
         .map(([x, y, scale]) => {
@@ -1938,23 +1949,17 @@ const game = new Phaser.Game({
           return { x: point.x, y: point.y + 17, scale };
         });
 
+      // No whole-screen seasonal tint (#16): it washed every colour
+      // off the 32-colour palette. Visuals stay spring until seasons
+      // return as palette swaps; the season label and festivals
+      // still follow the calendar.
       refreshSeasonalVisuals = () => {
-        const from = seasonPalettes[seasonTransitionFrom];
-        const to = seasonPalettes[targetSeason];
-        const rawProgress = seasonTransitioning ? seasonTransition : 1;
-        const blend = rawProgress * rawProgress * (3 - 2 * rawProgress);
-        const ambientColor = mixColor(from.ambientTint, to.ambientTint, blend);
-        ambientTintOverlay.clear().fillStyle(ambientColor, 0.2)
-          .fillRect(0, 0, worldWidth, worldHeight);
+        const spring = seasonPalettes.spring;
         seasonalCanopies.clear();
         treeSites.forEach(({ x, y, scale }) => {
-          const dark = from.treeCanopyDark.map((color, index) =>
-            mixColor(color, to.treeCanopyDark[index], blend));
-          const leaves = from.treeCanopy.map((color, index) =>
-            mixColor(color, to.treeCanopy[index], blend));
-          const snowAlpha = seasonTransitionFrom === 'winter'
-            ? 1 - blend
-            : targetSeason === 'winter' ? blend : 0;
+          const dark = spring.treeCanopyDark;
+          const leaves = spring.treeCanopy;
+          const snowAlpha = 0;
           polygon(seasonalCanopies, [
             { x: x - 14 * scale, y: y - 11 * scale }, { x: x - 10 * scale, y: y - 25 * scale },
             { x: x - 2 * scale, y: y - 36 * scale }, { x: x + 9 * scale, y: y - 31 * scale },
@@ -2070,13 +2075,29 @@ const game = new Phaser.Game({
         // jump the city forward by the whole time away.
         const delta = Math.min(rawDelta, 1000);
         const zoomLerp = 1 - Math.exp(-delta * 0.012);
-        const nextZoom = clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
+        let nextZoom = clampZoom(Phaser.Math.Linear(camera.zoom, targetZoom, zoomLerp));
+        // Settle exactly on the level instead of creeping toward it.
+        if (Math.abs(nextZoom - targetZoom) < 0.01) nextZoom = targetZoom;
         if (nextZoom !== camera.zoom) {
-          const worldBefore = camera.getWorldPoint(zoomAnchor.x, zoomAnchor.y);
+          // Keep the world point under the cursor fixed with explicit
+          // camera math; getWorldPoint here reads last frame's matrix
+          // and let the city run away from the cursor (#16).
+          const anchored = anchoredScroll({
+            scrollX: camera.scrollX, scrollY: camera.scrollY,
+            anchorX: zoomAnchor.x, anchorY: zoomAnchor.y,
+            centerX: camera.width / 2, centerY: camera.height / 2,
+            fromZoom: camera.zoom, toZoom: nextZoom
+          });
           camera.zoom = nextZoom;
-          const worldAfter = camera.getWorldPoint(zoomAnchor.x, zoomAnchor.y);
-          camera.scrollX += worldBefore.x - worldAfter.x;
-          camera.scrollY += worldBefore.y - worldAfter.y;
+          camera.scrollX = anchored.scrollX;
+          camera.scrollY = anchored.scrollY;
+        }
+        if (camera.zoom === targetZoom && Number.isInteger(camera.zoom)) {
+          // Resting on an integer level: put scroll on the 1/zoom grid
+          // so every pixel is the same size on screen (#16). Dragging
+          // then pans in exact screen-pixel steps.
+          camera.scrollX = snapScroll(camera.scrollX, camera.zoom);
+          camera.scrollY = snapScroll(camera.scrollY, camera.zoom);
         }
         if (city.paused) return;
         const previousDay = city.gameDay;

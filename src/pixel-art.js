@@ -41,6 +41,37 @@ export function clampZoom(zoom) {
   return Math.min(ZOOM_LEVELS[ZOOM_LEVELS.length - 1], Math.max(ZOOM_LEVELS[0], zoom));
 }
 
+// One wheel notch moves exactly one level (#16): slow single notches
+// used to scale by ~14% and snap straight back to the same level.
+export function stepZoom(zoom, direction) {
+  const level = snapZoom(zoom);
+  const index = ZOOM_LEVELS.indexOf(level);
+  const next = Math.min(ZOOM_LEVELS.length - 1,
+    Math.max(0, index + Math.sign(direction)));
+  return ZOOM_LEVELS[next];
+}
+
+// Scroll that keeps the world point under the anchor fixed while the
+// zoom changes. Phaser's getWorldPoint reads a matrix that is only
+// rebuilt in preRender, so calling it right after changing camera.zoom
+// returns the pre-zoom point and the city drifts away from the cursor
+// (#16). Camera math: world = centre + scroll + (screen-centre)/zoom,
+// so holding the anchor's world point fixed gives the scroll below.
+export function anchoredScroll({ scrollX, scrollY, anchorX, anchorY, centerX, centerY, fromZoom, toZoom }) {
+  const factor = 1 / fromZoom - 1 / toZoom;
+  return {
+    scrollX: scrollX + (anchorX - centerX) * factor,
+    scrollY: scrollY + (anchorY - centerY) * factor
+  };
+}
+
+// At an integer zoom, scroll on a 1/zoom grid puts every world pixel
+// on an exact screen-pixel block; a fractional scroll makes nearest-
+// neighbour sampling show some pixels 1 wide and some 3 wide (#16).
+export function snapScroll(scroll, zoom) {
+  return Math.round(scroll * zoom) / zoom;
+}
+
 // Deterministic hash in [0, 1), same family as the sample kit.
 export function hash2(a, b, seed = 0) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)
@@ -49,28 +80,28 @@ export function hash2(a, b, seed = 0) {
   return ((h ^ (h >>> 16)) & 0xffff) / 65536;
 }
 
-// River layout in iso grid coordinates. Screen height grows with
-// s = x + y, so a band of constant s is a horizontal river; the
-// wobble by d = x - y keeps the banks from being ruler-straight.
-// Every cell classifies as exactly one kind, so the diamond tiles
-// tessellate with no gaps along either bank.
-export const RIVER_NORTH_S = 30;
-export const RIVER_SOUTH_S = 34;
+// River layout in iso grid coordinates. The river runs along the +x
+// grid axis (screen down-right), so it is a band of constant y and
+// both banks are straight tile edges with a small wobble by x. The
+// old constant-(x+y) band cut across the tile diagonals and left a
+// sawtooth shore (#16). City housing ends at y=11, the dock sits on
+// the north bank, and the x=19 road column bridges the water.
+export const RIVER_NORTH_Y = 14;
+export const RIVER_SOUTH_Y = 18;
 
-export function riverWobble(d) {
-  return Math.round(Math.sin(d * 0.18) * 0.8 + Math.sin(d * 0.05 + 1.3) * 0.7);
+export function riverWobble(x) {
+  return Math.round(Math.sin(x * 0.16) * 0.8 + Math.sin(x * 0.045 + 1.3) * 0.5);
 }
 
 export function riverKind(x, y) {
-  const s = x + y;
-  const wobble = riverWobble(x - y);
-  const north = RIVER_NORTH_S + wobble;
-  const south = RIVER_SOUTH_S + wobble;
-  if (s === north - 1) return 'bank-north';
-  if (s === north) return 'water-north';
-  if (s > north && s < south) return 'water';
-  if (s === south) return 'water-south';
-  if (s === south + 1) return 'bank-south';
+  const wobble = riverWobble(x);
+  const north = RIVER_NORTH_Y + wobble;
+  const south = RIVER_SOUTH_Y + wobble;
+  if (y === north - 1) return 'bank-north';
+  if (y === north) return 'water-north';
+  if (y > north && y < south) return 'water';
+  if (y === south) return 'water-south';
+  if (y === south + 1) return 'bank-south';
   return 'grass';
 }
 
@@ -93,25 +124,28 @@ export const ROAD_SOUTH = 4; // +y neighbour, south-west edge
 export const ROAD_NORTH = 8; // -y neighbour, north-east edge
 
 function grassPixel(px, py, u, v, variant) {
+  // Sparse detail (#16): about a third of the old density, and eight
+  // variants so the bright patches do not repeat across the field.
   const patch = hash2(Math.floor(u * 4) + variant * 7, Math.floor(v * 4) - variant * 3, 1);
-  let colour = patch > 0.8 ? 'G3' : 'G2';
+  let colour = patch > 0.96 ? 'G3' : 'G2';
   const speckle = hash2(px, py, 10 + variant);
-  if (speckle > 0.94) colour = 'G3';
-  else if (speckle < 0.035) colour = 'G1';
+  if (speckle > 0.993) colour = 'G3';
+  else if (speckle < 0.006) colour = 'G1';
   // Tufts: bright tip on the left, dark base to the right (light
   // from the left). Flowers are rare single pixels.
   const tuft = hash2(Math.floor(px / 6), Math.floor(py / 3), 20 + variant);
-  if (tuft > 0.86 && px % 6 === 2 && py % 3 === 1) colour = 'G4';
-  if (tuft > 0.86 && px % 6 === 3 && py % 3 === 2) colour = 'G1';
-  if (speckle > 0.996) colour = variant % 2 ? 'Y1' : 'S4';
+  if (tuft > 0.97 && px % 6 === 2 && py % 3 === 1) colour = 'G4';
+  if (tuft > 0.97 && px % 6 === 3 && py % 3 === 2) colour = 'G1';
+  if (speckle > 0.9985) colour = variant % 2 ? 'Y1' : 'S4';
   return colour;
 }
 
 function bankPixel(px, py, u, v, variant, side) {
-  // Only the water half of the bank tile is sand; the land half is
-  // grass, so the row of bank tiles reads as a shore, not teeth.
-  // Wet edge where the bank meets the water: dark lip, damp sand.
-  const wet = side === 'north' ? Math.max(u, v) : 1 - Math.min(u, v);
+  // The river runs along +x, so water lies on the +v edge of the
+  // north bank and the -v edge of the south bank. Only that half of
+  // the bank tile is sand; the land half stays grass. Wet edge where
+  // the bank meets the water: dark lip, damp sand.
+  const wet = side === 'north' ? v : 1 - v;
   if (wet > 0.94) return 'E1';
   if (wet > 0.85) return 'E2';
   if (wet > 0.66) return hash2(px, py, 30 + variant) > 0.88 ? 'E2' : 'E3';
@@ -120,14 +154,15 @@ function bankPixel(px, py, u, v, variant, side) {
 }
 
 function waterPixel(px, py, u, v, variant, edge) {
-  // Foam line along the shore edge, shallow colour inside it.
+  // Foam line along the shore edge (the -v edge on the north row,
+  // the +v edge on the south row), shallow colour inside it.
   if (edge === 'north') {
-    if (u < 0.05 || v < 0.05) return 'W3';
-    if (Math.min(u, v) < 0.34) return 'W2';
+    if (v < 0.05) return 'W3';
+    if (v < 0.34) return 'W2';
   }
   if (edge === 'south') {
-    if (u > 0.95 || v > 0.95) return 'W3';
-    if (Math.max(u, v) > 0.66) return 'W2';
+    if (v > 0.95) return 'W3';
+    if (v > 0.66) return 'W2';
   }
   const patch = hash2(Math.floor(px / 9) + variant * 5, Math.floor(py / 4), 40);
   let colour = patch > 0.82 ? 'W2' : 'W1';
@@ -234,7 +269,7 @@ export function tileRgba(kind, variant = 0) {
 // Every ground tile the game loads. The generator writes these PNGs,
 // main.js preloads them, and the test checks each file on disk.
 export const PIXEL_TILES = [
-  ...[0, 1, 2, 3].map((variant) => ({ key: `grass-${variant}`, kind: 'grass', variant })),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((variant) => ({ key: `grass-${variant}`, kind: 'grass', variant })),
   ...[0, 1].map((variant) => ({ key: `bank-north-${variant}`, kind: 'bank-north', variant })),
   ...[0, 1].map((variant) => ({ key: `bank-south-${variant}`, kind: 'bank-south', variant })),
   ...[0, 1].map((variant) => ({ key: `water-north-${variant}`, kind: 'water-north', variant })),

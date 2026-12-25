@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {
   PALETTE, PIXEL_TILES, TILE_W, TILE_H, ZOOM_LEVELS,
-  clampZoom, riverKind, snapZoom, tilePixels, validatePixels,
+  anchoredScroll, clampZoom, riverKind, snapScroll, snapZoom, stepZoom,
+  tilePixels, validatePixels,
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from '../src/pixel-art.js';
 import { decodePng, encodePng } from '../tools/png.mjs';
@@ -142,4 +143,68 @@ test('road tiles open toward connected neighbours and kerb the rest', () => {
     assert.notEqual(open, 'S3', `connected edge ${bit} should not be kerbed`);
     assert.equal(closed, 'S3', `unconnected edge ${bit} should be kerbed`);
   }
+});
+
+test('river runs along the +x grid axis with straight banks', () => {
+  // Middle of the river is water for a long run of x at fixed y, and
+  // the north bank row only jogs by the small wobble, never cutting
+  // diagonally across tiles the way the old x+y band did (#16).
+  for (let x = -30; x <= 50; x += 1) {
+    assert.ok(riverKind(x, 16).startsWith('water'), `x=${x}`);
+    assert.equal(riverKind(x, 11), 'grass', `housing row x=${x}`);
+  }
+  const bankRows = new Set();
+  for (let x = -30; x <= 50; x += 1) {
+    for (let y = 11; y <= 15; y += 1) {
+      if (riverKind(x, y) === 'bank-north') bankRows.add(y);
+    }
+  }
+  assert.ok(bankRows.size <= 3, [...bankRows].join(','));
+  // Dock anchor (city 12,13 = iso 16,13) is on land north of the bank;
+  // the fallback ship (city 15,16 = iso 19,16) floats on water.
+  assert.equal(riverKind(16, 13), 'grass');
+  assert.ok(riverKind(19, 16).startsWith('water'));
+});
+
+test('one wheel notch steps exactly one zoom level', () => {
+  assert.equal(stepZoom(1, 1), 2);
+  assert.equal(stepZoom(2, 1), 3);
+  assert.equal(stepZoom(3, 1), 3);
+  assert.equal(stepZoom(3, -1), 2);
+  assert.equal(stepZoom(2, -1), 1);
+  assert.equal(stepZoom(1, -1), 1);
+});
+
+test('anchored zoom keeps the world point under the cursor fixed', () => {
+  const centerX = 600; const centerY = 400;
+  const anchorX = 600; const anchorY = 400; // screen centre, KCTW's case
+  let scroll = { scrollX: 679, scrollY: 345 };
+  const worldAt = (zoom, sc) => ({
+    x: centerX + sc.scrollX + (anchorX - centerX) / zoom,
+    y: centerY + sc.scrollY + (anchorY - centerY) / zoom
+  });
+  const before = worldAt(2, scroll);
+  // Three fast notches 2 -> 3 (clamped), then back down to 1.
+  for (const [from, to] of [[2, 2.4], [2.4, 2.8], [2.8, 3], [3, 2], [2, 1]]) {
+    scroll = anchoredScroll({
+      ...scroll, anchorX, anchorY, centerX, centerY, fromZoom: from, toZoom: to
+    });
+    const after = worldAt(to, scroll);
+    assert.ok(Math.abs(after.x - before.x) < 1e-9, `${from}->${to} x`);
+    assert.ok(Math.abs(after.y - before.y) < 1e-9, `${from}->${to} y`);
+  }
+  // Off-centre anchor too.
+  const off = anchoredScroll({
+    scrollX: 100, scrollY: 50, anchorX: 900, anchorY: 650,
+    centerX, centerY, fromZoom: 1, toZoom: 3
+  });
+  assert.ok(Math.abs(centerX + off.scrollX + (900 - centerX) / 3 - (centerX + 100 + 300)) < 1e-9);
+  assert.ok(Math.abs(centerY + off.scrollY + (650 - centerY) / 3 - (centerY + 50 + 250)) < 1e-9);
+});
+
+test('scroll snaps to the 1/zoom grid so pixels stay one size', () => {
+  assert.equal(snapScroll(784.3, 2), 784.5);
+  assert.equal(snapScroll(784.24, 2), 784);
+  assert.equal(snapScroll(100.4, 1), 100);
+  assert.equal(snapScroll(100.2, 3), 100 + 1 / 3);
 });
