@@ -21,9 +21,10 @@ import {
 } from './city-art.js';
 import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps } from './events.js';
 import { FESTIVAL_NAMES, createEventCard } from './event-card.js';
+import { promiseOf } from './petitions.js';
 import { createEventsView } from './events-view.js';
 import { dateOf } from './season.js';
-import { COVER_WIDTH, createAlbum, photoArea, takePhoto } from './album.js';
+import { COVER_WIDTH, createAlbum, drawPhoto, photoArea, takePhoto } from './album.js';
 import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places.js';
 import { takeCheer } from './city-rating.js';
 import { createRatingSheet } from './rating-sheet.js';
@@ -33,10 +34,13 @@ import { createTitleView, freePlace } from './title-view.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
+import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
+import { createPostcardSheet } from './postcard-sheet.js';
+import { litHomes } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { createAlbumSheet, createNewsSheet } from './chronicle-view.js';
-import { personText } from './people-talk.js';
-import { citizenOf } from './townspeople.js';
+import { homeText, personText } from './people-talk.js';
+import { citizenOf, citizens } from './townspeople.js';
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
@@ -169,6 +173,7 @@ const peopleMet = () => VISITORS.map((id) => {
 });
 
 const fill = (key, params) => t(key).replace(/\{(\w+)\}/g, (_, name) => params[name]);
+const citizenName = (index) => citizens()[index].name[activeLocale];
 let messageAt = 0;
 function showMessage(key, params = {}) {
   messageAt = performance.now();
@@ -190,11 +195,18 @@ const advisorOrder = document.getElementById('advisor-order');
 function renderGuidance() {
   const goal = currentGoal(city);
   const record = goal ? null : nextRecord(city);
-  goalBar.hidden = !goal && !record;
-  if (record) goalBar.textContent = fill('record', record);
+  const promise = promiseOf(city);
+  goalBar.hidden = !goal && !record && !promise;
+  goalBar.textContent = record ? fill('record', record) : '';
   if (goal) {
     const [now, target] = goal.progress(city);
     goalBar.textContent = fill('goal', { goal: t(`goal_${goal.id}`), now, target });
+  }
+  // What was promised to someone, and how long there still is (#74).
+  if (promise) {
+    const line = document.createElement('small');
+    line.textContent = fill('promise', { name: citizenName(promise.person), what: t(`promise_${promise.id}`), days: promise.days });
+    goalBar.append(line);
   }
   const { key, params, order: kind, turn, demolish: clearing, trade } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
@@ -288,7 +300,7 @@ ratingsButton.addEventListener('click', () => ratingSheet.open());
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
   sheet: document.getElementById('news-sheet'), button: document.getElementById('news'),
-  city, t, fill, dateText: monthText, onOpen: () => clearTheView()
+  city, t, fill, dateText: monthText, personName: citizenName, onOpen: () => clearTheView()
 });
 const albumButton = document.getElementById('album');
 const saveStore = createSaveStore({ appVersion: APP_VERSION });
@@ -344,9 +356,14 @@ const settingsSheet = createSettingsSheet({
 const eventCard = createEventCard({
   card: document.getElementById('event-card'), city, t, fill,
   onLook: (x, y) => sceneView?.lookAt(x, y),
-  onAnswer: ({ type, id, cost }) => {
-    showMessage(`answered_${type}_${id}`, { cost });
+  personOf: (index) => {
+    const { look } = citizens()[index];
+    return { name: citizenName(index), home: homeText(city, citizenOf(city, index).home, { t, fill }), look, ...frameOf(look) };
+  },
+  onAnswer: ({ type, id, cost, person }) => {
+    showMessage(`answered_${type}_${id}`, { cost, name: person === undefined ? '' : citizenName(person) });
     renderStats();
+    refreshSimulationLabels(); // twelve people may have moved in (#74)
     autosave();
   }
 });
@@ -360,6 +377,7 @@ function setPanelTab(tab) {
 }
 
 function setAppreciationMode(enabled) {
+  postcardSheet.close();
   if (enabled) {
     endOrder();
     closeSheets();
@@ -431,6 +449,7 @@ function updateLanguage() {
   panelClose.setAttribute('aria-label', t('close'));
   appreciationButton.textContent = t('appreciation');
   appreciationExit.textContent = t('restore');
+  postcardButton.textContent = t('cardMake');
   volumeView.render();
   renderStats();
   versionLabel.textContent = `v${APP_VERSION}`;
@@ -700,6 +719,20 @@ orderConfirm.addEventListener('click', () => {
   showMessage('orderPlaced', { cost: placed.project.cost });
   autosave();
 });
+// A postcard of the city, from the view without panels (#76).
+const postcardButton = document.getElementById('postcard');
+const postcardSheet = createPostcardSheet({
+  sheet: document.getElementById('postcard-sheet'), t, font: LABEL_FONT, ink: PALETTE.K, game: 'Little Rome',
+  name: () => city.name, rename: (name) => { city.name = name; },
+  facts: () => fill('cardFacts', { year: dateOf(city.gameDay).year, people: city.population.toLocaleString(activeLocale), season: t(currentSeason) }),
+  file: () => fileName({ year: dateOf(city.gameDay).year, season: currentSeason }),
+  isNight: () => sceneView.isNight(), shoot: (wish) => sceneView.shoot(wish),
+  onClose: () => {
+    autosave();
+    postcardButton.focus();
+  }
+});
+postcardButton.addEventListener('click', () => postcardSheet.open());
 appreciationButton.addEventListener('click', () => setAppreciationMode(true));
 appreciationExit.addEventListener('click', () => setAppreciationMode(false));
 document.addEventListener('keydown', (event) => {
@@ -1023,7 +1056,7 @@ if (skipTitle) {
 }
 titleView = createTitleView({
   app, screen: document.getElementById('title-screen'), t,
-  facts: () => (untouched() ? null : fill('placeFacts', { year: dateOf(city.gameDay).year, population: city.population.toLocaleString(activeLocale) })),
+  facts: () => (untouched() ? null : [city.name, fill('placeFacts', { year: dateOf(city.gameDay).year, population: city.population.toLocaleString(activeLocale) })].filter(Boolean).join(' · ')),
   // The first city: the road to Rome, unless the other starts are open.
   onBegin: async () => {
     const start = settings.get('starts') ? await askStart() : 'road';
@@ -1428,7 +1461,7 @@ const game = new Phaser.Game({
       // From afar a phone sees past the edge of the map. One patch of meadow,
       // made so that its sides meet, repeats there; it is painted the first
       // time someone looks (#85). It lies on the same grid as the map.
-      const spreadGrass = () => {
+      const meadow = () => {
         const [across, down] = [20, 20]; // tiles
         const [width, height] = [across * tw, down * th];
         const whole = { left: 0, top: 0, right: width, bottom: height };
@@ -1448,6 +1481,10 @@ const game = new Phaser.Game({
           farGrass.ground.setSeason(SEASON_GROUND[currentSeason]);
           farGrass.ground.show(whole);
         }
+        return { image: farGrass.texture.canvas, x: ox, y: oy };
+      };
+      const spreadGrass = () => {
+        const { width, height } = meadow().image;
         farGrass.images.forEach((image) => image.destroy());
         farGrass.images = [];
         // What the camera sees, and as much again for a drag.
@@ -2584,8 +2621,13 @@ const game = new Phaser.Game({
       const eventsView = createEventsView({ scene: this, city, placeArt, cityIso, isFree: (x, y) => !thingOn(city, x, y) });
       eventsView.update(0);
       const tellEvents = (news) => {
-        for (const { type, item } of news) {
+        for (const { type, item, person, count } of news) {
           if (type === 'card') eventCard.render();
+          if (type.startsWith('petition')) {
+            showMessage(type, { name: citizenName(person), count });
+            if (type !== 'petitionLate') sound.play('goal');
+            renderStats();
+          }
           if (!item) continue;
           if (city.residences.includes(item)) showHouse(item);
           else if (city.buildings.includes(item)) showBuilding(item);
@@ -2598,20 +2640,29 @@ const game = new Phaser.Game({
       };
 
       // The whole city as it stands, wherever the player is looking (#55).
-      const picture = (width) => {
-        const spots = [
-          ...city.walls, ...city.residences, ...city.buildings
-        ].map(({ x, y }) => cityIso(x, y));
-        const sprites = this.children.list
-          .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
-            && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
-          .map(({ x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame }) => ({
-            x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame
-          }));
-        return takePhoto({
-          area: photoArea(spots, { width: groundWidth, height: groundHeight }), width,
-          ground: groundTexture.canvas, sprites, canvas: document.createElement('canvas')
+      const wholeArea = () => photoArea([...city.walls, ...city.residences, ...city.buildings]
+        .map(({ x, y }) => cityIso(x, y)), { width: groundWidth, height: groundHeight });
+      const standingSprites = (lit = new Map()) => this.children.list
+        .filter(({ type, visible, depth, texture }) => (type === 'Image' || type === 'Sprite') && visible
+          && depth > -1 && depth < SKY_DEPTH && texture.key !== 'needs-staff')
+        .map((sprite) => {
+          const { x, y, originX, originY, displayWidth, displayHeight, alpha, flipX, depth, frame } = sprite;
+          return { x: x - originX * displayWidth, y: y - originY * displayHeight, alpha, flipX, depth, frame, light: lit.get(sprite) };
         });
+      const picture = (width) => takePhoto({
+        area: wholeArea(), width, ground: groundTexture.canvas, sprites: standingSprites(), canvas: document.createElement('canvas')
+      });
+      // For a postcard (#76): the whole city or what is on screen.
+      const shoot = ({ shape, whole, night }) => {
+        const { x, y, width, height } = camera.worldView;
+        const area = cardArea({ shape, whole, box: wholeArea(), view: { left: x, top: y, width, height } });
+        const lit = new Map(night ? litHomes(city.residences, 1).map((home) => [houseSprites.get(home), { image: sky.lightOf(home) }]) : []);
+        const canvas = document.createElement('canvas');
+        perf.time('postcard', () => sky.byDay(() => drawPhoto({
+          area, width: cardFrame(shape).window[2], ground: groundTexture.canvas, meadow: meadow(), canvas,
+          sprites: standingSprites(lit), night: night && { ...CARD_NIGHT, torches: sky.torchesFor() }
+        })));
+        return canvas;
       };
       const photograph = () => {
         const facts = { city: city.chronicle.city, day: city.gameDay, population: city.population, place };
@@ -2635,6 +2686,8 @@ const game = new Phaser.Game({
       city.projects.forEach(showProject);
       sendMarketCrew();
       sceneView = {
+        shoot,
+        isNight: () => sky.darkness > 0.5,
         takeCover: () => sky.byDay(() => picture(COVER_WIDTH)).then((image) => album.setCover(place, image)),
         showPreview,
         select,

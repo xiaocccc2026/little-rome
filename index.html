@@ -188,6 +188,7 @@
     #event-card[hidden] { display: none; }
     /* Beside the open panel, never over its buttons (#85). */
     #app:not(.panel-collapsed) #event-card { left: calc(max(10px, env(safe-area-inset-left)) + 320px); }
+    #order-bar:not([hidden]) ~ #event-card { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 116px); }
     #event-card strong { font-size: 0.95rem; }
     #event-card p { margin: 4px 0 8px; line-height: 1.4; }
     .event-answers { display: grid; gap: 6px; }
@@ -195,6 +196,11 @@
     .event-answers button:disabled { opacity: 0.45; cursor: default; }
     .event-answers b, .event-answers span { display: block; }
     .event-answers span { font-size: 0.78rem; }
+    .event-face { float: left; margin: -4px 8px 2px 0; background-repeat: no-repeat; image-rendering: pixelated; }
+    .event-face[hidden] { display: none; }
+    .event-answers { clear: both; }
+    #goal-bar small { display: block; margin-top: 2px; }
+    #goal-bar small:empty { display: none; }
     .event-look { margin-left: 8px; padding: 2px 8px; }
     .event-look[hidden] { display: none; }
     #trade-sheet {
@@ -481,6 +487,32 @@
       display: none;
     }
     #appreciation-exit.visible { display: block; }
+    #postcard { position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); display: none; }
+    #app.appreciation #postcard { display: block; }
+    /* The postcard (#76), over the city without the panels. */
+    #postcard-sheet {
+      z-index: 6;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(560px, calc(100vw - 20px));
+      max-height: calc(100vh - 20px);
+      max-height: calc(100dvh - 20px);
+      padding: 12px;
+      overflow: auto;
+    }
+    #app.appreciation #postcard-sheet:not([hidden]) { display: block !important; }
+    #postcard-sheet h2 { margin: 0; font-size: 1rem; }
+    #postcard-sheet p { margin: 8px 0 0; color: #84644f; font-size: 0.8rem; }
+    .card-preview { width: 100%; margin: 10px auto; background: #dfc495; }
+    .card-preview.tall { width: min(100%, 300px); }
+    .card-preview img { display: block; width: 100%; }
+    .card-preview img[hidden], #postcard-sheet button[hidden] { display: none; }
+    .card-name { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: bold; }
+    .card-name input { flex: 1; min-width: 0; min-height: 36px; border: 2px solid #2a1c22; padding: 4px 9px; background: #fff8e4; color: #2a1c22; font: inherit; font-size: 16px; }
+    .card-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin: 10px 0; }
+    .card-options button[aria-pressed="true"], .card-save { background: #ecc049; }
+    .card-save:disabled { opacity: 0.45; }
     /* A new title, and the ending over the whole city (#45). */
     #title-card {
       top: 24%;
@@ -566,6 +598,7 @@
         padding: 4px 9px;
         font-size: 0.85rem;
       }
+      #event-card:not([hidden]) ~ #goal-bar small { display: none; }
       #app:not(.panel-collapsed) #goal-bar, #order-bar:not([hidden]) ~ #goal-bar { display: none; }
       #event-card { right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 78px); width: auto; }
       #app:not(.panel-collapsed) #event-card, #order-bar:not([hidden]) ~ #event-card { display: none; }
@@ -752,6 +785,8 @@
     <button id="goal-bar" class="ui" type="button" hidden></button>
     <div id="message-bar" class="ui" role="status" aria-live="polite"></div>
     <button id="appreciation-exit" type="button"></button>
+    <button id="postcard" type="button"></button>
+    <section id="postcard-sheet" class="ui" role="dialog" aria-labelledby="postcard-title" hidden></section>
     <div id="title-card" class="ui" role="status" hidden></div>
     <section id="ending" role="dialog" aria-modal="true" aria-labelledby="ending-title" hidden></section>
   </main>
@@ -776,6 +811,7 @@
         "./src/advisor.js": "./src/advisor.js?v=0.2.84",
         "./src/sky.js": "./src/sky.js?v=0.2.84",
         "./src/sky-view.js": "./src/sky-view.js?v=0.2.84",
+        "./src/petitions.js": "./src/petitions.js?v=0.2.84",
         "./src/save.js": "./src/save.js?v=0.2.84",
         "./src/public.js": "./src/public.js?v=0.2.84",
         "./src/demolish.js": "./src/demolish.js?v=0.2.84",
@@ -801,6 +837,8 @@
         "./src/chronicle.js": "./src/chronicle.js?v=0.2.84",
         "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.2.84",
         "./src/record.js": "./src/record.js?v=0.2.84",
+        "./src/postcard.js": "./src/postcard.js?v=0.2.84",
+        "./src/postcard-sheet.js": "./src/postcard-sheet.js?v=0.2.84",
         "./src/codex.js": "./src/codex.js?v=0.2.84",
         "./src/codex-sheet.js": "./src/codex-sheet.js?v=0.2.84",
         "./src/album.js": "./src/album.js?v=0.2.84",

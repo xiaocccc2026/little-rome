@@ -7,11 +7,15 @@ import { citizenOf, nameOf, placeNear } from './townspeople.js';
 
 const CART_GOES_TO = { wheat: 'granary' };
 
+// Where a home is, in the same words everywhere.
+export const homeText = (city, home, { t, fill }) => {
+  const near = placeNear(city, home.x, home.y);
+  return fill('personHome', { near: t(`label_${near}`) ?? t(near), home: t(`homeKind_${home.level}`) });
+};
+
 export function personText(city, who, { t, fill, locale }) {
   const place = (kind) => t(`label_${kind}`) ?? t(kind);
-  const homeWords = (home) => fill('personHome', {
-    near: place(placeNear(city, home.x, home.y)), home: t(`homeKind_${home.level}`)
-  });
+  const homeWords = (home) => homeText(city, home, { t, fill });
   // Someone special (#56): who they are and what they say.
   const special = () => `${t(`visitor_${who.is}`)}\n${t(`visitorSays_${who.is}`)}`;
   const says = {
