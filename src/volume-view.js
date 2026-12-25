@@ -18,13 +18,14 @@ export function createVolumeView({ box, settings, sound, t }) {
       render();
       if (line === 'effects' && on) sound.play('confirm'); // how loud is that?
     };
-    button.addEventListener('click', () => change(!settings.get(SETTING[line])));
+    const toggle = () => change(!settings.get(SETTING[line]));
+    button.addEventListener('click', toggle);
     slider.addEventListener('input', () => {
       const level = Number(slider.value) / FULL;
       if (level > 0) change(true, level);
       else change(false); // the button brings back the last level
     });
-    return { line, button, slider };
+    return { line, button, slider, toggle };
   });
   function render() {
     for (const { line, button, slider } of rows) {
@@ -36,5 +37,5 @@ export function createVolumeView({ box, settings, sound, t }) {
     }
   }
   render();
-  return { render };
+  return { render, toggle: (line) => rows.find((row) => row.line === line).toggle() };
 }

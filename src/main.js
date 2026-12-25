@@ -1129,8 +1129,10 @@ if (skipTitle) {
   document.getElementById('title-screen').hidden = true;
   app.classList.remove('titled');
 }
+sound.setTitle(!skipTitle);
 titleView = createTitleView({
   app, screen: document.getElementById('title-screen'), t,
+  music: { name: () => t(settings.get('music') ? 'musicOn' : 'musicOff'), toggle: () => volumeView.toggle('music') },
   facts: () => (untouched() ? null : [city.name, fill('placeFacts', { year: dateOf(city.gameDay).year, population: city.population.toLocaleString(activeLocale) })].filter(Boolean).join(' · ')),
   // The first city: the road to Rome, unless the other starts are open.
   onBegin: async () => {
@@ -2316,6 +2318,7 @@ const game = new Phaser.Game({
         const grid = gridAt(x, y);
         const type = thing && (thing.residents !== undefined ? 'house' : 'building');
         if (!tapWithOrder({ x: Math.floor(grid.x), y: Math.floor(grid.y) }, thing && { type, item: thing })) {
+          if (thing) sound.tap(thing);
           // The ship and the dock open the trade sheet (#42).
           if (thing?.kind === 'dock' || onShip(x, y)) {
             select(null);
@@ -2906,6 +2909,8 @@ const game = new Phaser.Game({
           night: settings.get('night'), weather: settings.get('weather')
         }));
         sound.setNight(sky.darkness > 0.5);
+        sound.setTitle(titleView.isOpen);
+        sound.setWeather(sky.weather);
         running.forEach((sprite) => sprite.setFrame(Math.floor(this.time.now / 150) % 4));
         const arrow = preview.at(-1);
         if (arrow?.getData('top')) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
