@@ -510,6 +510,12 @@ const infoView = createInfoView({
 const detailCard = createDetailCard({
   card: document.getElementById('detail-card'), city, t, fill, nameOf: buildingName, onClose: () => sceneView?.select(null),
   canMove: (thing) => !whyNotMove(city, thing), onMove: (thing) => startMove(thing),
+  onBless: ({ god, days, cost }) => {
+    showMessage('blessingGiven', { god: t(`god_${god}`), days, cost });
+    sound.play('goal');
+    renderStats();
+    autosave();
+  },
   onAct: (act) => {
     if (act.trade) {
       openTrade();
