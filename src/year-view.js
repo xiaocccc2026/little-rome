@@ -1,4 +1,4 @@
-// The year report on the screen (#103): one page a year, three curves and
+// The year report on the screen (#129): one page a year, three curves and
 // what happened. Plain DOM; the rules are in src/yearbook.js.
 import { FESTIVAL_NAMES } from './event-card.js';
 import { dateOf } from './season.js';

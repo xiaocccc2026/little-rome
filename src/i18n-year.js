@@ -1,4 +1,4 @@
-// The words of the year report (#103), merged into src/i18n.js.
+// The words of the year report (#129), merged into src/i18n.js.
 export const yearWords = {
   'zh-TW': {
     yearReport: '年度報告', yearName: '建城第 {year} 年', yearOlder: '前一年', yearNewer: '後一年',

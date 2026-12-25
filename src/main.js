@@ -53,7 +53,10 @@ import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } f
 import {
   ORDER_COSTS, ORDER_KINDS, ORDER_SPECS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, orderChoices, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf, waitsForMoney
 } from './orders.js';
-import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
+import { clearingFor, orderOf, planDemolish, thingOn } from './demolish.js';
+import { moveBuilding, moveLine, movePreview, pickForMove, tapForMove, whyNotMove } from './move.js';
+import { createUndo } from './undo.js';
+import { createUndoView } from './undo-view.js';
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
@@ -278,6 +281,7 @@ function renderStats() {
   renderGuidance();
   tradeSheet.render();
   eventCard.render();
+  undoView.render();
   document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
@@ -337,11 +341,25 @@ albumButton.addEventListener('click', () => {
   albumSheet.open().catch((error) => console.warn('Could not open the album:', error));
 });
 
-// How each year went (#103).
+// How each year went (#129).
 const yearText = (year) => fill('yearName', { year: year + (activeLocale === 'zh-TW' ? 0 : 752) });
 const yearView = createYearView({
   sheet: document.getElementById('year-sheet'), button: document.getElementById('year-report'), toggle: panelToggle,
   city, t, fill, yearText, onOpen: () => clearTheView()
+});
+
+// Taking the last order back (#129).
+const undo = createUndo(city);
+const undoView = createUndoView({
+  button: document.getElementById('undo'), undo, t, fill, nameOf, say: showMessage,
+  onUndone: ({ kind, params: { things }, tiles, oldTiles }) => {
+    endOrder();
+    if (kind === 'order') sceneView.showDemolished(things, { tiles });
+    else sceneView.showAgain(things, tiles, oldTiles);
+    sound.play('confirm');
+    renderStats();
+    autosave();
+  }
 });
 
 // Buildings, people and badges (#75).
@@ -382,6 +400,7 @@ const infoView = createInfoView({
 });
 const detailCard = createDetailCard({
   card: document.getElementById('detail-card'), city, t, fill, nameOf: buildingName, onClose: () => sceneView?.select(null),
+  canMove: (thing) => !whyNotMove(city, thing), onMove: (thing) => startMove(thing),
   onAct: (act) => {
     if (act.trade) {
       openTrade();
@@ -472,6 +491,7 @@ function updateLanguage() {
   document.getElementById('order-city-wall').hidden = scenarioOf(city).walls;
   orderGroups.forEach((button) => { button.textContent = t(`group_${button.dataset.group}`); });
   demolishButton.textContent = t('demolish');
+  moveButton.textContent = t('move');
   tradeButton.textContent = t('trade');
   tradeSheet.render();
   ratingsButton.textContent = t('ratings');
@@ -547,12 +567,14 @@ const orderConfirm = document.getElementById('order-confirm');
 const orderAnother = document.getElementById('order-another');
 const orderCancel = document.getElementById('order-cancel');
 const demolishButton = document.getElementById('demolish');
+const moveButton = document.getElementById('move');
 // What the bar is about: { kind, turn, plan, choices } or, when the player
 // pointed at a bad spot, { kind, turn, choices, reason, cost }. Taking
-// things down (#41): { demolish: true, things, plan }.
+// things down (#41): { demolish: true, things, plan }. Moving (#129): see
+// pickForMove in src/move.js.
 let order = null;
 let tutorial = null; // the first steps (#68), once the city is known
-let sceneView = null; // { showPreview, startProject, showDemolished, select, restart }, set by create()
+let sceneView = null; // { showPreview, startProject, showDemolished, showAgain, select, restart }, set by create()
 
 function nameOf({ type, item }) {
   if (type === 'road') return t('roadPiece');
@@ -589,11 +611,11 @@ function renderOrderBar() {
   orderBar.hidden = !order;
   if (!order) return;
   const refused = Boolean(order.reason ?? order.plan?.reason);
-  orderText.textContent = order.demolish ? demolishText(order) : orderLine(order);
+  orderText.textContent = order.move ? moveLine(order, { t, fill, nameOf }) : order.demolish ? demolishText(order) : orderLine(order);
   orderBar.classList.toggle('refused', refused);
-  orderConfirm.textContent = t(order.demolish ? 'demolish' : 'orderConfirm');
+  orderConfirm.textContent = order.move ? (order.plan ? fill('moveConfirm', order.plan) : t('move')) : t(order.demolish ? 'demolish' : 'orderConfirm');
   orderConfirm.disabled = refused || !order.plan;
-  orderAnother.hidden = Boolean(order.demolish);
+  orderAnother.hidden = Boolean(order.demolish || order.move);
   orderAnother.textContent = t('orderAnother');
   orderAnother.disabled = order.choices < 2;
   orderCancel.textContent = t('orderCancel');
@@ -693,10 +715,28 @@ function pickForDemolish(things, pan = false) {
   renderOrderBar();
 }
 
+// Moving a building (#129). `thing` as thingOn gives it, or the building
+// itself; with none, the next tap picks it.
+function showMove(next, pan = false) {
+  order = next;
+  sceneView.showPreview(movePreview(order), { pan });
+  renderOrderBar();
+}
+function startMove(thing = null) {
+  if (!sceneView) return;
+  clearTheView();
+  showMove(pickForMove(city, thing), true);
+  showMessage('moveHint');
+}
+
 // A tap on the map while the bar is open moves the order there, or picks
 // what to take down. Returns false when there is nothing going on.
 function tapWithOrder({ x, y }, thing) {
   if (!order) return false;
+  if (order.move) {
+    showMove(tapForMove(city, order, { x, y }, thing));
+    return true;
+  }
   if (order.demolish) {
     const picked = thing ?? thingOn(city, x, y);
     if (picked) pickForDemolish([picked]);
@@ -718,6 +758,7 @@ for (const kind of ORDER_KINDS) {
   document.getElementById(`order-${kind}`).addEventListener('click', () => startOrder(kind));
 }
 demolishButton.addEventListener('click', () => { startDemolish(); showMessage('demolishHint'); });
+moveButton.addEventListener('click', () => startMove());
 advisorOrder.addEventListener('click', () => {
   const { kind, turn, clearing, trade } = advisorOrder.dataset;
   if (trade) {
@@ -753,7 +794,7 @@ orderAnother.addEventListener('click', () => {
 orderCancel.addEventListener('click', endOrder);
 
 function carryOutDemolish({ things }) {
-  const done = demolish(city, things);
+  const done = undo.demolish(things);
   if (done.reason) {
     pickForDemolish(things);
     return;
@@ -766,8 +807,27 @@ function carryOutDemolish({ things }) {
   autosave();
 }
 
+function carryOutMove({ type, building, plan }) {
+  const done = moveBuilding(city, plan);
+  if (done.reason) {
+    showMove({ move: true, type, building, ...done });
+    return;
+  }
+  undo.noteMove(done);
+  endOrder();
+  sceneView.showAgain([{ type, item: building }], done.tiles, done.oldTiles);
+  sound.play('confirm');
+  renderStats();
+  showMessage('moved', { thing: nameOf({ type, item: building }), cost: done.cost });
+  autosave();
+}
+
 orderConfirm.addEventListener('click', () => {
   if (!order?.plan) return;
+  if (order.move) {
+    carryOutMove(order);
+    return;
+  }
   if (order.demolish) {
     carryOutDemolish(order);
     return;
@@ -779,6 +839,7 @@ orderConfirm.addEventListener('click', () => {
     return;
   }
   endOrder();
+  undo.noteOrder(placed.project);
   renderStats();
   sceneView.startProject(placed.project);
   sound.play('confirm');
@@ -882,6 +943,7 @@ function takeOver(record) {
 
 // Redraw everything from the city state.
 function showCity() {
+  undo.clear();
   endOrder();
   endingView.hideCard();
   speedInput.value = String(city.speedScale);
@@ -2613,6 +2675,24 @@ const game = new Phaser.Game({
         detailLabels = detailLabels.filter((label) => !gone.includes(label));
         mapLabels = mapLabels.filter((label) => !gone.includes(label));
       };
+      // After things went, came back or moved: what is in use, who walks
+      // where, the trees and the ground.
+      const showGround = (...grounds) => {
+        showWater();
+        roadKeys = roadKeysOf(city);
+        buildingTiles = tilesInUse();
+        reachableRoadKeys = reachableRoads(city);
+        // Recruiters whose way is gone set out again on a new one.
+        for (const recruiter of recruiters) {
+          if (recruiter.route.every(isWalkableRoad)) continue;
+          recruiter.route = validateRoadRoute(recruiterRoute(recruiter.facility));
+          recruiter.index = 1;
+          Object.assign(recruiter, cityIso(...recruiter.route[0]));
+        }
+        syncTrees();
+        grounds.forEach(repaintAround);
+        refreshSimulation();
+      };
       const showDemolished = (things, { tiles }) => {
         select(null);
         for (const { type, item } of things) {
@@ -2630,19 +2710,28 @@ const game = new Phaser.Game({
             leaveRubble(item.x, item.y, artTiles(art));
           }
         }
-        showWater();
-        roadKeys = roadKeysOf(city);
-        buildingTiles = tilesInUse();
-        reachableRoadKeys = reachableRoads(city);
-        // Recruiters whose way is gone set out again on a new one.
-        for (const recruiter of recruiters) {
-          if (recruiter.route.every(isWalkableRoad)) continue;
-          recruiter.route = validateRoadRoute(recruiterRoute(recruiter.facility));
-          recruiter.index = 1;
-          Object.assign(recruiter, cityIso(...recruiter.route[0]));
+        showGround(tiles);
+      };
+      // What came back or moved (#129), drawn where it stands now. `oldTiles`
+      // is where it stood before, if anywhere.
+      const showAgain = (things, tiles, oldTiles) => {
+        select(null);
+        clearRubble(tiles);
+        for (const { type, item } of things) {
+          if (type === 'house') showHouse(item);
+          if (type !== 'building') continue;
+          buildingSprites.get(item)?.sprite.destroy();
+          buildingSprites.delete(item);
+          running.get(item)?.destroy(); // the water in a fountain
+          running.delete(item);
+          if (facilityViews.has(item)) removeFacility(item);
+          showBuilding(item);
         }
-        syncTrees();
-        repaintAround(tiles);
+        showGround(tiles, ...(oldTiles ? [oldTiles] : []));
+        for (const { type, item } of things) {
+          if (type === 'site') showProject(item);
+          if (type === 'building' && item.public) addFacility(item);
+        }
         refreshSimulation();
       };
 
@@ -2884,6 +2973,7 @@ const game = new Phaser.Game({
         showInfo,
         select,
         showDemolished,
+        showAgain,
         startProject: (project) => {
           syncTrees();
           clearRubble(project.tiles);
@@ -3024,7 +3114,7 @@ const game = new Phaser.Game({
           clearRubble();
           checkGoals();
           if (passed(30)) {
-            const year = recordMonth(city); // after the title and the smaller news of the day (#103)
+            const year = recordMonth(city); // after the title and the smaller news of the day (#129)
             if (year) showNews('yearClosed', { year: yearText(year.year) });
             yearView.render();
           }

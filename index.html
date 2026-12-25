@@ -389,11 +389,12 @@
     .detail-facts { margin: 4px 0 0; padding: 0; list-style: none; line-height: 1.5; }
     .detail-need { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; padding-top: 5px; border-top: 2px solid #dfc495; }
     .detail-need button { flex: none; max-width: 45%; }
-    #detail-card .panel-actions:empty { display: none; }
+    .detail-move { margin-top: 8px; }
+    .detail-move[hidden] { display: none; }
     #order-bar:not([hidden]) ~ #detail-card { display: none; }
     @media (max-width: 700px) { #detail-card { left: 10px; right: 10px; width: auto; max-height: 45vh; max-height: 45dvh; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 40px); } }
     #app:not(.panel-collapsed) #info-bar { z-index: 2; }
-    /* The year report (#103). */
+    /* The year report (#129). */
     #year-report { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     #year-report.unread::after { content: ""; width: 8px; height: 8px; border: 2px solid #2a1c22; background: #a52a38; }
     #panel-toggle.year-unread::after {
@@ -669,6 +670,12 @@
     button:hover, select:hover { background: #f6e8c6; }
     button:focus-visible, select:focus-visible { outline: 3px solid #3f6a75; outline-offset: 2px; }
     button[aria-pressed="true"], button[aria-selected="true"] { background: #ecc049; }
+    /* Undo (#129), under the info button. */
+    #undo {
+      position: absolute; z-index: 3; top: calc(max(10px, env(safe-area-inset-top)) + 126px); right: max(10px, env(safe-area-inset-right));
+      width: 44px; height: 36px; padding: 0; font-size: 1.3rem; line-height: 1;
+    }
+    #undo[hidden], #app.tutoring #undo, #app.appreciation #undo { display: none; }
     @media (max-width: 700px) {
       #topbar { padding: 5px 8px; }
       #brand h1 { display: none; }
@@ -761,6 +768,7 @@
     </div>
     <button id="panel-toggle" type="button" aria-controls="side-panel" aria-expanded="false"></button>
     <button id="info" type="button" aria-controls="info-bar"><svg width="22" height="22" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M0 1h3v1h2v-1h3v1h3v8h-3v-1h-3v1h-2v-1h-3z"/><path fill="#8fbc4c" d="M1 2h2v6h-2z"/><path fill="#ecc049" d="M4 3h2v6h-2z"/><path fill="#a52a38" d="M7 3h3v6h-2v-1h-1z"/></svg></button>
+    <button id="undo" type="button" hidden>↶</button>
     <section id="info-bar" class="ui" hidden></section>
     <aside id="side-panel" class="ui" aria-labelledby="panel-title">
       <div class="panel-heading">
@@ -813,6 +821,7 @@
           <button type="button" id="order-district-south"></button>
         </div>
         <button id="demolish" type="button"></button>
+        <button id="move" type="button"></button>
         <button id="ratings" type="button"></button>
         <button id="trade" type="button"></button>
         <button id="album" type="button"><img src="assets/ui/icon-album.png?v=0.2.89" width="22" height="22" alt=""><span id="album-label"></span></button>
@@ -987,7 +996,11 @@
         "./src/offline.js": "./src/offline.js?v=0.2.89",
         "./src/yearbook.js": "./src/yearbook.js?v=0.2.89",
         "./src/year-view.js": "./src/year-view.js?v=0.2.89",
-        "./src/i18n-year.js": "./src/i18n-year.js?v=0.2.89"
+        "./src/i18n-year.js": "./src/i18n-year.js?v=0.2.89",
+        "./src/undo.js": "./src/undo.js?v=0.2.89",
+        "./src/undo-view.js": "./src/undo-view.js?v=0.2.89",
+        "./src/move.js": "./src/move.js?v=0.2.89",
+        "./src/i18n-control.js": "./src/i18n-control.js?v=0.2.89"
       }
     }
   </script>

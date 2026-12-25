@@ -1,4 +1,4 @@
-// The year report (#103): how many people, how much money and how happy
+// The year report (#129): how many people, how much money and how happy
 // the city was, month by month, and what happened. Pure rules; the screen is
 // src/year-view.js, the words are in src/i18n-year.js.
 //
