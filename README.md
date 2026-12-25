@@ -20,6 +20,7 @@
 - 正在走路過來的移民不會存檔，重開後會重新出發。
 
 ## 給開發者
+- **先看 [程式指南](docs/developer-guide.md)**：每個檔案做什麼、存檔、版號、怎麼加建築和事件、怎麼測
 - 設計：[docs/design.md](docs/design.md)；進度：[docs/progress.md](docs/progress.md)；素材來源：[assets/CREDITS.md](assets/CREDITS.md)
 - 測試：`node --test tests/*.test.js`；用真的瀏覽器檢查：`node tools/browser-check.mjs`
 - 每次改版，`src/main.js` 的 `APP_VERSION`、`index.html` 和這裡的連結要一起改版號。
