@@ -186,6 +186,7 @@ export function isFamilies(families) {
     && Object.entries(map).every(([index, value]) => isPerson(Number(index)) && valid(value));
   return Boolean(families) && [seed, next].every((value) => value === null || isDay(value))
     && Array.isArray(couples) && couples.every((couple) => isPerson(couple?.a) && isPerson(couple.b) && couple.a !== couple.b && isDay(couple.day))
+    && new Set(couples.flatMap(({ a, b }) => [a, b])).size === couples.length * 2
     && Array.isArray(children) && children.every((child) => isName(child) && Boolean(couples[child.couple]) && isDay(child.born)
       && (child.school === null || isDay(child.school)) && (child.work === null || typeof child.work === 'string'))
     && byPerson(jobs, (kind) => typeof kind === 'string') && byPerson(left, isDay)
