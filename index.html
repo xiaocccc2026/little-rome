@@ -166,6 +166,8 @@
     }
     /* A new version waits for the player (#77). */
     #message-bar:has(#update:not([hidden])) { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    /* One line beside the button: a second one would cover the goal. */
+    #message-bar:has(#update:not([hidden])) #message-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* As flat as the bar, so the goal above it keeps its place; the finger gets more. */
     #update { position: relative; flex: none; min-height: 26px; margin: -5px -9px -5px 0; padding: 1px 9px; background: #ecc049; }
     #update::after { content: ''; position: absolute; inset: -8px; }
