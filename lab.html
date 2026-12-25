@@ -20,6 +20,7 @@ async function boot(lang,extra={}){
   await until(()=>f.contentWindow.__littleRome&&!f.contentDocument.getElementById('loading')&&f.contentDocument.querySelector('#game canvas'));
   f.contentWindow.addEventListener('error',(e)=>say('ERROR '+e.message));
   await wait(1200);
+  if(!q.get('run')&&!q.get('perf')){const w=f.contentWindow;w.requestAnimationFrame=(cb)=>w.setTimeout(()=>cb(w.performance.now()),1500);}
 }
 const D=()=>f.contentDocument,$=(s)=>D().querySelector(s),C=()=>f.contentWindow.__littleRome;
 const tap=(s)=>{const e=typeof s==='string'?$(s):s;if(!e)throw Error('no '+s);e.click()};
@@ -82,7 +83,7 @@ try{
     await boot(lang,q.get('set')?JSON.parse(q.get('set')):{});say(`== ${lang} ${W}x${H} ${$('#version').textContent} pop ${C().population}`);
     if(!q.get('run'))C().paused=true;
     if(only){await S[only]();await wait(600);say(audit().join('\n'));}
-    else for(const [k,go] of Object.entries(S)){await reset();C().events.card=null;try{await go();await wait(k==='places'||k==='start'?900:350);n++;for(const p of audit()){const key=p;if(!common.has(key))common.set(key,new Set());common.get(key).add(lang[0]+':'+k)}}catch(e){say('FAIL '+k+' '+e.message)}}
+    else for(const [k,go] of Object.entries(S)){await reset();C().events.card=null;try{await go();await wait(120);n++;for(const p of audit()){const key=p;if(!common.has(key))common.set(key,new Set());common.get(key).add(lang[0]+':'+k)}}catch(e){say('FAIL '+k+' '+e.message)}}
   }
   for(const [p,where] of common)say(p+'   ['+(where.size>6?where.size+' screens':[...where].join(' '))+']');
   if(q.get('perf')){const s=q.get('speed');C().paused=false;if(s)C().speedScale=+s;for(let i=0;i<+(q.get('perf'));i++){await wait(10000);const m=f.contentWindow.performance.memory;say('t'+(i+1)*10+' '+JSON.stringify(f.contentWindow.__littleRomePerf.stats(),(k,v)=>typeof v==='number'?Math.round(v*10)/10:v)+' heap '+(m?Math.round(m.usedJSHeapSize/1e6):'?')+' day '+C().gameDay)}}
