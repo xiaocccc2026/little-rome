@@ -12,6 +12,7 @@ import { isPetitions } from './petitions.js';
 import { isPolicies } from './policies.js';
 import { DIFFICULTY_IDS, SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
+import { isDecor } from './decor.js';
 import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
 import { ORDER_COSTS, ORDER_SPECS, springFor, updateWater } from './orders.js';
@@ -126,6 +127,7 @@ export function restoreCity(saved) {
   // Before v0.2.86 there was no spring (#73).
   if (!saved.spring) state.spring = springFor(state);
   if (!isTile(state.spring) || !Array.isArray(state.aqueducts) || !state.aqueducts.every(isPlaced)) fail('aqueduct');
+  if (!isDecor(state.decor)) fail('decor'); // none before #111
   updateWater(state);
   startWorks(state);
   if (!isWorksState(state)) fail('workshops');
