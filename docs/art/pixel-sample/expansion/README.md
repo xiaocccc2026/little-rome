@@ -20,6 +20,12 @@
 
 陶器坊用原本的 `workshop-pottery`，葡萄園用原本的 `farm-vineyard`，葡萄酒的貨堆和推車在 `extras/`。
 
+## 住宅的另外兩種樣子
+
+`house-2b` 到 `house-7b`、`house-2c` 到 `house-7c`，以及各自的 `-damaged`。佔地跟原本的一樣，尺寸和對齊點在 `expansion.json`。用格子的座標決定哪一間用哪一種，同一間房子每次重開都要一樣。大約五成用原本的，三成用 `b`，兩成用 `c`，看起來最自然。
+
+![換著用的樣子](houses-mixed.png)
+
 ## #55 小報和相簿
 
 `icon-news`、`icon-album`，各 22×22。

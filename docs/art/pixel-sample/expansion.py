@@ -327,6 +327,62 @@ def i_album(o):
     o.rect(3,3,16,16,'R'); o.rect(3,3,3,16,'T0'); o.rect(18,4,1,14,'P3'); o.rect(4,18,15,1,'T0'); o.rect(6,18,12,1,'P2')
     o.rect(8,6,9,9,'Y1'); o.rect(9,7,7,7,'W3'); o.rect(9,11,7,3,'G3'); o.rect(9,13,7,1,'G2'); o.rect(11,9,4,3,'P3'); o.rect(10,8,6,1,'T3'); o.rect(11,7,4,1,'T3'); o.rect(13,10,1,2,'K')
     for y in (5,10,15): o.rect(3,y,2,1,'Y1')
+# ------------------------------------------------ second and third looks for the houses, so a full street is not one house repeated
+def flowerbox(o,x,y,z,L=.3):
+    o.face((x,y,z),(L,0,0),(0,0,2),'E1')
+    for i in range(int(L*24)): a,b=o.P(x+i/24.,y,z+2); o.rect(a,b-1-(i%2),1,2,'G3' if i%3 else ('R' if i%2 else 'Y1'))
+def terrace(o,x,y,z,w,d,cl):
+    """flat roof with a low wall and an awning on poles"""
+    box(o,x-.03,y-.03,z,w+.06,d+.06,2,'P2','P0',None); o.face((x+.04,y+.04,z+1),(w-.08,0,0),(0,d-.08,0),lambda u,v:np.where((np.floor(u*20)%5==0)|(np.floor(v*20)%5==0),IX['T2'],IX['T3']))
+    for p,q in ((.1,.1),(.62,.1),(.1,.6),(.62,.6)): a,b=o.P(x+p,y+q,z+1); o.rect(a,b-10,1,10,'E1')
+    o.face((x+.06,y+.06,z+11),(.62,0,0),(0,.6,-2),lambda u,v:np.where(np.floor(u*15/3)%2==0,IX[cl],IX['S4'])); o.face((x+.06,y+.66,z+9),(.62,0,0),(0,0,-2),cl)
+    for p,q in ((.76,.7),(.76,.3)): a,b=o.P(x+p,y+q,z+1); a=int(a);b=int(b); o.rect(a-2,b-2,4,3,'T2'); o.rect(a-2,b-6,4,4,'G2'); o.rect(a-2,b-6,2,2,'G4')
+def v2(k):
+    x,y,w=X0+M,Y0+M,.88
+    if k=='b': house(x,y,w,w,10,9,'y',62,kind='thatch',st=('P3','P2','P1'))
+    else: house(x,y,w,.62,9,8,'x',63,kind='thatch',st=('E3','E2','E1')); add(5,lambda:(crate(x+.2,y+.76,0,4,.2),jar(x+.5,y+.78),sack(x+.74,y+.78)))
+def v3(k):
+    x,y,w=X0+M,Y0+M,.88
+    if k=='b': house(x,y,w,w,12,9,'y',64)
+    else: house(x,y,w,.64,12,8,'x',65,st=('P2','P1','P0')); add(5,lambda:(shrub(x+.18,y+.78,4,2),jar(x+.48,y+.78),jar(x+.66,y+.8,0,'T4','T3')))
+def v4(k):
+    x,y,w=X0+M,Y0+M,.88
+    if k=='b':
+        house(x,y,w,w,16,10,'x',66,awn='W1')
+        part(9e3)(lambda o:(o.rect(o.P(x+.3,y+.3,24)[0]-1,o.P(x+.3,y+.3,24)[1]-5,4,6,'T2'),o.rect(o.P(x+.3,y+.3,24)[0]+2,o.P(x+.3,y+.3,24)[1]-5,1,6,'T1')))
+    else: house(x,y,w,w,16,8,'hip',67,awn='Y1',st=('P2','P1','P0')); part(9e3)(lambda o:flowerbox(o,x+.08,y+w+.02,8,.26))
+def v5(k):
+    x,y,w=X0+M,Y0+M,.88
+    if k=='b': house(x,y,w,w,25,10,'y',68,floors=2,awn='W1'); part(9e3)(lambda o:flowerbox(o,x+.1,y+w+.02,14,.3))
+    else:
+        @part(1)
+        def f(o):
+            h=25; L=int(w*24); box(o,x,y,0,w,w,h,plaster(L,h,True,(7,6,10),[(3,16,3,4),(9,16,3,4),(15,16,3,4)],band=13,seed=69,st=('P2','P1','P0')),plaster(L,h,False,None,[(4,16,3,4),(10,16,3,4),(4,5,3,4),(13,5,3,4)],band=13,seed=70,st=('P2','P1','P0')),'P1')
+            terrace(o,x,y,h,w,w,'G2')
+def v6(k):
+    x,y,w=X0+M,Y0+M,.88; h=35; aw='W1' if k=='b' else 'G2'; st=('P3','P2','P1') if k=='b' else ('P2','P1','P0'); L=int(w*24)
+    @part(1)
+    def f(o):
+        wl=[(i,zz,2,4) for zz in (13,24) for i in ((3,9,15) if k=='b' else (4,14))]; wr=[(i,zz,2,4) for zz in (4,13,24) for i in ((4,10,16) if k=='c' else (5,14))]
+        def lvl(fn):
+            def g(u,v): r=fn(u,v).copy(); V=np.floor(v*h); r[(V==11)|(V==22)]=IX['T2' if k=='b' else 'E1']; return r
+            return g
+        box(o,x,y,0,w,w,h,lvl(plaster(L,h,True,(7,6,9),wl,seed=71,st=st)),lvl(plaster(L,h,False,None,wr,seed=72,st=st)),'P1')
+        if k=='b': gable(o,x,y,h,w,w,10,'y',seed=73); flowerbox(o,x+.12,y+w+.02,22,.24); flowerbox(o,x+.5,y+w+.02,11,.24)
+        else: terrace(o,x,y,h,w,w,'R'); o.face((x+w,y+w-.08,20),(0,-.7,0),(0,0,1.5),'E1')
+        o.face((x+.08,y+w,11),(w-.16,0,0),(0,.2,-3),lambda u,v:np.where(np.floor(u*18/3)%2==0,IX[aw],IX['S4']))
+def v7(k):
+    x,y,w=X0+M,Y0+M,.88; h=31; L=int(w*24); mar=('S4','S3','S2') if k=='b' else ('P3','P2','P1'); A,B=('W1','W0') if k=='b' else ('G2','G1')
+    @part(1)
+    def f(o):
+        def lvl(fn,lit):
+            def g(u,v): r=fn(u,v).copy(); V=np.floor(v*h); r[(V==16)|(V==17)]=IX[A if lit else B]; r[V==18]=IX['Y1' if lit else 'Y0']; return r
+            return g
+        box(o,x,y,3,w,w,h,lvl(plaster(L,h,True,(8,5,10),[(3,21,2,6),(9,21,3,6),(16,21,2,6)],seed=3,st=mar),1),lvl(plaster(L,h,False,None,[(4,21,2,6),(10,21,2,6),(16,21,2,6),(4,6,2,6),(10,6,2,6),(16,6,2,6)],seed=4,st=mar),0),'S3'); box(o,x-.02,y-.02,0,w+.06,w+.06,3,'S3','S1',None)
+        if k=='b': gable(o,x,y,h+3,w,w,12,'x',seed=74,endR='S3'); o.face((x+w,y+w-.2,h+4.5),(0,-(w-.4),0),(0,0,7),B,tri=lambda u,v:v<=1-abs(2*u-1))
+        else: hip(o,x,y,h+3,w,w,11,seed=75)
+        for i in range(4): column(o,x+.09+i*(w-.18)/3,y+w+.03,2,16)
+        o.face((x+.03,y+w+.06,18),(w-.06,0,0),(0,0,2),'S4')
 if __name__=='__main__':
     os.makedirs(DEST,exist_ok=True)
     save('workshop-oil',2,2,b_oil); save('workshop-wine',2,2,b_winery); save('clay-pit',2,2,b_claypit); save('farm-olive',4,4,b_olives)
@@ -345,5 +401,7 @@ if __name__=='__main__':
     for k in range(4): wild(f'wild-15-{k}',15,k+20)
     for n in (1,2,3): save(f'rock-{n}',1,1,rock(n))
     for n in (1,2): save(f'bramble-{n}',1,1,bramble(n))
+    for n,f in ((2,v2),(3,v3),(4,v4),(5,v5),(6,v6),(7,v7)):
+        for k in 'bc': save(f'house-{n}{k}',1,1,lambda f=f,k=k:f(k)); write(f'house-{n}{k}-damaged',damage(f'../expansion/house-{n}{k}',n*2+ord(k)),tiles=[1,1],anchor=META[f'house-{n}{k}']['anchor'])
     save('dead-tree',1,1,deadtree); save('survey',1,1,survey)
     open(f'{DEST}/expansion.json','w').write('{\n'+',\n'.join(f' {json.dumps(k)}: {json.dumps(v)}' for k,v in META.items())+'\n}\n')
