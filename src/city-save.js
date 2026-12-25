@@ -10,6 +10,7 @@ import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { isRoutes, routesFromNow } from './neighbours.js';
 import { isPetitions } from './petitions.js';
+import { isBlessing } from './blessings.js';
 import { isPolicies } from './policies.js';
 import { DIFFICULTY_IDS, SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
@@ -148,6 +149,7 @@ export function restoreCity(saved) {
   state.stories = { ...fresh.stories, ...state.stories }; // none before #114: life begins today
   if (!isStories(state.stories)) fail('stories');
   if (!isPolicies(state.policies) || !isSenate(state.senate)) fail('city hall'); // none before #116: all as usual
+  if (!isBlessing(state.blessing)) fail('blessing'); // none before #151: nobody has asked yet
   if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');

@@ -11,6 +11,7 @@ import { SPRING } from './aqueduct.js';
 import { FOOD } from './balance.js';
 import { startingWalls } from './districts.js';
 import { SCENARIOS, difficultyOf, harvestOf, scenarioOf } from './scenarios.js';
+import { blessingOf, startingBlessing } from './blessings.js';
 import { startingEvents } from './events.js';
 import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
@@ -150,6 +151,7 @@ function createGameState(scenario = 'road') {
     stories: startingStories(), // what happens to people by itself (src/stories.js)
     policies: startingPolicies(), // tax, rations, festivals (src/policies.js)
     senate: startingSenate(), // what Rome asks for (src/senate.js)
+    blessing: startingBlessing(), // the god who was asked this year (src/blessings.js)
     goalsMet: [], // ids, src/guidance.js
     cheered: 0, // the mark all four ratings were celebrated at (src/city-rating.js)
     mostPeople: start.residents ?? 186, // ever, for the title (src/titles.js)
@@ -203,7 +205,7 @@ function settleCityMonth(city, overrides = {}) {
   city.denarii = Math.round(result.balance);
   city.deficitMonths = result.deficitMonths;
   const { produced, eaten } = foodPerMonth(city);
-  city.foodStock = Math.min(GRANARY_CAPACITY, Math.max(0, city.foodStock + produced * harvestFactor(city) - eaten));
+  city.foodStock = Math.min(GRANARY_CAPACITY, Math.max(0, city.foodStock + produced * harvestFactor(city) * blessingOf(city, 'harvest') - eaten));
   city.lastSettlement = result;
   if (turnPolicies(city)) city.population = populationOf(city); // (#116)
   return result;

@@ -1,4 +1,4 @@
-import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
+import { adviceFor, advanceGoals, currentGoal, foodWarning } from './guidance.js';
 import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, rangeOf, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
@@ -68,6 +68,8 @@ import { createUndo } from './undo.js';
 import { createUndoView } from './undo-view.js';
 import { loadDecor, createDecorView, PAVING } from './decor-view.js';
 import { createDecorBar } from './decor-bar.js';
+import { noteBuilt, recentRow } from './recent.js';
+import { createRecentView } from './recent-view.js';
 import { createEndingView } from './ending-view.js';
 import { advanceTitle, nextRecord, nextTitleAt, takeEnding, titleOf } from './titles.js';
 import { keepForOffline, offerInstall, watchForUpdate } from './offline.js';
@@ -79,6 +81,7 @@ import { createTradeSheet } from './trade-sheet.js';
 import { restoreCity, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { counted, translations, unwalled, withCommas } from './i18n.js';
+import { tuneFor } from './event-tunes.js';
 import { createSound } from './sound.js';
 import { createVolumeView, volumesFrom } from './volume-view.js';
 import { createPerf } from './perf.js';
@@ -92,7 +95,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.93';
+const APP_VERSION = '0.2.94';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -268,8 +271,11 @@ function renderGuidance() {
     goalBar.append(line);
   }
   const rome = senateLine(city, { t, fill }); // (#116)
-  romeBar.hidden = !rome;
-  romeBar.textContent = rome ?? '';
+  // Food first: the letter also waits in the city hall (#179).
+  const hunger = foodWarning(city);
+  romeBar.hidden = !hunger && !rome;
+  romeBar.classList.toggle('hunger', Boolean(hunger));
+  romeBar.textContent = hunger ? fill(hunger.key, { count: hunger.months, amount: hunger.buy }) : rome ?? '';
   renderAdvice();
 }
 
@@ -340,6 +346,7 @@ function renderStats() {
   cityHallButton.classList.toggle('new', Boolean(city.senate.letter));
   eventCard.render();
   undoView.render();
+  recentView.render();
   document.getElementById('order-statue').hidden = !statueWaits(city); // the poet's gift (#56)
   document.getElementById('budget-value').textContent = city.denarii.toLocaleString(activeLocale);
   document.getElementById('population-value').textContent = city.population.toLocaleString(activeLocale);
@@ -397,7 +404,20 @@ const cityHallSheet = createCityHallSheet({
   }
 });
 cityHallButton.addEventListener('click', () => cityHallSheet.open());
-romeBar.addEventListener('click', () => cityHallSheet.open());
+romeBar.addEventListener('click', () => {
+  const hunger = foodWarning(city);
+  if (!hunger) return cityHallSheet.open();
+  if (!hunger.buy) {
+    setPanelTab('advisors');
+    if (app.classList.contains('panel-collapsed')) panelToggle.click();
+    return undefined;
+  }
+  Object.assign(city.harbour.orders.wheat, { on: true, amount: hunger.buy });
+  openTrade(); // what the ship brings now, and the way to change it
+  renderStats();
+  autosave();
+  return undefined;
+});
 
 // "Rome Today" each month and a picture of the city each season (#55).
 const newsSheet = createNewsSheet({
@@ -435,6 +455,11 @@ const yearView = createYearView({
 
 // Taking the last order back (#129).
 const undo = createUndo(city);
+const recentView = createRecentView({
+  row: document.getElementById('recent-orders'), heading: document.getElementById('recent-heading'), t, fill,
+  kinds: () => recentRow(settings.get('recent'), currentGoal(city)?.order, ORDER_SPECS),
+  costOf: (kind) => (ORDER_SPECS[kind].tiles ? ORDER_COSTS[kind] : null), onPick: (kind) => startOrder(kind)
+});
 const undoView = createUndoView({
   button: document.getElementById('undo'), undo, t, fill, nameOf, say: showMessage,
   onUndone: ({ kind, params: { things }, tiles, oldTiles }) => {
@@ -486,6 +511,12 @@ const infoView = createInfoView({
 const detailCard = createDetailCard({
   card: document.getElementById('detail-card'), city, t, fill, nameOf: buildingName, onClose: () => sceneView?.select(null),
   canMove: (thing) => !whyNotMove(city, thing), onMove: (thing) => startMove(thing),
+  onBless: ({ god, days, cost }) => {
+    showMessage('blessingGiven', { god: t(`god_${god}`), days, cost });
+    sound.play('goal');
+    renderStats();
+    autosave();
+  },
   onAct: (act) => {
     if (act.trade) {
       openTrade();
@@ -557,6 +588,7 @@ function updateLanguage() {
   disarmRestart();
   renderOrderBar();
   decorBar.render();
+  recentView.render(true);
   document.getElementById('budget-label').textContent = t('denarii');
   document.getElementById('population-label').textContent = t('population');
   document.getElementById('date-label').textContent = t('date');
@@ -960,6 +992,7 @@ orderConfirm.addEventListener('click', () => {
   }
   endOrder();
   undo.noteOrder(placed.project);
+  settings.set({ recent: noteBuilt(settings.get('recent'), kind, ORDER_SPECS) });
   renderStats();
   sceneView.startProject(placed.project);
   sound.play('confirm');
@@ -2855,6 +2888,7 @@ const game = new Phaser.Game({
         refreshSimulation();
         showMessage(`built_${project.kind}`);
         sound.play('built');
+        if (project.kind === 'arch') sound.event('arch'); // (#162)
         autosave();
       };
 
@@ -3125,6 +3159,8 @@ const game = new Phaser.Game({
       if (settings.get('saver')) critters?.show(false);
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
+          const tune = tuneFor({ type, item, ...rest }, city.events.card); // (#162)
+          if (tune) sound.event(tune);
           if (type === 'story') {
             // What the city has to get ready for must not be missed (#115).
             (person === undefined ? showMessage : showNews)(rest.what, { ...rest, ...storyParams({ person, ...rest }, { t, locale: activeLocale }) });
