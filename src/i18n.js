@@ -30,7 +30,7 @@ export const translations = {
     goal_secondLibrary: '蓋第二間圖書館', goal_people1500: '人口到 1500',
     houseGrew: '有一間住宅變漂亮了。', houseFell: '沒東西吃，有一間住宅變差了。', seasonStarts: '{season}到了。',
     house: '住宅', level: '等級', home_best: '已經最好', home_ready: '快升級了', home_people: '等更多人住',
-    home_food: '缺糧', home_market: '等市場蓋好',
+    home_food: '缺糧',
     load: '讀取', appreciation: '欣賞城市', restore: '返回管理',
     collapse: '收合面板', expand: '展開面板', close: '關閉面板',
     road: '鋪設道路', housing: '建造住宅', farm: '建造農場',
@@ -123,7 +123,10 @@ export const translations = {
     shipDocked: '商船停在碼頭，{days} 天後開走時結帳。',
     shipComing: '下一艘商船 {days} 天後靠岸。',
     shipArrived: '商船靠岸了，點碼頭可以改交易單。',
-    shipTraded: '商船開走了，交易 {net} 第納里。'
+    shipTraded: '商船開走了，交易 {net} 第納里。',
+    // Services and house levels (#43)
+    home_lacks: '還缺{list}', listComma: '、', serves: '照顧 {count} 間住宅', closed: '人手不到一半，還沒開放',
+    advice_homesWaiting: '有 {count} 間住宅在等：{order}。蓋了房子會變好，住更多人。'
   },
   en: {
     loading: 'Loading…', pause: 'Pause', resume: 'Resume', speed: 'Speed',
@@ -154,7 +157,7 @@ export const translations = {
     goal_secondLibrary: 'build a second library', goal_people1500: 'reach 1500 people',
     houseGrew: 'A home has improved.', houseFell: 'With no food, a home got worse.', seasonStarts: '{season} has come.',
     house: 'Home', level: 'level', home_best: 'as good as it gets', home_ready: 'about to improve', home_people: 'needs more people',
-    home_food: 'needs food', home_market: 'waiting for the market',
+    home_food: 'needs food',
     load: 'Load', appreciation: 'Appreciate city', restore: 'Return to management',
     collapse: 'Collapse panel', expand: 'Expand panel', close: 'Close panel',
     road: 'Build road', housing: 'Build housing', farm: 'Build farm',
@@ -247,7 +250,10 @@ export const translations = {
     shipDocked: 'A ship is at the dock. It settles up and leaves in {days} days.',
     shipComing: 'The next ship docks in {days} days.',
     shipArrived: 'A merchant ship has docked. Tap the dock to change the trade.',
-    shipTraded: 'The ship has left. Trade: {net} denarii.'
+    shipTraded: 'The ship has left. Trade: {net} denarii.',
+    // Services and house levels (#43)
+    home_lacks: 'still needs: {list}', listComma: ', ', serves: 'serves {count} homes', closed: 'closed until half its staff arrives',
+    advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.'
   },
   ja: {
     loading: '読み込み中…', pause: '一時停止', resume: '再開', speed: '速度',
@@ -278,7 +284,7 @@ export const translations = {
     goal_secondLibrary: '2つ目の図書館を建てる', goal_people1500: '人口1500人',
     houseGrew: '家が1軒、立派になりました。', houseFell: '食料がなく、家が1軒悪くなりました。', seasonStarts: '{season}になりました。',
     house: '住宅', level: 'レベル', home_best: 'これ以上なし', home_ready: 'もうすぐ良くなる', home_people: '住民を待っている',
-    home_food: '食料不足', home_market: '市場の完成待ち',
+    home_food: '食料不足',
     load: 'ロード', appreciation: '都市を鑑賞', restore: '管理に戻る',
     collapse: 'パネルを閉じる', expand: 'パネルを開く', close: 'パネルを閉じる',
     road: '道路を建設', housing: '住宅を建設', farm: '農場を建設',
@@ -371,6 +377,9 @@ export const translations = {
     shipDocked: '商船が停泊中です。{days}日後の出港時に精算します。',
     shipComing: '次の商船は{days}日後に着きます。',
     shipArrived: '商船が着きました。埠頭をタップすると取引を変えられます。',
-    shipTraded: '商船が出港しました。取引は {net} デナリウスです。'
+    shipTraded: '商船が出港しました。取引は {net} デナリウスです。',
+    // Services and house levels (#43)
+    home_lacks: '足りないもの：{list}', listComma: '・', serves: '住宅{count}軒が利用', closed: '人手が半分になるまで休業',
+    advice_homesWaiting: '住宅{count}軒が待っています（{order}）。良い家には人が多く住めます。'
   }
 };

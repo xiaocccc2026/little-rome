@@ -1,5 +1,6 @@
 import { adviceFor, advanceGoals, currentGoal } from './guidance.js';
-import { GROW_DAYS, growHouses, homeNeeds } from './housing.js';
+import { GROW_DAYS, growHouses, homeNeeds, missingServices, surveyHomes } from './housing.js';
+import { SERVICE_RANGE, homesReached, isServing, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { WAREHOUSE_CAPACITY, advanceWarehouseStock, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { chooseImmigrantHome } from './migration.js';
@@ -15,7 +16,7 @@ import {
 import { PEOPLE, WALK_FRAMES, facingFor, frameOf, walkFrame } from './people-art.js';
 import { CARTS, RECRUITER_ROUTES, STROLLERS, cartLook, cartRoute, routeTiles } from './street-life.js';
 import {
-  ORDER_COSTS, ORDER_KINDS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf
+  ORDER_COSTS, ORDER_KINDS, BUILDER_RATE, CITY_ENTRY, FARM_KIND, advanceProject, completeProject, isInsideWalls, placeOrder, planAt, planOrder, reachableRoads, roadKeysOf
 } from './orders.js';
 import { clearingFor, demolish, orderOf, planDemolish, thingOn } from './demolish.js';
 import { cartHasLoad, settleShip } from './harbour.js';
@@ -30,7 +31,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.2.62';
+const APP_VERSION = '0.2.63';
 const LABEL_DEPTH = 100000;
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
 let activeLocale = 'zh-TW';
@@ -330,7 +331,8 @@ function demolishText({ things, plan }) {
 function orderLine({ kind, plan, reason, cost }) {
   if (reason) return `${t(kind)} · ${fill(`spot_${reason}`, { cost })}`;
   const length = kind === 'road' ? ` · ${fill('roadLength', { count: plan.tiles.length })}` : '';
-  return `${t(kind)}${length} · ${fill('cost', { cost: plan.cost })}`;
+  const serves = SERVICE_RANGE[kind] ? ` · ${fill('serves', { count: homesReached(city.residences, kind, plan.tiles).length })}` : '';
+  return `${t(kind)}${length} · ${fill('cost', { cost: plan.cost })}${serves}`;
 }
 
 function renderOrderBar() {
@@ -1365,14 +1367,18 @@ const game = new Phaser.Game({
       // Tap a building to read about it: one label at a time, on top (#7).
       function describe(thing) {
         if (thing.residents !== undefined) {
-          const needs = homeNeeds(city, thing, reachableRoadKeys) ?? 'ready';
-          return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${
-            needs === 'road' ? t('needsRoad') : t(`home_${needs}`)}`;
+          const survey = surveyHomes(city);
+          const needs = homeNeeds(city, thing, survey) ?? 'ready';
+          const wish = needs === 'road' ? t('needsRoad') : t(`home_${needs}`)
+            ?? fill('home_lacks', { list: missingServices(thing, survey).map((kind) => t(`label_${kind}`) ?? t(kind)).join(t('listComma')) });
+          return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${wish}`;
         }
         const name = t(`label_${thing.kind}`) ?? t(thing.kind);
+        const serves = SERVICE_RANGE[thing.kind] ? `\n${isServing(thing)
+          ? fill('serves', { count: homesReached(city.residences, thing.kind, tilesOfBuilding(thing)).length }) : t('closed')}` : '';
         if (thing.public) {
           const short = thing.workersAssigned < thing.workersRequired ? ` · ${t('idle')}` : '';
-          return `${name} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}`;
+          return `${name} · ${t('staffing')} ${thing.workersAssigned}/${thing.workersRequired}${short}${serves}`;
         }
         if (thing === site && !site.complete) return `${t('construction')} · ${t('market')} · ${Math.floor(site.progress)}%`;
         const detail = {
@@ -1382,7 +1388,7 @@ const game = new Phaser.Game({
           'wheat-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_FARM}`,
           'vegetable-farm': () => `${t('monthlyFood')} ${MONTHLY_FOOD_PER_VEGETABLE_FARM}`
         }[thing.kind];
-        return detail ? `${name} · ${detail()}` : name;
+        return detail ? `${name} · ${detail()}` : `${name}${serves}`;
       }
       let selected = null;
       const selectionLabel = this.add.text(0, 0, '', {
@@ -1391,8 +1397,17 @@ const game = new Phaser.Game({
       function refreshSelection() {
         if (selected) selectionLabel.setText(describe(selected));
       }
+      // The ground a building looks after (#43), marked under everything.
+      let rangeMarks = [];
+      const showRange = (kind, tiles) => {
+        rangeMarks.forEach((mark) => mark.destroy());
+        rangeMarks = !SERVICE_RANGE[kind] ? [] : tilesReached(kind, tiles)
+          .filter(([x, y]) => isInsideWalls(city, x, y))
+          .map(([x, y]) => placeArt('mark-range', x, y).setDepth(-0.35));
+      };
       function select(thing) {
         selected = thing;
+        showRange(thing?.kind, thing && SERVICE_RANGE[thing.kind] ? tilesOfBuilding(thing) : []);
         selectionLabel.setVisible(Boolean(thing));
         if (!thing) return;
         const art = thing.residents !== undefined ? houseArt(thing) : artOf(thing);
@@ -1672,9 +1687,11 @@ const game = new Phaser.Game({
         preview.forEach((item) => item.destroy());
         preview = [];
         panTarget = null;
+        showRange(null);
         if (!plan) return;
         select(null);
         const bad = plan.refused || plan.demolish;
+        if (!bad) showRange(plan.kind, plan.tiles);
         // The marks lie over the picture, or it would hide the green.
         const marks = plan.tiles.map(([x, y]) => placeArt(bad ? 'mark-no' : 'mark-ok', x, y).setDepth(LABEL_DEPTH - 1));
         const pictures = bad ? [] : projectImages(plan)

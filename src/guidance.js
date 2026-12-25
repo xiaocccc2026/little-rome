@@ -8,8 +8,9 @@
 import { buildAdvisorAlerts } from './advisor.js';
 import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
 import { clearingFor } from './demolish.js';
-import { homeNeeds } from './housing.js';
-import { ORDER_COSTS, ORDER_SPECS, orderChoices, reachableRoads } from './orders.js';
+import { homeNeeds, missingServices, surveyHomes } from './housing.js';
+import { ORDER_COSTS, ORDER_SPECS, openGround, orderChoices } from './orders.js';
+import { SERVICES, homesReached } from './services.js';
 
 const YEAR = 360;
 
@@ -23,6 +24,7 @@ const people = (target) => (city) => [city.population, target];
 export const GOALS = [
   { id: 'firstHouse', order: 'housing', progress: built('housing', 1) },
   { id: 'people250', order: 'housing', progress: people(250) },
+  { id: 'firstWell', order: 'well', progress: built('well', 1) },
   {
     id: 'firstFarm', order: 'farm',
     progress: (city) => [city.foodStock > 0 ? city.built.farm : 0, 1]
@@ -40,7 +42,6 @@ export const GOALS = [
   { id: 'firstBathhouse', order: 'bathhouse', progress: built('bathhouse', 1) },
   { id: 'people750', order: 'housing', progress: people(750) },
   { id: 'firstLibrary', order: 'library', progress: built('library', 1) },
-  { id: 'firstWell', order: 'well', progress: built('well', 1) },
   { id: 'vegetableFarm', order: 'vegetable-farm', progress: built('vegetable-farm', 1) },
   { id: 'people1000', order: 'housing', progress: people(1000) },
   { id: 'secondSchool', order: 'school', progress: built('school', 2) },
@@ -49,7 +50,18 @@ export const GOALS = [
   { id: 'people1500', order: 'housing', progress: people(1500) }
 ];
 
-export const currentGoal = (city) => GOALS[city.goalsDone] ?? null;
+// Goals are remembered by name, so the list may grow or change order.
+const goalsLeft = (city) => GOALS.filter(({ id }) => !city.goalsMet.includes(id));
+export const currentGoal = (city) => goalsLeft(city)[0] ?? null;
+export const goalsDone = (city) => GOALS.length - goalsLeft(city).length;
+
+// The order goals had up to v0.2.60, when saves only kept a number.
+const GOALS_BEFORE = [
+  'firstHouse', 'people250', 'firstFarm', 'theaterStaff', 'firstWinter', 'people500', 'firstSchool',
+  'firstBathhouse', 'people750', 'firstLibrary', 'firstWell', 'vegetableFarm', 'people1000',
+  'secondSchool', 'people1250', 'secondLibrary', 'people1500'
+];
+export const goalsMetBefore = (count) => GOALS_BEFORE.slice(0, count);
 
 // Tick off every goal that is met. Returns the ids just reached.
 export function advanceGoals(city) {
@@ -57,7 +69,7 @@ export function advanceGoals(city) {
   for (let goal = currentGoal(city); goal; goal = currentGoal(city)) {
     const [now, target] = goal.progress(city);
     if (now < target) break;
-    city.goalsDone += 1;
+    city.goalsMet.push(goal.id);
     reached.push(goal.id);
   }
   return reached;
@@ -115,6 +127,10 @@ function searchIn(city) {
     // quarter behind it (the last 2x2 plot sat on the only road north),
     // so the advisor paves first and builds after.
     roadOpeningMore: (kind) => roadWhere(`more ${kind}`, (opened) => roomFor(opened, kind) > choices(kind).length),
+    // Does building here leave the way to the empty ground open? A
+    // library across the only gap once shut off the whole north (#43).
+    keepsOpen: (plan) => remember(`open ${plan.tiles.join(' ')}`, () =>
+      openGround(city, plan.tiles).size >= remember('open', () => openGround(city)).size - plan.tiles.length - 3),
     clearing: (kind) => clearingFor(city, kind) // depends on who lives where
   };
 }
@@ -138,13 +154,57 @@ function jobOrder(city, search) {
 }
 const scarce = (search, kind) => ['school', 'bathhouse', 'library'].includes(kind) && search.choices(kind).length <= 2;
 
+// Which service are the most houses waiting for, and where would it
+// reach most of them (#43)? Buildings under way or short of staff count
+// as there already, and a house that also lacks something nobody can
+// order (it is too far from the theater) is not waiting.
+const ORDERABLE = SERVICES.filter((service) => Object.hasOwn(ORDER_SPECS, service));
+const WORTH_BUILDING = 3; // houses
+function waitingFor(city) {
+  const survey = surveyHomes(city, { planned: true });
+  const waiting = new Map(ORDERABLE.map((service) => [service, []]));
+  for (const home of city.residences) {
+    if (home.residents === 0 || home.level >= 7 || homeNeeds(city, home, survey) === 'road') continue;
+    const missing = missingServices(home, survey);
+    if (missing.every((service) => waiting.has(service))) missing.forEach((service) => waiting.get(service).push(home));
+  }
+  return waiting;
+}
+
+// The spot for `kind` that reaches the most of these homes.
+function bestPlace(search, kind, homes, roadFirst = true) {
+  const places = search.choices(kind)
+    .map((plan, turn) => ({ plan, turn, count: homesReached(homes, kind, plan.tiles).length }))
+    .sort((a, b) => b.count - a.count || a.turn - b.turn);
+  return places.find(({ plan, count }) => count > 0 && search.keepsOpen(plan))
+    // Every spot shuts something off: lead the road on first.
+    || (roadFirst && places.length && search.roadOpeningMore(kind)) || places[0] || { turn: 0, count: 0 };
+}
+
+function serviceAdvice(city, search) {
+  const waiting = [...waitingFor(city)].filter(([, homes]) => homes.length >= WORTH_BUILDING)
+    .sort((a, b) => b[1].length - a[1].length);
+  for (const [service, homes] of waiting) {
+    const { order, turn, count } = bestPlace(search, service, homes);
+    if (order) return { key: 'homesWaiting', params: { count: homes.length, building: service }, order, turn };
+    if (count >= WORTH_BUILDING) return { key: 'homesWaiting', params: { count, building: service }, order: service, turn };
+  }
+  return null;
+}
+
 // Houses and roads must not land on the last plot the goal's building
 // could use. Returns { order, turn } or null.
 function besideTheGoal(city, search, kind) {
   const goal = goalOrder(city);
   const plots = needsPlot(goal) ? search.choices(goal) : [];
   const kept = new Set(plots.length <= 2 ? plots.flatMap(({ tiles }) => tiles.map(String)) : []);
-  const turn = search.choices(kind).findIndex(({ tiles }) => !tiles.some((tile) => kept.has(String(tile))));
+  const fits = ({ tiles }) => !tiles.some((tile) => kept.has(String(tile)));
+  const open = kind === 'housing' ? search.choices(kind).findIndex((plan) => fits(plan) && search.keepsOpen(plan)) : -1;
+  if (open < 0 && kind === 'housing') {
+    const road = search.choices(kind).length && search.roadOpeningMore(kind);
+    if (road) return road;
+  }
+  const turn = open >= 0 ? open : search.choices(kind).findIndex(fits);
   return turn < 0 ? null : { order: kind, turn };
 }
 
@@ -172,6 +232,9 @@ function jobAdvice(city, search, percent, urgent) {
   const goal = goalOrder(city);
   const clearing = JOB_ORDERS.includes(goal) && clearingAdvice(city, search, goal);
   if (clearing) return clearing;
+  // Work that the houses are waiting for as well comes first (#43).
+  const service = serviceAdvice(city, search);
+  if (service && JOB_ORDERS.includes(service.order)) return service;
   const job = jobOrder(city, search);
   if (job && job !== goal && scarce(search, job)) {
     const road = search.roadOpeningMore(job);
@@ -185,13 +248,24 @@ function jobAdvice(city, search, percent, urgent) {
   }
   const { order, turn } = job ? { order: job } : orRoad(city, search, JOB_ORDERS, urgent);
   if (order === 'road') return { key: 'unemployedRoad', params: { percent }, order, turn };
-  return (!order && clearingAdvice(city, search, 'library')) || { key: 'unemployed', params: { percent }, order };
+  return { key: 'unemployed', params: { percent }, order };
 }
 
 // The one most urgent thing, with real numbers and, where it helps, the
 // order that would fix it. A returned order can always be placed now.
 export function adviceFor(city) {
   const search = searchIn(city);
+  const advice = mostUrgent(city, search);
+  // A service goes where it reaches the most homes. The goal's own
+  // building does not wait for a road.
+  if (ORDERABLE.includes(advice.order) && advice.turn === undefined) {
+    const { order = advice.order, turn } = bestPlace(search, advice.order, city.residences, advice.order !== goalOrder(city));
+    Object.assign(advice, { order, turn });
+  }
+  return advice;
+}
+
+function mostUrgent(city, search) {
   const { produced, eaten } = foodPerMonth(city);
   const shortfall = eaten - produced;
   const monthsLeft = shortfall > 0 ? city.foodStock / shortfall : Infinity;
@@ -224,7 +298,8 @@ export function adviceFor(city) {
   // Only homes a newcomer can walk to count as vacant: the starting
   // city has plots no road reaches, and counting those once left the
   // advisor saying there was room while nobody could move in.
-  const reachable = reachableRoads(city);
+  const survey = surveyHomes(city);
+  const reachable = survey.roads;
   const vacant = city.residences
     .filter((home) => [[1, 0], [-1, 0], [0, 1], [0, -1]]
       .some(([dx, dy]) => reachable.has(`${home.x + dx},${home.y + dy}`)))
@@ -239,7 +314,7 @@ export function adviceFor(city) {
     return farmAdvice('foodShrinking', { months: Math.floor(monthsLeft) });
   }
   const market = buildingOf(city, 'market');
-  const waiting = city.residences.filter((home) => home.residents > 0 && homeNeeds(city, home, reachable) === 'market').length;
+  const waiting = city.residences.filter((home) => home.residents > 0 && homeNeeds(city, home, survey) === 'market').length;
   if (!market.complete && waiting > 0) {
     return { key: 'marketSoon', params: { progress: Math.floor(market.progress), waiting }, order: null };
   }
@@ -249,17 +324,24 @@ export function adviceFor(city) {
   // the city with people and no work in the first place. The first
   // house is the exception, because it is the first goal.
   const surplus = Math.floor(-shortfall);
+  const goal = currentGoal(city);
+  const wanted = goalOrder(city);
+  const towardGoal = () => {
+    const clearing = clearingAdvice(city, search, wanted);
+    if (clearing) return clearing;
+    const { order, turn } = orRoad(city, search, [wanted]);
+    return order && { key: 'allWell', params: { surplus }, order, turn };
+  };
+  // The goal's own building, then what the most houses wait for (#43).
+  const building = (wanted && wanted !== 'housing' && towardGoal()) || serviceAdvice(city, search);
+  if (building) return building;
   if (unemployment > 0.08) {
     const advice = jobAdvice(city, search, Math.round(unemployment * 100), false);
     if (advice.order || advice.demolish) return advice;
   }
-  const goal = currentGoal(city);
-  const wanted = goalOrder(city);
-  if (wanted && (wanted !== 'housing' || vacant < 150 || goal.id === 'firstHouse')) {
-    const clearing = clearingAdvice(city, search, wanted);
-    if (clearing) return clearing;
-    const { order, turn } = orRoad(city, search, [wanted]);
-    if (order) return { key: 'allWell', params: { surplus }, order, turn };
+  if (wanted === 'housing' && (vacant < 150 || goal.id === 'firstHouse')) {
+    const housing = towardGoal();
+    if (housing) return housing;
   }
   if (vacant < 150) {
     const { order, turn } = orRoad(city, search, ['housing']);

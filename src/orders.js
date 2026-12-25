@@ -88,6 +88,7 @@ function wallBox(city) {
   return { west: Math.min(...xs), east: Math.max(...xs), north: Math.min(...ys), south: Math.max(...ys) };
 }
 const inside = (box, x, y) => x > box.west && x < box.east && y > box.north && y < box.south;
+export const isInsideWalls = (city, x, y) => inside(wallBox(city), x, y);
 const touches = (box, x, y) => x >= box.west && x <= box.east && y >= box.north && y <= box.south;
 
 const roadBeside = (tiles, roads) => {
@@ -236,6 +237,27 @@ export function planOrder(city, kind, turn = 0) {
   const choices = orderChoices(city, kind);
   if (!choices.length) return { reason: 'noSpot' };
   return { plan: choices[turn % choices.length], choices: choices.length };
+}
+
+// Free ground inside the walls that a road could still get to, as tile
+// keys. `extra` tiles count as built on.
+export function openGround(city, extra = []) {
+  const taken = takenTiles(city);
+  extra.forEach(([x, y]) => taken.add(keyOf(x, y)));
+  const open = new Set();
+  const box = wallBox(city);
+  // A road being laid counts as laid.
+  const queue = [...reachableRoads(city)].map((key) => key.split(',').map(Number))
+    .concat(city.projects.filter(({ kind }) => kind === 'road').flatMap(({ tiles }) => tiles));
+  while (queue.length) {
+    for (const [x, y] of around(...queue.pop())) {
+      const key = keyOf(x, y);
+      if (open.has(key) || taken.has(key) || !inside(box, x, y) || !isGrass(x, y)) continue;
+      open.add(key);
+      queue.push([x, y]);
+    }
+  }
+  return open;
 }
 
 // A road to the tile the player pointed at, the shortest way over free

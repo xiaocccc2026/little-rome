@@ -42,6 +42,7 @@ export const CITY_ART = {
   // Choosing a spot, building sites and rubble (#41).
   'mark-ok': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
   'mark-no': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
+  'mark-range': { tiles: [1, 1], size: [46, 24], anchor: [23, 24], height: 0 },
   'site-1x1-1': { tiles: [1, 1], size: [44, 26], anchor: [22, 27], height: 6 },
   'site-1x1-2': { tiles: [1, 1], size: [44, 37], anchor: [22, 38], height: 14 },
   'site-4x4-1': { tiles: [4, 4], size: [186, 105], anchor: [93, 106], height: 0 },

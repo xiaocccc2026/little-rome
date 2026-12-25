@@ -18,7 +18,7 @@ import { demolish, thingOn } from '../src/demolish.js';
 import {
   buildingOf, createGameState, immigrationOutlook, populationOf, settleCityMonth, unemploymentRate
 } from '../src/game-state.js';
-import { adviceFor, advanceGoals, currentGoal } from '../src/guidance.js';
+import { adviceFor, advanceGoals, currentGoal, goalsDone } from '../src/guidance.js';
 import { growHouses } from '../src/housing.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
@@ -88,7 +88,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
       seen.yearEnds.push({
         year: day / 360, population: city.population,
         unemployment: unemploymentRate(city),
-        goalsDone: city.goalsDone, goal: currentGoal(city)?.id ?? null
+        goalsDone: goalsDone(city), goal: currentGoal(city)?.id ?? null
       });
     }
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GOALS } from '../src/guidance.js';
+import { GOALS, goalsDone } from '../src/guidance.js';
 import { playCity } from './play-city.mjs';
 
 // Acceptance for #1 "second year, nothing to do": follow the advisor's
@@ -27,7 +27,7 @@ test('following the advisor for three years keeps work, goals and buildable orde
   }
   assert.ok(seen.yearEnds[1].goalsDone > seen.yearEnds[0].goalsDone);
   assert.ok(seen.yearEnds[2].goalsDone > seen.yearEnds[1].goalsDone);
-  assert.ok(city.goalsDone < GOALS.length, 'goals ran out inside three years');
+  assert.ok(goalsDone(city) < GOALS.length, 'goals ran out inside three years');
   // The new buildings really got built along the way, and the city grew.
   for (const kind of ['school', 'bathhouse', 'library', 'well', 'vegetable-farm']) {
     assert.ok(city.built[kind] >= 1, `no ${kind} was ever built`);

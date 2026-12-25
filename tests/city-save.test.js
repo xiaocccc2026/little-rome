@@ -54,7 +54,7 @@ test('a v0.2.54 save keeps its date and gets house levels and order counts', () 
   const city = playedCity();
   const saved = serializeCity(city);
   delete saved.built;
-  delete saved.goalsDone;
+  delete saved.goalsMet;
   saved.elapsedGameSeconds = 30 * 60 + 5;
   saved.residences.forEach((home) => { home.level = 1; });
   const restored = restoreCity(saved);

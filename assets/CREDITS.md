@@ -46,6 +46,7 @@
 | `buildings/workshop-pottery.png` | `docs/art/pixel-sample/` 的程式產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/mark-ok.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/mark-no.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/mark-range.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/site-1x1-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/site-1x1-2.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `buildings/site-4x4-1.png` | `docs/art/pixel-sample/extras.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |

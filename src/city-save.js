@@ -2,7 +2,8 @@
 // src/save.js; this file only knows what a valid city looks like.
 import { artFor, hasArt } from './city-art.js';
 import { SECONDS_PER_DAY, createGameState, populationOf } from './game-state.js';
-import { MAX_HOUSE_LEVEL, startingHouseLevel } from './housing.js';
+import { goalsMetBefore } from './guidance.js';
+import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
 import { ORDER_COSTS } from './orders.js';
 
@@ -56,6 +57,9 @@ export function restoreCity(saved) {
   }
   // Saves from before year two (#1) have no counts for the new orders.
   state.built = { ...createGameState().built, ...state.built };
+  // Up to v0.2.60 a save only said how many goals were done (#43).
+  if (!Array.isArray(saved.goalsMet)) state.goalsMet = goalsMetBefore(state.goalsDone ?? 0);
+  delete state.goalsDone;
   // Up to v0.2.60 the warehouse held one number, all of it pottery (#42).
   if ('warehouseStock' in state) {
     if (!isAmount(state.warehouseStock)) fail('stock');
@@ -73,7 +77,9 @@ export function restoreCity(saved) {
   }
   if (!state.residences.every((home) => isAmount(home.residents) && isAmount(home.capacity)
     && Number.isInteger(home.level) && home.level >= 0 && home.level <= MAX_HOUSE_LEVEL)) fail('residents');
-  if (!Object.keys(ORDER_COSTS).every((kind) => isAmount(state.built[kind])) || !isAmount(state.goalsDone)) fail('goals');
+  if (!Object.keys(ORDER_COSTS).every((kind) => isAmount(state.built[kind])) || !state.goalsMet.every((id) => typeof id === 'string')) fail('goals');
+  // Better houses hold more people since #43. Nobody moves, no house changes.
+  for (const home of state.residences) home.capacity = capacityOf(home);
   // Pending pictures (src/city-art.js) are known buildings too: a save
   // with a school in it must load before the school picture arrives.
   if (![...state.buildings.map((building) => artFor(building)), ...state.walls.map(({ kind }) => kind)]
