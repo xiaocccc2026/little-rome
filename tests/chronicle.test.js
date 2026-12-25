@@ -7,8 +7,9 @@ import { restoreCity, serializeCity } from '../src/city-save.js';
 import { createGameState } from '../src/game-state.js';
 import { translations } from '../src/i18n.js';
 import { createSaveStore } from '../src/save.js';
-import { storyParams } from '../src/families.js';
 import { createSettings } from '../src/settings.js';
+import { citizens } from '../src/townspeople.js';
+import { storyParams } from '../src/families.js';
 import { playCity } from './play-city.mjs';
 
 const freshCity = () => {
@@ -149,7 +150,7 @@ test('the red dot is for each city, survives a reload and stays off while readin
     const settings = createSettings({ storage: () => storage });
     const [sheet, button] = [Object.assign(fakeElement(), { hidden: true }), fakeElement()];
     const news = createNewsSheet({
-      sheet, button, city, t: (key) => key, fill: (key) => key, dateText: String, wordsFor: (params) => params, onOpen() {},
+      sheet, button, city, t: (key) => key, fill: (key) => key, dateText: String, wordsFor: () => ({}), onOpen() {},
       read: () => settings.get('newsRead'), onRead: (newsRead) => settings.set({ newsRead })
     });
     news.render();

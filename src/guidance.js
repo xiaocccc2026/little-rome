@@ -18,6 +18,7 @@ import { ORDER_COSTS, ORDER_SPECS, hasTheOne, lacks, openGround, orderChoices, p
 import { USED_FROM, nextWorks } from './workshops.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
 import { RATIONS_PER_SACK, soldInYear } from './harbour.js';
+import { ROUTES, foodByRoad, routeCost } from './neighbours.js';
 import { GOODS } from './trade.js';
 
 const YEAR = 360;
@@ -56,7 +57,7 @@ export const GOALS = [
   { id: 'people500', order: 'housing', progress: people(500) },
   { id: 'firstLibrary', order: 'library', progress: built('library', 1) },
   { id: 'firstWinter', progress: (city) => [city.denarii < 0 ? 0 : Math.min(city.gameDay - 1, YEAR), YEAR] },
-  { id: 'fineHomes', progress: homesAt(5, 5) },
+  { id: 'fineHomes', homes: true, progress: homesAt(5, 5) },
   { id: 'people650', order: 'housing', progress: people(650) },
   { id: 'people750', order: 'housing', progress: people(750) },
   { id: 'vegetableFarm', order: 'vegetable-farm', progress: built('vegetable-farm', 1) },
@@ -85,13 +86,20 @@ export const GOALS = [
 ];
 
 // Goals only the other starts have (#58, src/scenarios.js). `trade` ones
-// lead to the trade sheet.
+// lead to the trade sheet, `homes` ones wait for houses to rise.
 const sold = (target) => ({ id: `sold${target}`, trade: true, progress: (city) => [soldInYear(city), target] });
 const peopleGoal = (target) => ({ id: `people${target}`, order: 'housing', progress: people(target) });
 const MORE_GOALS = [
   ...[100, 150, 200, 300, 800].map(peopleGoal),
   { id: 'money2000', progress: treasury(2000) },
   { id: 'money3000', progress: treasury(ORDER_COSTS['city-wall']) },
+  // Paid for and under way (#110): the wall takes months, and the city goes on.
+  {
+    id: 'wallBegun', order: 'city-wall',
+    progress: (city) => [city.built['city-wall'] > 0 || city.projects.some(({ kind }) => kind === 'city-wall') ? 1 : 0, 1]
+  },
+  { id: 'firstClinic', order: 'clinic', progress: built('clinic', 1) },
+  { id: 'grandHomes', homes: true, progress: homesAt(6, 5) },
   { id: 'cityWall', order: 'city-wall', progress: (city) => [Math.min(1, city.built['city-wall']), 1] },
   { id: 'wheatByShip', trade: true, progress: (city) => [(city.harbour.last?.amounts.wheat ?? 0) > 0 ? 1 : 0, 1] },
   { id: 'firstWorks', progress: (city) => [CHAINS.some(({ site, workshop }) => city.built[site] > 0 && city.built[workshop] > 0) ? 1 : 0, 1] },
@@ -107,8 +115,15 @@ export function goalsOf(city) {
 }
 const hasArchGoal = (city) => scenarioOf(city).last === 'arch';
 
-// Goals are remembered by name, so the list may grow or change order.
-const goalsLeft = (city) => goalsOf(city).filter(({ id }) => !city.goalsMet.includes(id));
+// Goals are remembered by name, so the list may grow or change order. One
+// that was added later is left out once a goal after it is met (#110): goals
+// are met in order, so that only happens in a save from the old list.
+function goalsLeft(city) {
+  const { added = [] } = scenarioOf(city);
+  const goals = goalsOf(city);
+  const last = added.length ? goals.findLastIndex(({ id }) => city.goalsMet.includes(id)) : -1;
+  return goals.filter(({ id }, index) => !city.goalsMet.includes(id) && (index > last || !added.includes(id)));
+}
 export const currentGoal = (city) => goalsLeft(city)[0] ?? null;
 export const goalsDone = (city) => goalsOf(city).length - goalsLeft(city).length;
 
@@ -223,7 +238,7 @@ function searchIn(city) {
     keepsOpen: (plan) => closes(plan) <= 3,
     closes,
     room: () => remember('open', () => openGround(city)).size,
-    district: (kind) => remember(kind, () => planDistrict(city, kind)),
+    district: (kind) => remember(`district ${kind}`, () => planDistrict(city, kind)),
     clearing: (kind) => clearingFor(city, kind) // depends on who lives where
   };
 }
@@ -268,7 +283,7 @@ function goodsAdvice(city, search) {
     const count = city.residences.filter((home) => home.residents > 0 && home.level >= USED_FROM[good] - 1).length;
     if (!kind || count < WORTH_BUILDING) continue;
     const found = search.choices(kind).length ? { order: kind }
-      : search.roadUnlocking([kind]) ?? (currentGoal(city)?.id === 'fineHomes' ? search.roadToward(kind) : null);
+      : search.roadUnlocking([kind]) ?? (currentGoal(city)?.homes ? search.roadToward(kind) : null);
     if (found) return { key: 'goodsWaiting', params: { count, building: good }, ...found };
   }
   return null;
@@ -387,7 +402,7 @@ function clearingAdvice(city, search, kind) {
 function shortfallOf(city, lost = 0) {
   const { produced, eaten } = foodPerMonth(city);
   const { on, amount } = city.harbour.orders.wheat;
-  return eaten - (produced - lost) - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
+  return eaten - (produced - lost) - foodByRoad(city) - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
 }
 // Would everyone still eat with these things gone (#104)?
 const RATIONS_OF = { farm: FOOD.farm, 'vegetable-farm': FOOD.vegetableFarm };
@@ -417,8 +432,9 @@ function farmElsewhere(city, search, district) {
 // is for a city that found nowhere left to build, whatever ground it counts.
 function expansionAdvice(city, search, full = false) {
   const kind = GROWTH.find((district) => !(city.built[district] > 0));
-  // The far bank must not eat the savings for the arch.
-  if (!kind || (kind === 'district-south' && !hasWon(city)) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
+  // The far bank must not eat the savings for the arch, nor a new quarter
+  // what a challenge has to save (#126).
+  if (!kind || (scenarioOf(city).challenge && !hasWon(city)) || (kind === 'district-south' && !hasWon(city)) || city.projects.some((project) => project.kind === kind) || lacks(city, kind)
     || city.denarii < ORDER_COSTS[kind] + EXPAND.left
     || (!full && goalOrder(city) !== kind && search.room() >= EXPAND.room
       && !(unemploymentRate(city) > EXPAND.unemployed && !firstBuildable(search, JOB_ORDERS.filter((job) => ORDER_SPECS[job].inside))))) return null;
@@ -516,8 +532,12 @@ function ratingAdvice(city, search) {
 
 // Nothing to order: say what the city is waiting for (#45).
 function calm(city, surplus) {
-  const goal = currentGoal(city)?.id;
-  if (goal === 'money3000' || goal === 'money2000') return { key: 'saveForWall', params: { left: ORDER_COSTS['city-wall'] - city.denarii }, order: null };
+  const { id: goal, homes, progress } = currentGoal(city) ?? {};
+  if (homes) {
+    const [count, target] = progress(city);
+    return { key: 'homesRising', params: { count, target }, order: null };
+  }
+  if (['money2000', 'money3000', 'wallBegun'].includes(goal) && city.denarii < ORDER_COSTS['city-wall']) return { key: 'saveForWall', params: { left: ORDER_COSTS['city-wall'] - city.denarii }, order: null };
   if (goal?.startsWith('sold')) return { key: 'sellingOn', params: { count: soldInYear(city), target: Number(goal.slice(4)) }, order: null };
   const missing = lacks(city, 'arch')?.reason;
   if (goal === 'arch' && missing === 'onlyOne') return { key: 'archRising', params: {}, order: null };
@@ -551,7 +571,7 @@ function jobAdvice(city, search, percent, urgent) {
   // Work for ten that also brings the trading goal closer (#58), or the good
   // homes: without pottery there are none, however many schools (#105).
   const next = goalFirst(city, search) ?? moreToSell(city, search)
-    ?? (currentGoal(city)?.id === 'fineHomes' ? goodsAdvice(city, search) : null);
+    ?? (currentGoal(city)?.homes ? goodsAdvice(city, search) : null);
   if (next) return next;
   const goal = goalOrder(city);
   const clearing = JOB_ORDERS.includes(goal) && clearingAdvice(city, search, goal);
@@ -591,6 +611,21 @@ export function adviceFor(city) {
   return advice;
 }
 
+// No field left and the ship brings all it can: the grain town is the only
+// way to feed more people, so this comes before the next house (#106).
+const FOOD_MARGIN = 60; // rations a month, for 120 people
+function grainAdvice(city, noField, shortfall) {
+  const { on, amount } = city.harbour.orders.wheat;
+  const town = city.routes.towns.grain;
+  if (!noField || !on || (town.open && town.on) || shortfall <= -FOOD_MARGIN) return null;
+  if (amount < GOODS.wheat.quota) {
+    return { key: 'buyMoreWheat', params: { amount: GOODS.wheat.quota }, order: null, trade: { good: 'wheat', amount: GOODS.wheat.quota } };
+  }
+  const { cost, left } = routeCost(city, 'grain');
+  if (!town.open && left > 0) return { key: 'saveForRoute', params: { left }, order: null };
+  return { key: 'openRoute', params: { cost, amount: ROUTES.grain.quota }, order: null, route: 'grain' };
+}
+
 function mostUrgent(city, search) {
   const { on } = city.harbour.orders.wheat;
   const noField = lacks(city, 'farm')?.reason === 'noField';
@@ -611,6 +646,8 @@ function mostUrgent(city, search) {
     return order === 'road'
       ? { key: 'needRoad', params: {}, order, turn } : { key, params, order };
   };
+  const grain = grainAdvice(city, noField, shortfall);
+  if (grain) return grain;
   if (city.foodStock <= 0 && shortfall > 0) return farmAdvice('foodOut', {});
 
   const goalNow = currentGoal(city)?.id;

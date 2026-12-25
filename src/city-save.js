@@ -8,17 +8,22 @@ import { eventsFromNow, isEvents } from './events.js';
 import { fillGoals, goalsMetBefore, mostPeopleIn } from './guidance.js';
 import { MAX_HOUSE_LEVEL, capacityOf, startingHouseLevel } from './housing.js';
 import { isHarbour, skipPastShips } from './harbour.js';
+import { isRoutes, routesFromNow } from './neighbours.js';
 import { isPetitions } from './petitions.js';
-import { SCENARIO_IDS } from './scenarios.js';
+import { isPolicies } from './policies.js';
+import { DIFFICULTY_IDS, SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
+import { isDecor } from './decor.js';
 import { cleanName } from './postcard.js';
 import { isRecord, startingRecord } from './record.js';
 import { ORDER_COSTS, ORDER_SPECS, springFor, updateWater } from './orders.js';
-import { isStories } from './stories.js';
 import { FIXED_ROUTE_TILES } from './street-life.js';
+import { isStories } from './stories.js';
 import { GOODS } from './trade.js';
+import { isSenate } from './senate.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
+import { isYearbook } from './yearbook.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
 
@@ -89,13 +94,16 @@ export function restoreCity(saved) {
       }
     }
   }
-  if (!SCENARIO_IDS.includes(state.scenario)) fail('scenario'); // none before v0.2.76: the first start
+  if (!SCENARIO_IDS.includes(state.scenario) || !DIFFICULTY_IDS.includes(state.difficulty)) fail('scenario'); // none before v0.2.76: the first start
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
   if (!state.stock || !Object.keys(createGameState().stock).every((good) => isAmount(state.stock[good]))
     || !isAmount(state.foodStock)) fail('stock');
   if (!isHarbour(state.harbour)) fail('harbour');
+  if (!saved.routes) routesFromNow(state); // no neighbours before v0.2.90 (#106)
+  for (const town of Object.values(state.routes.towns ?? {})) town.paved ??= false; // ways that were never paved
+  if (!isRoutes(state.routes)) fail('routes');
   for (const list of ['roads', 'residences', 'buildings', 'walls', 'projects']) {
     if (!Array.isArray(state[list]) || !state[list].every(isPlaced)) fail(list);
   }
@@ -123,6 +131,7 @@ export function restoreCity(saved) {
   // Before v0.2.86 there was no spring (#73).
   if (!saved.spring) state.spring = springFor(state);
   if (!isTile(state.spring) || !Array.isArray(state.aqueducts) || !state.aqueducts.every(isPlaced)) fail('aqueduct');
+  if (!isDecor(state.decor)) fail('decor'); // none before #111
   updateWater(state);
   startWorks(state);
   if (!isWorksState(state)) fail('workshops');
@@ -138,6 +147,7 @@ export function restoreCity(saved) {
   if (!isPetitions(state.petitions)) fail('petitions'); // none before v0.2.82 (#74): nobody has asked yet
   state.stories = { ...fresh.stories, ...state.stories }; // none before #114: life begins today
   if (!isStories(state.stories)) fail('stories');
+  if (!isPolicies(state.policies) || !isSenate(state.senate)) fail('city hall'); // none before #116: all as usual
   if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');
@@ -146,6 +156,8 @@ export function restoreCity(saved) {
   state.name = cleanName(state.name); // none before v0.2.83 (#76)
   state.chronicle ??= null; // before v0.2.68 (#55)
   if (!isChronicle(state.chronicle)) fail('chronicle');
+  state.yearbook ??= null; // before the year report (#129)
+  if (!isYearbook(state.yearbook)) fail('yearbook');
   if (![...state.residences, ...state.buildings].every(({ fire }) => fire === undefined
     || (Number.isInteger(fire?.day) && Number.isInteger(fire.until)))) fail('fire');
   // The date is what counts: days were longer up to v0.2.54.

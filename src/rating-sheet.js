@@ -75,7 +75,6 @@ export function createRatingSheet({ sheet, city, t, fill, nameOf, onOpen, onBuil
     sheet.hidden = true;
   }
   closeButton.addEventListener('click', close);
-  sheet.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
   return {
     render, close,
     // Opens on the weakest one: that is what the player can do something about.

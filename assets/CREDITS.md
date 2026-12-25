@@ -4,7 +4,7 @@
 
 圖像素材以 CC BY 4.0 授權釋出（見根目錄 `LICENSE-ASSETS.md`）；程式碼為 MIT（見 `LICENSE`）。
 
-遊戲只載入 `buildings/`、`people/`、`pixel/`、`effects/`、`ui/`、`critters/` 的 PNG。
+遊戲只載入 `buildings/`、`people/`、`pixel/`、`effects/`、`ui/`、`critters/`、`decor/` 的 PNG。
 
 「日期」是放進 repo 的日期。Phaser 3.90 從 jsDelivr 載入，MIT 授權。沒有放字型檔和音檔，環境音由程式即時合成。
 
@@ -217,6 +217,7 @@
 | `people/trader.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-trader.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-trader-unknown.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/bandit-boat.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/architect.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `people/engineer.png` | `tools/generate-people.mjs` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/portrait-architect.png` | `docs/art/pixel-sample/guests.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -235,6 +236,8 @@
 | `buildings/wall-new-tower-site.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/opening-road.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/opening-port.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/opening-drought.png` | `opening-road.png` 換成調色盤裡別的顏色 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/opening-poor.png` | `opening-road.png` 換成調色盤裡別的顏色 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/opening-frontier.png` | `docs/art/pixel-sample/expansion.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `sky/lit-house-0.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `sky/lit-house-1.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -323,6 +326,9 @@
 | `ui/emblem-people.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-road.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-school.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/emblem-senate.png` | 逐點畫的 16×16 圖 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/emblem-drought.png` | 逐點畫的 16×16 圖 | 2026-12-25 | 是，本專案自己畫的 |
+| `ui/emblem-poor.png` | 逐點畫的 16×16 圖 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-star.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-trade.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `ui/emblem-well.png` | `docs/art/pixel-sample/grand.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
@@ -389,3 +395,12 @@
 | `app/icon-192.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
 | `app/icon-512-maskable.png` | `tools/generate-app-icons.mjs` 用 `buildings/arch.png` 放大 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/bench-x-winter.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/bench-x.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/bench-y-winter.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/bench-y.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/flowers-autumn.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/flowers-spring.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/flowers-summer.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/flowers-winter.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `decor/paving.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
