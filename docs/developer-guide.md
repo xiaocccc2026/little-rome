@@ -1,5 +1,5 @@
 # 《羅馬小城》程式指南
-對象：接手開發的人。內容照 v0.2.88 的程式寫，不照舊文件。第 7 節的測試和「實測」有一部分是在 v0.2.82 做的。
+對象：接手開發的人。內容照 v0.2.92 的程式寫，不照舊文件。第 7 節的測試和「實測」有一部分是在 v0.2.82 做的。
 寫「實測」的，是把程式複製一份、故意漏掉那一步，再跑測試看結果。
 ## 1. 先看這裡
 技術：Phaser 3.90（jsDelivr CDN）、ES modules、沒有打包、沒有 npm 套件。Node 22（CI 用這版）。
@@ -77,7 +77,7 @@
 
 **例外：** 移民走進城、招募員招人、市場工地的規則寫在 `main.js` 裡，沒有單元測試。`tests/play-city.mjs` 另寫了一份簡化版。改一邊要改另一邊。
 ## 3. 每個檔案做什麼
-遊戲實際載入 72 個檔（從 `src/main.js` 追 import）。
+遊戲載入的檔列在 `index.html` 的 import map。12 月 25 日晚上加進來的功能排在表的最後面。
 
 | 主題 | 檔案 | 做什麼 |
 |---|---|---|
@@ -147,10 +147,28 @@
 | | `places.js` | 三座城、分頁鎖 |
 | | `places-sheet.js` | 「我的城市」面板 |
 | | `settings.js` | `localStorage` 設定，徽章也在這 |
+| 12 月 25 日晚上加的 | `details.js`、`details-view.js` | 點房子或建築時的詳情卡片：缺什麼、怎麼補（#128） |
+| | `info-map.js`、`info-view.js`、`mood.js` | 資訊地圖的五個問題；住戶滿意度（#128） |
+| | `yearbook.js`、`year-view.js` | 年度報告，每月記一次（#129） |
+| | `undo.js`、`undo-view.js`、`move.js` | 復原上一個命令；付錢搬建築（#129） |
+| | `senate.js`、`policies.js`、`cityhall-sheet.js` | 元老院的信、三項政策、市政廳面板（#116） |
+| | `difficulty.js` | 難度、挑戰局、傳承（#126） |
+| | `stories.js`、`families.js`、`guests.js`、`story-words.js`、`stories-view.js` | 居民的婚喪、兩位客人（#114） |
+| | `harvests.js`、`river-raids.js`、`street-talk.js` | 豐收和旱災、河盜、街上說的話（#115） |
+| | `neighbours.js`、`route-map.js` | 三座鄰城、商路、小地圖（#106） |
+| | `decor.js`、`decor-bar.js`、`decor-view.js` | 花圃、柏樹、長椅、雕像（#111） |
+| | `festive.js`、`festive-view.js` | 節日裝飾、四季花草、市集（#102） |
+| | `river-life.js`、`river-life-view.js` | 漁船、鴨子、搬貨的人（#101） |
+| | `music.js`、`instruments.js`、`music-player.js` | 音樂：譜、樂器、播放（#117） |
+| | `street-sounds.js`、`tap-sounds.js` | 街上的聲音、點建築的聲音（#118） |
+| | `sheet-focus.js` | 鍵盤：Esc、Tab、空白鍵（#109） |
+| | `pace.js` | 省電時少畫幾幀（#127） |
+| | `picture-url.js`、`offline.js` | 圖片網址、離線（#77） |
+| | `i18n-control.js`、`i18n-insight.js`、`i18n-rome.js`、`i18n-year.js` | 上面這些功能的字，併進 `i18n.js` |
 
-**20 個檔案遊戲沒有用到。** 只有測試載入它們，改了不影響遊戲：
+**19 個檔案遊戲沒有用到。** 只有測試載入它們，改了不影響遊戲：
 
-`cart-logistics`、`census`、`city`、`combat`、`construction`、`desirability`、`engineering`、`farm-production`、`food`、`labor`、`market`、`milestones`、`religion`、`road-network`、`safety`、`stockpile`、`supply`、`tick`、`walk`、`walker-service`（都是 `.js`）。
+`cart-logistics`、`census`、`city`、`construction`、`desirability`、`engineering`、`farm-production`、`food`、`labor`、`market`、`milestones`、`religion`、`road-network`、`safety`、`stockpile`、`supply`、`tick`、`walk`、`walker-service`（都是 `.js`）。
 
 其中 `tick.js` 用 `safety.js`，`safety.js` 用 `labor.js`，還是沒接到遊戲。名字會騙人：`tick.js` 不是主迴圈，`city.js` 不是城市狀態，`market.js` 不管市場，`food.js` 不管糧食。
 ## 4. 存檔和版本
@@ -314,16 +332,18 @@
 - **`tests/play-city.mjs`** 不開畫面，照顧問每 15 天下一次令。跟真的遊戲有差：工人和移民不用走路、每棟公共建築每天多一人。差別寫在檔頭。它也不寫小報、不呼叫 `advanceRecord`、`advanceVisitors`、`advanceTitle`。
 - **`tools/playthrough.mjs`** 跑六種玩家。加名字（`advisor`、`advisor-oldest`、`advisor-cards`、`homes`、`lazy`、`wild`）多印每個目標。改 `balance.js`、`guidance.js` 後一定要跑。
 
-v0.2.87 的結果（分鐘是 1×）：
+v0.2.92 的結果（分鐘是 1×）：
 
 | 玩家 | 第一個目標 | 凱旋門 | 目標最長間隔 | 最長沒事做 | 最少的錢 | 失業最高 | 斷糧天數 | 第 6 年人口 | 目標 |
 |---|---|---|---|---|---|---|---|---|---|
-| 照顧問，每 15 天 | 0.7 | 55.1 | 3.2 | 2.0 | 596 | 15.8% | 0 | 2484 | 34/34 |
-| 照顧問，舊屋先住滿 | 0.7 | 56.1 | 3.2 | 2.7 | 756 | 15.9% | 21 | 2204 | 34/34 |
-| 照顧問，卡片都付錢 | 0.7 | 52.6 | 3.0 | 1.0 | 633 | 16.2% | 0 | 2396 | 34/34 |
-| 先蓋 20 間房再照顧問 | 0.7 | 67.1 | 5.0 | 1.2 | 160 | 20.8% | 0 | 2148 | 34/34 |
-| 懶的，每 60 天 | 2.2 | 63.1 | 10.3 | 0.0 | 6 | 32.7% | 0 | 1506 | 34/34 |
-| 亂蓋四年，再照顧問 | 6.6 | 沒蓋到 | 46.2 | 0.0 | 2440 | 16.4% | 0 | 1524 | 30/34 |
+| 照顧問，每 15 天 | 0.7 | 53.1 | 3.2 | 2.0 | 163 | 15.6% | 0 | 2488 | 34/34 |
+| 照顧問，舊屋先住滿 | 0.7 | 55.1 | 3.2 | 2.5 | 585 | 15.9% | 0 | 2372 | 34/34 |
+| 照顧問，卡片都付錢 | 0.7 | 51.1 | 3.4 | 1.0 | 480 | 15.7% | 0 | 2412 | 34/34 |
+| 先蓋 20 間房再照顧問 | 0.7 | 62.1 | 4.5 | 1.2 | 226 | 21.7% | 0 | 2084 | 34/34 |
+| 懶的，每 60 天 | 2.2 | 63.1 | 10.3 | 0.0 | 414 | 35.6% | 0 | 1498 | 34/34 |
+| 亂蓋四年，再照顧問 | 6.6 | 沒蓋到 | 44.9 | 0.5 | 2440 | 16.4% | 0 | 1600 | 30/34 |
+
+河港照顧問 30.2 分到結局，邊境 24.6 分，六年都沒有斷糧。
 
 這個工具只量「羅馬路上的小城」。河港和邊境要自己把 `createGameState('port')` 或 `createGameState('frontier')` 交給 `playCity`。
 `balance.test.js` 守住第一行：第一個目標 1 分鐘內、凱旋門 50–60 分鐘、最長 3 分鐘有事做、失業 20% 以下。
@@ -371,4 +391,8 @@ v0.2.87 的結果（分鐘是 1×）：
 - 開局就有的建築不能拆（`planDemolish` 看有沒有 `access` 或 `jobs`）。自己塞進 `city.buildings` 的建築要記得帶 `access`。
 - 固定路線（`street-life.js`）經過的路不能拆，建築也不能壓上去。`validateRoadRoute` 會直接丟錯，遊戲打不開。
 
-**已知問題：** 看 GitHub 上標題是 `[修正]`、`[存檔]`、`[顧問]`、`[平衡]` 的票（#103 到 #106、#108）。
+- **新面板**要在 `main.js` 的 `watchSheets` 加一行，面板自己不要接 Esc。漏了 `sheet-focus.test.js` 會失敗。
+- 建築換地方（蓋、搬、復原）都要呼叫 `decorGivesWay`，不然裝飾會被壓住。
+- 一個月的糧食要連鄰城的小麥一起算：`foodByRoad(city)`。
+
+**已知問題：** 看 GitHub 上還開著的票，順序在 #1。
