@@ -154,5 +154,16 @@ export function createPlaces({
     }
   }
 
-  return { list, claim, findPlace, takeOver, isMine, isElsewhere, remove, exportFile, importFile };
+  // Puts a friend's city (#165) into an empty place, and only there: it never
+  // takes the place of another city.
+  async function addCity(state, place) {
+    if (await isElsewhere(place)) throw new Error('placeTaken');
+    if ((await list())[place]) throw new Error('codeNoRoom');
+    const from = createSaveStore({ appVersion, indexedDB: null });
+    const { manual } = slotsOf(place);
+    await from.save(manual, state);
+    return store.importSave(await from.exportSave(manual), { slot: manual, overwrite: false, check: restore });
+  }
+
+  return { list, claim, findPlace, takeOver, isMine, isElsewhere, remove, exportFile, importFile, addCity };
 }

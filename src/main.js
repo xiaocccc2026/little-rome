@@ -40,6 +40,7 @@ import { createCityHallSheet, senateLine } from './cityhall-sheet.js';
 import { beginCity } from './difficulty.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
+import { canShareCode, decodeCity, encodeCity } from './city-code.js';
 import { createTitleView, freePlace } from './title-view.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
@@ -1269,7 +1270,39 @@ const placesButton = document.getElementById('places');
 const placesSheet = createPlacesSheet({
   sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => { unsavedTo = null; clearTheView(); },
   live: () => (elsewhere || titleView?.isOpen ? null : serializeCity(city)),
+  codes: canShareCode(),
   on: {
+    // The whole city as text (#165). Returns the text when it was not copied.
+    share: async (which) => {
+      const making = (async () => {
+        const live = which === place && !elsewhere && (autosaveOn || unplaced) ? city : null;
+        return encodeCity(live ?? (await places.list())[which].state);
+      })();
+      try {
+        // Safari copies only straight after the press, so it gets the promise.
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': making.then((code) => new Blob([code], { type: 'text/plain' })) })]);
+        placesSheet.say('codeCopied');
+        return null;
+      } catch (error) {
+        const code = await making;
+        console.info('Copying was not allowed:', error.message);
+        placesSheet.say('codeByHand');
+        return code;
+      }
+    },
+    receive: async (which, text) => {
+      if (!text.trim()) return placesSheet.say('codeEmpty');
+      try {
+        await places.addCity(serializeCity(await decodeCity(text)), which);
+        placesSheet.say('codeOpened');
+        return true;
+      } catch (error) {
+        console.warn('Could not open the city code:', error);
+        const known = ['placeTaken', 'codeNoRoom'];
+        placesSheet.say(error.reason === 'newer' ? 'codeNewer' : error.reason ? 'codeBad' : known.includes(error.message) ? error.message : 'saveFailed');
+        return false;
+      }
+    },
     open: async (next) => {
       const record = (await places.list())[next];
       await goTo(next, record).catch((error) => {

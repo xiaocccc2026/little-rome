@@ -17,7 +17,9 @@ const element = (tag, parent, className) => {
 // `on` holds what the buttons do: open, begin, remove, save (to a file) and
 // load (a file); each gets the place and says itself how it went. `live()` is
 // the state of the city on the screen, for when it is not saved anywhere.
-export function createPlacesSheet({ sheet, places, album, t, fill, playing, live = () => null, onOpen, on }) {
+// With `codes` a city can also travel as a piece of text (#165): on.share
+// gives the text when the browser would not copy it, on.receive takes one.
+export function createPlacesSheet({ sheet, places, album, t, fill, playing, live = () => null, onOpen, on, codes = false }) {
   const heading = element('div', sheet, 'panel-heading');
   const title = element('h2', heading);
   title.id = 'places-title';
@@ -25,6 +27,11 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, live
   closeButton.textContent = '×';
   const why = element('p', sheet, 'places-why'); // what brought the player here
   const rows = element('div', sheet, 'places');
+  const codeBox = element('label', sheet, 'places-code');
+  codeBox.hidden = !codes;
+  const codeWords = element('span', codeBox);
+  const codeText = element('textarea', codeBox);
+  Object.assign(codeText, { rows: 2, spellcheck: false, autocapitalize: 'off', autocomplete: 'off' });
   const note = element('p', sheet);
   const picker = element('input', sheet);
   picker.type = 'file';
@@ -115,6 +122,21 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, live
     };
     if (!here && !elsewhere) button('open', record ? 'placeOpen' : 'placeBegin', () => run(record ? on.open : on.begin, place));
     if (record) button('export', 'placeExport', () => run(on.save, place));
+    if (codes && record) {
+      button('share', 'codeCopy', () => run(async () => {
+        const text = await on.share(place);
+        if (!text) return;
+        codeText.value = text; // not copied: ready to be copied by hand
+        codeText.focus();
+        codeText.select();
+      }, place));
+    }
+    // Only where no city lives.
+    if (codes && !record && !here && !elsewhere) {
+      button('receive', 'codeOpen', () => run(async () => {
+        if (await on.receive(place, codeText.value)) codeText.value = '';
+      }, place));
+    }
     if (!elsewhere) {
       button('import', 'placeImport', () => {
         if (record && !askTwice(place, 'import')) return;
@@ -133,6 +155,7 @@ export function createPlacesSheet({ sheet, places, album, t, fill, playing, live
     title.textContent = t('places');
     closeButton.setAttribute('aria-label', t('close'));
     note.textContent = t('placesNote');
+    codeWords.textContent = t('codeHere');
     why.hidden = !reason;
     why.textContent = reason ? t(reason) : '';
     // Pressing a button redraws it; the keyboard must not lose its place.
