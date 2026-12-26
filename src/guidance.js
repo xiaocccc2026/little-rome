@@ -20,6 +20,7 @@ import { SERVICES, homesReached, servicesOf } from './services.js';
 import { RATIONS_PER_SACK, soldInYear } from './harbour.js';
 import { ROUTES, foodByRoad, routeCost } from './neighbours.js';
 import { GOODS } from './trade.js';
+import { CRAFTS, CRAFT_IDS, refusal } from './guild.js';
 
 const YEAR = 360;
 
@@ -610,6 +611,19 @@ function circusAdvice(city, search) {
   } : null;
 }
 
+// Money to spare and nothing pressing: one craft at the academy (#150).
+// 1,500 stays in the treasury after paying, and while the arch itself is
+// being saved for the advisor does not mention it at all.
+const GUILD_SPARE = 1500;
+export function guildAdvice(city) {
+  if (['marble', 'fullPurse', 'arch'].includes(currentGoal(city)?.id)) return null;
+  const id = CRAFT_IDS.find((craft) => !refusal(city, craft) && city.denarii >= CRAFTS[craft].cost + GUILD_SPARE);
+  return id ? {
+    key: 'guild', order: null, guild: id,
+    params: { craft: id, cost: CRAFTS[id].cost, days: CRAFTS[id].days }
+  } : null;
+}
+
 // Nothing presses: the lowest rating that a building can still raise (#72).
 // The city's savings and its last plots go first.
 const GOOD_RATING = 80;
@@ -841,5 +855,10 @@ function mostUrgent(city, search) {
     const { order, turn } = orRoad(city, search, ['housing']);
     if (order) return { key: 'allWell', params: { surplus }, order, turn };
   }
-  return ratingAdvice(city, search) ?? calm(city, surplus);
+  const rating = ratingAdvice(city, search);
+  if (rating) return rating;
+  // A craft instead of "all is well", never instead of what the city is
+  // waiting for: good homes rising, the wall or the arch being saved for.
+  const quiet = calm(city, surplus);
+  return quiet.key === 'allWell' ? guildAdvice(city) ?? quiet : quiet;
 }

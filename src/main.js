@@ -39,6 +39,7 @@ import { MAX_IMPORT, createPlaces, lastPlayed, placeOf, slotsOf } from './places
 import { takeCheer } from './city-rating.js';
 import { createRatingSheet } from './rating-sheet.js';
 import { createCityHallSheet, senateLine } from './cityhall-sheet.js';
+import { guildDay } from './guild.js';
 import { beginCity } from './difficulty.js';
 import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
@@ -102,7 +103,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.3.1';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -290,12 +291,14 @@ function renderGuidance() {
 // who is looking at it.
 function renderAdvice() {
   if (advisorsSection.hidden || app.classList.contains('panel-collapsed')) return;
-  const { key, params, order: kind, turn, demolish: clearing, trade, route } = perf.time('advisor', () => adviceFor(city));
+  const { key, params, order: kind, turn, demolish: clearing, trade, route, guild } = perf.time('advisor', () => adviceFor(city));
   document.getElementById('advisor-message').textContent = fill(`advice_${key}`, {
-    ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`)
+    ...params, rating: t(`rating_${params.rating}`), good: t(`good_${params.good}`), order: t(params.building), building: t(`label_${params.building}`),
+    craft: params.craft ? t(`craft_${params.craft}`) : ''
   });
-  advisorOrder.hidden = !kind && !clearing && !trade && !route;
+  advisorOrder.hidden = !kind && !clearing && !trade && !route && !guild;
   advisorOrder.dataset.route = route ?? ''; // which neighbour (#106)
+  advisorOrder.dataset.guild = guild ?? ''; // the craft to learn (#150)
   advisorOrder.dataset.trade = trade ? JSON.stringify(trade) : ''; // what to buy (#45)
   // Which houses to clear for a building with no plot (#41).
   advisorOrder.dataset.clearing = clearing ? JSON.stringify(clearing) : '';
@@ -306,6 +309,7 @@ function renderAdvice() {
   else if (clearing) advisorOrder.textContent = t('adviceClear');
   else if (route) advisorOrder.textContent = t('adviceRoute');
   else if (trade) advisorOrder.textContent = fill(trade.sell ? 'adviceSell' : 'adviceTrade', { ...trade, good: t(`good_${trade.good}`) });
+  else if (guild) advisorOrder.textContent = t('adviceGuildOrder');
 }
 
 function checkGoals() {
@@ -1152,8 +1156,9 @@ document.addEventListener('keydown', (event) => {
 demolishButton.addEventListener('click', () => { startDemolish(); showMessage('demolishHint'); });
 moveButton.addEventListener('click', () => startMove());
 advisorOrder.addEventListener('click', () => {
-  const { kind, turn, clearing, trade, route } = advisorOrder.dataset;
+  const { kind, turn, clearing, trade, route, guild } = advisorOrder.dataset;
   // The player sees the price and presses there.
+  if (guild) return cityHallSheet.open();
   if (route) return openTrade(route);
   if (trade) {
     const { good, amount } = JSON.parse(trade);
@@ -3693,6 +3698,15 @@ const game = new Phaser.Game({
         if (phases.some((phase, index) => phase === 'out' && shipPhases[index] === 'docked')) sound.play('shipOut');
         shipPhases = phases;
         if (passed(1)) {
+          // A day of teaching at the academy for every day that went by (#150).
+          for (let day = previousDay; day < city.gameDay; day += 1) {
+            const learnt = guildDay(city);
+            if (learnt) {
+              showMessage('guildLearnt', { craft: t(`craft_${learnt}`) });
+              sound.play('goal');
+              autosave();
+            }
+          }
           advanceVisitors(city);
           advanceRecord(city);
           critters?.settle();

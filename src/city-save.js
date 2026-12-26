@@ -11,6 +11,7 @@ import { isHarbour, skipPastShips } from './harbour.js';
 import { isRoutes, routesFromNow } from './neighbours.js';
 import { isPetitions } from './petitions.js';
 import { isBlessing } from './blessings.js';
+import { isGuild } from './guild.js';
 import { isPolicies } from './policies.js';
 import { DIFFICULTY_IDS, SCENARIO_IDS } from './scenarios.js';
 import { isDistrict, wallsFit } from './districts.js';
@@ -161,6 +162,7 @@ export function restoreCity(saved) {
   if (!isDiary(state.diary)) fail('diary');
   if (!isPolicies(state.policies) || !isSenate(state.senate)) fail('city hall'); // none before #116: all as usual
   if (!isBlessing(state.blessing)) fail('blessing'); // none before #151: nobody has asked yet
+  if (!isGuild(state.guild)) fail('guild'); // none before #150: nothing learnt
   if (state.cheered !== 0 && !CHEERS.includes(state.cheered)) fail('ratings');
   if (!saved.visitors) visitorsFromNow(state); // before v0.2.72 (#56)
   if (!isVisitors(state.visitors)) fail('visitors');

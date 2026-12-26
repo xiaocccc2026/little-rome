@@ -12,6 +12,7 @@ import { FOOD } from './balance.js';
 import { startingWalls } from './districts.js';
 import { SCENARIOS, difficultyOf, harvestOf, scenarioOf } from './scenarios.js';
 import { blessingOf, startingBlessing } from './blessings.js';
+import { craftOf, startingGuild } from './guild.js';
 import { startingEvents } from './events.js';
 import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
@@ -155,6 +156,7 @@ function createGameState(scenario = 'road') {
     policies: startingPolicies(), // tax, rations, festivals (src/policies.js)
     senate: startingSenate(), // what Rome asks for (src/senate.js)
     blessing: startingBlessing(), // the god who was asked this year (src/blessings.js)
+    guild: startingGuild(), // the crafts the city knows (src/guild.js, #150)
     goalsMet: [], // ids, src/guidance.js
     cheered: 0, // the mark all four ratings were celebrated at (src/city-rating.js)
     mostPeople: start.residents ?? 186, // ever, for the title (src/titles.js)
@@ -178,7 +180,11 @@ function foodPerMonth(city) {
   const wheat = city.buildings.filter(({ kind }) => kind === 'wheat-farm').length;
   const vegetables = city.buildings.filter(({ kind }) => kind === 'vegetable-farm').length;
   const produced = wheat * MONTHLY_FOOD_PER_FARM + vegetables * MONTHLY_FOOD_PER_VEGETABLE_FARM;
-  return { produced: produced * harvestOf(city), eaten: city.population * FOOD_PER_RESIDENT_MONTH * policyOf(city, 'rations').eats };
+  // The mill and pickling (#150): more brought in, less eaten.
+  return {
+    produced: produced * harvestOf(city) * craftOf(city, 'harvest'),
+    eaten: city.population * FOOD_PER_RESIDENT_MONTH * policyOf(city, 'rations').eats * craftOf(city, 'eaten')
+  };
 }
 
 // Half the people work.
@@ -203,7 +209,14 @@ function settleCityMonth(city, overrides = {}) {
     deficitMonths: city.deficitMonths,
     taxRate: city.taxRatePercent * difficultyOf(city).tax,
     residences,
-    maintenance: { roadCount, publicBuildings, share: helpOf(city, 'engineer') }
+    // The vault (#150): roads and public buildings cost a quarter less.
+    maintenance: {
+      roadCount: roadCount * craftOf(city, 'upkeep'),
+      publicBuildings: publicBuildings.map((building) => ({
+        ...building, monthlyMaintenance: building.monthlyMaintenance * craftOf(city, 'upkeep')
+      })),
+      share: helpOf(city, 'engineer')
+    }
   });
   city.denarii = Math.round(result.balance);
   city.deficitMonths = result.deficitMonths;

@@ -3,6 +3,7 @@
 // merchant ship, until the player stops them. Pure rules; the words and
 // buttons are on the trade sheet (src/trade-sheet.js).
 import { PAVED, ROUTES } from './balance.js';
+import { craftOf } from './guild.js';
 import { GRANARY_CAPACITY } from './game-state.js';
 import { RATIONS_PER_SACK } from './harbour.js';
 import { scenarioOf } from './scenarios.js';
@@ -67,7 +68,8 @@ export function routePlan(city) {
       : Math.min(Math.floor(money / price), good === 'wheat'
         ? Math.floor((GRANARY_CAPACITY - city.foodStock) / RATIONS_PER_SACK) : Math.floor(roomFor(stock, good, scenarioOf(city).shelves)));
     const amount = open && on ? Math.max(0, Math.min(quota, room)) : 0;
-    const value = (way === 'sell' ? 1 : -1) * amount * price;
+    // The great kiln (#150) is worth the same to the carts as to the ship.
+    const value = way === 'sell' ? Math.round(amount * price * craftOf(city, 'price')) : -amount * price;
     money += value;
     if (good !== 'wheat') stock[good] += way === 'sell' ? -amount : amount;
     return { id, good, way, price, quota, open, on, amount, value };

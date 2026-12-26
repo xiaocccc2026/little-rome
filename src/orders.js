@@ -2,6 +2,7 @@
 // or asks for another, builders walk over and the thing gets built.
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
 import { helpOf } from './guests.js';
+import { craftOf } from './guild.js';
 import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
 import { ARCH_MARBLE, BUILDER_RATE, CIRCUS, COSTS, JOBS, LIGHTHOUSE, WORK } from './balance.js';
@@ -557,7 +558,9 @@ export function advanceProject(project, builders, gameSeconds, city = null) {
     project.cost += cost;
     project.paid += 1;
   }
-  project.progress = Math.min(paidFor(), project.progress + builders * gameSeconds * BUILDER_RATE * (city ? helpOf(city, 'architect') : 1) * 100 / work);
+  // Quick mortar (#150): every site a fifth faster.
+  project.progress = Math.min(paidFor(), project.progress + builders * gameSeconds * BUILDER_RATE
+    * (city ? helpOf(city, 'architect') * craftOf(city, 'building') : 1) * 100 / work);
   return project.progress >= 100;
 }
 

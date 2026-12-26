@@ -2,6 +2,7 @@
 // somewhere: on a pile, on a cart, in a batch or on a shelf, so what goes
 // in is what comes out. Pure rules on the city state.
 import { scenarioOf } from './scenarios.js';
+import { craftOf } from './guild.js';
 import { artFor, footprint } from './city-art.js';
 import { CHAINS, chainOf, isSite, isWorkshop, newWorks } from './chains.js';
 import { reachableRoads } from './orders.js';
@@ -148,7 +149,7 @@ export function advanceWorkshops(city, days) {
   const hands = handsIn(city);
   for (const [building, people] of hands) {
     if (building.fire || people < HANDS / 2) continue;
-    const work = days * people / HANDS;
+    const work = days * people / HANDS * craftOf(city, 'workshops'); // the guild seal (#150)
     if (isSite(building.kind)) {
       building.store = Math.max(building.store, Math.min(PILE, building.store + work * SITE_PER_DAY));
       continue;
