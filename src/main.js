@@ -47,6 +47,7 @@ import { createStartSheet } from './start-sheet.js';
 import { createPlacesSheet } from './places-sheet.js';
 import { canShareCode, decodeCity, encodeCity } from './city-code.js';
 import { createTitleView, freePlace } from './title-view.js';
+import { createStoryView } from './story-view.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
@@ -107,7 +108,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.6';
+const APP_VERSION = '0.3.7';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -700,6 +701,7 @@ function updateLanguage() {
   placesSheet.render();
   startSheet.render();
   titleView?.render();
+  storyView?.render();
   renderElsewhere();
   panelToggle.textContent = '☰';
   panelToggle.setAttribute('aria-label', app.classList.contains('panel-collapsed') ? t('expand') : t('collapse'));
@@ -1321,6 +1323,7 @@ let autosaveOn = true;
 let unplaced = false;
 let elsewhere = false; // another page plays this city: this one stands still
 let titleView = null; // the opening screen (#94); nothing happens or is saved under it
+let storyView = null; // story mode (#198); the free city's time stands still under it
 const elsewhereCard = document.getElementById('elsewhere');
 const takeHereButton = document.getElementById('take-here');
 function renderElsewhere() {
@@ -1392,7 +1395,7 @@ async function storeCity(which) {
 }
 
 function autosave() {
-  if (!autosaveOn || elsewhere || titleView?.isOpen) return;
+  if (!autosaveOn || elsewhere || titleView?.isOpen || storyView?.isOpen) return;
   perf.time('save', () => saveCity('auto')).catch((error) => {
     console.warn('Could not autosave:', error);
     if (untold && !elsewhere) showMessage('autosaveFailed');
@@ -1721,6 +1724,14 @@ if (skipTitle) {
   app.classList.remove('titled');
 }
 sound.setTitle(!skipTitle);
+storyView = createStoryView({
+  app, screen: document.getElementById('story-screen'), t, fill,
+  kept: settings.get('story'),
+  onChange: (story) => settings.set({ story }),
+  onTitle: () => titleView?.reopen(),
+  onFree: () => { showMessage(untouched() ? openingMessage : 'resumed'); renderGuidance(); },
+  onSettings: () => settingsSheet.open()
+});
 titleView = createTitleView({
   app, screen: document.getElementById('title-screen'), t,
   music: { name: () => t(settings.get('music') ? 'musicOn' : 'musicOff'), toggle: () => volumeView.toggle('music') },
@@ -1745,6 +1756,7 @@ titleView = createTitleView({
     if (start) await goTo(free, null, start);
     return false; // goTo closes the title once the city is there
   },
+  onStory: async () => { storyView.start(); return true; },
   onPlaces: async () => {
     await placesSheet.open();
     return false;
@@ -3697,18 +3709,18 @@ const game = new Phaser.Game({
         // Also while paused: a season half spread still finishes.
         if (ground.spreading) perf.time('season', () => ground.step());
         perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
-          paused: city.paused || titleView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity) || infoView.isOpen,
+          paused: city.paused || titleView.isOpen || storyView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity) || infoView.isOpen,
           night: settings.get('night'), weather: settings.get('weather') && !isDry(city) && !settings.get('saver')
         }));
-        setPace(this.game.loop, paceFor({ saver: settings.get('saver'), covered: titleView.isOpen }));
+        setPace(this.game.loop, paceFor({ saver: settings.get('saver'), covered: titleView.isOpen || storyView.isOpen }));
         sound.setNight(sky.darkness > 0.5);
-        sound.setTitle(titleView.isOpen);
+        sound.setTitle(titleView.isOpen || storyView.isOpen);
         sound.setWeather(sky.weather);
         running.forEach((sprite) => sprite.setFrame(Math.floor(this.time.now / 150) % 4));
         lighthouse.update(this.time.now, sky.darkness);
         const arrow = preview.at(-1);
         if (arrow?.getData('top')) arrow.y = arrow.getData('top') + (Math.floor(this.time.now / 250) % 2) * 3;
-        if (city.paused || wholeCity || titleView.isOpen) return;
+        if (city.paused || wholeCity || titleView.isOpen || storyView.isOpen) return;
         const previousDay = city.gameDay;
         // Slower for a while when a card needs reading (#44).
         const speed = clockSpeed(city);
@@ -3935,7 +3947,7 @@ watchSheets({
     ['places-sheet', placesSheet.close], ['start-sheet', startSheet.close, { modal: true }],
     ['postcard-sheet', postcardSheet.close], ['ending', endingView.close, { modal: true }], ['elsewhere', null, { modal: true }]
   ].map(([id, close, kind]) => ({ element: document.getElementById(id), close, ...kind })),
-  isBusy: () => titleView.isOpen || app.classList.contains('appreciation'),
+  isBusy: () => titleView.isOpen || storyView.isOpen || app.classList.contains('appreciation'),
   onKey: ({ pause, speed }) => {
     if (pause) pauseButton.click();
     else {

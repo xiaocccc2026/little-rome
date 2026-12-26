@@ -1,6 +1,8 @@
 // What the player chose, kept in the browser under one key (#68): the
 // language, the sound, the map labels and how far the tutorial got. A
 // browser that keeps nothing, or keeps nonsense, gives the defaults.
+import { isStory } from './story.js';
+
 export const SETTINGS_KEY = 'little-rome-settings';
 export const LOCALES = ['zh-TW', 'en', 'ja'];
 
@@ -37,6 +39,7 @@ const GOOD = {
   badges: (value) => isPlain(value) && Object.values(value).every((at) => Number.isFinite(at)), // id -> when won (#75)
   newsRead: (value) => isPlain(value) && Object.values(value).every((month) => Number.isFinite(month)), // city -> the last paper opened (#108)
   badgesNew: (value) => typeof value === 'boolean', // won since the codex was last opened
+  story: (value) => value === null || isStory(value), // story mode progress (#198); no city place
   tutorial: (value) => isPlain(value) && ['on', 'done', 'skipped'].includes(value.status)
     && Array.isArray(value.done) && Number.isFinite(value.speed)
 };
@@ -71,7 +74,7 @@ const merge = (kept, changes) => ({
 export function createSettings({ storage, languages, calm = false }) {
   const defaults = {
     locale: localeFor(languages), sound: false, effects: true, music: true, levels: { ambience: 0.7, effects: 0.7, music: 0.7 },
-    labels: false, night: true, weather: !calm, bigText: false, saver: false, seenSounds: 'auto', starts: false, recent: [], pinned: [], legacy: null, badges: {}, newsRead: {}, badgesNew: false, tutorial: null
+    labels: false, night: true, weather: !calm, bigText: false, saver: false, seenSounds: 'auto', starts: false, recent: [], pinned: [], legacy: null, badges: {}, newsRead: {}, badgesNew: false, tutorial: null, story: null
   };
   const read = () => parseSettings(storage().getItem(SETTINGS_KEY));
   let kept = {};
