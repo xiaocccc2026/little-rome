@@ -54,7 +54,10 @@ export const FOOD = Object.freeze({ farm: 160, vegetableFarm: 80, person: 0.5 })
 // Days between two households of newcomers. The north has a gate of its
 // own. When more than `crowded` of the people have no work, half as many come.
 // `grateful` is how much faster they come after a tax was given back (#74).
-export const ARRIVALS = Object.freeze({ usual: 4, north: 3, festival: 2, crowded: 0.15, grateful: 1.25 });
+// When the city eats more than it grows and buys (#179, food-supply.js),
+// newcomers slow in proportion to the shortfall, never below
+// `leastWhenHungry` of the usual pace.
+export const ARRIVALS = Object.freeze({ usual: 4, north: 3, festival: 2, crowded: 0.15, grateful: 1.25, leastWhenHungry: 0.25 });
 
 export const GROW_DAYS = 6; // between two steps of a house
 export const GROW_SHARE = 14; // homes ready to grow for each that grows in one step (#105)

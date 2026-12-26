@@ -16,6 +16,10 @@ const GOODS = {
 // paid, so no ship is ever paid twice.
 const startingHarbour = () => ({
   orders: Object.fromEntries(Object.entries(GOODS).map(([good, { on, amount, keep }]) => [good, { on, amount, ...(keep === undefined ? {} : { keep }) }])),
+  // Buy a full load of wheat by itself when the food runs low (#179).
+  // Off until the player turns it on, on the trade sheet or by tapping
+  // the warning over the map.
+  autoWheat: false,
   paidMonth: -1,
   last: null
 });

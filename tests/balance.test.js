@@ -50,9 +50,9 @@ test('the last free plot goes to the goal, not to two years of paving', () => {
 test('few newcomers come to a city without work, and the pace comes back', () => {
   const city = createGameState();
   assert.equal(arrivalRate(city), welcome(city));
-  city.population = 900;
+  city.population = 900; // no work for many, and it eats 450 while growing 160 (#179)
   assert.ok(unemploymentRate(city) > ARRIVALS.crowded);
-  assert.equal(arrivalRate(city), welcome(city) * 0.5);
+  assert.equal(arrivalRate(city), welcome(city) * 0.5 * 160 / 450);
   city.population = 186;
   assert.equal(arrivalRate(city), welcome(city));
 });

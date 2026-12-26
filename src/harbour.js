@@ -3,6 +3,7 @@
 // off, never at the end of the month as well. Pure rules; the picture is
 // src/harbour-view.js, the sheet src/trade-sheet.js.
 import { blessingOf } from './blessings.js';
+import { autoWheatSacks } from './food-supply.js';
 import { craftOf } from './guild.js';
 import { RATIONS_PER_SACK } from './balance.js';
 import { scenarioOf } from './scenarios.js';
@@ -58,7 +59,10 @@ export function tradePlan(city) {
   const rows = [];
   for (const [good, { way, price, quota }] of Object.entries(GOODS)) {
     const order = city.harbour.orders[good];
-    const wanted = order.on ? Math.min(order.amount, quota) : 0;
+    // The automatic wheat (#179) wants a full load when the food runs
+    // low; a manual order is never reduced by it, only topped up.
+    const auto = good === 'wheat' ? autoWheatSacks(city) : 0;
+    const wanted = Math.max(order.on ? Math.min(order.amount, quota) : 0, auto);
     const limits = way === 'sell' ? { stock: Math.max(0, Math.floor(stock[good] - (order.keep ?? 0))) } : {
       ...(good === 'wheat'
         ? { granary: Math.floor((GRANARY_CAPACITY - city.foodStock) / RATIONS_PER_SACK) }
@@ -70,7 +74,7 @@ export function tradePlan(city) {
     const value = calculateTradeValue(amount, price);
     money += way === 'sell' ? value : -value;
     if (good !== 'wheat') stock[good] += way === 'sell' ? -amount : amount;
-    rows.push({ good, way, price, quota, on: order.on, wanted, amount, value, limit: amount < wanted ? limit : null });
+    rows.push({ good, way, price, quota, on: order.on, auto: auto > 0, wanted, amount, value, limit: amount < wanted ? limit : null });
   }
   // The god of the sea (#151) and the great kiln (#150): a little more
   // for everything sold, each counted on the plain price.
@@ -174,6 +178,8 @@ const isOrder = (order, { quota, way }) => order && typeof order.on === 'boolean
   && (way !== 'sell' || (Number.isInteger(order.keep) && order.keep >= 0));
 
 export const isHarbour = (harbour) => Boolean(harbour) && Number.isInteger(harbour.paidMonth)
+  // Absent in saves from before #179: off, filled in by city-save.js.
+  && (harbour.autoWheat === undefined || typeof harbour.autoWheat === 'boolean')
   && Object.entries(GOODS).every(([good, rules]) => isOrder(harbour.orders?.[good], rules))
   && (harbour.sales === undefined || (Array.isArray(harbour.sales)
     && harbour.sales.every((sale) => Number.isFinite(sale?.day) && Number.isFinite(sale.amount) && sale.amount >= 0)))

@@ -1,4 +1,5 @@
 import { adviceFor, advanceGoals, currentGoal, foodWarning } from './guidance.js';
+import { foodRunsOutSoon } from './food-supply.js';
 import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { SERVICE_RANGE, homesReached, isServing, rangeOf, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
@@ -103,7 +104,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.3.2';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -283,7 +284,10 @@ function renderGuidance() {
   const hunger = foodWarning(city);
   romeBar.hidden = !hunger && !rome;
   romeBar.classList.toggle('hunger', Boolean(hunger));
-  romeBar.textContent = hunger ? fill(hunger.key, { count: hunger.months, amount: hunger.buy }) : rome ?? '';
+  romeBar.textContent = hunger
+    ? fill(hunger.key, { count: hunger.months, amount: hunger.buy })
+      + (city.speedScale > 1 && foodRunsOutSoon(city) ? ` · ${t('foodSlow')}` : '')
+    : rome ?? '';
   renderAdvice();
 }
 
@@ -425,6 +429,7 @@ romeBar.addEventListener('click', () => {
     return undefined;
   }
   Object.assign(city.harbour.orders.wheat, { on: true, amount: hunger.buy });
+  city.harbour.autoWheat = true; // and from now on by itself (#179)
   openTrade(); // what the ship brings now, and the way to change it
   renderStats();
   autosave();

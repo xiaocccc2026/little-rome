@@ -104,6 +104,7 @@ export function restoreCity(saved) {
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');
   if (!state.stock || !Object.keys(createGameState().stock).every((good) => isAmount(state.stock[good]))
     || !isAmount(state.foodStock)) fail('stock');
+  if (state.harbour) state.harbour.autoWheat ??= false; // none before #179: off
   if (!isHarbour(state.harbour)) fail('harbour');
   if (!saved.routes) routesFromNow(state); // no neighbours before v0.2.90 (#106)
   for (const town of Object.values(state.routes.towns ?? {})) town.paved ??= false; // ways that were never paved

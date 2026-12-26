@@ -4,6 +4,7 @@
 import { answerCard, cardOf, clockSpeed } from './events.js';
 import { LOAN, paysLater } from './petitions.js';
 import { pictureUrl } from './picture-url.js';
+import { foodRunsOutSoon } from './food-supply.js';
 
 export const FESTIVAL_NAMES = {
   ludi_romani: 'festivalLudiRomani', saturnalia: 'festivalSaturnalia', floralia: 'festivalFloralia',
@@ -73,7 +74,9 @@ export function createEventCard({ card: box, city, t, fill, onAnswer, onLook, pe
     words.data = wish ? fill('cardText_petition', { home: person.home, words: fill(`petition_${wish}`, { cost: card.options[0].cost }) })
       : fill(`cardText_${card.words ?? card.type}`, card);
     slow.hidden = city.speedScale <= 1 || clockSpeed(city) === city.speedScale;
-    slow.textContent = t('cardSlow');
+    // Slowed for hunger as well as for the card (#179): say the reason
+    // that is still true after the card is answered.
+    slow.textContent = t(foodRunsOutSoon(city) ? 'foodSlow' : 'cardSlow');
     look.hidden = card.x === undefined;
     look.textContent = t('cardLook');
     card.options.forEach(({ id, cost, affordable }, index) => {
