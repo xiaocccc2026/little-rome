@@ -55,7 +55,18 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute, onPa
     const keepChoice = keeping && element('select', '', keeping);
     for (let left = 0; keeping && left <= SHELVES[good]; left += 5) element('option', '', keepChoice).value = left;
     keepChoice?.addEventListener('change', () => change(good, { keep: Number(keepChoice.value) }));
-    return { good, step, name, facts, choice, less, amount, more, result, keepWords, keepChoice };
+    // Wheat alone: let the ship buy by itself when the food runs low
+    // (#179). Off unless the player turns it on here or taps the warning.
+    const auto = good === 'wheat' ? element('label', 'trade-auto', row) : null;
+    const autoBox = auto && element('input', '', auto);
+    if (autoBox) autoBox.type = 'checkbox';
+    const autoWords = auto && element('span', '', auto);
+    autoBox?.addEventListener('change', () => {
+      city.harbour.autoWheat = autoBox.checked;
+      render();
+      onChange();
+    });
+    return { good, step, name, facts, choice, less, amount, more, result, keepWords, keepChoice, autoBox, autoWords };
   });
   const total = element('p', 'trade-total', sheet);
   const last = element('p', 'trade-last', sheet);
@@ -87,7 +98,7 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute, onPa
     const { phase, days } = shipAt(city);
     status.textContent = fill(phase === 'docked' ? 'shipDocked' : 'shipComing', { days });
     const plan = tradePlan(city);
-    rows.forEach(({ good, step, name, facts, choice, less, amount, more, result, keepWords, keepChoice }, index) => {
+    rows.forEach(({ good, step, name, facts, choice, less, amount, more, result, keepWords, keepChoice, autoBox, autoWords }, index) => {
       const { way, price, quota, on, wanted, amount: moving, value, limit } = plan.rows[index];
       const order = city.harbour.orders[good];
       const label = t(`good_${good}`);
@@ -108,8 +119,12 @@ export function createTradeSheet({ sheet, city, t, fill, onChange, onRoute, onPa
         for (const option of keepChoice.options) option.textContent = option.value;
         keepChoice.value = order.keep;
       }
+      if (autoBox) {
+        autoWords.textContent = t('tradeAutoWheat');
+        autoBox.checked = Boolean(city.harbour.autoWheat);
+      }
       result.classList.toggle('short', Boolean(limit));
-      result.textContent = !on || !wanted ? '—'
+      result.textContent = !wanted ? '—'
         : limit ? fill(`tradeLimit_${limit}`, { amount: moving })
           : signed(way === 'sell' ? value : -value);
     });

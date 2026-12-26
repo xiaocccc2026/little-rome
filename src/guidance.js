@@ -8,7 +8,7 @@
 import { careFor, ratingsOf, uncovered } from './city-rating.js';
 import { EXPAND, FOOD } from './balance.js';
 import { buildAdvisorAlerts } from './advisor.js';
-import { buildingOf, foodPerMonth, unemploymentRate } from './game-state.js';
+import { buildingOf, unemploymentRate } from './game-state.js';
 import { clearingFor, orderOf, thingOn } from './demolish.js';
 import { CHAINS } from './chains.js';
 import { GROWTH, gainOf, isDistrict, plannedFor } from './districts.js';
@@ -17,8 +17,9 @@ import { homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { ORDER_COSTS, ORDER_SPECS, hasTheOne, lacks, openGround, orderChoices, planDistrict, stepsToRoom } from './orders.js';
 import { USED_FROM, nextWorks } from './workshops.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
-import { RATIONS_PER_SACK, soldInYear } from './harbour.js';
-import { ROUTES, foodByRoad, routeCost } from './neighbours.js';
+import { soldInYear } from './harbour.js';
+import { FOOD_WARNING_MONTHS, foodOutlook } from './food-supply.js';
+import { ROUTES, routeCost } from './neighbours.js';
 import { GOODS } from './trade.js';
 import { CRAFTS, CRAFT_IDS, refusal } from './guild.js';
 
@@ -399,23 +400,23 @@ function clearingAdvice(city, search, kind) {
 }
 
 // What the city lacks each month beyond its fields and the wheat it has
-// ordered by ship, in rations; `lost` is what goes with some farms.
-function shortfallOf(city, lost = 0) {
-  const { produced, eaten } = foodPerMonth(city);
-  const { on, amount } = city.harbour.orders.wheat;
-  return eaten - (produced - lost) - foodByRoad(city) - (on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0);
-}
+// ordered by ship, in rations; `lost` is what goes with some farms. The
+// estimate itself (foreseen droughts, the automatic wheat) is the shared
+// one in src/food-supply.js, so the advisor and the warning agree.
+const shortfallOf = (city, lost = 0) => foodOutlook(city, lost).committedShortfall;
 // Months until the granary is empty, said over the map before it is (#179):
 // { key, months, buy }, or null while there is food for longer. `buy` is the
-// wheat a ship can still bring and the city can pay, else 0.
-export const FOOD_WARNING = 3;
+// wheat a ship can still bring and the city can pay, else 0. With the
+// automatic wheat on, the ship is already bringing what it can, so the
+// button asks the advisor instead of offering the same load twice.
+export const FOOD_WARNING = FOOD_WARNING_MONTHS;
 export function foodWarning(city) {
-  const shortfall = shortfallOf(city);
-  if (shortfall <= 0 || city.foodStock / shortfall >= FOOD_WARNING) return null;
+  const { months: left } = foodOutlook(city);
+  if (left >= FOOD_WARNING) return null;
   const { on, amount } = city.harbour.orders.wheat;
   const { quota, price } = GOODS.wheat;
-  const buy = (!on || amount < quota) && city.denarii >= quota * price ? quota : 0;
-  const months = Math.floor(city.foodStock / shortfall);
+  const buy = !city.harbour.autoWheat && (!on || amount < quota) && city.denarii >= quota * price ? quota : 0;
+  const months = Math.floor(left);
   const state = city.foodStock <= 0 ? 'Gone' : months < 1 ? 'Soon' : 'Low';
   return { key: `food${state}${buy ? 'Buy' : 'Ask'}`, months, buy };
 }
@@ -737,8 +738,7 @@ function grainAdvice(city, noField, shortfall) {
 function mostUrgent(city, search) {
   const { on } = city.harbour.orders.wheat;
   const noField = lacks(city, 'farm')?.reason === 'noField';
-  const shortfall = shortfallOf(city);
-  const monthsLeft = shortfall > 0 ? city.foodStock / shortfall : Infinity;
+  const { committedShortfall: shortfall, months: monthsLeft } = foodOutlook(city);
   const farmAdvice = (key, params) => {
     const kinds = ['farm', 'vegetable-farm'];
     // No field left, and no road that leads to one in time: the ship has wheat (#57).

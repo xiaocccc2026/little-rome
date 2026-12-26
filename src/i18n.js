@@ -282,6 +282,7 @@ export const translations = {
     tradeTotal: '照現在估算：收 {income}，付 {spending}，合計 {net} 第納里',
     tradeLast: '上一艘船：{net} 第納里',
     tradeNoLast: '還沒有船來過。不改也行，每艘船都照這張單子。',
+    tradeAutoWheat: '快沒糧時自動買小麥（每船載滿）',
     shipDocked: '商船停在碼頭，{days} 天後開走時結帳。',
     shipComing: '下一艘商船 {days} 天後靠岸。',
     shipArrived: '商船靠岸了，點碼頭可以改交易單。',
@@ -708,6 +709,7 @@ export const translations = {
     tradeTotal: 'As things stand: {income} in, {spending} out, {net} denarii',
     tradeLast: 'Last ship: {net} denarii',
     tradeNoLast: 'No ship has called yet. Every ship follows this sheet until you change it.',
+    tradeAutoWheat: 'Buy wheat by itself when food runs low (a full load)',
     shipDocked: 'A ship is at the dock. It settles up and leaves in {days} days.',
     shipComing: 'The next ship docks in {days} days.',
     shipArrived: 'A merchant ship has docked. Tap the dock to change the trade.',
@@ -1121,6 +1123,7 @@ export const translations = {
     tradeTotal: '今の見込み：収入 {income}、支出 {spending}、合計 {net} デナリウス',
     tradeLast: '前の船：{net} デナリウス',
     tradeNoLast: 'まだ船は来ていません。変えなければ、毎回この内容で取引します。',
+    tradeAutoWheat: '食料が少なくなったら自動で小麦を買う（満載）',
     shipDocked: '商船が停泊中です。{days}日後の出港時に精算します。',
     shipComing: '次の商船は{days}日後に着きます。',
     shipArrived: '商船が着きました。埠頭をタップすると取引を変えられます。',
@@ -1275,15 +1278,18 @@ for (const [locale, words] of Object.entries(KEYBOARD)) Object.assign(translatio
 const FOOD_WARNING = {
   'zh-TW': {
     foodLowBuy: '糧食只剩 {count} 個月 · 按這裡買小麥，每船 {amount} 袋', foodSoonBuy: '糧食這個月就會吃完 · 按這裡買小麥，每船 {amount} 袋', foodGoneBuy: '糧倉空了 · 按這裡買小麥，每船 {amount} 袋',
-    foodLowAsk: '糧食只剩 {count} 個月 · 按這裡問顧問', foodSoonAsk: '糧食這個月就會吃完 · 按這裡問顧問', foodGoneAsk: '糧倉空了 · 按這裡問顧問'
+    foodLowAsk: '糧食只剩 {count} 個月 · 按這裡問顧問', foodSoonAsk: '糧食這個月就會吃完 · 按這裡問顧問', foodGoneAsk: '糧倉空了 · 按這裡問顧問',
+    foodSlow: '時間先慢下來'
   },
   en: {
     foodLowBuy: 'Food for {count} months · buy wheat, {amount} sacks a ship', foodSoonBuy: 'Food runs out this month · buy wheat, {amount} sacks a ship', foodGoneBuy: 'The granary is empty · buy wheat, {amount} sacks a ship',
-    foodLowAsk: 'Food for {count} months · ask your advisor', foodSoonAsk: 'Food runs out this month · ask your advisor', foodGoneAsk: 'The granary is empty · ask your advisor'
+    foodLowAsk: 'Food for {count} months · ask your advisor', foodSoonAsk: 'Food runs out this month · ask your advisor', foodGoneAsk: 'The granary is empty · ask your advisor',
+    foodSlow: 'time slows down'
   },
   ja: {
     foodLowBuy: '食料はあと{count}か月 · 小麦を買う（1隻{amount}袋）', foodSoonBuy: '食料は今月でなくなります · 小麦を買う（1隻{amount}袋）', foodGoneBuy: '穀物庫が空です · 小麦を買う（1隻{amount}袋）',
-    foodLowAsk: '食料はあと{count}か月 · 顧問に聞く', foodSoonAsk: '食料は今月でなくなります · 顧問に聞く', foodGoneAsk: '穀物庫が空です · 顧問に聞く'
+    foodLowAsk: '食料はあと{count}か月 · 顧問に聞く', foodSoonAsk: '食料は今月でなくなります · 顧問に聞く', foodGoneAsk: '穀物庫が空です · 顧問に聞く',
+    foodSlow: '時間がゆっくり進みます'
   }
 };
 for (const [locale, words] of Object.entries(FOOD_WARNING)) Object.assign(translations[locale], words);

@@ -22,6 +22,7 @@ import { homesReached, isServing, rangeOf, tilesOfBuilding } from './services.js
 import { helpOf } from './guests.js';
 import { answerRaid, raidCosts, raidFacts } from './river-raids.js';
 import { storyDay } from './stories.js';
+import { arrivalFoodFactor, foodRunsOutSoon } from './food-supply.js';
 
 // The last days of every card run at normal speed: 22 real seconds to read
 // it, whatever speed the player chose. A paused game does not count down.
@@ -132,10 +133,14 @@ export function cardOf(city) {
   };
 }
 
-// How fast the time runs: the player's speed, but 1x while a card is about to close.
+// How fast the time runs: the player's speed, but 1x while a card is about
+// to close, and likewise while the food is under a month from running out
+// (#179), so there is time to act before the granary is empty. Never
+// faster than the player chose: a slow 0.25x or 0.5x stays slow.
 export function clockSpeed(city) {
   const card = cardOf(city);
-  return card && card.days <= READING_DAYS ? Math.min(1, city.speedScale) : city.speedScale;
+  return (card && card.days <= READING_DAYS) || foodRunsOutSoon(city)
+    ? Math.min(1, city.speedScale) : city.speedScale;
 }
 
 // Answer the card. Pays once: the card is gone afterwards. Returns
@@ -239,12 +244,16 @@ export const growSteps = (city) => {
 };
 // A second gate, in the north, lets a household in every three days instead of four (#52).
 // Word gets round when many have no work: then half as many come (#57).
+// It also gets round when the city eats more than it grows and buys: then
+// newcomers slow in proportion to the shortfall (#179, food-supply.js),
+// instead of arriving at full pace until the granary is nearly empty.
 export const arrivalRate = (city) => {
   const days = isTalkedAbout(city) && city.events.festival.size === 'big' ? ARRIVALS.festival
     : city.built['district-north'] > 0 ? ARRIVALS.north : ARRIVALS.usual;
   const grateful = city.petitions.welcomeUntil > city.gameDay ? ARRIVALS.grateful : 1; // (#74)
   const races = isTalkedAbout(city) && hasCircus(city) ? CIRCUS.arrivals : 1; // (#174)
-  return helpOf(city, 'poet') * welcome(city) * grateful * races * policyOf(city, 'tax').arrivals * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
+  return helpOf(city, 'poet') * welcome(city) * grateful * races * policyOf(city, 'tax').arrivals
+    * arrivalFoodFactor(city) * ARRIVALS.usual / days / (unemploymentRate(city) > ARRIVALS.crowded ? 2 : 1);
 };
 
 export const hasFirewood = (city) => city.events.firewoodYear === dateOf(city.gameDay).year;
