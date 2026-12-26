@@ -431,3 +431,13 @@
 | `decor/flowers-summer.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `decor/flowers-winter.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
 | `decor/paving.png` | `docs/art/pixel-sample/decor.py` 產生 | 2026-12-25 | 是，本專案自己畫的 |
+| `buildings/villa.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `buildings/villa-b.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `buildings/villa-site.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `winter/villa-winter.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `winter/villa-b-winter.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `winter/villa-site-winter.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `sky/lit-villa.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `sky/lit-villa-b.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `sky/lit-villa-site.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `ui/emblem-villa.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |

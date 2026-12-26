@@ -61,7 +61,11 @@ function settleMonth({
     if (!Number.isInteger(residence.population) || residence.population < 0) {
       throw new RangeError(`residences[${index}].population must be a non-negative integer`);
     }
-    return total + residence.level * residence.population;
+    // A noble villa pays three tenths more (#175).
+    const bonus = residence.taxBonus ?? 1;
+    assertFiniteNumber(bonus, `residences[${index}].taxBonus`);
+    if (bonus < 0) throw new RangeError(`residences[${index}].taxBonus must be non-negative`);
+    return total + residence.level * residence.population * bonus;
   }, 0);
   assertFiniteNumber(taxablePopulation, 'taxablePopulation');
   const taxRevenue = taxablePopulation * taxRate / 100;

@@ -18,6 +18,7 @@ import { startingPetitions } from './petitions.js';
 import { settleMonth } from './economy.js';
 import { calculateMigration } from './migration.js';
 import { capacityOf, startingHouseLevel } from './housing.js';
+import { villaDone } from './city-art.js';
 import { helpOf } from './guests.js';
 import { harvestFactor } from './harvests.js';
 import { startingStories } from './stories.js';
@@ -200,7 +201,7 @@ function unemploymentRate(city, facilityJobs = city.buildings
 function settleCityMonth(city, overrides = {}) {
   // Defaults come from the city itself; overrides exist for tests.
   const residences = overrides.residences
-    ?? city.residences.map((home) => ({ level: home.level + 1, population: home.residents }));
+    ?? city.residences.map((home) => ({ level: home.level + 1, population: home.residents, taxBonus: villaDone(home) ? 1.3 : 1 })); // a villa pays more (#175)
   const roadCount = overrides.roadCount ?? city.roads.length;
   const publicBuildings = overrides.publicBuildings
     ?? city.buildings.filter((building) => building.public || building.monthlyMaintenance);

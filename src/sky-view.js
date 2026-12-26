@@ -1,11 +1,11 @@
 // Draws the night and the weather (#70) from the rules in src/sky.js: one
 // dark blue layer over the map, lights on top of it, and at most 120 drops
 // or flakes from one picture. The ground is never painted again.
-import { CITY_ART, houseArt } from './city-art.js';
+import { CITY_ART, houseArt, housePlace } from './city-art.js';
 import { SKY, darknessAt, litArt, litHomes, nextSky, staysOut, torchTiles, weatherOn } from './sky.js';
 import { pictureUrl } from './picture-url.js';
 
-const HOUSES = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((level) => (level < 2 ? [''] : ['', 'b', 'c']).map((look) => `house-${level}${look}`));
+const HOUSES = [...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((level) => (level < 2 ? [''] : ['', 'b', 'c']).map((look) => `house-${level}${look}`)), 'villa', 'villa-b', 'villa-site']; // (#175)
 const NIGHT = { colour: 0x1f3a5c, alpha: 0.54 };
 const TORCH = { width: 11, height: 32, anchor: [5, 32], every: 120 };
 const POOL = { art: 'torch-light', anchor: [24, 12] }; // the light on the ground
@@ -75,9 +75,9 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
 
   const wanted = () => [
     ...litHomes(city.residences, 1).map((home) => {
-      const art = houseArt(home);
+      const { art, x, y } = housePlace(home);
       const [ax, ay] = CITY_ART[art].anchor;
-      const at = cityIso(home.x, home.y);
+      const at = cityIso(x, y);
       return { id: `${home.x},${home.y}`, key: litArt(art), left: at.x - ax, top: at.y + 12 - ay, home };
     }),
     ...torches.map(({ x, y, id }) => ({ id, key: `sky-${POOL.art}`, left: x - POOL.anchor[0], top: y - POOL.anchor[1], pool: true, y }))

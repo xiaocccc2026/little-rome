@@ -3,7 +3,7 @@
 // Pure rules on the city state (no Phaser, no DOM). City coordinates.
 import { helpOf } from './guests.js';
 import { craftOf } from './guild.js';
-import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint } from './city-art.js';
+import { FESTIVAL_SITES, GUARDS, QUAY, artFor, footprint, gardenTiles } from './city-art.js';
 import { statueWaits, veteranPost } from './visitors.js';
 import { ARCH_MARBLE, BUILDER_RATE, CIRCUS, COSTS, JOBS, LIGHTHOUSE, WORK } from './balance.js';
 import { newWorks } from './chains.js';
@@ -104,7 +104,7 @@ export function roadKeysOf(city) {
 export function takenTiles(city, ...but) {
   const taken = but.includes('roads') ? new Set() : roadKeysOf(city);
   const add = ([x, y]) => taken.add(keyOf(x, y));
-  city.residences.forEach(({ x, y }) => add([x, y]));
+  city.residences.forEach((home) => { add([home.x, home.y]); gardenTiles(home).forEach(add); }); // a villa's garden (#175)
   if (!but.includes('walls')) city.walls.forEach(({ x, y }) => add([x, y]));
   if (!but.includes('aqueducts')) city.aqueducts?.forEach(({ x, y }) => add([x, y]));
   if (city.spring) add(city.spring);
@@ -301,7 +301,8 @@ export function lacks(city, kind, cost = ORDER_COSTS[kind]) {
 
 // The site, house or building on a tile.
 const occupant = (city, x, y) => city.projects.find(({ tiles }) => tiles.some(([a, b]) => a === x && b === y))
-  ?? city.residences.find((home) => home.x === x && home.y === y)
+  ?? city.residences.find((home) => (home.x === x && home.y === y)
+    || gardenTiles(home).some(([a, b]) => a === x && b === y))
   ?? city.buildings.find((building) => footprint(artFor(building), building.x, building.y).some(([a, b]) => a === x && b === y));
 
 // A district has one place. See src/districts.js for the answers.

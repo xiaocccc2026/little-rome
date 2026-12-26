@@ -10,6 +10,8 @@ import { ORDER_SPECS, planAt } from './orders.js';
 import { SERVICE_RANGE, homesReached, isServing, rangeOf, tilesOfBuilding } from './services.js';
 import { roomFor, totalStock } from './warehouse-stock.js';
 import { scenarioOf } from './scenarios.js';
+import { citizenOf } from './townspeople.js';
+import { VILLA, villaInfo } from './villa.js';
 import { BATCH, HANDS, LOAD, PILE, daysLeft, handsIn, nextWorks, worksState } from './workshops.js';
 
 const line = (key, params = {}) => ({ key, params });
@@ -60,7 +62,19 @@ function ofHome(city, home) {
   if (home.level < MAX_HOUSE_LEVEL) lacks.push(...missingServices(home, survey).map((kind) => missingService(city, home, kind)));
   if (needs === 'cold') lacks.push(lack('cold'));
   if (needs === 'people') lines.push(line('waiting', { count: (home.level + 1) * 2 - home.residents }));
-  if (needs === 'best') lines.push(line('best'));
+  if (needs === 'best') {
+    // The villa (#175): who lives there, and why it could grow.
+    const villa = villaInfo(city, home);
+    if (villa.state === 'done') {
+      const who = Array.from({ length: 12 }, (_, i) => citizenOf(city, i)).find((one) => one?.home === home);
+      lines.push(line(who ? 'villaWho' : 'villaHome', { name: who?.name ?? '', count: home.residents }));
+      lines.push(line('villaWhy'));
+      if (villa.days > 0) lines.push(line('villaLack', { days: VILLA.lackDays - villa.days }));
+    } else if (villa.state === 'building') lines.push(line('villaBuilding', { days: villa.days }));
+    else if (villa.state === 'ready') lines.push(line('villaReady', { days: villa.days, of: VILLA.readyDays }));
+    else if (villa.lacks.length) lines.push(line('villaWaiting', { lacks: villa.lacks }));
+    else lines.push(line('best'));
+  }
   if (needs === null) lines.push(line('growing'));
   return { lines, lacks };
 }

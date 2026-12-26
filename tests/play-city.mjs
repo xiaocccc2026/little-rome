@@ -32,6 +32,7 @@ import { settleShip } from '../src/harbour.js';
 import { advanceWorkshops } from '../src/workshops.js';
 import { openRoute, settleRoutes, toggleRoute } from '../src/neighbours.js';
 import { growthStep } from '../src/housing.js';
+import { advanceVillas } from '../src/villa.js';
 import { chooseImmigrantHome } from '../src/migration.js';
 import { advanceProject, completeProject, placeOrder, planOrder, reachableRoads } from '../src/orders.js';
 
@@ -78,6 +79,7 @@ export function playCity({ years = 3, city = createGameState(), onDay = () => {}
         }
       }
     }
+    advanceVillas(city); // villas grow and fade by the day (#175), as in main.js
     if (day % 6 === 0) growthStep(city, growSteps(city));
     if (day % 30 === 0) {
       settleCityMonth(city);

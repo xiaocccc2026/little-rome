@@ -70,13 +70,15 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, 
 
   const listed = (kinds) => kinds.map((kind) => nameOf(kind)).join(t('listComma'));
   function words(prefix, { key, params }) {
-    const { kinds, goods, good, raw, building, score } = params;
+    const { kinds, goods, good, raw, building, score, lacks: villaLacks, name } = params;
     return fill(`${prefix}_${key}`, {
       ...params,
       ...(kinds && { kinds: listed(kinds) }), ...(building && { building: nameOf(building) }),
       ...(good && { good: t(`good_${good}`) }), ...(raw && { raw: t(`good_${raw}`) }),
       ...(goods && { goods: goods.map(([id, amount]) => `${t(`good_${id}`)} ${amount}`).join(' · ') }),
-      ...(score !== undefined && { feeling: t(`feeling_${levelOfMood(score)}`) })
+      ...(score !== undefined && { feeling: t(`feeling_${levelOfMood(score)}`) }),
+      ...(villaLacks && { lacks: villaLacks.map((lack) => t(`villaLack_${lack}`)).join(t('listComma')) }),
+      ...(name && typeof name === 'object' && { name: name[document.documentElement.lang] ?? name.en })
     });
   }
 
@@ -90,7 +92,7 @@ export function createDetailCard({ card, city, t, fill, nameOf, onAct, onClose, 
     if (now === drawn) return;
     drawn = now;
     const held = document.activeElement?.closest?.('.detail-needs') ? [...needs.querySelectorAll('button')].indexOf(document.activeElement) : -1;
-    title.textContent = isHome(thing) ? `${t('house')} · ${t('level')} ${thing.level + 1}/8` : nameOf(thing.kind);
+    title.textContent = isHome(thing) ? (thing.villa ? t(thing.villa.until !== undefined ? 'villaBuildingTitle' : 'villa') : `${t('house')} · ${t('level')} ${thing.level + 1}/8`) : nameOf(thing.kind);
     closeButton.setAttribute('aria-label', t('close'));
     const sentence = kind && t(`about_${kind}`);
     const own = kind && t(`aboutMore_${kind}`);

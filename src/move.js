@@ -39,6 +39,7 @@ export function isTaken(city, tiles, ...but) {
 export function whyNotMove(city, item) {
   if (!city.residences.includes(item) && !city.buildings.includes(item)) return 'nothing';
   if (item.fire) return 'fire'; // or under repair
+  if (isHome(item) && item.villa) return 'villa'; // a garden does not move (#175)
   return isHome(item) ? null : staysPut(item);
 }
 
@@ -125,7 +126,7 @@ export function movePreview({ building, plan, reason, tiles }) {
   return { kind: kindOf(building), x: building.x, y: building.y, tiles: tilesOf(building) };
 }
 
-const OWN_WORDS = ['nothing', 'fire', 'original', 'forever', 'fixed', 'same'];
+const OWN_WORDS = ['nothing', 'fire', 'original', 'forever', 'fixed', 'same', 'villa'];
 export function moveLine({ type, building, plan, reason, cost }, { t, fill, nameOf }) {
   const why = reason && (OWN_WORDS.includes(reason) ? t(`moveNot_${reason}`) : fill(`spot_${reason}`, { cost }));
   if (!building) return why ?? t('movePick');

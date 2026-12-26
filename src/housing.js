@@ -83,7 +83,9 @@ export function growthStep(city, most = 1) {
 // falls back instead. Returns { home, change }.
 export function growHouses(city, survey = surveyHomes(city)) {
   if (city.foodStock <= 0) {
-    const home = city.residences.filter(({ level, residents }) => residents > 0 && level > 0).sort((a, b) => b.level - a.level)[0];
+    // A villa (#175) does not fall back for one hungry spell: it goes
+    // only after sixty days without its care (src/villa.js).
+    const home = city.residences.filter(({ level, residents, villa }) => residents > 0 && level > 0 && !villa).sort((a, b) => b.level - a.level)[0];
     return home ? setLevel(home, -1) : null;
   }
   const [home] = readyHomes(city, survey);
