@@ -199,7 +199,12 @@ export const CITY_ART = {
   'wall-new-site-y-2': { tiles: [1, 1], size: [41, 34], anchor: [19, 36], height: 0 },
   'wall-new-gate-site-y': { tiles: [1, 1], size: [46, 38], anchor: [23, 38], height: 0 },
   'wall-new-tower-site': { tiles: [1, 1], size: [52, 45], anchor: [26, 44], height: 0 },
-  'house-7c-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 }
+  'house-7c-damaged': { tiles: [1, 1], size: [50, 58], anchor: [25, 58], height: 46 },
+  // The noble villa (#175): a level-8 home grown into its garden, 2x2.
+  // Two looks, and the ten days of building with its fence and workers.
+  'villa': { tiles: [2, 2], size: [97, 85], anchor: [48, 85], height: 40 },
+  'villa-b': { tiles: [2, 2], size: [98, 76], anchor: [48, 76], height: 40 },
+  'villa-site': { tiles: [2, 2], size: [96, 85], anchor: [48, 85], height: 24 }
 };
 
 // Moving pictures from assets/effects/: four frames in a row, `anchor` is
@@ -218,7 +223,7 @@ export const WINTER_ART = new Set([
   'bathhouse', 'farm-olive', 'farm-vegetable', 'farm-vineyard', 'farm-wheat', 'granary', 'house-0',
   'house-1', 'house-2', 'house-2b', 'house-2c', 'house-3', 'house-3b', 'house-3c', 'house-4', 'house-4b',
   'house-4c', 'house-5', 'house-5b', 'house-5c', 'house-6', 'house-6b', 'house-6c', 'house-7', 'house-7b',
-  'house-7c', 'library', 'market', 'school', 'temple', 'theater', 'warehouse-1', 'warehouse-2',
+  'house-7c', 'villa', 'villa-b', 'villa-site', 'library', 'market', 'school', 'temple', 'theater', 'warehouse-1', 'warehouse-2',
   'warehouse-3', 'well', 'workshop-oil', 'workshop-pottery', 'workshop-wine'
 ]);
 
@@ -306,8 +311,19 @@ export function houseLook(x, y) {
   const share = ((mixed ^ (mixed >>> 16)) >>> 0) % 10;
   return share < 5 ? '' : share < 8 ? 'b' : 'c';
 }
-export const houseArt = ({ level, fire, x, y }) =>
-  `house-${level}${level >= 2 ? houseLook(x, y) : ''}${fire ? '-damaged' : ''}`;
+// A villa (#175) is a home that grew into the three tiles beside it:
+// `home.villa` holds the front tile of the 2x2 (and, while it is being
+// built, the day it finishes). The home's own tile is one of the four.
+export const villaDone = (home) => Boolean(home.villa) && home.villa.until === undefined;
+export const villaTiles = (home) => (home.villa ? footprint('villa', home.villa.x, home.villa.y) : [[home.x, home.y]]);
+export const gardenTiles = (home) => villaTiles(home).filter(([x, y]) => x !== home.x || y !== home.y);
+export const houseArt = (home) => {
+  const { level, fire, x, y } = home;
+  if (home.villa && !fire) return home.villa.until !== undefined ? 'villa-site' : `villa${houseLook(x, y) === 'c' ? '-b' : ''}`;
+  return `house-${level}${level >= 2 ? houseLook(x, y) : ''}${fire ? '-damaged' : ''}`;
+};
+// Where a home's picture stands: a villa's front tile may be the garden's.
+export const housePlace = (home) => ({ art: houseArt(home), x: home.villa && !home.fire ? home.villa.x : home.x, y: home.villa && !home.fire ? home.villa.y : home.y });
 
 export function footprint(art, x, y) {
   const [w, d] = artTiles(art);

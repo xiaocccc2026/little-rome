@@ -43,7 +43,8 @@ const CITIES = {
   arch: [later(5), (city) => { city.built.arch = 1; }],
   arena: [later(5), (city) => { city.built.arena = 1; }],
   lighthouse: [later(5), (city) => { city.built.lighthouse = 1; }],
-  circus: [later(5), (city) => { city.built.circus = 1; }]
+  circus: [later(5), (city) => { city.built.circus = 1; }],
+  villa: [later(5), (city) => { city.residences[0].villa = { x: city.residences[0].x, y: city.residences[0].y, lack: 0 }; }]
 };
 
 test('every badge can be won, and not a moment too soon', () => {

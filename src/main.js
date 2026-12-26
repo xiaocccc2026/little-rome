@@ -1,6 +1,7 @@
 import { adviceFor, advanceGoals, currentGoal, foodWarning } from './guidance.js';
 import { foodRunsOutSoon } from './food-supply.js';
 import { GROW_DAYS, growthStep, homeNeeds, missingServices, surveyHomes } from './housing.js';
+import { advanceVillas } from './villa.js';
 import { SERVICE_RANGE, homesReached, isServing, rangeOf, tilesOfBuilding, tilesReached } from './services.js';
 import { MONTHLY_FOOD_PER_FARM, MONTHLY_FOOD_PER_VEGETABLE_FARM, SECONDS_PER_DAY, buildingOf, createGameState, populationOf, settleCityMonth, immigrationOutlook } from './game-state.js';
 import { DRINKS, aqueductArt, aqueductSite, isBesideWater } from './aqueduct.js';
@@ -22,7 +23,7 @@ import {
   ROAD_EAST, ROAD_NORTH, ROAD_SOUTH, ROAD_WEST
 } from './pixel-art.js';
 import {
-  CITY_ART, CITY_ART_KEYS, WINTER_ART, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, halvesOf, houseArt, siteArt
+  CITY_ART, CITY_ART_KEYS, WINTER_ART, EFFECT_ART, GUARDS, TREES, artFor, artHeight, artTiles, footprint, footprintCentre, gardenTiles, halvesOf, houseArt, housePlace, siteArt
 } from './city-art.js';
 import { advanceEvents, arrivalRate, clockSpeed, festivalOn, growSteps, hasCircus } from './events.js';
 import { CIRCUS } from './balance.js';
@@ -104,7 +105,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.2';
+const APP_VERSION = '0.3.3';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -2194,7 +2195,7 @@ const game = new Phaser.Game({
         return { x: front.x, y: front.y + th / 2 - anchorY - 8 };
       };
       const standing = () => [
-        ...city.residences.map((home) => ({ art: houseArt(home), x: home.x, y: home.y })),
+        ...city.residences.map((home) => housePlace(home)),
         ...city.buildings.map((building) => ({ art: artFor(building), x: building.x, y: building.y })),
         ...city.walls.map(({ kind, x, y }) => ({ art: kind, x, y })),
         { art: 'aqueduct-source', x: city.spring[0], y: city.spring[1] }
@@ -2382,11 +2383,13 @@ const game = new Phaser.Game({
       const houseSprites = new Map();
       const showHouse = (home) => {
         houseSprites.get(home)?.destroy();
-        houseSprites.set(home, placeArt(houseArt(home), home.x, home.y));
+        const { art, x, y } = housePlace(home);
+        houseSprites.set(home, placeArt(art, x, y));
       };
       // A little arrow over a house that just got better or worse.
       const markChange = (home, change) => {
-        const { x, y } = labelPoint(houseArt(home), home.x, home.y);
+        const place = housePlace(home);
+        const { x, y } = labelPoint(place.art, place.x, place.y);
         const mark = this.add.graphics().setDepth(LABEL_DEPTH - 1).setPosition(Math.round(x), Math.round(y));
         mark.fillStyle(paletteColor(change > 0 ? 'Y1' : 'R'));
         for (let row = 0; row < 5; row += 1) {
@@ -2734,7 +2737,8 @@ const game = new Phaser.Game({
           if (thing.fire) return `${t('house')} · ${t('level')} ${thing.level + 1}\n${repairText(thing)}`;
           const wish = needs === 'road' ? t('needsRoad') : t(`home_${needs}`)
             ?? fill('home_lacks', { list: missingServices(thing, survey).map((kind) => t(`label_${kind}`) ?? t(kind)).join(t('listComma')) });
-          return `${t('house')} · ${t('level')} ${thing.level + 1}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${wish}`;
+          const title = thing.villa ? t(thing.villa.until !== undefined ? 'villaBuildingTitle' : 'villa') : `${t('house')} · ${t('level')} ${thing.level + 1}`;
+          return `${title}\n${t('residents')} ${thing.residents}/${thing.capacity} · ${wish}`;
         }
         const name = t(`label_${thing.kind}`) ?? t(thing.kind);
         const water = thing.kind === 'fountain' || (thing.kind === 'bathhouse' && thing.wet) ? `${t(thing.wet ? 'waterOn' : 'waterOff')}` : '';
@@ -2787,8 +2791,8 @@ const game = new Phaser.Game({
           return;
         }
         detailCard.show(thing);
-        const art = thing.residents !== undefined ? houseArt(thing) : artOf(thing);
-        const at = labelPoint(art, thing.x, thing.y);
+        const place = thing.residents !== undefined ? housePlace(thing) : { art: artOf(thing), x: thing.x, y: thing.y };
+        const at = labelPoint(place.art, place.x, place.y);
         refreshSelection();
         // Keep the whole label on screen when the building is at the edge.
         selectionLabel.setScale(1 / camera.zoom);
@@ -2839,7 +2843,8 @@ const game = new Phaser.Game({
           const level = map?.levels.get(thing);
           paint(sprite, !map ? null : level ? INFO_COLOURS[level] : helpers.has(thing) ? null : 0x8a8a8a);
           if (!level) continue;
-          const at = labelPoint(thing.residents !== undefined ? houseArt(thing) : artOf(thing), thing.x, thing.y);
+          const place = thing.residents !== undefined ? housePlace(thing) : { art: artOf(thing), x: thing.x, y: thing.y };
+          const at = labelPoint(place.art, place.x, place.y);
           infoSigns.push(this.add.image(Math.round(at.x) - 6, Math.round(at.y) - 2, infoSign(level)).setOrigin(0, 0).setDepth(LABEL_DEPTH - 4));
         }
       };
@@ -3234,7 +3239,7 @@ const game = new Phaser.Game({
           if (type === 'house') {
             houseSprites.get(item).destroy();
             houseSprites.delete(item);
-            leaveRubble(item.x, item.y, [1, 1]);
+            leaveRubble(item.villa?.x ?? item.x, item.villa?.y ?? item.y, item.villa ? [2, 2] : [1, 1]);
           }
           if (type === 'building') {
             const { art, sprites } = buildingSprites.get(item);
@@ -3705,6 +3710,16 @@ const game = new Phaser.Game({
         if (passed(1)) {
           // A day of teaching at the academy for every day that went by (#150).
           for (let day = previousDay; day < city.gameDay; day += 1) {
+            // Villas grow and fade by the day (#175).
+            for (const news of advanceVillas(city)) {
+              showHouse(news.home);
+              repaintAround([[news.home.x, news.home.y], ...(news.tiles ?? gardenTiles(news.home))]);
+              syncTrees();
+              markChange(news.home, news.type === 'villa-gone' ? -1 : 1);
+              showNews(news.type === 'villa-started' ? 'villaStarted' : news.type === 'villa-done' ? 'villaDone' : 'villaGone');
+              if (news.type === 'villa-done') { sound.play('houseUp'); checkBadges(); }
+              autosave();
+            }
             const learnt = guildDay(city);
             if (learnt) {
               showMessage('guildLearnt', { craft: t(`craft_${learnt}`) });

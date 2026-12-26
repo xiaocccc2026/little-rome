@@ -33,7 +33,8 @@ export const BADGES = {
   arch: { emblem: 'arch', won: ({ built }) => built.arch >= 1 },
   arena: { emblem: 'arena', won: ({ built }) => built.arena >= 1 }, // (#73)
   lighthouse: { emblem: 'lighthouse', won: ({ built }) => built.lighthouse >= 1 }, // (#173)
-  circus: { emblem: 'circus', won: ({ built }) => built.circus >= 1 } // (#174)
+  circus: { emblem: 'circus', won: ({ built }) => built.circus >= 1 }, // (#174)
+  villa: { emblem: 'villa', won: ({ residences }) => residences.some((home) => home.villa && home.villa.until === undefined) } // (#175)
 };
 export const BADGE_IDS = Object.keys(BADGES);
 

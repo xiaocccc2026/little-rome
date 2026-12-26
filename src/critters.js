@@ -13,7 +13,8 @@ export const MOST = Object.freeze({ cats: 3, dogs: 2, pigeons: 6, sheep: 4, hear
 // the chimney where there is one, else the top of the roof, as from thatch.
 export const CHIMNEYS = Object.freeze({
   'house-1': [24, 3], 'house-2': [16, 3], 'house-2b': [34, 3], 'house-3': [16, 3], 'house-3b': [32, 3], 'house-3c': [12, 3],
-  'house-4': [36, 1], 'house-4b': [27, 0], 'house-4c': [24, 3], 'house-5': [24, 3], 'house-6': [24, 3]
+  'house-4': [36, 1], 'house-4b': [27, 0], 'house-4c': [24, 3], 'house-5': [24, 3], 'house-6': [24, 3],
+  villa: [30, 6], 'villa-b': [62, 6] // (#175)
 });
 // Pigeons like the open ground by these.
 const SQUARES = new Set(['market', 'temple', 'small-temple', 'library', 'theater', 'arena', 'statue']);

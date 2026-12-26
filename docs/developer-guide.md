@@ -93,6 +93,7 @@
 | | `aqueduct.js` | 水道橋的路線、哪一段有水、噴水池接不接得到 |
 | | `city-art.js` | 每張建築圖的格數、大小、錨點；建築對到哪張圖 |
 | | `housing.js` | 住宅升降級和每級需要什麼 |
+| | `villa.js` | 貴族別墅（#175）：條件、擴建、退回 |
 | | `public.js` | 公共建築的價錢、人力、維護費。同檔的 `createPublicBuilding` 等函式遊戲沒用 |
 | 人 | `migration.js` | 移民意願、挑哪間房子 |
 | | `townspeople.js` | 街上 12 位市民的名字、家、工作 |

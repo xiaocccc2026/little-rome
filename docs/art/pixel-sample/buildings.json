@@ -49,5 +49,8 @@
  "circus-east": {"tiles": [4, 4], "size": [165, 106], "anchor": [97, 119]},
  "circus-festival": {"tiles": [8, 4], "size": [259, 167], "anchor": [191, 180]},
  "circus-festival-west": {"tiles": [4, 4], "size": [190, 132], "anchor": [95, 132]},
- "circus-festival-east": {"tiles": [4, 4], "size": [165, 106], "anchor": [97, 119]}
+ "circus-festival-east": {"tiles": [4, 4], "size": [165, 106], "anchor": [97, 119]},
+ "villa": {"tiles": [2, 2], "size": [97, 85], "anchor": [48, 85]},
+ "villa-b": {"tiles": [2, 2], "size": [98, 76], "anchor": [48, 76]},
+ "villa-site": {"tiles": [2, 2], "size": [96, 85], "anchor": [48, 85]}
 }

@@ -2,7 +2,7 @@
 // all its money, a finished thing gives half back. Pure rules on the city
 // state. Whatever goes, the population stays the sum of the residents and
 // every road the city needs stays in place.
-import { artFor, footprint } from './city-art.js';
+import { artFor, footprint, gardenTiles } from './city-art.js';
 import { populationOf } from './game-state.js';
 import { FARM_KIND, ORDER_COSTS, ORDER_SPECS, reachableRoads, spotPlans, updateWater } from './orders.js';
 import { takeOffBuilt } from './record.js';
@@ -36,7 +36,8 @@ export function thingOn(city, x, y) {
   const covers = (tiles) => tiles.some(([a, b]) => a === x && b === y);
   const site = city.projects.find(({ tiles }) => covers(tiles));
   if (site) return { type: 'site', item: site };
-  const house = city.residences.find(at);
+  const house = city.residences.find((home) => at(home)
+    || gardenTiles(home).some(([a, b]) => a === x && b === y)); // a villa's garden is the house (#175)
   if (house) return { type: 'house', item: house };
   const building = city.buildings.find((item) => covers(tilesOfBuilding(item)));
   if (building) return { type: 'building', item: building };
@@ -91,7 +92,8 @@ const once = (things) => things.filter(({ item }, index) => things.findIndex((ot
 export function planDemolish(city, picked) {
   const things = once(picked);
   const tiles = things.flatMap(({ type, item }) => (type === 'site' ? item.tiles
-    : type === 'building' ? tilesOfBuilding(item) : [[item.x, item.y]]));
+    : type === 'building' ? tilesOfBuilding(item)
+      : type === 'house' ? [[item.x, item.y], ...gardenTiles(item)] : [[item.x, item.y]]));
   let refund = 0;
   let jobs = 0;
   let marble = 0;

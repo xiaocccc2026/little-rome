@@ -17,6 +17,7 @@ import { homeNeeds, missingServices, surveyHomes } from './housing.js';
 import { ORDER_COSTS, ORDER_SPECS, hasTheOne, lacks, openGround, orderChoices, planDistrict, stepsToRoom } from './orders.js';
 import { USED_FROM, nextWorks } from './workshops.js';
 import { SERVICES, homesReached, servicesOf } from './services.js';
+import { VILLA, surveyVillas, villaInfo } from './villa.js';
 import { soldInYear } from './harbour.js';
 import { FOOD_WARNING_MONTHS, foodOutlook } from './food-supply.js';
 import { ROUTES, routeCost } from './neighbours.js';
@@ -639,6 +640,22 @@ function ratingAdvice(city, search) {
   return null;
 }
 
+// A fine home on its way to a villa (#175), said only when nothing
+// presses: it cannot be ordered, only left room and looked after.
+function villaAdvice(city) {
+  const survey = surveyVillas(city);
+  for (const home of city.residences) {
+    if (home.level < 7) continue;
+    const info = villaInfo(city, home, survey);
+    if (info.state === 'building') return { key: 'villaBuilding', params: { days: info.days }, order: null };
+    if (info.state === 'ready') return { key: 'villaReady', params: { days: info.days, of: VILLA.readyDays }, order: null };
+    if (info.state === 'waiting' && info.lacks.length === 1 && info.lacks[0] === 'garden') {
+      return { key: 'villaGarden', params: {}, order: null };
+    }
+  }
+  return null;
+}
+
 // Nothing to order: say what the city is waiting for (#45).
 function calm(city, surplus) {
   const { id: goal, homes, progress } = currentGoal(city) ?? {};
@@ -860,5 +877,5 @@ function mostUrgent(city, search) {
   // A craft instead of "all is well", never instead of what the city is
   // waiting for: good homes rising, the wall or the arch being saved for.
   const quiet = calm(city, surplus);
-  return quiet.key === 'allWell' ? guildAdvice(city) ?? quiet : quiet;
+  return quiet.key === 'allWell' ? villaAdvice(city) ?? guildAdvice(city) ?? quiet : quiet;
 }

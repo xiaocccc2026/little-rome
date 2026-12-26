@@ -28,6 +28,7 @@ import { isSenate } from './senate.js';
 import { isVisitors, visitorsFromNow } from './visitors.js';
 import { isWorksState, startWorks } from './workshops.js';
 import { isYearbook } from './yearbook.js';
+import { isVilla } from './villa.js';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 3, 5];
 
@@ -117,6 +118,9 @@ export function restoreCity(saved) {
   if (![...FIXED_ROUTE_TILES].every((tile) => paved.has(tile))) fail('roads');
   if (!state.residences.every((home) => isAmount(home.residents) && isAmount(home.capacity)
     && Number.isInteger(home.level) && home.level >= 0 && home.level <= MAX_HOUSE_LEVEL)) fail('residents');
+  // A noble villa (#175); none in an old save, which is a city without one.
+  if (!state.residences.every(isVilla)) fail('villa');
+  if (state.residences.filter((home) => home.villa).length > 4) fail('villa');
   if (!Object.keys(ORDER_COSTS).every((kind) => isAmount(state.built[kind])) || !state.goalsMet.every((id) => typeof id === 'string')) fail('goals');
   // Better houses hold more people since #43. Nobody moves, no house changes.
   for (const home of state.residences) home.capacity = capacityOf(home);

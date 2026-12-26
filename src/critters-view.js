@@ -2,7 +2,7 @@
 // src/critters.js. `cityIso(x, y)` belongs to main.js, `trees()` gives the
 // trees still standing and `people()` everyone in the street, as { x, y }.
 import { CHIMNEYS, MOST, hearthsOf, nextStep, pastureFor, streetsOf, yardsFor } from './critters.js';
-import { CITY_ART, houseArt } from './city-art.js';
+import { CITY_ART, houseArt, housePlace } from './city-art.js';
 import { pictureUrl } from './picture-url.js';
 
 const SHEETS = {
@@ -131,8 +131,8 @@ export function createCrittersView({ scene, city, cityIso, trees, people }) {
       return make('sheep', middle.x + (u - v) * 24, middle.y + (u + v) * 12, { pasture, left: index % 2 === 0, wait: between(1, 12) });
     }),
     hearths: ({ hearths }) => hearths.map((home) => {
-      const art = houseArt(home);
-      const front = cityIso(home.x, home.y);
+      const { art, x, y } = housePlace(home);
+      const front = cityIso(x, y);
       const { anchor } = CITY_ART[art];
       const [left, top] = CHIMNEYS[art];
       const one = make('hearth', front.x - anchor[0] + left, front.y + 12 - anchor[1] + top, {});
