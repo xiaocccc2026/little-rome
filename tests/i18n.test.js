@@ -53,8 +53,9 @@ test('buttons named in the texts exist in that language', () => {
   for (const locale of locales) {
     const words = translations[locale];
     for (const [text, ...names] of [
-      ['tutorText_advisor', 'advisors'], ['tutorText_house', 'orders', 'label_housing', 'orderConfirm'],
-      ['tutorText_spot', 'label_housing', 'orderAnother', 'orderCancel'], ['spotHint', 'orderAnother'], ['districtHint', 'orderConfirm']
+      ['tutorText_house', 'orders', 'label_housing', 'orderConfirm'],
+      ['tutorText_well', 'group_public'], ['tutorText_road', 'label_road'],
+      ['spotHint', 'orderAnother'], ['districtHint', 'orderConfirm']
     ]) {
       for (const name of names) assert.ok(words[text].includes(words[name]), `${locale}.${text} should say ${words[name]}`);
     }

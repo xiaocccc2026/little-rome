@@ -123,7 +123,8 @@ test('an old save keeps every level and everyone in it, and its goals', () => {
 test('the advisor asks for the service most homes wait for, where it reaches them', () => {
   const city = createGameState();
   Object.assign(buildingOf(city, 'market'), { complete: true });
-  city.goalsMet = ['firstHouse', 'people250', 'firstWell', 'firstFarm'];
+  city.residences.forEach((home) => { if (home.residents > 0) home.level = 3; }); // homes fine enough to wait for a well
+  city.goalsMet = ['firstHouse', 'firstWell', 'firstRoad', 'people100', 'schoolOrBath', 'people150', 'firstFarm', 'theaterStaff'];
   const { key, params, order, turn } = adviceFor(city);
   assert.deepEqual([key, params.building, order], ['homesWaiting', 'well', 'well']);
   const { plan } = planOrder(city, order, turn);

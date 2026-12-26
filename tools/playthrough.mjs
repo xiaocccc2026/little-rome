@@ -104,8 +104,8 @@ export function playthrough(id, { years = YEARS, look = true, seed = PLAYERS[id]
         if (rich > report.richMonths) [report.richMonths, report.richAt] = [rich, day];
       }
       if (look && day % CHECK === 0 && report.ending === null) {
-        const { order, trade, demolish: clear } = adviceFor(now);
-        quiet = order || trade || clear || now.projects.length ? 0 : quiet + CHECK;
+        const { order, trade, route, guild, demolish: clear } = adviceFor(now);
+        quiet = order || trade || route || guild || clear || now.projects.length ? 0 : quiet + CHECK;
         if (quiet > report.idle) [report.idle, report.idleAt] = [quiet, day];
       }
     }

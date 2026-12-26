@@ -14,9 +14,12 @@ import { playCity } from './play-city.mjs';
 
 const withSeed = (seed) => {
   const city = createGameState();
+  city.opening = null; // the calendar as an old city sees it; #164 has its own test
   city.events.seed = seed;
   return city;
 };
+// A city from before the new opening (#164), asked about every festival.
+const oldCity = () => Object.assign(createGameState(), { opening: null });
 const goTo = (city, day) => {
   city.gameDay = day;
   return advanceEvents(city);
@@ -79,7 +82,7 @@ test('ignoring every card for three years: never in debt, unemployment 20% at mo
 });
 
 test('an ignored card takes the free answer and costs nothing', () => {
-  const city = createGameState();
+  const city = oldCity();
   goTo(city, cardDay('floralia'));
   assert.equal(cardOf(city).options.at(-1).cost, 0);
   goTo(city, cardDay('floralia') + FESTIVAL_NOTICE);
@@ -89,7 +92,7 @@ test('an ignored card takes the free answer and costs nothing', () => {
 });
 
 test('a festival is paid once and saving halfway changes nothing', () => {
-  const city = createGameState();
+  const city = oldCity();
   const { denarii } = city;
   goTo(city, cardDay('floralia'));
   const [{ id, cost }] = cardOf(city).options;
@@ -110,7 +113,7 @@ test('a festival is paid once and saving halfway changes nothing', () => {
 
 test('a big festival decorates every site, a small one the first; both let two houses grow', () => {
   for (const [size, decorated] of [['big', 3], ['small', 1]]) {
-    const city = createGameState();
+    const city = oldCity();
     goTo(city, cardDay('floralia'));
     answerCard(city, size);
     goTo(city, cardDay('floralia') + FESTIVAL_NOTICE);
@@ -123,7 +126,7 @@ test('a big festival decorates every site, a small one the first; both let two h
 test('every card stays open for 20 real seconds at every speed, and a pause or a save adds none', () => {
   for (const speed of [1, 2, 5]) {
     for (const type of ['festival', 'firewood', 'fire']) {
-      let city = createGameState();
+      let city = oldCity();
       city.speedScale = speed;
       goTo(city, { festival: cardDay('floralia'), firewood: 245, fire: 400 }[type]);
       if (type === 'fire') {
@@ -148,7 +151,7 @@ test('every card stays open for 20 real seconds at every speed, and a pause or a
 });
 
 test('a festival without food: one house gets worse at each step, as on any other day', () => {
-  const city = createGameState();
+  const city = oldCity();
   goTo(city, cardDay('floralia'));
   answerCard(city, 'big');
   goTo(city, cardDay('floralia') + FESTIVAL_NOTICE);

@@ -180,9 +180,14 @@ function workThroughDay(city, news) {
     news.push({ type: 'repaired', item });
   }
   const festival = FESTIVALS.find((item) => festivalStart(item) - FESTIVAL_NOTICE === yearDay);
-  if (festival) events.card = { type: 'festival', id: festival.id, until: events.day + FESTIVAL_NOTICE };
+  // The new opening (#164): no festival card before the first petition, so
+  // the first minutes are not three questions about spending money. The
+  // first festival a new city is asked about is the one after somebody
+  // has come asking. An old city (opening null) is asked as always.
+  const asked = festival && !(city.opening === 'firstTen' && city.petitions.asked.length === 0);
+  if (asked) events.card = { type: 'festival', id: festival.id, until: events.day + FESTIVAL_NOTICE };
   if (yearDay === FIREWOOD_DAY) events.card = { type: 'firewood', until: events.day + WINTER_DAY - FIREWOOD_DAY };
-  if (festival || yearDay === FIREWOOD_DAY) news.push({ type: 'card' });
+  if (asked || yearDay === FIREWOOD_DAY) news.push({ type: 'card' });
   const window = year >= FIRST_FIRE_YEAR && FIRE_WINDOWS.find(([from]) => from === yearDay);
   if (window) events.fireDay = rollFireDay(city, window, yearDay);
   if (events.fireDay !== null && events.day >= events.fireDay) {

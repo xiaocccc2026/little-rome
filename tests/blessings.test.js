@@ -23,7 +23,7 @@ test('a city that never asked is the city it always was', () => {
 test('once a year, for an offering, and again in the new year', () => {
   const city = createGameState();
   const [money, cost] = [city.denarii, offeringFor(city)];
-  assert.equal(cost, 29); // 20 and 0.05 for each of 186 people
+  assert.equal(cost, 23); // 20 and 0.05 for each of 60 people
   assert.deepEqual(askBlessing(city, 'ceres'), { god: 'ceres', days: 90, cost });
   assert.equal(city.denarii, money - cost);
   assert.equal(whyNoBlessing(city), 'year');

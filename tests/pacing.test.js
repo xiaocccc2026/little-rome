@@ -15,7 +15,7 @@ import { playCity } from './play-city.mjs';
 
 const MINUTE = 30;
 // Minutes until the ending before #110, and years enough to get there.
-for (const [scenario, ending, years] of [['road', 53.1, 4.6], ['port', 30.7, 2.8], ['frontier', 26.6, 2.4]]) {
+for (const [scenario, ending, years] of [['road', 56.1, 4.9], ['port', 30.7, 2.8], ['frontier', 26.6, 2.4]]) {
   test(`${scenario}: two minutes at most with nothing to do, a goal every three and a half`, () => {
     const report = playthrough('advisor', { scenario, years });
     assert.ok(report.ending !== null, `stopped at ${report.goals.at(-1).goal}`);

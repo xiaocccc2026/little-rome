@@ -63,6 +63,7 @@ test('mood stays between 0 and 100 and counts people, not houses', () => {
 test('a house says what it lacks, and the button builds it within reach', () => {
   const city = createGameState();
   city.denarii = 5000;
+  lived(city).forEach((item) => { item.level = 3; }); // homes fine enough to want a well
   const home = lived(city).find((item) => detailsOf(city, item).lacks.some(({ act }) => act?.order === 'well'));
   const { act } = detailsOf(city, home).lacks.find((item) => item.act?.order === 'well');
   build(city, wayToMend(city, act));

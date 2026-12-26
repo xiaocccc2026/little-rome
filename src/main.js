@@ -105,7 +105,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.3';
+const APP_VERSION = '0.3.4';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -1678,7 +1678,8 @@ tutorial = createTutorial({
   app, card: document.getElementById('tutorial-card'), frame: document.getElementById('tutorial-frame'), city, t, fill,
   tutorial: openingTutorial({ kept: settings.get('tutorial'), isNew: openingMessage === 'initialMessage' && !elsewhere, city }),
   orderKind: () => (order?.demolish ? 'demolish' : order?.kind ?? null),
-  homes: { find: () => sceneView?.findHome(), frame: (home) => sceneView?.homeFrame(home) },
+  // Night switched off counts as seen: the step must not wait for ever.
+  isNight: () => !settings.get('night') || Boolean(sceneView?.isNight()),
   onChange: (kept) => settings.set({ tutorial: kept }),
   onEnd: (key) => showMessage(key)
 });

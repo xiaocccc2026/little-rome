@@ -8,8 +8,16 @@
 import { START } from './balance.js';
 
 export const SCENARIOS = Object.freeze({
-  // The little town on the road to Rome, as it always was.
-  road: Object.freeze({ ...START, walls: true, theater: true, ships: 1, shelves: 1, fields: Infinity, jobs: 236, works: 1, last: 'arch', goals: null }),
+  // The little town on the road to Rome (#164): a small start, about sixty
+  // people in homes of at most level 2 on the screen (level 1 in the
+  // state), so the first house, well and road are the player's own work.
+  // The other starts keep the town as it always was. `added` goals came
+  // with this opening: an old city already past one is not sent back.
+  road: Object.freeze({
+    ...START, residents: 60, maxHouseLevel: 1,
+    walls: true, theater: true, ships: 1, shelves: 1, fields: Infinity, jobs: 236, works: 1, last: 'arch', goals: null,
+    added: Object.freeze(['firstRoad', 'people100', 'schoolOrBath', 'people150', 'people200', 'people300', 'people600', 'money8500'])
+  }),
   // Hardly any farmland, but twice the ships: live by trade.
   port: Object.freeze({
     ...START, walls: true, theater: true, ships: 2, shelves: 2, fields: 1, jobs: 236, works: 3, last: 'sold1100',
