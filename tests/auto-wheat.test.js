@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { decodeCity, encodeCity } from '../src/city-code.js';
 import { arrivalRate, clockSpeed } from '../src/events.js';
-import { arrivalFoodFactor, foodOutlook } from '../src/food-supply.js';
+import { arrivalFoodFactor, foodOutlook, wheatSacksAffordable } from '../src/food-supply.js';
 import { createGameState, foodPerMonth, populationOf } from '../src/game-state.js';
 import { foodWarning } from '../src/guidance.js';
 import { tradePlan } from '../src/harbour.js';
@@ -119,6 +119,37 @@ test('the automatic wheat buys a full load only when food runs low, and tops up 
   assert.match(foodWarning(warned).key, /Ask$/);
 });
 
+test('a broke city is warned just as early with the automatic wheat on (#179)', () => {
+  const broke = hungryCity(); // eats 400, grows 160
+  broke.denarii = 0;
+  for (const good of Object.keys(broke.stock)) broke.stock[good] = 0;
+  broke.foodStock = 600; // two and a half months: the warning is due
+  const off = foodWarning(broke);
+  assert.ok(off && off.months === 2);
+  broke.harbour.autoWheat = true;
+  const on = foodWarning(broke);
+  assert.ok(on, 'the switch does not hide the warning when there is no money');
+  assert.equal(on.months, off.months);
+  assert.match(on.key, /NoMoney$/, 'and it says the money is the problem');
+  assert.equal(foodOutlook(broke).auto, 0);
+  assert.equal(foodOutlook(broke).committedShortfall, foodOutlook(broke).baseShortfall);
+  // Under a month, time slows down too, switch or no switch.
+  broke.foodStock = 100;
+  broke.speedScale = 5;
+  assert.equal(clockSpeed(broke), 1);
+  // Goods the same ship takes away can pay for the wheat.
+  broke.stock.pottery = 35; // 25 sold over the 10 kept
+  assert.equal(wheatSacksAffordable(broke), Math.floor(25 * GOODS.pottery.price / GOODS.wheat.price));
+  assert.ok(foodOutlook(broke).auto > 0);
+  // Granary room caps it as well: five sacks of room, five sacks counted.
+  const full = hungryCity();
+  full.harbour.autoWheat = true;
+  full.population = 5000;
+  full.foodStock = 2345;
+  assert.equal(foodOutlook(full).autoSacks, 5);
+  assert.equal(foodOutlook(full).auto, 50);
+});
+
 test('old saves have it off, new saves remember it, city codes carry it (#179)', async () => {
   const old = serializeCity(createGameState());
   delete old.harbour.autoWheat;
@@ -160,6 +191,8 @@ test('the new words exist in all three languages (#179)', () => {
   for (const locale of Object.keys(translations)) {
     assert.ok(translations[locale].tradeAutoWheat, locale);
     assert.ok(translations[locale].foodSlow, locale);
+    assert.ok(translations[locale].foodLowNoMoney, locale);
+    assert.ok(translations[locale].advice_villaFountain, locale);
   }
   const { produced, eaten } = foodPerMonth(hungryCity());
   assert.ok(eaten > produced, 'the test city really is short');

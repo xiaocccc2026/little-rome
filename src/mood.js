@@ -9,7 +9,7 @@ import { servicesOf } from './services.js';
 
 const WORST_UNEMPLOYMENT = 0.2; // nothing left for work from here on
 const FIRE = 30; // lost while the house is being repaired
-const COLD = 15; // and in a winter without firewood
+export const MOOD_COLD = 15; // and in a winter without firewood
 const FESTIVAL = 10;
 
 // Everything moodOf looks up, once for all homes.
@@ -33,7 +33,7 @@ export function moodOf(city, home, survey = surveyMood(city)) {
     ['shows', 10, survey.arena || has.has('theater') ? 10 : 0]
   ];
   const score = parts.reduce((sum, [, , points]) => sum + points, 0)
-    - (home.fire ? FIRE : 0) - (survey.cold ? COLD : 0) + (survey.festival ? FESTIVAL : 0);
+    - (home.fire ? FIRE : 0) - (survey.cold ? MOOD_COLD : 0) + (survey.festival ? FESTIVAL : 0);
   const lacks = parts.map(([key, most, points]) => ({ key, lost: most - points })).filter(({ lost }) => lost >= 5)
     .sort((a, b) => b.lost - a.lost).map(({ key }) => key);
   return {

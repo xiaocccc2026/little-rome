@@ -44,6 +44,22 @@ function monthsUntilEmpty(city, stock, netAt, usualShortfall) {
   return usualShortfall > 0 ? SETTLEMENTS_AHEAD + left / usualShortfall : Infinity;
 }
 
+// Sacks of wheat a ship could really bring this month, money-wise
+// (#179): the treasury plus what the same ship pays for the goods it
+// takes away, since sales settle before purchases (src/harbour.js).
+// Bonuses on sales are left out, so this never promises more than the
+// plain prices bring. A city with no money and nothing to sell can
+// afford none, however full a load the automatic wheat wants.
+export function wheatSacksAffordable(city) {
+  const sales = Object.entries(GOODS).reduce((sum, [good, { way, price, quota }]) => {
+    const order = city.harbour.orders[good];
+    if (way !== 'sell' || !order.on) return sum;
+    const sold = Math.max(0, Math.min(order.amount, quota, Math.floor(city.stock[good] - (order.keep ?? 0))));
+    return sum + sold * price;
+  }, 0);
+  return Math.floor((Math.max(0, city.denarii) + sales) / GOODS.wheat.price);
+}
+
 // Rations a month the carts bring (the grain town, src/neighbours.js).
 // Written from the same numbers the carts themselves use.
 const foodByRoad = (city) => Object.entries(ROUTES).reduce((sum, [id, route]) => {
@@ -69,21 +85,32 @@ export function foodOutlook(city, lost = 0) {
   const { produced: grown, eaten } = foodPerMonth(city);
   const produced = grown - lost;
   const { on, amount } = city.harbour.orders.wheat;
-  const byShip = on ? amount * RATIONS_PER_SACK * scenarioOf(city).ships : 0;
+  const ships = scenarioOf(city).ships;
+  // What a ship can really unload (#179): no more than the city can pay
+  // for, and no more than the granary has room for, exactly as the
+  // trade itself is capped (src/harbour.js). Counting a full load for
+  // a city with no money hid the warning until the granary was empty.
+  const affordable = wheatSacksAffordable(city);
+  const room = Math.max(0, Math.floor((GRANARY_CAPACITY - city.foodStock) / RATIONS_PER_SACK));
+  const manualSacks = on ? Math.min(amount, GOODS.wheat.quota) : 0;
+  const byShip = Math.min(manualSacks, affordable, room) * RATIONS_PER_SACK * ships;
   const bought = byShip + foodByRoad(city);
   const baseShortfall = eaten - produced - bought;
   const baseMonths = monthsUntilEmpty(city, city.foodStock,
     (factor) => produced * factor + bought - eaten, baseShortfall);
-  const autoSacks = autoWheatSacks(city, baseMonths);
-  const auto = Math.max(0, autoSacks * RATIONS_PER_SACK * scenarioOf(city).ships - byShip);
+  const autoSacks = Math.min(autoWheatSacks(city, baseMonths), affordable, room);
+  const auto = Math.max(0, autoSacks * RATIONS_PER_SACK * ships - byShip);
   const shortfall = baseShortfall - auto;
-  // What the automatic wheat is committed to bring once it starts, even
+  // What the ship is committed to bring once it starts (the automatic
+  // wheat, or the player's own order), even
   // while the granary is still full enough that it has not started: the
   // advisor and newcomers judge the city by that, not by this month.
-  const committed = city.harbour.autoWheat
-    ? Math.max(0, GOODS.wheat.quota * RATIONS_PER_SACK * scenarioOf(city).ships - byShip) : 0;
+  // Money caps it (a broke city is not being saved), granary room does
+  // not: by the time it starts, eating has made the room.
+  const committedSacks = Math.min(city.harbour.autoWheat ? GOODS.wheat.quota : manualSacks, affordable);
+  const committed = Math.max(0, committedSacks * RATIONS_PER_SACK * ships - byShip);
   return {
-    produced, eaten, bought, auto, autoSacks,
+    produced, eaten, bought, auto, autoSacks, affordable,
     baseShortfall, baseMonths, shortfall, committedShortfall: baseShortfall - committed,
     months: monthsUntilEmpty(city, city.foodStock,
       (factor) => produced * factor + bought + auto - eaten, shortfall)
@@ -96,7 +123,7 @@ export function foodOutlook(city, lost = 0) {
 // covering that is never reduced: the ship takes the larger of the two
 // (src/harbour.js), and `auto` above only counts the part beyond it.
 // Money and granary room still cap what really changes hands, exactly as
-// for a manual order.
+// for a manual order; the estimate above counts only that capped part.
 export function autoWheatSacks(city, baseMonths = foodOutlook(city).baseMonths) {
   return city.harbour.autoWheat && baseMonths < FOOD_WARNING_MONTHS ? GOODS.wheat.quota : 0;
 }

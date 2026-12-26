@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { gardenTiles, houseArt, housePlace } from '../src/city-art.js';
 import { restoreCity, serializeCity } from '../src/city-save.js';
 import { detailsOf } from '../src/details.js';
+import { villaFountainAdvice } from '../src/guidance.js';
+import { moodOf } from '../src/mood.js';
 import { createGameState, populationOf, settleCityMonth } from '../src/game-state.js';
 import { takenTiles } from '../src/orders.js';
 import { VILLA, advanceVillas, gardenFor, villaDone, villaInfo, villaLacks, villasOf } from '../src/villa.js';
@@ -154,4 +156,41 @@ test('the card says who lives there and why it could grow', () => {
   const keys = lines.map(({ key }) => key);
   assert.ok(keys.includes('villaWho') || keys.includes('villaHome'), keys.join(','));
   assert.ok(keys.includes('villaWhy'), keys.join(','));
+});
+
+test('a winter without firewood does not take the villa away (#175)', () => {
+  const city = caredCity();
+  // No school or library: contentment 85 in the warm months, 70 in a
+  // cold winter -- under the line only because of the cold.
+  city.buildings = city.buildings.filter(({ kind }) => !['school', 'library'].includes(kind));
+  days(city, VILLA.readyDays + VILLA.buildDays);
+  const [home] = city.residences;
+  assert.ok(villaDone(home));
+  assert.equal(moodOf(city, home).score, 85);
+  city.gameDay = 271; // first day of winter, no firewood bought
+  assert.equal(moodOf(city, home).score, 70);
+  assert.ok(villaLacks(city, home).includes('mood'));
+  days(city, 89); // the whole winter, longer than the sixty days
+  assert.ok(villaDone(home), 'still a villa at winter\'s end');
+  assert.equal(home.villa.lack, 0, 'cold days never counted');
+  // A lack that is not the cold still counts, winter or not.
+  city.buildings.filter(({ kind }) => kind === 'fountain').forEach((one) => { one.wet = false; });
+  days(city, VILLA.lackDays);
+  assert.equal(home.villa, undefined, 'sixty days without a fountain and it goes');
+});
+
+test('the advisor mentions the fountain once, when money is spare (#175)', () => {
+  const city = caredCity();
+  city.buildings = city.buildings.filter(({ kind }) => kind !== 'fountain');
+  const search = { choices: (kind) => kind === 'aqueduct' ? [{ tiles: [[10, 3]] }] : [{}] };
+  city.denarii = 100;
+  assert.equal(villaFountainAdvice(city, search), null, 'not while money is tight');
+  city.denarii = 10000;
+  const advice = villaFountainAdvice(city, search);
+  assert.equal(advice.key, 'villaFountain');
+  assert.equal(advice.order, 'fountain');
+  city.buildings.push({ kind: 'fountain', x: 10, y: 4, wet: false, complete: true, workersRequired: 4, workersAssigned: 4, monthlyMaintenance: 1, access: [10, 5] });
+  const water = villaFountainAdvice(city, search);
+  assert.equal(water.key, 'villaAqueduct', 'a dry fountain is not asked for again; its water is');
+  assert.equal(water.order, 'aqueduct');
 });
