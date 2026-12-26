@@ -36,10 +36,10 @@ test('the ship helps once: full already, or no money for it, and the advisor is 
   assert.match(foodWarning(full).key, /Ask$/);
   const poor = hungry(1.5);
   poor.denarii = 10;
-  assert.equal(foodWarning(poor).key, 'foodLowAsk');
+  assert.equal(foodWarning(poor).key, 'foodLowNoMoney', 'no money for a full load: it says so (#179)');
 });
 
 test('every warning has its words, and one month is one month', () => {
-  for (const locale of Object.keys(translations)) for (const state of ['Low', 'Soon', 'Gone']) for (const act of ['Buy', 'Ask']) assert.ok(translations[locale][`food${state}${act}`], `${locale} ${state}${act}`);
+  for (const locale of Object.keys(translations)) for (const state of ['Low', 'Soon', 'Gone']) for (const act of ['Buy', 'Ask', 'NoMoney']) assert.ok(translations[locale][`food${state}${act}`], `${locale} ${state}${act}`);
   assert.match(counted('en', translations.en.foodLowAsk.replace('{count}', 1)), /1 month /);
 });

@@ -427,14 +427,18 @@ const shortfallOf = (city, lost = 0) => foodOutlook(city, lost).committedShortfa
 // button asks the advisor instead of offering the same load twice.
 export const FOOD_WARNING = FOOD_WARNING_MONTHS;
 export function foodWarning(city) {
-  const { months: left } = foodOutlook(city);
+  const { months: left, affordable } = foodOutlook(city);
   if (left >= FOOD_WARNING) return null;
   const { on, amount } = city.harbour.orders.wheat;
   const { quota, price } = GOODS.wheat;
   const buy = !city.harbour.autoWheat && (!on || amount < quota) && city.denarii >= quota * price ? quota : 0;
   const months = Math.floor(left);
   const state = city.foodStock <= 0 ? 'Gone' : months < 1 ? 'Soon' : 'Low';
-  return { key: `food${state}${buy ? 'Buy' : 'Ask'}`, months, buy };
+  // Cannot pay for a full load (#179): say so plainly, so the player
+  // knows earning comes first instead of waiting for a ship that
+  // would bring less than the warning used to promise.
+  const suffix = buy ? 'Buy' : affordable < quota ? 'NoMoney' : 'Ask';
+  return { key: `food${state}${suffix}`, months, buy };
 }
 // Would everyone still eat with these things gone (#104)?
 const RATIONS_OF = { farm: FOOD.farm, 'vegetable-farm': FOOD.vegetableFarm };
@@ -657,7 +661,7 @@ function ratingAdvice(city, search) {
 
 // A fine home on its way to a villa (#175), said only when nothing
 // presses: it cannot be ordered, only left room and looked after.
-function villaAdvice(city) {
+export function villaAdvice(city) {
   const survey = surveyVillas(city);
   for (const home of city.residences) {
     if (home.level < 7) continue;
@@ -669,6 +673,38 @@ function villaAdvice(city) {
     }
   }
   return null;
+}
+
+// The villa steps that can be ordered (#175): a finest home with no
+// fountain looking after it, in a city with money to spare. First the
+// fountain itself, then the aqueduct water it needs to count; each is
+// asked for once, while none stands or is being built. The garden
+// ground is named in the same breath, because that is the other thing
+// every fine home was missing. Not while saving for the arch, as with
+// the guild crafts.
+const VILLA_SPARE = 1500;
+export function villaFountainAdvice(city, search) {
+  if (['marble', 'fullPurse', 'arch'].includes(currentGoal(city)?.id)) return null;
+  if (city.denarii < ORDER_COSTS.fountain + VILLA_SPARE) return null;
+  const survey = surveyVillas(city);
+  const waiting = city.residences.some((home) => home.level >= 7 && home.residents > 0 && !home.villa
+    && villaInfo(city, home, survey).lacks.includes('fountain'));
+  if (!waiting) return null;
+  const fountain = city.buildings.some(({ kind }) => kind === 'fountain')
+    || city.projects.some(({ kind }) => kind === 'fountain');
+  if (!fountain) {
+    return !lacks(city, 'fountain') && search.choices('fountain').length
+      ? { key: 'villaFountain', params: {}, order: 'fountain' } : null;
+  }
+  const dry = city.buildings.filter(({ kind, wet }) => kind === 'fountain' && !wet);
+  const aqueduct = city.projects.some(({ kind }) => kind === 'aqueduct');
+  if (!dry.length || aqueduct || lacks(city, 'aqueduct')) return null;
+  // Only a line that actually ends beside that fountain: aqueduct
+  // plans also serve thirsty bathhouses, and ordering those would
+  // spend the city's money without watering the villa's fountain.
+  const reaches = search.choices('aqueduct').findIndex(({ tiles }) => tiles.some(([x, y]) =>
+    dry.some((one) => Math.abs(one.x - x) + Math.abs(one.y - y) === 1)));
+  return reaches >= 0 ? { key: 'villaAqueduct', params: {}, order: 'aqueduct', turn: reaches } : null;
 }
 
 // Nothing to order: say what the city is waiting for (#45).
@@ -883,6 +919,8 @@ function mostUrgent(city, search) {
     const advice = jobAdvice(city, search, Math.round(unemployment * 100), false);
     if (advice.order || advice.demolish) return advice;
   }
+  const villaFountain = villaFountainAdvice(city, search);
+  if (villaFountain) return villaFountain;
   if (wanted === 'housing' && (vacant < 150 || goal.id === 'firstHouse')) {
     const housing = towardGoal();
     if (housing) return goal.id === 'firstHouse' ? { ...housing, key: 'firstHouse' } : housing;

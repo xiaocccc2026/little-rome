@@ -16,7 +16,7 @@
 // lacked its care. `home.villaReady` counts the 30 good days.
 import { TREES, gardenTiles, villaDone } from './city-art.js';
 import { MAX_HOUSE_LEVEL } from './housing.js';
-import { moodOf, surveyMood } from './mood.js';
+import { MOOD_COLD, moodOf, surveyMood } from './mood.js';
 import { ORDER_SPECS, isInsideWalls, takenTiles } from './orders.js';
 import { riverKind } from './pixel-art.js';
 import { servicesOf } from './services.js';
@@ -78,6 +78,17 @@ export function gardenFor(city, home, survey = surveyVillas(city)) {
 const caredFor = (city, home, survey) => home.level >= MAX_HOUSE_LEVEL && home.residents > 0 && !home.fire
   && villaLacks(city, home, survey).filter((lack) => lack !== 'garden').length === 0;
 
+// A winter without firewood makes people less content, and the card
+// promises homes do not get worse for it (#175): if the cold is the
+// only reason the mood is under the line, the day does not count
+// towards the sixty that take the villa away. Any other lack, or a
+// mood that would be under the line anyway, still counts.
+const coldOnly = (city, home, survey) => {
+  const lacks = villaLacks(city, home, survey).filter((lack) => lack !== 'garden');
+  if (lacks.length !== 1 || lacks[0] !== 'mood' || !survey.mood.cold) return false;
+  return moodOf(city, home, survey.mood).score + MOOD_COLD >= VILLA.mood;
+};
+
 // One day of villas. Returns what happened: [{ type, home }] with type
 // 'villa-started', 'villa-done' or 'villa-gone'.
 export function advanceVillas(city) {
@@ -93,7 +104,8 @@ export function advanceVillas(city) {
       continue;
     }
     if (villaDone(home)) {
-      home.villa.lack = caredFor(city, home, survey) ? 0 : (home.villa.lack ?? 0) + 1;
+      home.villa.lack = caredFor(city, home, survey) ? 0
+        : coldOnly(city, home, survey) ? (home.villa.lack ?? 0) : (home.villa.lack ?? 0) + 1;
       if (home.villa.lack >= VILLA.lackDays) {
         const tiles = gardenTiles(home);
         delete home.villa;

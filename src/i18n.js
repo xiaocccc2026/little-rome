@@ -376,7 +376,7 @@ export const translations = {
     about_arena: '羅馬人最愛的地方。給一百個人工作，大辦節慶時坐滿觀眾。', about_aqueduct: '把水引進城裡。水從城北的水源來，中間不能斷。', about_fountain: '旁邊有水道橋就有水，走遠一點的人家也喝得到。',
     badge_arena: '競技場', badgeHow_arena: '蓋好競技場', badge_lighthouse: '河口燈塔', badgeHow_lighthouse: '蓋好河邊的燈塔', badge_circus: '大賽車場', badgeHow_circus: '蓋好城東的大賽車場', badge_villa: '貴族別墅', badgeHow_villa: '讓一間最好的住宅擴成有花園的別墅',
     villa: '貴族別墅', villaBuildingTitle: '貴族別墅（擴建中）', villaStarted: '有一間大宅開始擴建花園別墅了，圍籬都搭起來了。', villaDone: '貴族別墅蓋好了！中庭有水池，稅也多收三成。', villaGone: '有一座別墅沒人照顧，退回大宅，花園變回草地。',
-    advice_villaBuilding: '有一間大宅正在擴成別墅，還要 {days} 天。', advice_villaReady: '有一間大宅什麼都不缺，連續 {of} 天都好就會擴成別墅，現在 {days} 天。', advice_villaGarden: '有一間大宅只差花園的地：旁邊三格要空著，不能有路、樹、裝飾或建築。',
+    advice_villaBuilding: '有一間大宅正在擴成別墅，還要 {days} 天。', advice_villaReady: '有一間大宅什麼都不缺，連續 {of} 天都好就會擴成別墅，現在 {days} 天。', advice_villaGarden: '有一間大宅只差花園的地：旁邊三格要空著，不能有路、樹、裝飾或建築。', advice_villaFountain: '有一間大宅可以往貴族別墅長，只差噴水池照顧：蓋一座噴水池、接上水道橋的水，旁邊三格空地也留著，不要蓋東西。', advice_villaAqueduct: '噴水池蓋好了但還沒有水：把水道橋接過來，大宅旁邊三格空地也留著，別墅才長得出來。',
     badge_arch: '凱旋門',
     badgeHow_arch: '蓋好凱旋門',
     postcard: '明信片', cardMake: '做明信片', cardWhole: '整座城', cardHere: '現在看到的地方', cardWide: '橫式', cardTall: '直式', cardDay: '白天', cardNight: '夜晚', cardName: '城市名字', cardNameNone: '可以留空', cardDownload: '下載', cardShare: '分享', cardWait: '正在畫…', cardPrivate: '圖只存在你的裝置上，不會上傳。', cardFailed: '這次沒有畫成，再試一次。', cardFacts: '建城第 {year} 年 · {people} 人 · {season}',
@@ -825,7 +825,7 @@ export const translations = {
     about_arena: 'The place Romans love best. It gives work to a hundred, and fills up at a grand festival.', about_aqueduct: 'Leads water into the city from the spring in the north. One gap and it stops.', about_fountain: 'Runs with an aqueduct beside it, and serves homes further off than a well.',
     badge_arena: 'The arena', badgeHow_arena: 'Finish the arena', badge_lighthouse: 'The lighthouse', badgeHow_lighthouse: 'Finish the lighthouse by the river', badge_circus: 'The great circus', badgeHow_circus: 'Finish the circus east of the walls', badge_villa: 'A noble villa', badgeHow_villa: 'Let a finest home grow into a villa with a garden',
     villa: 'Noble villa', villaBuildingTitle: 'Noble villa (building)', villaStarted: 'A great house is growing into a garden villa. The fence is up.', villaDone: 'The noble villa is finished! A pool in the court, and three tenths more tax.', villaGone: 'A villa lost its care and is a great house again; the garden is grass.',
-    advice_villaBuilding: 'A great house is growing into a villa, {days} days to go.', advice_villaReady: 'A great house wants for nothing. {of} good days in a row and it grows into a villa; {days} so far.', advice_villaGarden: 'A great house only wants garden ground: the three tiles beside it must stay empty, with no road, tree, decoration or building.',
+    advice_villaBuilding: 'A great house is growing into a villa, {days} days to go.', advice_villaReady: 'A great house wants for nothing. {of} good days in a row and it grows into a villa; {days} so far.', advice_villaGarden: 'A great house only wants garden ground: the three tiles beside it must stay empty, with no road, tree, decoration or building.', advice_villaFountain: 'A great house could grow into a noble villa, but no fountain looks after it: build a fountain, bring it aqueduct water, and keep the three tiles beside the house empty.', advice_villaAqueduct: 'The fountain stands but has no water yet: bring the aqueduct to it, and keep the three tiles beside the great house empty, so the villa can grow.',
     badge_arch: 'The triumphal arch',
     badgeHow_arch: 'Finish the triumphal arch',
     postcard: 'Postcard', cardMake: 'Make a postcard', cardWhole: 'Whole city', cardHere: 'This view', cardWide: 'Wide', cardTall: 'Tall', cardDay: 'Day', cardNight: 'Night', cardName: 'City name', cardNameNone: 'May stay empty', cardDownload: 'Download', cardShare: 'Share', cardWait: 'Drawing…', cardPrivate: 'The picture stays on your device. Nothing is uploaded.', cardFailed: 'That did not work. Please try again.', cardFacts: 'Year {year} · {people} people · {season}',
@@ -1261,7 +1261,7 @@ export const translations = {
     about_arena: 'ローマ人がいちばん好きな場所。百人に仕事があり、盛大な祭りでは満員になります。', about_aqueduct: '町の北の水源から水を引きます。途中が切れると止まります。', about_fountain: 'となりに水道橋があれば水が出ます。井戸より遠くの家まで届きます。',
     badge_arena: '闘技場', badgeHow_arena: '闘技場を完成させる', badge_lighthouse: '灯台', badgeHow_lighthouse: '川辺の灯台を完成させる', badge_circus: '大競技場', badgeHow_circus: '城壁の東の大競技場を完成させる', badge_villa: '貴族の別荘', badgeHow_villa: 'いちばん良い家を庭のある別荘に広げる',
     villa: '貴族の別荘', villaBuildingTitle: '貴族の別荘（増築中）', villaStarted: '大きな家が庭のある別荘への増築を始めました。囲いができています。', villaDone: '貴族の別荘が完成しました！中庭に池があり、税も3割増しです。', villaGone: '別荘の世話が行き届かず、大きな家に戻りました。庭は草地です。',
-    advice_villaBuilding: '大きな家が別荘に増築中です。あと {days} 日です。', advice_villaReady: '大きな家は何も不足していません。{of} 日続けて良ければ別荘に広がります。今 {days} 日です。', advice_villaGarden: '大きな家に足りないのは庭の土地だけです。隣の3マスを空けておきましょう。道・木・飾り・建物は置けません。',
+    advice_villaBuilding: '大きな家が別荘に増築中です。あと {days} 日です。', advice_villaReady: '大きな家は何も不足していません。{of} 日続けて良ければ別荘に広がります。今 {days} 日です。', advice_villaGarden: '大きな家に足りないのは庭の土地だけです。隣の3マスを空けておきましょう。道・木・飾り・建物は置けません。', advice_villaFountain: '大きな家が貴族の別荘に広がれそうです。噴水の世話が足りません。噴水を建てて水道橋の水を引き、家の隣の3マスは空けておきましょう。', advice_villaAqueduct: '噴水は建ちましたが、まだ水がありません。水道橋を引いてきて、大きな家の隣の3マスも空けておきましょう。別荘が広がれるようになります。',
     badge_arch: '凱旋門',
     badgeHow_arch: '凱旋門を完成させる',
     postcard: '絵はがき', cardMake: '絵はがきを作る', cardWhole: '町ぜんぶ', cardHere: '今見ている所', cardWide: '横', cardTall: '縦', cardDay: '昼', cardNight: '夜', cardName: '町の名前', cardNameNone: 'なくてもかまいません', cardDownload: 'ダウンロード', cardShare: '共有', cardWait: '描いています…', cardPrivate: '絵はこの端末にだけ残り、アップロードされません。', cardFailed: 'うまく描けませんでした。もう一度お試しください。', cardFacts: '建設 {year} 年目 · {people} 人 · {season}',
@@ -1345,16 +1345,19 @@ const FOOD_WARNING = {
   'zh-TW': {
     foodLowBuy: '糧食只剩 {count} 個月 · 按這裡買小麥，每船 {amount} 袋', foodSoonBuy: '糧食這個月就會吃完 · 按這裡買小麥，每船 {amount} 袋', foodGoneBuy: '糧倉空了 · 按這裡買小麥，每船 {amount} 袋',
     foodLowAsk: '糧食只剩 {count} 個月 · 按這裡問顧問', foodSoonAsk: '糧食這個月就會吃完 · 按這裡問顧問', foodGoneAsk: '糧倉空了 · 按這裡問顧問',
+    foodLowNoMoney: '糧食只剩 {count} 個月 · 錢不夠買小麥，先賺錢', foodSoonNoMoney: '糧食這個月就會吃完 · 錢不夠買小麥，先賺錢', foodGoneNoMoney: '糧倉空了 · 錢不夠買小麥，先賺錢',
     foodSlow: '時間先慢下來'
   },
   en: {
     foodLowBuy: 'Food for {count} months · buy wheat, {amount} sacks a ship', foodSoonBuy: 'Food runs out this month · buy wheat, {amount} sacks a ship', foodGoneBuy: 'The granary is empty · buy wheat, {amount} sacks a ship',
     foodLowAsk: 'Food for {count} months · ask your advisor', foodSoonAsk: 'Food runs out this month · ask your advisor', foodGoneAsk: 'The granary is empty · ask your advisor',
+    foodLowNoMoney: 'Food for {count} months · not enough money for wheat, earn first', foodSoonNoMoney: 'Food runs out this month · not enough money for wheat, earn first', foodGoneNoMoney: 'The granary is empty · not enough money for wheat, earn first',
     foodSlow: 'time slows down'
   },
   ja: {
     foodLowBuy: '食料はあと{count}か月 · 小麦を買う（1隻{amount}袋）', foodSoonBuy: '食料は今月でなくなります · 小麦を買う（1隻{amount}袋）', foodGoneBuy: '穀物庫が空です · 小麦を買う（1隻{amount}袋）',
     foodLowAsk: '食料はあと{count}か月 · 顧問に聞く', foodSoonAsk: '食料は今月でなくなります · 顧問に聞く', foodGoneAsk: '穀物庫が空です · 顧問に聞く',
+    foodLowNoMoney: '食料はあと{count}か月 · 小麦を買うお金が足りません。まず稼ぎましょう', foodSoonNoMoney: '食料は今月でなくなります · 小麦を買うお金が足りません。まず稼ぎましょう', foodGoneNoMoney: '穀物庫が空です · 小麦を買うお金が足りません。まず稼ぎましょう',
     foodSlow: '時間がゆっくり進みます'
   }
 };
