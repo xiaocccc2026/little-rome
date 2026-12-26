@@ -64,7 +64,7 @@ const start = (volumes) => {
 
 test('every name the game calls has a sound, and every sound is called', () => {
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  const called = new Set([...main.matchAll(/sound\.play\(([^)]*)\)/g)].flatMap(([, inside]) => [...inside.matchAll(/'(\w+)'/g)].map(([, name]) => name)).filter((name) => name !== 'x'));
+  const called = new Set([...main.matchAll(/(?:sound\.play|playSeen)\(([^)]*)\)/g)].flatMap(([, inside]) => [...inside.matchAll(/'(\w+)'/g)].map(([, name]) => name)).filter((name) => name !== 'x'));
   assert.deepEqual([...called].sort(), [...EFFECT_NAMES].sort());
   for (const notes of Object.values(EFFECTS)) {
     assert.ok(endOf(notes) <= 1.2);
