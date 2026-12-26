@@ -1,9 +1,10 @@
-// The city hall (#116): the letter from the Senate on top, the three
-// policies under it. Plain DOM; the rules are in src/senate.js and
+// The city hall (#116): the letter from the Senate on top, the
+// craftsmen's academy (#150), then the three policies. Plain DOM; the rules are in src/senate.js and
 // src/policies.js. The buttons stay the same ones while the city redraws
 // its numbers every day, so a tap never falls between two.
 import { CHOICES, POLICIES, POLICY_IDS, choosePolicy } from './policies.js';
 import { answerLetter, progressOf, rewardOf, sendGoods, settleTask } from './senate.js';
+import { CRAFTS, CRAFT_IDS, beginCraft, isOpen, refusal } from './guild.js';
 
 // "Send 300 rations of grain to Rome": the words of a letter or a task.
 export const commissionText = ({ id, amount, good, kind }, { t, fill }) =>
@@ -53,6 +54,48 @@ export function createCityHallSheet({ sheet, city, t, fill, onOpen, onChange }) 
     onChange(kept ? kept.type : 'senateSent', { count: kept ? kept.count : count });
   });
 
+  // The academy (#150): six crafts, one button each. The buttons stay
+  // the same ones while the days go by, like the policies below.
+  const guildBox = element('section', sheet, 'hall-guild');
+  const guildTitle = element('b', guildBox);
+  const guildText = element('p', guildBox);
+  const craftRows = CRAFT_IDS.map((id) => {
+    const row = element('div', guildBox, 'hall-craft');
+    row.dataset.craft = id;
+    const words = element('div', row, 'hall-craft-words');
+    const name = element('b', words);
+    const gain = element('small', words);
+    const why = element('small', words, 'hall-craft-why');
+    const button = element('button', row);
+    button.addEventListener('click', () => {
+      if (!beginCraft(city, id)) return;
+      render();
+      onChange('guildBegun', { craft: t(`craft_${id}`), days: CRAFTS[id].days });
+    });
+    return { id, name, gain, why, button };
+  });
+  function renderGuild() {
+    const { known, learning } = city.guild ?? { known: [], learning: null };
+    guildTitle.textContent = t('guildTitle');
+    guildText.textContent = learning
+      ? fill('guildLearning', { craft: t(`craft_${learning.id}`), days: learning.left })
+      : isOpen(city) ? t('guildAbout') : t('guildClosed');
+    for (const { id, name, gain, why, button } of craftRows) {
+      const craft = CRAFTS[id];
+      name.textContent = t(`craft_${id}`);
+      gain.textContent = t(`craftGain_${id}`);
+      const no = refusal(city, id);
+      why.textContent = learning?.id === id ? ''
+        : no === 'after' ? fill('guildNot_after', { craft: t(`craft_${craft.after}`) })
+          : no && no !== 'known' ? fill(`guildNot_${no}`, { cost: craft.cost }) : '';
+      button.textContent = known.includes(id) ? t('guildKnown')
+        : learning?.id === id ? fill('guildLearningDays', { days: learning.left })
+          : fill('guildLearn', { cost: craft.cost, days: craft.days });
+      button.disabled = Boolean(no);
+      button.setAttribute('aria-pressed', String(known.includes(id) || learning?.id === id));
+    }
+  }
+
   const rows = POLICY_IDS.map((id) => {
     const box = element('section', sheet, 'hall-policy');
     box.dataset.policy = id;
@@ -92,6 +135,7 @@ export function createCityHallSheet({ sheet, city, t, fill, onOpen, onChange }) 
     title.textContent = t('cityHall');
     closeButton.setAttribute('aria-label', t('close'));
     renderLetter();
+    renderGuild();
     for (const { id, name, group, choices, text, when } of rows) {
       const { now, next } = city.policies;
       name.textContent = t(`policy_${id}`);
