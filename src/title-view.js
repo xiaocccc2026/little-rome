@@ -43,6 +43,8 @@ export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, 
     goFacts.textContent = line ?? '';
     goFacts.hidden = !line;
     story.textContent = t(line ? 'openStory' : 'openFree');
+    go.dataset.action = line ? 'continue' : 'story';
+    story.dataset.action = line ? 'story' : 'free';
     fresh.textContent = t('openNew');
     fresh.hidden = !line;
     cities.textContent = t('places');
