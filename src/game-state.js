@@ -69,9 +69,11 @@ function startingRoads() {
 }
 
 // Starting residences: [x, y, residents]. Nine occupied houses hold
-// the starting 186 people; the rest are empty plots immigrants fill.
-// `total` spreads that many people over the same nine houses instead.
-function startingResidences(total = null) {
+// the starting people (186 in the old town, 60 on the road to Rome
+// since #164); the rest are empty plots immigrants fill. `total`
+// spreads that many people over the same nine houses instead, and
+// `maxLevel` caps how fine any starting home may look.
+function startingResidences(total = null, maxLevel = Infinity) {
   const homes = [
     [3,5,21],[4,4,21],[6,5,21],[7,4,21],[3,7,21],
     [4,8,20],[6,8,20],[7,7,20],[8,3,21],
@@ -85,7 +87,7 @@ function startingResidences(total = null) {
   const lived = homes.filter(([, , residents]) => residents > 0).length;
   return homes.map(([x, y, usual], index) => {
     const residents = total === null || usual === 0 ? usual : Math.floor(total / lived) + (index < total % lived ? 1 : 0);
-    const level = startingHouseLevel({ x, y });
+    const level = Math.min(maxLevel, startingHouseLevel({ x, y }));
     return { x, y, residents, capacity: capacityOf({ level }), level, workersRecruited: 0, buildersAssigned: 0 };
   });
 }
@@ -117,6 +119,10 @@ function createGameState(scenario = 'road') {
   if (!start) throw new RangeError(`Unknown start: ${scenario}`);
   const city = {
     scenario,
+    // The first-ten-minutes opening (#164), new road cities only. Null in
+    // every other start and in a save from before it, so an old city keeps
+    // its festivals and is never sent back through the opening.
+    opening: scenario === 'road' ? 'firstTen' : null,
     difficulty: 'usual', // src/difficulty.js
     name: '', // what the player calls it (#76)
     denarii: start.denarii,
@@ -133,7 +139,7 @@ function createGameState(scenario = 'road') {
     foodStock: start.food,
     lastSettlement: null,
     roads: startingRoads(),
-    residences: startingResidences(start.residents),
+    residences: startingResidences(start.residents, start.maxHouseLevel),
     buildings: startingBuildings().filter(({ kind }) => start.theater || kind !== 'theater'),
     walls: start.walls ? startingWalls() : [],
     spring: [...SPRING], // where the water comes from (src/aqueduct.js)

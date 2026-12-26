@@ -48,6 +48,8 @@ const isPlaced = (item) => item && Number.isInteger(item.x) && Number.isInteger(
 function upgradeOldState(old) {
   if (!Number.isFinite(old.funds) || !isAmount(old.population)) fail('funds or population');
   const city = createGameState();
+  city.opening = null; // an old save is an old city (#164), with its old homes
+  for (const home of city.residences) { home.level = startingHouseLevel(home); home.capacity = capacityOf(home); }
   city.denarii = old.funds;
   if (old.speed !== undefined) city.speedScale = old.speed;
   if (old.paused !== undefined) city.paused = old.paused;
@@ -100,6 +102,10 @@ export function restoreCity(saved) {
     }
   }
   if (!SCENARIO_IDS.includes(state.scenario) || !DIFFICULTY_IDS.includes(state.difficulty)) fail('scenario'); // none before v0.2.76: the first start
+  // None before #164: an old city, not a new opening. The fresh defaults
+  // above would otherwise lend it the new start's festival rule.
+  if (!('opening' in saved)) state.opening = null;
+  if (state.opening !== null && state.opening !== 'firstTen') fail('opening');
   if (!Number.isFinite(state.denarii)) fail('money');
   if (!SPEEDS.includes(state.speedScale) || typeof state.paused !== 'boolean') fail('speed');
   if (!Number.isInteger(state.gameDay) || state.gameDay < 1 || !isAmount(state.elapsedGameSeconds)) fail('date');

@@ -1,6 +1,6 @@
 // Browser check: open the game in headless Chrome, fail if the loading
 // screen never goes away, the console reports errors, or (at 5x speed)
-// nobody moves in and population stays at the starting 186. No dependencies:
+// nobody moves in and population stays at the starting 60. No dependencies:
 // talks to Chrome over the DevTools protocol with Node's built-in WebSocket.
 //
 // Usage:
@@ -169,7 +169,7 @@ try {
 
     if (vp.name === 'desktop') {
       // The game must actually move, not just load: at 5x an immigrant
-      // should arrive and population should pass the starting 186.
+      // should arrive and population should pass the starting 60.
       await evaluate(`(() => {
         const s = document.getElementById('speed');
         s.value = '5';
@@ -177,8 +177,8 @@ try {
       })()`);
       const grown = await waitFor(async () => {
         const s = await readStats();
-        return s.population > 186 ? s : null;
-      }, 120000, 'population to exceed 186 at 5x');
+        return s.population > 60 ? s : null;
+      }, 120000, 'population to exceed 60 at 5x');
       console.log(`desktop: 5x population ${stats.population} -> ${grown.population}`);
 
       // Every sheet takes the focus, and Escape closes it and gives the
@@ -206,8 +206,8 @@ try {
         // so budget and population have both really moved.
         const settled = await waitFor(async () => {
           const s = await readStats();
-          return s.gameDay > 30 && s.population > 206 && s.budget !== stats.budget ? s : null;
-        }, 480000, 'full month at 5x (gameDay > 30, population > 206, budget changed)');
+          return s.gameDay > 30 && s.population > 80 && s.budget !== stats.budget ? s : null;
+        }, 480000, 'full month at 5x (gameDay > 30, population > 80, budget changed)');
         console.log(`desktop: settled month, population=${settled.population}, budget=${stats.budget} -> ${settled.budget}, date=${settled.date}`);
       }
     }
@@ -238,7 +238,7 @@ if (errors.length) {
   console.error(`browser check FAILED:\n${[...new Set(errors)].join('\n')}`);
   process.exit(1);
 }
-console.log('browser check OK: loading cleared, population grew past 186 at 5x, no console errors (desktop + mobile)');
+console.log('browser check OK: loading cleared, population grew past 60 at 5x, no console errors (desktop + mobile)');
 
 // Installed, offline, updated and cleaned up (#77): this repo only, and
 // not when the run is for pictures.

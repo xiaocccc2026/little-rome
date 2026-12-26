@@ -12,11 +12,11 @@ import { SCENARIOS, SCENARIO_IDS, hasWall, hasWon } from '../src/scenarios.js';
 import { takeEnding } from '../src/titles.js';
 import { playCity } from './play-city.mjs';
 
-test('the first start is the city as it always was', () => {
+test('the first start is the small town of #164', () => {
   const city = createGameState();
   assert.equal(city.scenario, 'road');
   assert.deepEqual(city, createGameState('road'));
-  assert.deepEqual([city.denarii, city.population, city.foodStock > 0, city.walls.length > 0], [2450, 186, true, true]);
+  assert.deepEqual([city.denarii, city.population, city.foodStock > 0, city.walls.length > 0], [2450, 60, true, true]);
   assert.ok(city.buildings.some(({ kind }) => kind === 'theater'));
   assert.equal(goalsOf(city), GOALS);
   assert.equal('sales' in city.harbour, false);

@@ -9,13 +9,17 @@ import { capacityOf, growHouses, homeNeeds, startingHouseLevel, surveyHomes } fr
 const finishMarket = (city) => Object.assign(buildingOf(city, 'market'), { complete: true, progress: 100 });
 const growAll = (city) => { let steps = 0; while (growHouses(city)?.change === 1) steps += 1; return steps; };
 
-test('the city starts centre-out, every home with room to grow', () => {
+test('the city starts small, every home with room to grow', () => {
   const city = createGameState();
   const levels = city.residences.map(({ level }) => level);
-  assert.equal(Math.max(...levels), 5);
+  assert.equal(Math.max(...levels), 1); // level 2 on the screen (#164)
   assert.equal(Math.min(...levels), 0);
-  assert.ok(city.residences.every((home) => home.level === startingHouseLevel(home) && home.capacity === capacityOf(home)));
+  assert.ok(city.residences.every((home) => home.level === Math.min(1, startingHouseLevel(home)) && home.capacity === capacityOf(home)));
   assert.ok(city.residences.every((home) => CITY_ART[houseArt(home)]));
+  // The other starts keep the centre-out town.
+  const port = createGameState('port');
+  assert.equal(Math.max(...port.residences.map(({ level }) => level)), 5);
+  assert.ok(port.residences.every((home) => home.level === startingHouseLevel(home)));
 });
 
 test('homes grow one at a time, the poorest first, until a service is missing', () => {
@@ -64,28 +68,32 @@ test('better houses pay more tax', () => {
 test('goals come one at a time and are ticked off in order', () => {
   const city = createGameState();
   assert.deepEqual(advanceGoals(city), []);
-  assert.equal(currentGoal(city).id, 'firstWell');
-  city.built.well = 1;
-  assert.deepEqual(advanceGoals(city), ['firstWell']);
   assert.equal(currentGoal(city).id, 'firstHouse');
   city.built.housing = 1;
   assert.deepEqual(advanceGoals(city), ['firstHouse']);
-  assert.equal(currentGoal(city).id, 'people250');
+  assert.equal(currentGoal(city).id, 'firstWell');
+  city.built.well = 1;
+  city.built.road = 1;
+  city.population = 160;
+  city.built.bathhouse = 1; // the choice: either one counts
+  assert.deepEqual(advanceGoals(city), ['firstWell', 'firstRoad', 'people100', 'schoolOrBath', 'people150']);
+  assert.equal(currentGoal(city).id, 'firstFarm');
   city.population = 600;
   city.built.farm = 1;
-  buildingOf(city, 'theater').workersAssigned = 8;
-  assert.deepEqual(advanceGoals(city), ['people250', 'firstFarm', 'theaterStaff']);
-  assert.equal(currentGoal(city).id, 'firstSchool');
   city.built.school = 1;
-  city.built.bathhouse = 1;
+  buildingOf(city, 'theater').workersAssigned = 8;
+  assert.deepEqual(advanceGoals(city),
+    ['firstFarm', 'theaterStaff', 'people200', 'firstSchool', 'firstBathhouse', 'people250']);
+  assert.equal(currentGoal(city).id, 'firstLibrary');
+  city.built.school = 1;
   city.built.library = 2;
   city.gameDay = 361;
   city.denarii = -1;
-  assert.deepEqual(advanceGoals(city), ['firstSchool', 'firstBathhouse', 'people400', 'people500', 'firstLibrary'],
+  assert.deepEqual(advanceGoals(city), ['firstLibrary', 'people300', 'people400', 'people500'],
     'winter in debt does not count');
   city.denarii = 5;
-  assert.deepEqual(advanceGoals(city), ['firstWinter']);
-  // Year two keeps going: the new buildings, then better houses.
+  assert.deepEqual(advanceGoals(city), ['firstWinter', 'people600']);
+  // Year two keeps going: better houses, then the new buildings.
   assert.equal(currentGoal(city).id, 'fineHomes');
   city.residences.forEach((home) => { home.level = 7; home.residents = 20; });
   city.built['vegetable-farm'] = 1;
@@ -104,9 +112,13 @@ test('goals come one at a time and are ticked off in order', () => {
 
 test('the advisor reads the numbers and names the order that helps', () => {
   const city = createGameState();
-  assert.deepEqual([adviceFor(city).key, adviceFor(city).order], ['homesWaiting', 'well']);
+  assert.deepEqual([adviceFor(city).key, adviceFor(city).order], ['firstHouse', 'housing']);
+  city.residences.forEach((home) => { if (home.residents > 0) { home.level = 4; home.residents = 28; } }); // homes fine enough to wait for a well, then the market
+  city.goalsMet.push('firstHouse');
+  assert.deepEqual([adviceFor(city).key, adviceFor(city).order], ['firstWell', 'well']); // the opening step names itself (#164)
   city.buildings.push({ kind: 'well', x: 8, y: 2 });
-  city.goalsMet.push('firstWell');
+  city.goalsMet.push('firstWell', 'firstRoad');
+  city.built.road = 1;
   assert.equal(adviceFor(city).key, 'marketSoon');
   finishMarket(city);
   assert.equal(adviceFor(city).key, 'homesWaiting', 'the homes that well does not reach');
@@ -126,8 +138,8 @@ test('the advisor reads the numbers and names the order that helps', () => {
   city.population = 900;
   city.foodStock = 2400;
   city.buildings.push(...Array.from({ length: 3 }, () => ({ kind: 'wheat-farm', x: 0, y: 0 })));
-  assert.deepEqual([adviceFor(city).key, adviceFor(city).order], ['goalNext', 'housing'], 'the first house is the goal');
-  city.goalsMet.push('firstHouse');
+  assert.deepEqual([adviceFor(city).key, adviceFor(city).order], ['homesWaiting', 'school']);
+  city.residences.forEach((home) => { home.level = 1; }); // nothing waited for: the jobless come first
   assert.equal(adviceFor(city).key, 'unemployed');
 });
 

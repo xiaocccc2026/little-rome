@@ -196,7 +196,11 @@ function repay(city, news) {
 function someone(city) {
   const { petitions, events: { day } } = city;
   const luck = new Map(PETITION_IDS.map((id) => [id, roll(petitions)]));
-  const start = Math.floor(roll(petitions) * citizens().length);
+  const rolled = Math.floor(roll(petitions) * citizens().length);
+  // The new opening (#164): the first person to come asking is, as far as
+  // the wish allows, the first named family of the town, so the player
+  // meets somebody they have already seen in the streets.
+  const start = city.opening === 'firstTen' && petitions.asked.length === 0 ? 0 : rolled;
   const people = citizens().map((_, index, all) => (start + index) % all.length)
     .map((person) => ({ person, home: citizenOf(city, person)?.home })).filter(({ home }) => home && !home.fire);
   const wishes = [...PETITION_IDS].sort((a, b) =>

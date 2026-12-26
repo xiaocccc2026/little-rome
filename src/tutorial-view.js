@@ -1,16 +1,16 @@
-// The tutorial on the screen (#68): a small card that says what to do and
-// a frame around the button to press. The steps are in src/tutorial.js.
+// The tutorial on the screen (#68, #164): a small card that says what
+// happens next and a frame around the button to press, where there is
+// one. The steps are in src/tutorial.js.
 import { STEPS, advanceTutorial, currentStep, newTutorial, skipTutorial } from './tutorial.js';
 
 const byId = (id) => document.getElementById(id);
 const MARGIN = 5;
 
-// `orderKind()` is what the order bar is about, or null; `homes` finds a
-// house on the map and tells where it is on the screen.
-export function createTutorial({ app, card, frame, city, t, fill, tutorial, orderKind, homes, onChange, onEnd }) {
+// `orderKind()` is what the order bar is about, or null; `isNight()` says
+// whether the sky has gone dark (or night is switched off).
+export function createTutorial({ app, card, frame, city, t, fill, tutorial, orderKind, isNight, onChange, onEnd }) {
   let state = tutorial;
   let happened = {};
-  let home = null;
   let shown = '';
   let running = false;
 
@@ -29,34 +29,32 @@ export function createTutorial({ app, card, frame, city, t, fill, tutorial, orde
   const words = element('p', card);
 
   const panelOpen = () => !app.classList.contains('panel-collapsed');
-  const isWaiting = () => currentStep(state) === 'house' && city.projects.some(({ kind }) => kind === 'housing');
+  // The order each building step is waiting for; the choice takes either.
+  const WANTED = { house: ['housing'], well: ['well'], road: ['road'], choice: ['school', 'bathhouse'] };
+  const isWaiting = () => (WANTED[currentStep(state)] ?? []).some((kind) => city.projects.some((project) => project.kind === kind));
 
   // The way to an order: open the panel, the tab, the group, the button.
-  function wayToHousing() {
+  function wayToOrder(kind, groupName) {
     if (!panelOpen()) return byId('panel-toggle');
     if (byId('orders-section').hidden) return byId('orders-tab');
-    const group = document.querySelector('#order-groups [data-group="homes"]');
-    return group.getAttribute('aria-pressed') === 'true' ? byId('order-housing') : group;
+    const group = document.querySelector(`#order-groups [data-group="${groupName}"]`);
+    return group.getAttribute('aria-pressed') === 'true' ? byId(`order-${kind}`) : group;
   }
-  // What to press now: an element, a place on the map, or nothing.
+  // What to press now: an element, or nothing while the city does it.
   function target() {
+    const step = currentStep(state);
     const kind = orderKind();
-    switch (currentStep(state)) {
-      case 'advisor': return panelOpen() ? byId('advisors-tab') : byId('panel-toggle');
-      case 'house':
-        if (kind === 'housing') return byId(byId('order-confirm').disabled ? 'order-another' : 'order-confirm');
-        if (kind) return byId('order-cancel');
-        return isWaiting() ? null : wayToHousing();
-      case 'spot':
-        if (kind === 'demolish') return byId('order-cancel');
-        return kind ? byId('order-another') : wayToHousing();
-      case 'look':
-        if (kind) return byId('order-cancel');
-        if (panelOpen() && (window.innerWidth <= 700 || window.innerHeight <= 500)) return byId('panel-toggle');
-        if (!home || !city.residences.includes(home)) home = homes.find();
-        return home && homes.frame(home);
-      case 'speed': return byId('speed');
-      default: return null;
+    if (WANTED[step]) {
+      if (WANTED[step].includes(kind)) return byId(byId('order-confirm').disabled ? 'order-another' : 'order-confirm');
+      if (kind) return byId('order-cancel');
+      if (isWaiting()) return null;
+      const [first] = WANTED[step];
+      return wayToOrder(first, first === 'housing' || first === 'road' ? 'homes' : 'public');
+    }
+    switch (step) {
+      case 'ship': return panelOpen() ? byId('trade') : byId('panel-toggle');
+      case 'paper': return byId('news').hidden ? null : byId('news');
+      default: return null; // petition, festival, night: watch
     }
   }
 
@@ -89,7 +87,7 @@ export function createTutorial({ app, card, frame, city, t, fill, tutorial, orde
     say(count, fill('tutorialCount', { now: STEPS.indexOf(step) + 1, total: STEPS.length }));
     say(skipButton, t('tutorialSkip'));
     say(title, t(`tutor_${step}`));
-    say(words, t(isWaiting() ? 'tutorWait_house' : `tutorText_${step}`));
+    say(words, t(isWaiting() ? `tutorWait_${step}` : `tutorText_${step}`));
   }
 
   function look() {
@@ -97,7 +95,10 @@ export function createTutorial({ app, card, frame, city, t, fill, tutorial, orde
       running = false;
       return;
     }
-    if (panelOpen() && !byId('advisors-section').hidden) happened.advisor = true;
+    // The night step waits for a night around or after the festival, not
+    // one that fell while the player was still building (#164).
+    if (['festival', 'night'].includes(currentStep(state)) && isNight?.()) happened.night = true;
+    if (city.events.card?.type === 'festival') happened.festival = true;
     const next = advanceTutorial(state, city, happened);
     if (next !== state) {
       state = next;
@@ -128,12 +129,11 @@ export function createTutorial({ app, card, frame, city, t, fill, tutorial, orde
       run();
     },
     render,
-    // Something the city does not remember: 'spot' or 'look'.
+    // Something the city does not remember.
     note(what) { if (state.status === 'on') happened[what] = true; },
     replay() {
       state = newTutorial(city);
       happened = {};
-      home = null;
       this.start();
     }
   };

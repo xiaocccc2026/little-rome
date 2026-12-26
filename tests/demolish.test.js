@@ -154,11 +154,11 @@ test('a road the player laid can go, unless something stands on the far side', (
 
 test('people move next door while there is room; only the rest leave', () => {
   const city = createGameState();
-  const home = city.residences.find(({ residents }) => residents === 21);
+  const home = city.residences.find(({ residents }) => residents === 7);
   home.workersRecruited = 5;
   buildingOf(city, 'theater').workersAssigned = 5;
   const plan = demolish(city, [thingOn(city, home.x, home.y)]);
-  assert.deepEqual([plan.moving, plan.leaving, city.population], [21, 0, 186]);
+  assert.deepEqual([plan.moving, plan.leaving, city.population], [7, 0, 60]);
   assert.equal(city.residences.reduce((sum, { workersRecruited }) => sum + workersRecruited, 0), 5);
 
   city.residences.forEach((item) => { item.residents = item.capacity; });
@@ -176,7 +176,8 @@ test('people move next door while there is room; only the rest leave', () => {
 test('a school that goes takes its jobs along and frees its staff', () => {
   const city = roomy();
   const school = build(city, 'school');
-  const home = city.residences.find(({ residents }) => residents > 12);
+  const home = city.residences.find(({ residents }) => residents > 0);
+  home.residents = 20;
   school.workersAssigned = 10;
   home.workersRecruited = 10;
   city.population = 900;

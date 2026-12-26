@@ -24,6 +24,7 @@ const withSeed = (seed) => {
 // A city on day 500 where this wish is on the card, the way it would come.
 function asked(id, change = () => {}) {
   const city = createGameState();
+  city.opening = null; // a city on day 500 is no new opening (#164)
   Object.assign(city, { denarii: 2000, foodStock: 2000, lastSettlement: { taxRevenue: 60, netIncome: 10 } });
   Object.assign(city.events, { day: 500 });
   city.gameDay = 500;

@@ -39,10 +39,18 @@ const homesAt = (level, target) => (city) => [
 const treasury = (target) => (city) => [Math.max(0, city.denarii), target];
 const { marble: ARCH_MARBLE } = ORDER_SPECS.arch;
 export const GOALS = [
-  // A well is quick: the first goal is met within a minute (#57).
-  { id: 'firstWell', order: 'well', progress: built('well', 1) },
+  // The first ten minutes (#164): a house, a well, a road of one's own,
+  // then people and the first choice, a school or a bathhouse. A goal is
+  // never far away, and each one is something the player just did.
   { id: 'firstHouse', order: 'housing', progress: built('housing', 1) },
-  { id: 'people250', order: 'housing', progress: people(250) },
+  { id: 'firstWell', order: 'well', progress: built('well', 1) },
+  { id: 'firstRoad', order: 'road', progress: built('road', 1) },
+  { id: 'people100', order: 'housing', progress: people(100) },
+  {
+    id: 'schoolOrBath', order: 'school',
+    progress: (city) => [Math.min(1, city.built.school + city.built.bathhouse), 1]
+  },
+  { id: 'people150', order: 'housing', progress: people(150) },
   {
     id: 'firstFarm', order: 'farm',
     progress: (city) => [city.foodStock > 0 ? city.built.farm : 0, 1]
@@ -54,12 +62,18 @@ export const GOALS = [
       return [workersAssigned, workersRequired];
     }
   },
+  { id: 'people200', order: 'housing', progress: people(200) },
   { id: 'firstSchool', order: 'school', progress: built('school', 1) },
   { id: 'firstBathhouse', order: 'bathhouse', progress: built('bathhouse', 1) },
+  { id: 'people250', order: 'housing', progress: people(250) },
+  { id: 'firstLibrary', order: 'library', progress: built('library', 1) },
+  { id: 'people300', order: 'housing', progress: people(300) },
   { id: 'people400', order: 'housing', progress: people(400) },
   { id: 'people500', order: 'housing', progress: people(500) },
-  { id: 'firstLibrary', order: 'library', progress: built('library', 1) },
   { id: 'firstWinter', progress: (city) => [city.denarii < 0 ? 0 : Math.min(city.gameDay - 1, YEAR), YEAR] },
+  // Homes take longer to rise from the small start (#164); people stand
+  // in between so no goal is more than a season away.
+  { id: 'people600', order: 'housing', progress: people(600) },
   { id: 'fineHomes', homes: true, progress: homesAt(5, 5) },
   { id: 'people650', order: 'housing', progress: people(650) },
   { id: 'people750', order: 'housing', progress: people(750) },
@@ -78,6 +92,7 @@ export const GOALS = [
   { id: 'people1400', order: 'housing', progress: people(1400) },
   { id: 'money6000', progress: treasury(6000) },
   { id: 'money7500', progress: treasury(7500) },
+  { id: 'money8500', progress: treasury(8500) },
   { id: 'money9500', progress: treasury(9500) },
   { id: 'money11000', progress: treasury(11000) },
   { id: 'money12500', progress: treasury(12500) },
@@ -93,7 +108,7 @@ export const GOALS = [
 const sold = (target) => ({ id: `sold${target}`, trade: true, progress: (city) => [soldInYear(city), target] });
 const peopleGoal = (target) => ({ id: `people${target}`, order: 'housing', progress: people(target) });
 const MORE_GOALS = [
-  ...[100, 150, 200, 300, 800].map(peopleGoal),
+  ...[800].map(peopleGoal), // 100-300 stand in GOALS since #164
   { id: 'money2000', progress: treasury(2000) },
   { id: 'money3000', progress: treasury(ORDER_COSTS['city-wall']) },
   // Paid for and under way (#110): the wall takes months, and the city goes on.
@@ -857,6 +872,10 @@ function mostUrgent(city, search) {
   // When that is the same thing, the houses are the better reason to give.
   const service = serviceAdvice(city, search);
   const building = (service?.order === wanted && service) || (wanted && wanted !== 'housing' && towardGoal()) || service;
+  // The opening steps say what they are for (#164); the choice names both
+  // sides, and the advisor picks the school.
+  if (building && ['firstHouse', 'firstWell', 'firstRoad', 'schoolOrBath'].includes(goal?.id)
+    && building.order === wanted) return { ...building, key: goal.id };
   if (building) return building;
   const goods = goal?.id !== 'firstHouse' && (goodsAdvice(city, search) ?? moreToSell(city, search));
   if (goods) return goods;
@@ -866,7 +885,7 @@ function mostUrgent(city, search) {
   }
   if (wanted === 'housing' && (vacant < 150 || goal.id === 'firstHouse')) {
     const housing = towardGoal();
-    if (housing) return housing;
+    if (housing) return goal.id === 'firstHouse' ? { ...housing, key: 'firstHouse' } : housing;
   }
   if (vacant < 150) {
     const { order, turn } = orRoad(city, search, ['housing']);

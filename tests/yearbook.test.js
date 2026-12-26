@@ -31,7 +31,7 @@ test('each month is one point, and the twelfth closes the year', () => {
   assert.equal(city.yearbook.unread, false);
   const done = month(city, () => { city.denarii = 5000; });
   assert.deepEqual([done.year, done.months.length, done.start.money, done.months.at(-1).money], [1, 12, 2450, 5000]);
-  assert.equal(done.start.population, 186);
+  assert.equal(done.start.population, 60);
   assert.ok(done.months.every(({ happiness }) => happiness >= 0 && happiness <= 100));
   assert.deepEqual([city.yearbook.months, city.yearbook.moments, city.yearbook.unread], [[], [], true]);
   assert.deepEqual([city.yearbook.start.day, city.yearbook.start.money], [361, 5000]);

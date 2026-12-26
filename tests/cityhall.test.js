@@ -35,7 +35,7 @@ test('with everything as usual the city is the one it always was', () => {
   assert.equal(growSteps(city), growSteps(plain));
   assert.equal(arrivalRate(city), arrivalRate(plain));
   settleCityMonth(city);
-  assert.deepEqual([city.taxRatePercent, city.population], [7, 186]);
+  assert.deepEqual([city.taxRatePercent, city.population], [7, 60]);
 });
 
 test('a choice starts with the next month, never in the middle of one', () => {
@@ -65,6 +65,7 @@ test('each choice has the gain and the price it speaks of', () => {
 test('festival money changes what a festival costs and how long it lasts', () => {
   const held = CHOICES.map((choice) => {
     const city = holding('festivals', choice);
+    city.opening = null; // an old city: the first festival card comes as always (#164)
     goTo(city, 20);
     const { cost } = cardOf(city).options[0];
     answerCard(city, 'big');

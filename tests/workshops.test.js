@@ -29,6 +29,7 @@ const run = (city, days, step = 0.25, each = () => {}) => {
 // Nobody uses the goods up, so every load can be counted.
 const quiet = () => {
   const city = createGameState();
+  city.population = 186; // hands enough for every works at once
   city.residences.forEach((home) => { home.level = 0; });
   city.stock.pottery = 0;
   return city;
@@ -216,7 +217,7 @@ test('following the advisor for five years: three chains, work and money', () =>
       }
     }
   });
-  assert.ok(chains.get('pottery') <= 180 && chains.size === 3, JSON.stringify([...chains]));
+  assert.ok(chains.get('pottery') <= 360 && chains.size === 3, JSON.stringify([...chains])); // the small start (#164) needs pottery later
   assert.equal(nextWorks(city), null, `chains ${JSON.stringify([...chains])}`);
   assert.ok(seen.maxUnemployment <= 0.2, `unemployment ${seen.maxUnemployment}`);
   assert.ok(least >= 0, `money ${least}`);
