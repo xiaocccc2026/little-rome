@@ -10,7 +10,7 @@ export const freePlace = (records, playing) => PLACES.find((place) => place !== 
 // `facts()` is the line about the city that waits, or null when there is none
 // yet. `onBegin` and `onNew` say whether a city was begun. `music` is a
 // button for the tune: { name(), toggle() } (#118).
-export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, onPlaces, onClose }) {
+export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, onPlaces, onStory, onClose }) {
   const element = (tag, parent, className) => {
     const made = document.createElement(tag);
     if (tag === 'button') made.type = 'button';
@@ -24,6 +24,7 @@ export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, 
   const go = element('button', box, 'title-go');
   const goWords = element('b', go);
   const goFacts = element('span', go);
+  const story = element('button', box, 'title-story');
   const others = element('div', box);
   const fresh = element('button', others);
   const cities = element('button', others);
@@ -36,16 +37,21 @@ export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, 
     if (!open) return;
     const line = facts();
     tagline.textContent = t('openTagline');
-    goWords.textContent = t(line ? 'openContinue' : 'openBegin');
+    // Story first for a first visit; with a city waiting, Continue stays
+    // on top and the story is second (#198). Free building is below.
+    goWords.textContent = t(line ? 'openContinue' : 'openStory');
     goFacts.textContent = line ?? '';
     goFacts.hidden = !line;
+    story.textContent = t(line ? 'openStory' : 'openFree');
+    go.dataset.action = line ? 'continue' : 'story';
+    story.dataset.action = line ? 'story' : 'free';
     fresh.textContent = t('openNew');
     fresh.hidden = !line;
     cities.textContent = t('places');
     tune.textContent = `♪ ${music.name()}`;
     note.textContent = ready ? '' : t('loading');
     // The city they would leave is only there once the game has loaded.
-    fresh.disabled = cities.disabled = !ready || busy;
+    fresh.disabled = cities.disabled = story.disabled = !ready || busy;
     go.disabled = busy;
   }
   function close() {
@@ -67,7 +73,8 @@ export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, 
       render();
     }
   };
-  go.addEventListener('click', press(() => (facts() ? true : onBegin())));
+  go.addEventListener('click', press(() => (facts() ? true : onStory())));
+  story.addEventListener('click', press(() => (facts() ? onStory() : onBegin())));
   fresh.addEventListener('click', press(onNew));
   cities.addEventListener('click', press(onPlaces));
   tune.addEventListener('click', () => {
@@ -78,6 +85,12 @@ export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, 
   return {
     get isOpen() { return open; },
     close,
+    reopen() {
+      open = true;
+      screen.hidden = false;
+      app.classList.add('titled');
+      render();
+    },
     render,
     start() {
       render();

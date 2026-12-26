@@ -92,7 +92,7 @@ const stopPainting = () => ask('void (window.requestAnimationFrame = () => 0)');
 // Past the opening screen (#94), as a player goes.
 const goIn = async () => {
   if (!await ask(`document.getElementById('title-screen')?.hidden === false`)) return;
-  await ask(`document.querySelector('.title-go').click()`);
+  await ask(`document.querySelector('[data-action="continue"], [data-action="free"]').click()`);
   await until(`document.getElementById('title-screen').hidden`, 'the opening screen to close');
 };
 const open = async (query = '') => {

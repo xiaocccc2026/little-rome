@@ -159,7 +159,7 @@ try {
       if (await evaluate(`document.getElementById('title-screen')?.hidden === false`)) {
         await new Promise((r) => setTimeout(r, 3000));
         if ((await readStats()).gameDay !== waiting.gameDay) throw new Error('the city went on behind the opening screen');
-        await evaluate(`document.querySelector('.title-go').click()`);
+        await evaluate(`document.querySelector('[data-action="continue"], [data-action="free"]').click()`);
         await waitFor(() => evaluate(`document.getElementById('title-screen').hidden`), 5000, `opening screen to close (${vp.name})`);
       }
       await new Promise((r) => setTimeout(r, 1500));
