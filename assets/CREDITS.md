@@ -441,3 +441,5 @@
 | `sky/lit-villa-b.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
 | `sky/lit-villa-site.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
 | `ui/emblem-villa.png` | `docs/art/pixel-sample/villa.py` 產生 | 2026-12-26 | 是，本專案自己畫的 |
+| `atlas/atlas.png` | `tools/make-atlas.mjs` 把 buildings/pixel/people/effects 的圖打包 | 2026-12-26 | 是，本專案自己畫的 |
+| `atlas/atlas.json` | `tools/make-atlas.mjs` 產生 | 2026-12-26 | 是，本專案自己畫的 |
