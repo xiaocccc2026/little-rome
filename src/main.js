@@ -94,6 +94,8 @@ import { counted, translations, unwalled, withCommas } from './i18n.js';
 import { tuneFor } from './event-tunes.js';
 import { createSound } from './sound.js';
 import { createVolumeView, volumesFrom } from './volume-view.js';
+import { SEEN_MODES, shouldShowSeen } from './seen-sounds.js';
+import { createSeenSounds } from './seen-sounds-view.js';
 import { createPerf } from './perf.js';
 import { paceFor, setPace } from './pace.js';
 import { createSettings } from './settings.js';
@@ -105,7 +107,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.5';
+const APP_VERSION = '0.3.6';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -147,6 +149,24 @@ const panelClose = document.getElementById('panel-close');
 const appreciationButton = document.getElementById('appreciation');
 const appreciationExit = document.getElementById('appreciation-exit');
 const sound = createSound({ volumes: volumesFrom(settings) }); // (#71)
+// Pictures for sounds (#155), placed by the scene once it stands.
+const seenSounds = createSeenSounds({
+  box: document.getElementById('seen-sounds'),
+  live: document.getElementById('seen-live'), alert: document.getElementById('seen-alert'),
+  t: (key) => t(key), calm,
+  project: (tile) => sceneView?.screenOf(tile) ?? null,
+  safe: () => {
+    const top = document.getElementById('topbar').getBoundingClientRect().bottom + 30;
+    const goal = document.getElementById('goal-bar');
+    const bottom = Math.min(messageBar.getBoundingClientRect().top, goal.hidden ? Infinity : goal.getBoundingClientRect().top) - 30;
+    return { left: 30, top, right: innerWidth - 30, bottom: Math.max(top, bottom) };
+  },
+  onGo: ([x, y]) => sceneView?.lookAt(x, y)
+});
+const playSeen = (name, tile = null) => {
+  sound.play(name);
+  if (shouldShowSeen(settings.get('seenSounds'), settings.get('effects'))) seenSounds.show(name, tile);
+};
 const messageBar = document.getElementById('message-bar');
 const updateButton = document.getElementById('update');
 const installButton = document.getElementById('install');
@@ -206,6 +226,13 @@ skyButtons.forEach(({ name, button }) => button.addEventListener('click', () => 
   }
   if (name === 'saver') sceneView?.savePower();
 }));
+const seenModeButton = document.getElementById('seen-sounds-mode');
+function renderSeenMode() { seenModeButton.textContent = t(`seenSounds_${settings.get('seenSounds')}`); }
+seenModeButton.addEventListener('click', () => {
+  const modes = SEEN_MODES;
+  settings.set({ seenSounds: modes[(modes.indexOf(settings.get('seenSounds')) + 1) % modes.length] });
+  renderSeenMode();
+});
 let refreshSimulationLabels = () => {};
 
 function formatDate() {
@@ -618,6 +645,7 @@ function updateLanguage() {
   languageInput.setAttribute('aria-label', t('language'));
   settingsSheet.render();
   renderSkyButtons();
+  renderSeenMode();
   tutorial?.render();
   loadButton.textContent = t('load');
   disarmRestart();
@@ -762,7 +790,7 @@ const decorBar = createDecorBar({
   },
   onRefuse: (x, y, reason, values) => {
     sceneView.refuseDecor(x, y);
-    if (reason === 'noMoney') sound.play('noMoney');
+    if (reason === 'noMoney') playSeen('noMoney');
     showMessage(`decorNo_${reason}`, values);
   }
 });
@@ -880,7 +908,7 @@ function carryOutBlueprint(only = null) {
     settings.set({ recent: noteBuilt(settings.get('recent'), project.kind, ORDER_SPECS) });
   }
   undo.noteOrders(projects);
-  sound.play(stopped === 'noMoney' && !projects.length ? 'noMoney' : 'confirm');
+  if (stopped === 'noMoney' && !projects.length) playSeen('noMoney'); else sound.play('confirm');
   renderStats();
   refreshBlueprint();
   autosave();
@@ -997,7 +1025,7 @@ function endOrder() {
 }
 
 function refuseOrder(kind, { reason, things, ...lacking }) {
-  if (reason === 'noMoney') sound.play('noMoney');
+  if (reason === 'noMoney') playSeen('noMoney');
   endOrder();
   if (isDistrict(kind) && reason !== 'noMoney') {
     // Something stands where the wall or the street has to go (#52).
@@ -3088,7 +3116,7 @@ const game = new Phaser.Game({
       };
       const finishMarket = () => {
         site.complete = true;
-        sound.play('built');
+        playSeen('built', [site.x, site.y]);
         showBuilding(site);
         siteLabel.setText(t('market'));
         dismissCrew(site);
@@ -3198,7 +3226,7 @@ const game = new Phaser.Game({
         repaintAround([...project.tiles, ...(project.streets ?? [])]);
         refreshSimulation();
         showMessage(`built_${project.kind}`);
-        sound.play('built');
+        playSeen('built', project.tiles?.[0] ?? [project.x, project.y]);
         if (project.kind === 'arch') sound.event('arch'); // (#162)
         if (project.kind === 'circus') showVisitors(); // race-day guests (#174)
         autosave();
@@ -3488,10 +3516,12 @@ const game = new Phaser.Game({
       const storiesView = createStoriesView({ scene: this, city, cityIso, placeArt, walkers: () => walkers, calm, top: LABEL_DEPTH - 1 });
       storiesView.update();
       if (settings.get('saver')) critters?.show(false);
+      const dockTile = () => { const dock = city.buildings.find(({ kind }) => kind === 'dock'); return dock ? [dock.x, dock.y] : null; };
       const tellEvents = (news) => {
         for (const { type, item, person, count, ...rest } of news) {
           const tune = tuneFor({ type, item, ...rest }, city.events.card); // (#162)
           if (tune) sound.event(tune);
+          if (tune === 'raid' && shouldShowSeen(settings.get('seenSounds'), settings.get('effects'))) seenSounds.show('raid', city.events.card ? [city.events.card.x, city.events.card.y] : dockTile());
           if (type === 'story') {
             // What the city has to get ready for must not be missed (#115).
             (person === undefined ? showMessage : showNews)(rest.what, { ...rest, ...storyParams({ person, ...rest }, { t, locale: activeLocale }) });
@@ -3515,7 +3545,7 @@ const game = new Phaser.Game({
           else continue;
           repaintAround(item.residents !== undefined ? [[item.x, item.y]] : tilesOfBuilding(item));
           showMessage(type === 'fire' ? 'fireStarted' : 'fireRepaired');
-          sound.play(type === 'fire' ? 'fire' : 'repaired');
+          if (type === 'fire') playSeen('fire', [item.x, item.y]); else sound.play('repaired');
         }
         if (news.length) autosave();
       };
@@ -3594,6 +3624,7 @@ const game = new Phaser.Game({
           showProject(project);
         },
         lookAt: (x, y) => { panTarget = cityIso(x, y); },
+        screenOf: ([x, y]) => { const p = cityIso(x, y); const view = camera.worldView; return { x: (p.x - view.x) * camera.zoom, y: (p.y - view.y) * camera.zoom }; },
         // For the tutorial (#68): a lived-in house nothing stands in front of, brought
         // to the middle of the screen, and where it is now.
         findHome: () => {
@@ -3642,6 +3673,7 @@ const game = new Phaser.Game({
           camera.scrollY = anchored.scrollY;
         }
         rememberSteps();
+        seenSounds.refresh();
         showFollowed();
         if (panTarget) {
           const aim = camera.getScroll(panTarget.x, panTarget.y);
@@ -3717,7 +3749,7 @@ const game = new Phaser.Game({
           repaintAround([[grown.home.x, grown.home.y]]);
           markChange(grown.home, grown.change);
           showNews(grown.change > 0 ? 'houseGrew' : 'houseFell');
-          if (grown.change > 0) sound.play('houseUp');
+          if (grown.change > 0) playSeen('houseUp', [grown.home.x, grown.home.y]);
         }
         const held = festivalOn(city);
         if (held && !hadFestival) {
@@ -3731,9 +3763,9 @@ const game = new Phaser.Game({
         const phases = harbour.update();
         if (phases.some((phase, index) => phase === 'docked' && shipPhases[index] !== phase)) {
           showNews('shipArrived');
-          sound.play('shipIn');
+          playSeen('shipIn', dockTile());
         }
-        if (phases.some((phase, index) => phase === 'out' && shipPhases[index] === 'docked')) sound.play('shipOut');
+        if (phases.some((phase, index) => phase === 'out' && shipPhases[index] === 'docked')) playSeen('shipOut', dockTile());
         shipPhases = phases;
         if (passed(1)) {
           // A day of teaching at the academy for every day that went by (#150).
@@ -3745,7 +3777,7 @@ const game = new Phaser.Game({
               syncTrees();
               markChange(news.home, news.type === 'villa-gone' ? -1 : 1);
               showNews(news.type === 'villa-started' ? 'villaStarted' : news.type === 'villa-done' ? 'villaDone' : 'villaGone');
-              if (news.type === 'villa-done') { sound.play('houseUp'); checkBadges(); }
+              if (news.type === 'villa-done') { playSeen('houseUp', [news.home.x, news.home.y]); checkBadges(); }
               autosave();
             }
             const learnt = guildDay(city);

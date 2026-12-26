@@ -29,6 +29,7 @@ const GOOD = {
   weather: (value) => typeof value === 'boolean',
   bigText: (value) => typeof value === 'boolean', // (#127)
   saver: (value) => typeof value === 'boolean', // spare the battery (#127)
+  seenSounds: (value) => ['auto', 'on', 'off'].includes(value), // pictures for sounds (#155)
   starts: (value) => typeof value === 'boolean', // are the other starts open (#58)?
   recent: (value) => Array.isArray(value) && value.length <= 4 && value.every((kind) => typeof kind === 'string'), // kinds built last (#157)
   pinned: (value) => Array.isArray(value) && value.length <= 4 && value.every((kind) => typeof kind === 'string'), // kinds pinned in that row (#157)
@@ -70,7 +71,7 @@ const merge = (kept, changes) => ({
 export function createSettings({ storage, languages, calm = false }) {
   const defaults = {
     locale: localeFor(languages), sound: false, effects: true, music: true, levels: { ambience: 0.7, effects: 0.7, music: 0.7 },
-    labels: false, night: true, weather: !calm, bigText: false, saver: false, starts: false, recent: [], pinned: [], legacy: null, badges: {}, newsRead: {}, badgesNew: false, tutorial: null
+    labels: false, night: true, weather: !calm, bigText: false, saver: false, seenSounds: 'auto', starts: false, recent: [], pinned: [], legacy: null, badges: {}, newsRead: {}, badgesNew: false, tutorial: null
   };
   const read = () => parseSettings(storage().getItem(SETTINGS_KEY));
   let kept = {};

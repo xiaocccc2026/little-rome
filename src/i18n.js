@@ -304,7 +304,7 @@ export const translations = {
     advice_homesWaiting: '有 {count} 間住宅在等：{order}。蓋了房子會變好，住更多人。',
     // Titles, the arch and the ending (#45)
     title: '名分', title_hamlet: '小村', title_village: '村鎮', title_town: '城鎮', title_roman: '羅馬的城',
-    titleReached: '從今天起，這裡是{title}了！', titleNext: '下一級要：{goal}', nightOn: '夜晚：開', nightOff: '夜晚：關', weatherOn: '天氣：開', weatherOff: '天氣：關', bigTextOn: '大字：開', bigTextOff: '大字：關', saverOn: '省電：開', saverOff: '省電：關',
+    titleReached: '從今天起，這裡是{title}了！', titleNext: '下一級要：{goal}', seenSounds_auto: '畫面提示：自動', seenSounds_on: '畫面提示：開', seenSounds_off: '畫面提示：關', seen_fire: '失火了，點這裡過去看', seen_raid: '河盜來了，點這裡過去看', seen_built: '蓋好了，點這裡過去看', seen_houseUp: '住宅升級了，點這裡過去看', seen_shipIn: '商船到了，點這裡過去看', seen_shipOut: '商船走了，點這裡過去看', seen_noMoney: '錢不夠', nightOn: '夜晚：開', nightOff: '夜晚：關', weatherOn: '天氣：開', weatherOff: '天氣：關', bigTextOn: '大字：開', bigTextOff: '大字：關', saverOn: '省電：開', saverOff: '省電：關',
     codex: '圖鑑',
     codex_buildings: '建築',
     codex_people: '人物',
@@ -744,7 +744,7 @@ export const translations = {
     advice_homesWaiting: '{count} homes are waiting: {order}. Better homes hold more people.',
     // Titles, the arch and the ending (#45)
     title: 'RANK', title_hamlet: 'Hamlet', title_village: 'Village', title_town: 'Town', title_roman: 'City',
-    titleReached: 'New rank: {title}!', titleNext: 'For the next rank: {goal}', nightOn: 'Nights: on', nightOff: 'Nights: off', weatherOn: 'Weather: on', weatherOff: 'Weather: off', bigTextOn: 'Large text: on', bigTextOff: 'Large text: off', saverOn: 'Save battery: on', saverOff: 'Save battery: off',
+    titleReached: 'New rank: {title}!', titleNext: 'For the next rank: {goal}', seenSounds_auto: 'On-screen cues: auto', seenSounds_on: 'On-screen cues: on', seenSounds_off: 'On-screen cues: off', seen_fire: 'Fire! Tap to go there', seen_raid: 'Bandits on the river! Tap to go there', seen_built: 'Finished building. Tap to go there', seen_houseUp: 'A home went up a level. Tap to go there', seen_shipIn: 'The ship is here. Tap to go there', seen_shipOut: 'The ship has left. Tap to go there', seen_noMoney: 'Not enough money', nightOn: 'Nights: on', nightOff: 'Nights: off', weatherOn: 'Weather: on', weatherOff: 'Weather: off', bigTextOn: 'Large text: on', bigTextOff: 'Large text: off', saverOn: 'Save battery: on', saverOff: 'Save battery: off',
     codex: 'Codex',
     codex_buildings: 'Buildings',
     codex_people: 'People',
@@ -1171,7 +1171,7 @@ export const translations = {
     advice_homesWaiting: '住宅{count}軒が待っています（{order}）。良い家には人が多く住めます。',
     // Titles, the arch and the ending (#45)
     title: '格', title_hamlet: '小村', title_village: '村', title_town: '町', title_roman: 'ローマの都市',
-    titleReached: '今日からここは{title}です！', titleNext: '次の格まで：{goal}', nightOn: '夜：オン', nightOff: '夜：オフ', weatherOn: '天気：オン', weatherOff: '天気：オフ', bigTextOn: '大きな文字：オン', bigTextOff: '大きな文字：オフ', saverOn: '省電力：オン', saverOff: '省電力：オフ',
+    titleReached: '今日からここは{title}です！', titleNext: '次の格まで：{goal}', seenSounds_auto: '画面の合図：自動', seenSounds_on: '画面の合図：オン', seenSounds_off: '画面の合図：オフ', seen_fire: '火事です。押して見に行く', seen_raid: '川賊が来ました。押して見に行く', seen_built: '建ちました。押して見に行く', seen_houseUp: '家が上がりました。押して見に行く', seen_shipIn: '商船が着きました。押して見に行く', seen_shipOut: '商船が出ました。押して見に行く', seen_noMoney: 'お金が足りません', nightOn: '夜：オン', nightOff: '夜：オフ', weatherOn: '天気：オン', weatherOff: '天気：オフ', bigTextOn: '大きな文字：オン', bigTextOff: '大きな文字：オフ', saverOn: '省電力：オン', saverOff: '省電力：オフ',
     codex: '図鑑',
     codex_buildings: '建物',
     codex_people: '人物',
