@@ -225,7 +225,7 @@
 
 1 和 2 漏了，`tests/game-state.test.js`、`tests/i18n.test.js` 會失敗。`index.html` 目前全部同版，可以整檔取代舊版號。
 
-**新增一個 `src/*.js`** 就要在 importmap 加一行。漏了，`main.js and everything it imports are versioned` 會失敗。它只認 `from './x.js'` 這種單引號寫法，不認 `import()`。
+**新增一個 `src/*.js`** 就要在 importmap 加一行，也要在它下面加一行 `modulepreload`（#195，第一次進來時全部模組平行抓，不走瀑布）。漏了，`main.js and everything it imports are versioned` 會失敗。它只認 `from './x.js'` 這種單引號寫法，不認 `import()`。
 
 為什麼每個模組都帶版號：瀏覽器可能拿新的 `main.js` 配舊的 `orders.js`。少一個 export，整個遊戲就打不開。
 
@@ -235,7 +235,7 @@
 
 **離線（#77，在 PR #99，合併以後才適用）：**
 - 程式裡用到圖片，網址要包在 `pictureUrl()`（`src/picture-url.js`）裡。
-- 加、刪或改名圖片以後，跑 `node tools/offline-list.mjs`。
+- 加、刪或改名圖片以後，跑 `node tools/offline-list.mjs`。改的是 `buildings/`、`pixel/`、`people/`、`effects/` 的圖，還要跑 `node tools/make-atlas.mjs` 重打圖集（#195，第一次進來只抓圖集那兩個檔）。
 - 漏了，`tests/offline.test.js` 會失敗並指出是哪一行。
 - 網址加 `?sw=off` 會移除離線那一份，存檔不動。懷疑卡在舊版時先試這個。
 

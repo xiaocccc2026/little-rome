@@ -107,7 +107,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.5';
+const APP_VERSION = '0.3.6';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -1764,6 +1764,41 @@ function loadWinter(scene) {
   }
 }
 
+// Cut the atlas (#195) back into one texture per picture, so everything
+// that asks for a building, tile, person or effect by name — and reads
+// its size or pixels — sees exactly what it saw when each picture was
+// loaded on its own. Runs once; a restarted scene finds them ready.
+function unpackAtlas(scene) {
+  if (!scene.textures.exists('atlas')) return;
+  const sheet = scene.textures.get('atlas').getSourceImage();
+  const cut = (name) => {
+    const frame = scene.textures.getFrame('atlas', name);
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.cutWidth;
+    canvas.height = frame.cutHeight;
+    canvas.getContext('2d').drawImage(sheet,
+      frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight,
+      0, 0, frame.cutWidth, frame.cutHeight);
+    return canvas;
+  };
+  for (const key of CITY_ART_KEYS) {
+    if (!scene.textures.exists(key)) scene.textures.addCanvas(key, cut(`building:${key}`));
+  }
+  for (const tile of PIXEL_TILES) {
+    if (!scene.textures.exists(tile.key)) scene.textures.addCanvas(tile.key, cut(`tile:${tile.key}`));
+  }
+  for (const look of Object.keys(PEOPLE)) {
+    const { width, height } = frameOf(look);
+    if (!scene.textures.exists(`people-${look}`)) {
+      scene.textures.addSpriteSheet(`people-${look}`, cut(`people:${look}`), { frameWidth: width, frameHeight: height });
+    }
+  }
+  for (const [key, { frame: [frameWidth, frameHeight] }] of Object.entries(EFFECT_ART)) {
+    if (!scene.textures.exists(key)) scene.textures.addSpriteSheet(key, cut(`effect:${key}`), { frameWidth, frameHeight });
+  }
+  scene.textures.remove('atlas');
+}
+
 const game = new Phaser.Game({
   // AUTO (WebGL, Canvas fallback): the Canvas renderer stretched one
   // row/column of pixels at the screen centre at 2x, so pixel sizes
@@ -1786,27 +1821,19 @@ const game = new Phaser.Game({
     preload() {
       if (dateOf(city.gameDay).season === 'winter') loadWinter(this);
       if (this.textures.exists(PIXEL_TILES[0].key)) return; // restarted after loading a save
-      for (const key of CITY_ART_KEYS) {
-        this.load.image(key, `assets/buildings/${key}.png?v=${APP_VERSION}`);
-      }
-      for (const [key, { frame: [frameWidth, frameHeight] }] of Object.entries(EFFECT_ART)) {
-        this.load.spritesheet(key, `assets/effects/${key}.png?v=${APP_VERSION}`, { frameWidth, frameHeight });
-      }
-      for (const look of Object.keys(PEOPLE)) {
-        const { width, height } = frameOf(look);
-        this.load.spritesheet(`people-${look}`, `assets/people/${look}.png?v=${APP_VERSION}`, { frameWidth: width, frameHeight: height });
-      }
+      // Buildings, tiles, people and effects arrive as one atlas (#195):
+      // two requests on a first visit instead of 272. unpackAtlas cuts
+      // them back into the textures the rest of the game asks for.
+      this.load.atlas('atlas', `assets/atlas/atlas.png?v=${APP_VERSION}`, `assets/atlas/atlas.json?v=${APP_VERSION}`);
       loadSky(this.load);
       loadDecor(this.load);
       if (!calm) loadCritters(this.load);
       loadFestive(this.load, calm);
       if (!calm) loadRiverLife(this.load);
       loadLighthouse(this.load);
-      for (const tile of PIXEL_TILES) {
-        this.load.image(tile.key, `assets/pixel/${tile.key}.png?v=${APP_VERSION}`);
-      }
     },
     create() {
+      unpackAtlas(this);
       const loaded = perf.begin('load');
       loading.remove();
       const tw = TILE_W;

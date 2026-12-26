@@ -19,6 +19,7 @@ const PATIENCE = 3000;
 // Every picture the game may ask for. Written by tools/offline-list.mjs;
 // tests/offline.test.js fails when it does not match assets/.
 const PICTURES = [
+  'assets/atlas/atlas.png',
   'assets/buildings/aqueduct-corner-en-dry.png',
   'assets/buildings/aqueduct-corner-en.png',
   'assets/buildings/aqueduct-corner-es-dry.png',
@@ -471,7 +472,8 @@ async function keepAll() {
   const isNew = !(await caches.has(CACHE));
   const cache = await caches.open(CACHE);
   const todo = [
-    ...[...scriptsIn(html), ...PICTURES.map((path) => `${path}?v=${VERSION}`)].map((path) => new URL(path, HOME).href),
+    // The atlas index (#195) is the one kept file that is not a picture.
+    ...[...scriptsIn(html), `assets/atlas/atlas.json?v=${VERSION}`, ...PICTURES.map((path) => `${path}?v=${VERSION}`)].map((path) => new URL(path, HOME).href),
     phaserIn(html)
   ];
   // The page has just loaded most of these, so they come from the

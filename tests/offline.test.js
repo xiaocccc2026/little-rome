@@ -64,14 +64,14 @@ test('one visit keeps the page, every script, every picture and Phaser', async (
   const kept = [...boxes.get(`little-rome-${VERSION}`).keys()];
   const scripts = Object.values(JSON.parse(index.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports).map((path) => path.slice(2));
   const phaser = index.match(/src="(https:[^"]+phaser[^"]+)"/)[1];
-  const wanted = [HOME, phaser, ...[`src/main.js?v=${VERSION}`, ...scripts, ...pictures().map((path) => `${path}?v=${VERSION}`)].map((path) => HOME + path)];
+  const wanted = [HOME, phaser, ...[`src/main.js?v=${VERSION}`, ...scripts, `assets/atlas/atlas.json?v=${VERSION}`, ...pictures().map((path) => `${path}?v=${VERSION}`)].map((path) => HOME + path)];
   assert.deepEqual(kept.sort(), wanted.sort());
 });
 
 test('every picture is asked for with the version, so new code never meets an old picture', () => {
   for (const file of ['src/main.js', 'index.html']) {
     for (const [, address] of read(file).matchAll(/[`"](assets\/(?!app\/)[^`"]+)[`"]/g)) {
-      assert.match(address, file === 'index.html' ? new RegExp(`\\.png\\?v=${VERSION.replaceAll('.', '\\.')}$`) : /\.png\?v=\$\{APP_VERSION\}$/, address);
+      assert.match(address, file === 'index.html' ? new RegExp(`\\.png\\?v=${VERSION.replaceAll('.', '\\.')}$`) : /\.(?:png|json)\?v=\$\{APP_VERSION\}$/, address);
     }
   }
 });
@@ -84,7 +84,7 @@ test('no script forgets the version of a picture', () => {
     read(`src/${file}`).split('\n').forEach((line, index) => {
       if (/^\s*\/\//.test(line)) return;
       const asked = [...line.matchAll(/[`'"]assets\/(?!app\/)/g)].length;
-      const versioned = [...line.matchAll(/pictureUrl\([`'"]assets\/|\.png\?v=\$\{APP_VERSION\}/g)].length;
+      const versioned = [...line.matchAll(/pictureUrl\([`'"]assets\/|\.(?:png|json)\?v=\$\{APP_VERSION\}/g)].length;
       assert.ok(versioned >= asked, `src/${file}:${index + 1}`);
     });
   }
