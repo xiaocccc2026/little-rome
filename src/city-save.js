@@ -38,6 +38,19 @@ export function serializeCity(city) {
   return JSON.parse(JSON.stringify(state));
 }
 
+// What a save writes (#202). While the story is open the town on screen
+// is the story's, which is not a city that can be saved at all (its
+// broken houses carry `fire: true`, and restoreCity refuses them); the
+// player's own city, put aside when the story opened, is what goes to
+// the save place instead. `aside` is that city as { state, population },
+// or null when the live city is the player's.
+export function saveSnapshot(city, aside) {
+  if (aside) {
+    return { state: aside.state, summary: { population: aside.population, budget: aside.state.denarii } };
+  }
+  return { state: serializeCity(city), summary: { population: city.population, budget: city.denarii } };
+}
+
 const fail = (what) => { throw new Error(`Save data is invalid: ${what}`); };
 const isAmount = (value) => Number.isFinite(value) && value >= 0;
 const isTile = (tile) => Array.isArray(tile) && tile.length === 2 && tile.every(Number.isInteger);

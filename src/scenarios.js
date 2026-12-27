@@ -89,6 +89,9 @@ export const hasWon = (city) => (scenarioOf(city).last === 'arch' ? city.built.a
 export const STORY_TOWN = Object.freeze({
   veteranHome: Object.freeze([6, 5]),
   brokenHome: Object.freeze([8, 5]),
+  wellPlot: Object.freeze([7, 5]), // empty, by the road, between the two lit homes
+  thirdHome: Object.freeze([10, 5]), // the broken house the kept family moves into
+  masonMended: Object.freeze([10, 8]), // the neighbour roof the mason also mends
   gate: Object.freeze([18, 6]), // the east gate, on the road to Rome
   homes: Object.freeze([
     [6, 5, 1, 1, false], // the veteran, one lamp lit

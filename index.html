@@ -51,7 +51,7 @@
       matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).get('touch') === '1');
   </script>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preload" as="image" href="assets/ui/title-city.png?v=0.3.9" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/ui/title-city.png?v=0.4.0" fetchpriority="high">
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
   <!-- Versioned module URLs: main.js and everything it imports change
        address with APP_VERSION, so a fresh index.html never pairs with a
@@ -59,284 +59,284 @@
   <script type="importmap">
     {
       "imports": {
-        "./src/seen-sounds.js": "./src/seen-sounds.js?v=0.3.9",
-        "./src/seen-sounds-view.js": "./src/seen-sounds-view.js?v=0.3.9",
-        "./src/game-state.js": "./src/game-state.js?v=0.3.9",
-        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.3.9",
-        "./src/migration.js": "./src/migration.js?v=0.3.9",
-        "./src/economy.js": "./src/economy.js?v=0.3.9",
-        "./src/pixel-art.js": "./src/pixel-art.js?v=0.3.9",
-        "./src/city-art.js": "./src/city-art.js?v=0.3.9",
-        "./src/people-art.js": "./src/people-art.js?v=0.3.9",
-        "./src/street-life.js": "./src/street-life.js?v=0.3.9",
-        "./src/orders.js": "./src/orders.js?v=0.3.9",
-        "./src/city-save.js": "./src/city-save.js?v=0.3.9",
-        "./src/housing.js": "./src/housing.js?v=0.3.9",
-        "./src/guidance.js": "./src/guidance.js?v=0.3.9",
-        "./src/guild.js": "./src/guild.js?v=0.3.9",
-        "./src/villa.js": "./src/villa.js?v=0.3.9",
-        "./src/advisor.js": "./src/advisor.js?v=0.3.9",
-        "./src/sky.js": "./src/sky.js?v=0.3.9",
-        "./src/sky-view.js": "./src/sky-view.js?v=0.3.9",
-        "./src/petitions.js": "./src/petitions.js?v=0.3.9",
-        "./src/diary.js": "./src/diary.js?v=0.3.9",
-        "./src/diary-words.js": "./src/diary-words.js?v=0.3.9",
-        "./src/diary-sheet.js": "./src/diary-sheet.js?v=0.3.9",
-        "./src/street-talk.js": "./src/street-talk.js?v=0.3.9",
-        "./src/river-raids.js": "./src/river-raids.js?v=0.3.9",
-        "./src/harvests.js": "./src/harvests.js?v=0.3.9",
-        "./src/combat.js": "./src/combat.js?v=0.3.9",
-        "./src/story-words.js": "./src/story-words.js?v=0.3.9",
-        "./src/stories.js": "./src/stories.js?v=0.3.9",
-        "./src/stories-view.js": "./src/stories-view.js?v=0.3.9",
-        "./src/guests.js": "./src/guests.js?v=0.3.9",
-        "./src/families.js": "./src/families.js?v=0.3.9",
-        "./src/save.js": "./src/save.js?v=0.3.9",
-        "./src/public.js": "./src/public.js?v=0.3.9",
-        "./src/demolish.js": "./src/demolish.js?v=0.3.9",
-        "./src/decor.js": "./src/decor.js?v=0.3.9",
-        "./src/decor-view.js": "./src/decor-view.js?v=0.3.9",
-        "./src/decor-bar.js": "./src/decor-bar.js?v=0.3.9",
-        "./src/i18n.js": "./src/i18n.js?v=0.3.9",
-        "./src/sound.js": "./src/sound.js?v=0.3.9",
-        "./src/event-tunes.js": "./src/event-tunes.js?v=0.3.9",
-        "./src/street-sounds.js": "./src/street-sounds.js?v=0.3.9",
-        "./src/tap-sounds.js": "./src/tap-sounds.js?v=0.3.9",
-        "./src/music.js": "./src/music.js?v=0.3.9",
-        "./src/instruments.js": "./src/instruments.js?v=0.3.9",
-        "./src/music-player.js": "./src/music-player.js?v=0.3.9",
-        "./src/perf.js": "./src/perf.js?v=0.3.9",
-        "./src/pace.js": "./src/pace.js?v=0.3.9",
-        "./src/ground-paint.js": "./src/ground-paint.js?v=0.3.9",
-        "./src/trade.js": "./src/trade.js?v=0.3.9",
-        "./src/harbour.js": "./src/harbour.js?v=0.3.9",
-        "./src/harbour-view.js": "./src/harbour-view.js?v=0.3.9",
-        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.3.9",
-        "./src/neighbours.js": "./src/neighbours.js?v=0.3.9",
-        "./src/route-map.js": "./src/route-map.js?v=0.3.9",
-        "./src/education.js": "./src/education.js?v=0.3.9",
-        "./src/health.js": "./src/health.js?v=0.3.9",
-        "./src/water.js": "./src/water.js?v=0.3.9",
-        "./src/services.js": "./src/services.js?v=0.3.9",
-        "./src/season.js": "./src/season.js?v=0.3.9",
-        "./src/events.js": "./src/events.js?v=0.3.9",
-        "./src/event-card.js": "./src/event-card.js?v=0.3.9",
-        "./src/events-view.js": "./src/events-view.js?v=0.3.9",
-        "./src/people-names.js": "./src/people-names.js?v=0.3.9",
-        "./src/townspeople.js": "./src/townspeople.js?v=0.3.9",
-        "./src/people-talk.js": "./src/people-talk.js?v=0.3.9",
-        "./src/chronicle.js": "./src/chronicle.js?v=0.3.9",
-        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.3.9",
-        "./src/record.js": "./src/record.js?v=0.3.9",
-        "./src/postcard.js": "./src/postcard.js?v=0.3.9",
-        "./src/postcard-sheet.js": "./src/postcard-sheet.js?v=0.3.9",
-        "./src/codex.js": "./src/codex.js?v=0.3.9",
-        "./src/codex-sheet.js": "./src/codex-sheet.js?v=0.3.9",
-        "./src/mood.js": "./src/mood.js?v=0.3.9",
-        "./src/info-map.js": "./src/info-map.js?v=0.3.9",
-        "./src/info-view.js": "./src/info-view.js?v=0.3.9",
-        "./src/details.js": "./src/details.js?v=0.3.9",
-        "./src/details-view.js": "./src/details-view.js?v=0.3.9",
-        "./src/i18n-insight.js": "./src/i18n-insight.js?v=0.3.9",
-        "./src/album.js": "./src/album.js?v=0.3.9",
-        "./src/places.js": "./src/places.js?v=0.3.9",
-        "./src/places-sheet.js": "./src/places-sheet.js?v=0.3.9",
-        "./src/city-code.js": "./src/city-code.js?v=0.3.9",
-        "./src/chains.js": "./src/chains.js?v=0.3.9",
-        "./src/districts.js": "./src/districts.js?v=0.3.9",
-        "./src/balance.js": "./src/balance.js?v=0.3.9",
-        "./src/visitors.js": "./src/visitors.js?v=0.3.9",
-        "./src/workshops.js": "./src/workshops.js?v=0.3.9",
-        "./src/workshop-view.js": "./src/workshop-view.js?v=0.3.9",
-        "./src/titles.js": "./src/titles.js?v=0.3.9",
-        "./src/ending-view.js": "./src/ending-view.js?v=0.3.9",
-        "./src/settings.js": "./src/settings.js?v=0.3.9",
-        "./src/settings-view.js": "./src/settings-view.js?v=0.3.9",
-        "./src/tutorial.js": "./src/tutorial.js?v=0.3.9",
-        "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.3.9",
-        "./src/scenarios.js": "./src/scenarios.js?v=0.3.9",
-        "./src/start-sheet.js": "./src/start-sheet.js?v=0.3.9",
-        "./src/sound-kit.js": "./src/sound-kit.js?v=0.3.9",
-        "./src/volume-view.js": "./src/volume-view.js?v=0.3.9",
-        "./src/ratings.js": "./src/ratings.js?v=0.3.9",
-        "./src/city-rating.js": "./src/city-rating.js?v=0.3.9",
-        "./src/rating-sheet.js": "./src/rating-sheet.js?v=0.3.9",
-        "./src/aqueduct.js": "./src/aqueduct.js?v=0.3.9",
-        "./src/title-view.js": "./src/title-view.js?v=0.3.9",
-        "./src/story.js": "./src/story.js?v=0.3.9",
-        "./src/story-view.js": "./src/story-view.js?v=0.3.9",
-        "./src/critters.js": "./src/critters.js?v=0.3.9",
-        "./src/critters-view.js": "./src/critters-view.js?v=0.3.9",
-        "./src/picture-url.js": "./src/picture-url.js?v=0.3.9",
-        "./src/offline.js": "./src/offline.js?v=0.3.9",
-        "./src/festive.js": "./src/festive.js?v=0.3.9",
-        "./src/festive-view.js": "./src/festive-view.js?v=0.3.9",
-        "./src/river-life.js": "./src/river-life.js?v=0.3.9",
-        "./src/lighthouse-view.js": "./src/lighthouse-view.js?v=0.3.9",
-        "./src/river-life-view.js": "./src/river-life-view.js?v=0.3.9",
-        "./src/difficulty.js": "./src/difficulty.js?v=0.3.9",
-        "./src/policies.js": "./src/policies.js?v=0.3.9",
-        "./src/blessings.js": "./src/blessings.js?v=0.3.9",
-        "./src/senate.js": "./src/senate.js?v=0.3.9",
-        "./src/cityhall-sheet.js": "./src/cityhall-sheet.js?v=0.3.9",
-        "./src/i18n-rome.js": "./src/i18n-rome.js?v=0.3.9",
-        "./src/yearbook.js": "./src/yearbook.js?v=0.3.9",
-        "./src/year-view.js": "./src/year-view.js?v=0.3.9",
-        "./src/i18n-year.js": "./src/i18n-year.js?v=0.3.9",
-        "./src/undo.js": "./src/undo.js?v=0.3.9",
-        "./src/undo-view.js": "./src/undo-view.js?v=0.3.9",
-        "./src/move.js": "./src/move.js?v=0.3.9",
-        "./src/i18n-control.js": "./src/i18n-control.js?v=0.3.9",
-        "./src/sheet-focus.js": "./src/sheet-focus.js?v=0.3.9",
-        "./src/recent.js": "./src/recent.js?v=0.3.9",
-        "./src/recent-view.js": "./src/recent-view.js?v=0.3.9",
-        "./src/find-order.js": "./src/find-order.js?v=0.3.9",
-        "./src/find-order-view.js": "./src/find-order-view.js?v=0.3.9",
-        "./src/blueprint.js": "./src/blueprint.js?v=0.3.9",
-        "./src/blueprint-view.js": "./src/blueprint-view.js?v=0.3.9",
-        "./src/food-supply.js": "./src/food-supply.js?v=0.3.9"
+        "./src/seen-sounds.js": "./src/seen-sounds.js?v=0.4.0",
+        "./src/seen-sounds-view.js": "./src/seen-sounds-view.js?v=0.4.0",
+        "./src/game-state.js": "./src/game-state.js?v=0.4.0",
+        "./src/warehouse-stock.js": "./src/warehouse-stock.js?v=0.4.0",
+        "./src/migration.js": "./src/migration.js?v=0.4.0",
+        "./src/economy.js": "./src/economy.js?v=0.4.0",
+        "./src/pixel-art.js": "./src/pixel-art.js?v=0.4.0",
+        "./src/city-art.js": "./src/city-art.js?v=0.4.0",
+        "./src/people-art.js": "./src/people-art.js?v=0.4.0",
+        "./src/street-life.js": "./src/street-life.js?v=0.4.0",
+        "./src/orders.js": "./src/orders.js?v=0.4.0",
+        "./src/city-save.js": "./src/city-save.js?v=0.4.0",
+        "./src/housing.js": "./src/housing.js?v=0.4.0",
+        "./src/guidance.js": "./src/guidance.js?v=0.4.0",
+        "./src/guild.js": "./src/guild.js?v=0.4.0",
+        "./src/villa.js": "./src/villa.js?v=0.4.0",
+        "./src/advisor.js": "./src/advisor.js?v=0.4.0",
+        "./src/sky.js": "./src/sky.js?v=0.4.0",
+        "./src/sky-view.js": "./src/sky-view.js?v=0.4.0",
+        "./src/petitions.js": "./src/petitions.js?v=0.4.0",
+        "./src/diary.js": "./src/diary.js?v=0.4.0",
+        "./src/diary-words.js": "./src/diary-words.js?v=0.4.0",
+        "./src/diary-sheet.js": "./src/diary-sheet.js?v=0.4.0",
+        "./src/street-talk.js": "./src/street-talk.js?v=0.4.0",
+        "./src/river-raids.js": "./src/river-raids.js?v=0.4.0",
+        "./src/harvests.js": "./src/harvests.js?v=0.4.0",
+        "./src/combat.js": "./src/combat.js?v=0.4.0",
+        "./src/story-words.js": "./src/story-words.js?v=0.4.0",
+        "./src/stories.js": "./src/stories.js?v=0.4.0",
+        "./src/stories-view.js": "./src/stories-view.js?v=0.4.0",
+        "./src/guests.js": "./src/guests.js?v=0.4.0",
+        "./src/families.js": "./src/families.js?v=0.4.0",
+        "./src/save.js": "./src/save.js?v=0.4.0",
+        "./src/public.js": "./src/public.js?v=0.4.0",
+        "./src/demolish.js": "./src/demolish.js?v=0.4.0",
+        "./src/decor.js": "./src/decor.js?v=0.4.0",
+        "./src/decor-view.js": "./src/decor-view.js?v=0.4.0",
+        "./src/decor-bar.js": "./src/decor-bar.js?v=0.4.0",
+        "./src/i18n.js": "./src/i18n.js?v=0.4.0",
+        "./src/sound.js": "./src/sound.js?v=0.4.0",
+        "./src/event-tunes.js": "./src/event-tunes.js?v=0.4.0",
+        "./src/street-sounds.js": "./src/street-sounds.js?v=0.4.0",
+        "./src/tap-sounds.js": "./src/tap-sounds.js?v=0.4.0",
+        "./src/music.js": "./src/music.js?v=0.4.0",
+        "./src/instruments.js": "./src/instruments.js?v=0.4.0",
+        "./src/music-player.js": "./src/music-player.js?v=0.4.0",
+        "./src/perf.js": "./src/perf.js?v=0.4.0",
+        "./src/pace.js": "./src/pace.js?v=0.4.0",
+        "./src/ground-paint.js": "./src/ground-paint.js?v=0.4.0",
+        "./src/trade.js": "./src/trade.js?v=0.4.0",
+        "./src/harbour.js": "./src/harbour.js?v=0.4.0",
+        "./src/harbour-view.js": "./src/harbour-view.js?v=0.4.0",
+        "./src/trade-sheet.js": "./src/trade-sheet.js?v=0.4.0",
+        "./src/neighbours.js": "./src/neighbours.js?v=0.4.0",
+        "./src/route-map.js": "./src/route-map.js?v=0.4.0",
+        "./src/education.js": "./src/education.js?v=0.4.0",
+        "./src/health.js": "./src/health.js?v=0.4.0",
+        "./src/water.js": "./src/water.js?v=0.4.0",
+        "./src/services.js": "./src/services.js?v=0.4.0",
+        "./src/season.js": "./src/season.js?v=0.4.0",
+        "./src/events.js": "./src/events.js?v=0.4.0",
+        "./src/event-card.js": "./src/event-card.js?v=0.4.0",
+        "./src/events-view.js": "./src/events-view.js?v=0.4.0",
+        "./src/people-names.js": "./src/people-names.js?v=0.4.0",
+        "./src/townspeople.js": "./src/townspeople.js?v=0.4.0",
+        "./src/people-talk.js": "./src/people-talk.js?v=0.4.0",
+        "./src/chronicle.js": "./src/chronicle.js?v=0.4.0",
+        "./src/chronicle-view.js": "./src/chronicle-view.js?v=0.4.0",
+        "./src/record.js": "./src/record.js?v=0.4.0",
+        "./src/postcard.js": "./src/postcard.js?v=0.4.0",
+        "./src/postcard-sheet.js": "./src/postcard-sheet.js?v=0.4.0",
+        "./src/codex.js": "./src/codex.js?v=0.4.0",
+        "./src/codex-sheet.js": "./src/codex-sheet.js?v=0.4.0",
+        "./src/mood.js": "./src/mood.js?v=0.4.0",
+        "./src/info-map.js": "./src/info-map.js?v=0.4.0",
+        "./src/info-view.js": "./src/info-view.js?v=0.4.0",
+        "./src/details.js": "./src/details.js?v=0.4.0",
+        "./src/details-view.js": "./src/details-view.js?v=0.4.0",
+        "./src/i18n-insight.js": "./src/i18n-insight.js?v=0.4.0",
+        "./src/album.js": "./src/album.js?v=0.4.0",
+        "./src/places.js": "./src/places.js?v=0.4.0",
+        "./src/places-sheet.js": "./src/places-sheet.js?v=0.4.0",
+        "./src/city-code.js": "./src/city-code.js?v=0.4.0",
+        "./src/chains.js": "./src/chains.js?v=0.4.0",
+        "./src/districts.js": "./src/districts.js?v=0.4.0",
+        "./src/balance.js": "./src/balance.js?v=0.4.0",
+        "./src/visitors.js": "./src/visitors.js?v=0.4.0",
+        "./src/workshops.js": "./src/workshops.js?v=0.4.0",
+        "./src/workshop-view.js": "./src/workshop-view.js?v=0.4.0",
+        "./src/titles.js": "./src/titles.js?v=0.4.0",
+        "./src/ending-view.js": "./src/ending-view.js?v=0.4.0",
+        "./src/settings.js": "./src/settings.js?v=0.4.0",
+        "./src/settings-view.js": "./src/settings-view.js?v=0.4.0",
+        "./src/tutorial.js": "./src/tutorial.js?v=0.4.0",
+        "./src/tutorial-view.js": "./src/tutorial-view.js?v=0.4.0",
+        "./src/scenarios.js": "./src/scenarios.js?v=0.4.0",
+        "./src/start-sheet.js": "./src/start-sheet.js?v=0.4.0",
+        "./src/sound-kit.js": "./src/sound-kit.js?v=0.4.0",
+        "./src/volume-view.js": "./src/volume-view.js?v=0.4.0",
+        "./src/ratings.js": "./src/ratings.js?v=0.4.0",
+        "./src/city-rating.js": "./src/city-rating.js?v=0.4.0",
+        "./src/rating-sheet.js": "./src/rating-sheet.js?v=0.4.0",
+        "./src/aqueduct.js": "./src/aqueduct.js?v=0.4.0",
+        "./src/title-view.js": "./src/title-view.js?v=0.4.0",
+        "./src/story.js": "./src/story.js?v=0.4.0",
+        "./src/story-view.js": "./src/story-view.js?v=0.4.0",
+        "./src/critters.js": "./src/critters.js?v=0.4.0",
+        "./src/critters-view.js": "./src/critters-view.js?v=0.4.0",
+        "./src/picture-url.js": "./src/picture-url.js?v=0.4.0",
+        "./src/offline.js": "./src/offline.js?v=0.4.0",
+        "./src/festive.js": "./src/festive.js?v=0.4.0",
+        "./src/festive-view.js": "./src/festive-view.js?v=0.4.0",
+        "./src/river-life.js": "./src/river-life.js?v=0.4.0",
+        "./src/lighthouse-view.js": "./src/lighthouse-view.js?v=0.4.0",
+        "./src/river-life-view.js": "./src/river-life-view.js?v=0.4.0",
+        "./src/difficulty.js": "./src/difficulty.js?v=0.4.0",
+        "./src/policies.js": "./src/policies.js?v=0.4.0",
+        "./src/blessings.js": "./src/blessings.js?v=0.4.0",
+        "./src/senate.js": "./src/senate.js?v=0.4.0",
+        "./src/cityhall-sheet.js": "./src/cityhall-sheet.js?v=0.4.0",
+        "./src/i18n-rome.js": "./src/i18n-rome.js?v=0.4.0",
+        "./src/yearbook.js": "./src/yearbook.js?v=0.4.0",
+        "./src/year-view.js": "./src/year-view.js?v=0.4.0",
+        "./src/i18n-year.js": "./src/i18n-year.js?v=0.4.0",
+        "./src/undo.js": "./src/undo.js?v=0.4.0",
+        "./src/undo-view.js": "./src/undo-view.js?v=0.4.0",
+        "./src/move.js": "./src/move.js?v=0.4.0",
+        "./src/i18n-control.js": "./src/i18n-control.js?v=0.4.0",
+        "./src/sheet-focus.js": "./src/sheet-focus.js?v=0.4.0",
+        "./src/recent.js": "./src/recent.js?v=0.4.0",
+        "./src/recent-view.js": "./src/recent-view.js?v=0.4.0",
+        "./src/find-order.js": "./src/find-order.js?v=0.4.0",
+        "./src/find-order-view.js": "./src/find-order-view.js?v=0.4.0",
+        "./src/blueprint.js": "./src/blueprint.js?v=0.4.0",
+        "./src/blueprint-view.js": "./src/blueprint-view.js?v=0.4.0",
+        "./src/food-supply.js": "./src/food-supply.js?v=0.4.0"
       }
     }
   </script>
   <!-- Every module fetched side by side (#195): without these the
        browser only learns of a module when its importer arrives. -->
-  <link rel="modulepreload" href="./src/main.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/seen-sounds.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/seen-sounds-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/game-state.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/warehouse-stock.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/migration.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/economy.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/pixel-art.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/city-art.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/people-art.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/street-life.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/orders.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/city-save.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/housing.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/guidance.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/guild.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/villa.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/advisor.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/sky.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/sky-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/petitions.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/diary.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/diary-words.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/diary-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/street-talk.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/river-raids.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/harvests.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/combat.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/story-words.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/stories.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/stories-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/guests.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/families.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/save.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/public.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/demolish.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/decor.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/decor-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/decor-bar.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/i18n.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/sound.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/event-tunes.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/street-sounds.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/tap-sounds.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/music.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/instruments.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/music-player.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/perf.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/pace.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/ground-paint.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/trade.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/harbour.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/harbour-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/trade-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/neighbours.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/route-map.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/education.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/health.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/water.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/services.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/season.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/events.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/event-card.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/events-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/people-names.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/townspeople.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/people-talk.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/chronicle.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/chronicle-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/record.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/postcard.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/postcard-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/codex.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/codex-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/mood.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/info-map.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/info-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/details.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/details-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/i18n-insight.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/album.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/places.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/places-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/city-code.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/chains.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/districts.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/balance.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/visitors.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/workshops.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/workshop-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/titles.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/ending-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/settings.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/settings-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/tutorial.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/tutorial-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/scenarios.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/start-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/sound-kit.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/volume-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/ratings.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/city-rating.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/rating-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/aqueduct.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/title-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/story.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/story-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/critters.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/critters-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/picture-url.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/offline.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/festive.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/festive-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/river-life.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/lighthouse-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/river-life-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/difficulty.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/policies.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/blessings.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/senate.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/cityhall-sheet.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/i18n-rome.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/yearbook.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/year-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/i18n-year.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/undo.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/undo-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/move.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/i18n-control.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/sheet-focus.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/recent.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/recent-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/find-order.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/find-order-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/blueprint.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/blueprint-view.js?v=0.3.9">
-  <link rel="modulepreload" href="./src/food-supply.js?v=0.3.9">
+  <link rel="modulepreload" href="./src/main.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/seen-sounds.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/seen-sounds-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/game-state.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/warehouse-stock.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/migration.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/economy.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/pixel-art.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/city-art.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/people-art.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/street-life.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/orders.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/city-save.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/housing.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/guidance.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/guild.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/villa.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/advisor.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/sky.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/sky-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/petitions.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/diary.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/diary-words.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/diary-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/street-talk.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/river-raids.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/harvests.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/combat.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/story-words.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/stories.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/stories-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/guests.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/families.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/save.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/public.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/demolish.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/decor.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/decor-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/decor-bar.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/i18n.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/sound.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/event-tunes.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/street-sounds.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/tap-sounds.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/music.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/instruments.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/music-player.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/perf.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/pace.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/ground-paint.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/trade.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/harbour.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/harbour-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/trade-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/neighbours.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/route-map.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/education.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/health.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/water.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/services.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/season.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/events.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/event-card.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/events-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/people-names.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/townspeople.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/people-talk.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/chronicle.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/chronicle-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/record.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/postcard.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/postcard-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/codex.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/codex-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/mood.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/info-map.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/info-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/details.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/details-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/i18n-insight.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/album.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/places.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/places-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/city-code.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/chains.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/districts.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/balance.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/visitors.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/workshops.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/workshop-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/titles.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/ending-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/settings.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/settings-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/tutorial.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/tutorial-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/scenarios.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/start-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/sound-kit.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/volume-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/ratings.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/city-rating.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/rating-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/aqueduct.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/title-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/story.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/story-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/critters.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/critters-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/picture-url.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/offline.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/festive.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/festive-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/river-life.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/lighthouse-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/river-life-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/difficulty.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/policies.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/blessings.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/senate.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/cityhall-sheet.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/i18n-rome.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/yearbook.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/year-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/i18n-year.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/undo.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/undo-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/move.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/i18n-control.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/sheet-focus.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/recent.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/recent-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/find-order.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/find-order-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/blueprint.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/blueprint-view.js?v=0.4.0">
+  <link rel="modulepreload" href="./src/food-supply.js?v=0.4.0">
   <style>
     * { box-sizing: border-box; }
     /* The height of a button: what a mouse needs, or a thumb. */
@@ -908,11 +908,11 @@
     .title-picture, .title-lights {
       position: absolute;
       inset: 0;
-      background: url("assets/ui/title-city.png?v=0.3.9") center / 2560px 1600px no-repeat;
+      background: url("assets/ui/title-city.png?v=0.4.0") center / 2560px 1600px no-repeat;
       image-rendering: pixelated;
     }
     .title-lights {
-      background-image: url("assets/ui/title-lights.png?v=0.3.9");
+      background-image: url("assets/ui/title-lights.png?v=0.4.0");
       animation: title-lights 4s steps(40) 0.6s backwards;
     }
     .title-front { background: linear-gradient(#2a1c22cc, #2a1c2200 45%, #2a1c2200 60%, #2a1c22aa); }
@@ -1215,6 +1215,8 @@
     #app.story .ui:not(#settings-sheet), #app.story #top-controls, #app.story #panel-toggle,
     #app.story #info, #app.story #undo, #app.story #tutorial-frame, #app.story #message-bar { display: none !important; }
     #app.story #settings-sheet { z-index: 8; }
+    /* In the story there is no city to restart and no tutorial (#202). */
+    #app.story #restart, #app.story #tutorial-replay { display: none; }
     .story-dim { position: absolute; inset: 0; }
     .story-dim[hidden] { display: none; }
     /* A mouse resting on the scene must not wash it out: the general
@@ -1222,13 +1224,46 @@
        reset a person's background-size, tiling them into little people. */
     #story-screen .story-black:hover { background: #000; }
     #story-screen button.story-person:hover, #story-screen button.story-pair:hover,
-    #story-screen button.story-house-target:hover { background-color: transparent; }
-    button.story-house-target, button.story-person, button.story-pair {
+    #story-screen button.story-house-target:hover, #story-screen button.story-family:hover,
+    #story-screen button.story-plot-target:hover { background-color: transparent; }
+    button.story-house-target, button.story-person, button.story-pair,
+    button.story-family, button.story-plot-target {
       position: absolute; min-height: 0; padding: 0; border: 0;
       background-color: transparent; box-shadow: none;
     }
     button.story-house-target:disabled, button.story-person:disabled,
-    button.story-pair:disabled { cursor: default; }
+    button.story-pair:disabled, button.story-family:disabled,
+    button.story-plot-target:disabled { cursor: default; }
+    /* The empty plot by the road, lit so it can be pressed (#202). */
+    button.story-plot-target {
+      border: 3px dashed #ecc049; border-radius: 50%;
+      background-color: rgba(236, 192, 73, 0.18);
+    }
+    .story-family .story-person { position: absolute; }
+    .story-family.looking { outline: 3px solid #ecc049; outline-offset: 2px; border-radius: 8px; }
+    .story-scarf {
+      position: absolute; z-index: 2; pointer-events: none;
+      background: #b03030; border-radius: 2px; transform: rotate(-8deg);
+      box-shadow: 0 2px 2px rgba(42, 28, 34, 0.45);
+    }
+    .story-scarf::after {
+      content: ''; position: absolute; right: 12%; top: 100%;
+      width: 22%; height: 190%; background: #962626; border-radius: 2px;
+      transform: rotate(6deg); transform-origin: top;
+    }
+    .story-scarf[hidden], .story-smoke[hidden] { display: none; }
+    .story-smoke { position: absolute; z-index: 2; pointer-events: none; }
+    .story-smoke span {
+      position: absolute; left: 0; bottom: 0; width: 13px; height: 13px;
+      border-radius: 50%; background: rgba(246, 232, 198, 0.65);
+      animation: story-smoke 2.6s ease-out infinite;
+    }
+    .story-smoke span:nth-child(2) { animation-delay: 0.85s; }
+    .story-smoke span:nth-child(3) { animation-delay: 1.7s; }
+    @keyframes story-smoke {
+      from { transform: translate(0, 0) scale(0.55); opacity: 0.85; }
+      to { transform: translate(16px, -52px) scale(1.5); opacity: 0; }
+    }
     .story-person {
       position: absolute; background-repeat: no-repeat; image-rendering: pixelated;
     }
@@ -1250,11 +1285,13 @@
     .story-arrow[hidden] { display: none; }
     @keyframes story-arrow { from { margin-top: 0; } to { margin-top: 8px; } }
     .story-black {
-      position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+      position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 32px; border: 0; background: #000; box-shadow: none; color: #f6e8c6;
       font-size: clamp(1.1rem, 3.4vw, 1.5rem); line-height: 1.7; text-align: center;
     }
     .story-black[hidden] { display: none; }
+    .story-black-line { white-space: pre-line; }
+    .story-black-hint { display: block; margin-top: 26px; font-size: 0.72em; opacity: 0.72; }
     .story-counts {
       position: absolute; z-index: 4; top: max(12px, env(safe-area-inset-top));
       right: max(12px, env(safe-area-inset-right)); padding: 7px 12px;
@@ -1281,6 +1318,10 @@
     .story-words p { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .story-yes { margin-top: 10px; padding: 8px 28px; background: #ecc049; font-size: 1.05rem; }
     .story-yes[hidden], .story-ending[hidden] { display: none; }
+    .story-detail { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center; margin-top: 8px; font-size: 0.92em; }
+    .story-detail[hidden] { display: none; }
+    .story-gain { color: #b7d98a; }
+    .story-loss { color: #e8a08a; }
     .story-ending { display: flex; gap: 9px; justify-content: center; margin-top: 12px; }
     .story-ending button { padding: 9px 20px; font-size: 1rem; }
     .story-ending button:last-child { background: #ecc049; }
@@ -1290,9 +1331,9 @@
     }
     .story-repair[hidden] { display: none; }
     #story-screen.paused .story-arrow, #story-screen.paused .walking,
-    #story-screen.paused .working { animation-play-state: paused; }
+    #story-screen.paused .working, #story-screen.paused .story-smoke span { animation-play-state: paused; }
     @media (prefers-reduced-motion: reduce) {
-      .story-arrow, .walking, .working { animation: none; }
+      .story-arrow, .walking, .working, .story-smoke span { animation: none; }
     }
   </style>
 </head>
@@ -1302,7 +1343,7 @@
       <div class="title-picture"></div>
       <div class="title-lights"></div>
       <div class="title-front">
-        <h1><img src="assets/ui/title-logo.png?v=0.3.9" width="104" height="58" alt="Little Rome"></h1>
+        <h1><img src="assets/ui/title-logo.png?v=0.4.0" width="104" height="58" alt="Little Rome"></h1>
         <p></p>
         <p class="title-note" role="status">Loading...</p>
       </div>
@@ -1310,7 +1351,7 @@
     <section id="story-screen" hidden></section>
     <div id="game"><div id="loading">Loading...</div></div>
     <header id="topbar" class="ui">
-      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.3.9</span></div>
+      <div id="brand"><h1>Little Rome</h1>      <span id="version">v0.4.0</span></div>
       <div id="stats">
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z"/><path fill="#ecc049" d="M3 1h5v2h2v5h-2v2h-5v-2h-2v-5h2z"/><path fill="#c08a26" d="M5 3h2v5h-2z"/></svg><span id="budget-label" class="stat-label"></span><span id="budget-value" class="stat-value">2,450</span></div>
         <div class="stat"><svg class="stat-icon" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M3 0h5v5h2v6h-9v-6h2z"/><path fill="#f1ab6b" d="M4 1h3v3h-3z"/><path fill="#a52a38" d="M2 6h7v4h-7z"/></svg><span id="population-label" class="stat-label"></span><span id="population-value" class="stat-value">186</span></div>
@@ -1331,8 +1372,8 @@
           <option value="5">5×</option>
         </select>
       </label>
-      <button id="settings" type="button" aria-controls="settings-sheet" aria-expanded="false"><img src="assets/ui/icon-settings.png?v=0.3.9" width="22" height="22" alt=""></button>
-      <button id="news" type="button" hidden><img src="assets/ui/icon-news.png?v=0.3.9" width="22" height="22" alt=""></button>
+      <button id="settings" type="button" aria-controls="settings-sheet" aria-expanded="false"><img src="assets/ui/icon-settings.png?v=0.4.0" width="22" height="22" alt=""></button>
+      <button id="news" type="button" hidden><img src="assets/ui/icon-news.png?v=0.4.0" width="22" height="22" alt=""></button>
     </div>
     <button id="panel-toggle" type="button" aria-controls="side-panel" aria-expanded="false"></button>
     <button id="info" type="button" aria-controls="info-bar"><svg width="22" height="22" viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1c22" d="M0 1h3v1h2v-1h3v1h3v8h-3v-1h-3v1h-2v-1h-3z"/><path fill="#8fbc4c" d="M1 2h2v6h-2z"/><path fill="#ecc049" d="M4 3h2v6h-2z"/><path fill="#a52a38" d="M7 3h3v6h-2v-1h-1z"/></svg></button>
@@ -1403,7 +1444,7 @@
         <button id="move" type="button"></button>
         <button id="ratings" type="button"></button>
         <button id="trade" type="button"></button>
-        <button id="album" type="button"><img src="assets/ui/icon-album.png?v=0.3.9" width="22" height="22" alt=""><span id="album-label"></span></button>
+        <button id="album" type="button"><img src="assets/ui/icon-album.png?v=0.4.0" width="22" height="22" alt=""><span id="album-label"></span></button>
         <button id="year-report" type="button"></button>
         <button id="codex" type="button"></button>
         <button id="appreciation" type="button"></button>
@@ -1508,6 +1549,6 @@
     <div id="title-card" class="ui" role="status" hidden></div>
     <section id="ending" role="dialog" aria-modal="true" aria-labelledby="ending-title" hidden></section>
   </main>
-  <script type="module" src="src/main.js?v=0.3.9"></script>
+  <script type="module" src="src/main.js?v=0.4.0"></script>
 </body>
 </html>
