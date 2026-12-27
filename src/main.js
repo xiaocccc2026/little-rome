@@ -9,7 +9,7 @@ import { createSkyView, loadSky } from './sky-view.js';
 import { createCrittersView, loadCritters } from './critters-view.js';
 import { createRiverLifeView, loadRiverLife } from './river-life-view.js';
 import { createLighthouseView, loadLighthouse } from './lighthouse-view.js';
-import { challengeDays, harvestOf, hasWall, scenarioOf } from './scenarios.js';
+import { STORY_TOWN, challengeDays, harvestOf, hasWall, scenarioOf } from './scenarios.js';
 import { WAREHOUSE_CAPACITY, totalStock, warehouseFillLevel } from './warehouse-stock.js';
 import { PILE, advanceWorkshops, daysLeft, handsIn, worksState } from './workshops.js';
 import { createWorkshopView } from './workshop-view.js';
@@ -48,12 +48,13 @@ import { createPlacesSheet } from './places-sheet.js';
 import { canShareCode, decodeCity, encodeCity } from './city-code.js';
 import { createTitleView, freePlace } from './title-view.js';
 import { createStoryView } from './story-view.js';
+import { storyBegun, storyTown } from './story.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
 import { CARD_NIGHT, cardArea, cardFrame, fileName } from './postcard.js';
 import { createPostcardSheet } from './postcard-sheet.js';
-import { litHomes, weatherOn } from './sky.js';
+import { SKY, litHomes, weatherOn } from './sky.js';
 import { createCodexSheet } from './codex-sheet.js';
 import { writeDiary } from './diary.js';
 import { createDiarySheet } from './diary-sheet.js';
@@ -108,7 +109,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.8';
+const APP_VERSION = '0.3.9';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -196,7 +197,7 @@ let detailLabels = [];
 let detailLabelsVisible = settings.get('labels');
 const detailLabelsButton = document.getElementById('detail-labels');
 function applyLabelVisibility() {
-  const appreciating = app.classList.contains('appreciation') || app.classList.contains('ending');
+  const appreciating = app.classList.contains('appreciation') || app.classList.contains('ending') || storyView?.isOpen;
   detailLabels.forEach((label) => label.setVisible(detailLabelsVisible && !appreciating));
   landmarkLabels.forEach(({ text }) => text.setVisible(detailLabelsVisible && !appreciating && hasWall(city)));
   roadSign?.setVisible(!appreciating);
@@ -767,6 +768,7 @@ const moveButton = document.getElementById('move');
 let order = null;
 let tutorial = null; // the first steps (#68), once the city is known
 let sceneView = null; // { showPreview, startProject, showDemolished, showAgain, select, restart }, set by create()
+let sceneGeneration = 0; // counts scene rebuilds, for the story camera (#198)
 // Planning (#156): draw a whole district first, order it when ready.
 // The pieces themselves live in city.blueprint, so they save with the city.
 let planning = false;
@@ -1724,9 +1726,46 @@ if (skipTitle) {
   app.classList.remove('titled');
 }
 sound.setTitle(!skipTitle);
+// The story stage (#198): the player's city is put aside whole (never
+// written to a save place) and the empty story town stands on the real
+// map instead; leaving the story puts the player's city back as it was.
+let playerCity = null;
+const storyHome = () => city.residences.find((home) =>
+  home.x === STORY_TOWN.brokenHome[0] && home.y === STORY_TOWN.brokenHome[1]);
+const storyStage = {
+  enter(step) {
+    if (playerCity) return;
+    playerCity = { state: serializeCity(city), population: city.population };
+    Object.assign(city, storyTown(newCity(), step));
+    showCity();
+  },
+  exit() {
+    if (!playerCity) return;
+    const back = playerCity;
+    playerCity = null;
+    Object.assign(city, back.state);
+    city.population = back.population;
+    showCity();
+  },
+  mend() {
+    const home = storyHome();
+    if (!home?.fire) return;
+    delete home.fire;
+    home.residents = 2;
+    city.population = populationOf(city);
+    sceneView?.showHome(home);
+  },
+  project: (tile) => sceneView?.screenOf(tile) ?? null,
+  homeFrame: () => {
+    const home = storyHome();
+    return home ? sceneView?.homeFrame(home) ?? null : null;
+  },
+  look: ([x, y]) => sceneView?.storyLook(x, y),
+  generation: () => sceneGeneration
+};
 storyView = createStoryView({
   app, screen: document.getElementById('story-screen'), t, fill,
-  kept: settings.get('story'),
+  kept: settings.get('story'), stage: storyStage,
   onChange: (story) => settings.set({ story }),
   onTitle: () => titleView?.reopen(),
   onFree: () => { showMessage(untouched() ? openingMessage : 'resumed'); renderGuidance(); },
@@ -1735,6 +1774,7 @@ storyView = createStoryView({
 titleView = createTitleView({
   app, screen: document.getElementById('title-screen'), t,
   music: { name: () => t(settings.get('music') ? 'musicOn' : 'musicOff'), toggle: () => volumeView.toggle('music') },
+  storyBegun: () => storyBegun(settings.get('story')),
   facts: () => (untouched() ? null : [city.name, fill('placeFacts', { year: dateOf(city.gameDay).year, population: city.population.toLocaleString(activeLocale) })].filter(Boolean).join(' · ')),
   // The first city: the road to Rome, unless the other starts are open.
   onBegin: async () => {
@@ -1845,6 +1885,7 @@ const game = new Phaser.Game({
       loadLighthouse(this.load);
     },
     create() {
+      sceneGeneration += 1;
       unpackAtlas(this);
       const loaded = perf.begin('load');
       loading.remove();
@@ -3636,7 +3677,24 @@ const game = new Phaser.Game({
           showProject(project);
         },
         lookAt: (x, y) => { panTarget = cityIso(x, y); },
-        screenOf: ([x, y]) => { const p = cityIso(x, y); const view = camera.worldView; return { x: (p.x - view.x) * camera.zoom, y: (p.y - view.y) * camera.zoom }; },
+        // The story camera (#198): closer than the free city, on the scene.
+        storyLook: (x, y) => {
+          panTarget = cityIso(x, y);
+          targetZoom = camera.width < 760 ? 2 : 3;
+        },
+        showHome: (home) => { showHouse(home); repaintAround([[home.x, home.y]]); },
+        // The story town at dusk: nobody in the streets but the actors,
+        // no labels, the evening held where the lamps are lit.
+        storyStage: () => {
+          peopleOut().forEach((person) => {
+            (person.sprite ?? person).setVisible(false);
+            person.shadow?.setVisible(false);
+          });
+          critters?.show(false);
+          sky.skipTo(SKY.day + SKY.dusk + 2); // full evening: every lived-in lamp lit
+          applyLabelVisibility();
+        },
+        screenOf: ([x, y]) => { const p = cityIso(x, y); const view = camera.worldView; return { x: (p.x - view.x) * camera.zoom, y: (p.y - view.y) * camera.zoom, zoom: camera.zoom }; },
         // For the tutorial (#68): a lived-in house nothing stands in front of, brought
         // to the middle of the screen, and where it is now.
         findHome: () => {
@@ -3661,6 +3719,7 @@ const game = new Phaser.Game({
         restart: () => this.scene.restart(),
         panorama: (on) => (on ? showAll() : showAsBefore())
       };
+      if (storyView?.isOpen) sceneView.storyStage();
 
       const onUpdate = (_, rawDelta) => {
         // Cap one frame's step so returning from a hidden tab does not
@@ -3710,7 +3769,7 @@ const game = new Phaser.Game({
         if (ground.spreading) perf.time('season', () => ground.step());
         perf.time('sky', () => sky.update(Math.min(delta, 250) / 1000, this.time.now, {
           paused: city.paused || titleView.isOpen || storyView.isOpen, hold: ground.spreading || paintedSeason !== currentSeason, bright: Boolean(wholeCity) || infoView.isOpen,
-          night: settings.get('night'), weather: settings.get('weather') && !isDry(city) && !settings.get('saver')
+          night: settings.get('night') || storyView.isOpen, weather: settings.get('weather') && !isDry(city) && !settings.get('saver') && !storyView.isOpen
         }));
         setPace(this.game.loop, paceFor({ saver: settings.get('saver'), covered: titleView.isOpen || storyView.isOpen }));
         sound.setNight(sky.darkness > 0.5);

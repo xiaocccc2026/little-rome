@@ -10,7 +10,7 @@ export const freePlace = (records, playing) => PLACES.find((place) => place !== 
 // `facts()` is the line about the city that waits, or null when there is none
 // yet. `onBegin` and `onNew` say whether a city was begun. `music` is a
 // button for the tune: { name(), toggle() } (#118).
-export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, onPlaces, onStory, onClose }) {
+export function createTitleView({ app, screen, t, facts, storyBegun, music, onBegin, onNew, onPlaces, onStory, onClose }) {
   const element = (tag, parent, className) => {
     const made = document.createElement(tag);
     if (tag === 'button') made.type = 'button';
@@ -39,10 +39,11 @@ export function createTitleView({ app, screen, t, facts, music, onBegin, onNew, 
     tagline.textContent = t('openTagline');
     // Story first for a first visit; with a city waiting, Continue stays
     // on top and the story is second (#198). Free building is below.
-    goWords.textContent = t(line ? 'openContinue' : 'openStory');
+    const storyWords = t(storyBegun?.() ? 'openStoryContinue' : 'openStory');
+    goWords.textContent = line ? t('openContinue') : storyWords;
     goFacts.textContent = line ?? '';
     goFacts.hidden = !line;
-    story.textContent = t(line ? 'openStory' : 'openFree');
+    story.textContent = line ? storyWords : t('openFree');
     go.dataset.action = line ? 'continue' : 'story';
     story.dataset.action = line ? 'story' : 'free';
     fresh.textContent = t('openNew');

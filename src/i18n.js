@@ -201,7 +201,8 @@ export const translations = {
     restart: '重新開始', restartConfirm: '再按一次：放棄這座城', restarted: '新的小城開始了。',
     // My cities (#69)
     openTagline: '羅馬小城', openContinue: '繼續', openBegin: '開始蓋城', openNew: '新的城', openFull: '三座城都滿了。先刪掉一座，再開新的。',
-    openStory: '開始故事', openFree: '自由蓋城', storyBackTitle: '回標題',
+    openStory: '開始故事', openStoryContinue: '繼續故事', openFree: '自由蓋城', storyBackTitle: '回標題',
+    storySpeakerVeteran: '老兵', storySpeakerGrandmother: '奶奶塞維婭', storySpeakerChild: '孫女',
     storyBlack: '鑰匙還插在門上，鍋裡的湯還是溫的。露西婭市長卻不見了。',
     storyVeteran: '大家都走了，剩我一個。你就是新市長？', storyYes: '是我',
     storyGrandmother: '有沒有屋頂可以借一晚？',
@@ -650,7 +651,8 @@ export const translations = {
     restart: 'Start over', restartConfirm: 'Press again to give up this city', restarted: 'A new little Rome begins.',
     // My cities (#69)
     openTagline: 'A small town that grows into a city', openContinue: 'Continue', openBegin: 'Start building', openNew: 'New city', openFull: 'All three cities are taken. Delete one first, then begin a new one.',
-    openStory: 'Start the story', openFree: 'Build freely', storyBackTitle: 'Back to title',
+    openStory: 'Start the story', openStoryContinue: 'Continue the story', openFree: 'Build freely', storyBackTitle: 'Back to title',
+    storySpeakerVeteran: 'The veteran', storySpeakerGrandmother: 'Grandmother Servia', storySpeakerChild: 'Her granddaughter',
     storyBlack: 'The key was still in the door, and the soup in the pot was still warm. But Mayor Lucia was gone.',
     storyVeteran: 'Everyone has left. I am the only one left. Are you the new mayor?', storyYes: 'I am',
     storyGrandmother: 'Is there a roof we could borrow for one night?',
@@ -1086,7 +1088,8 @@ export const translations = {
     restart: '最初から', restartConfirm: 'もう一度押すとこの都市を手放します', restarted: '新しい小さなローマの始まりです。',
     // My cities (#69)
     openTagline: '小さなローマ', openContinue: '続きから', openBegin: '都市をつくる', openNew: '新しい都市', openFull: '都市は3つともあります。先に1つ削除してから始めてください。',
-    openStory: '物語をはじめる', openFree: '自由につくる', storyBackTitle: 'タイトルへ戻る',
+    openStory: '物語をはじめる', openStoryContinue: '物語の続き', openFree: '自由につくる', storyBackTitle: 'タイトルへ戻る',
+    storySpeakerVeteran: '老兵', storySpeakerGrandmother: 'セルウィアおばあちゃん', storySpeakerChild: '孫娘',
     storyBlack: '鍵は扉に刺さったまま、鍋のスープはまだ温かかった。けれどルキア市長はいなかった。',
     storyVeteran: 'みんな行ってしまった。残ったのは私だけだ。あなたが新しい市長か？', storyYes: '私です',
     storyGrandmother: '一晩だけ、屋根を貸してもらえませんか？',

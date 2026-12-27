@@ -156,6 +156,43 @@ try {
       // In through the opening screen, as a player goes (#94). Nothing may
       // happen in the town before that.
       const waiting = await readStats();
+      // The story opening with a mouse resting on it (#198): the black
+      // screen stays black and the veteran stays one person, not a tile
+      // of little people. Then reload, which also leaves the story
+      // begun, so the title must offer to continue it.
+      if (vp.name === 'desktop'
+        && await evaluate(`document.querySelector('[data-action="story"]') !== null`)) {
+        await evaluate(`document.querySelector('[data-action="story"]').click()`);
+        await waitFor(() => evaluate(`!document.querySelector('.story-black')?.hidden`),
+          10000, 'story opening to show');
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 640, y: 400 });
+        await new Promise((r) => setTimeout(r, 400));
+        const opening = await evaluate(`getComputedStyle(document.querySelector('.story-black')).backgroundColor`);
+        if (opening !== 'rgb(0, 0, 0)') throw new Error(`story opening washed out under the mouse: ${opening}`);
+        await evaluate(`document.querySelector('.story-black').click()`);
+        const veteran = await waitFor(() => evaluate(`(() => {
+          const box = document.querySelector('.story-veteran');
+          if (!box || box.hidden || box.disabled) return null;
+          const r = box.getBoundingClientRect();
+          return r.width > 0 && r.left > 0 && r.top > 0 && r.right < innerWidth && r.bottom < innerHeight
+            ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+        })()`), 15000, 'the veteran to stand in view');
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: veteran.x, y: veteran.y });
+        await new Promise((r) => setTimeout(r, 400));
+        const size = await evaluate(`getComputedStyle(document.querySelector('.story-veteran')).backgroundSize`);
+        if (!/px/.test(size)) throw new Error(`veteran tiled under the mouse: background-size ${size}`);
+        console.log('desktop: story opening stays black under a resting mouse');
+        await send('Page.navigate', { url });
+        await waitFor(
+          () => evaluate(`!document.getElementById('loading') && !!document.querySelector('#game canvas')`),
+          30000, 'loading screen to clear after the story',
+        );
+        const storyButton = await evaluate(
+          `document.querySelector('[data-action="story"]')?.textContent ?? ''`);
+        if (!/continue|繼續|続き/i.test(storyButton)) {
+          throw new Error(`title does not offer to continue the story: "${storyButton}"`);
+        }
+      }
       if (await evaluate(`document.getElementById('title-screen')?.hidden === false`)) {
         await new Promise((r) => setTimeout(r, 3000));
         if ((await readStats()).gameDay !== waiting.gameDay) throw new Error('the city went on behind the opening screen');
