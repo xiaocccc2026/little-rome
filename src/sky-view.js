@@ -236,6 +236,7 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
 
   let at = 0;
   let darkness = 0;
+  let torchesOn = true; // the story town puts them out (#202)
   let falling = 'clear';
   const hidden = new Set(); // people who went home for the night
   const alphaOf = (person, alpha) => {
@@ -257,11 +258,11 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
     dark.setAlpha(darkness * NIGHT.alpha).setVisible(darkness > 0);
     const lit = new Set(darkness > 0 ? litHomes(city.residences, darkness) : []);
     lights.forEach(({ image, home, pool }) => {
-      image.setVisible(pool ? darkness > 0 : lit.has(home));
+      image.setVisible(pool ? torchesOn && darkness > 0 : lit.has(home));
       if (pool) image.setAlpha(darkness);
     });
     torches.forEach(({ sprite }, index) => {
-      sprite.setVisible(darkness > 0).setAlpha(darkness);
+      sprite.setVisible(torchesOn && darkness > 0).setAlpha(darkness);
       if (darkness > 0) sprite.setFrame((Math.floor(now / TORCH.every) + index) % 4);
     });
     sendHome();
@@ -305,6 +306,7 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
       }));
     },
     // For looking at a night without waiting for it.
-    skipTo(seconds) { at = seconds; }
+    skipTo(seconds) { at = seconds; },
+    setTorches(on) { torchesOn = on; }
   };
 }

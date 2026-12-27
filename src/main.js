@@ -48,7 +48,7 @@ import { createPlacesSheet } from './places-sheet.js';
 import { canShareCode, decodeCity, encodeCity } from './city-code.js';
 import { createTitleView, freePlace } from './title-view.js';
 import { createStoryView } from './story-view.js';
-import { storyBegun, storyTown } from './story.js';
+import { STORY_FAMILY_SIZE, storyBegun, storyTimeOfDay, storyTown } from './story.js';
 import { startChronicle, writeIssue } from './chronicle.js';
 import { takeBadges } from './codex.js';
 import { advanceRecord } from './record.js';
@@ -90,7 +90,7 @@ import { cartHasLoad, settleShip } from './harbour.js';
 import { openRoute, paveRoute, settleRoutes, toggleRoute } from './neighbours.js';
 import { createHarbourView } from './harbour-view.js';
 import { createTradeSheet } from './trade-sheet.js';
-import { restoreCity, serializeCity } from './city-save.js';
+import { restoreCity, saveSnapshot, serializeCity } from './city-save.js';
 import { SAVE_SCHEMA_VERSION, createSaveStore } from './save.js';
 import { counted, translations, unwalled, withCommas } from './i18n.js';
 import { tuneFor } from './event-tunes.js';
@@ -109,7 +109,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.3.9';
+const APP_VERSION = '0.4.0';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -1326,6 +1326,7 @@ let unplaced = false;
 let elsewhere = false; // another page plays this city: this one stands still
 let titleView = null; // the opening screen (#94); nothing happens or is saved under it
 let storyView = null; // story mode (#198); the free city's time stands still under it
+let playerCity = null; // the player's city put aside while the story is open (#202)
 const elsewhereCard = document.getElementById('elsewhere');
 const takeHereButton = document.getElementById('take-here');
 function renderElsewhere() {
@@ -1379,8 +1380,10 @@ function answered(promise, patience) {
   ]).finally(() => clearTimeout(timer));
 }
 async function storeCity(which) {
-  const state = serializeCity(city);
-  const summary = { population: city.population, budget: city.denarii };
+  // The story town is never saved: while it is open, the player's city
+  // put aside at the door is what a save writes (#202), whichever page
+  // or button asked for it.
+  const { state, summary } = saveSnapshot(city, storyView?.isOpen ? playerCity : null);
   if (unplaced) {
     place = await places.findPlace(place);
     unplaced = false;
@@ -1560,7 +1563,7 @@ async function goTo(next, record, start) {
 const placesButton = document.getElementById('places');
 const placesSheet = createPlacesSheet({
   sheet: document.getElementById('places-sheet'), places, album, t, fill, playing: () => place, onOpen: () => { unsavedTo = null; clearTheView(); },
-  live: () => (elsewhere || titleView?.isOpen ? null : serializeCity(city)),
+  live: () => (elsewhere || titleView?.isOpen ? null : storyView?.isOpen ? playerCity?.state ?? null : serializeCity(city)),
   codes: canShareCode(),
   on: {
     // The whole city as text (#165). Returns the text when it was not copied.
@@ -1729,14 +1732,14 @@ sound.setTitle(!skipTitle);
 // The story stage (#198): the player's city is put aside whole (never
 // written to a save place) and the empty story town stands on the real
 // map instead; leaving the story puts the player's city back as it was.
-let playerCity = null;
-const storyHome = () => city.residences.find((home) =>
-  home.x === STORY_TOWN.brokenHome[0] && home.y === STORY_TOWN.brokenHome[1]);
+const storyHomeAt = ([x, y]) => city.residences.find((home) => home.x === x && home.y === y);
+let storyStep = 'black'; // where the story stands, for the scene's sky (#202)
 const storyStage = {
-  enter(step) {
+  enter(step, choice) {
+    storyStep = step;
     if (playerCity) return;
     playerCity = { state: serializeCity(city), population: city.population };
-    Object.assign(city, storyTown(newCity(), step));
+    Object.assign(city, storyTown(newCity(), step, choice));
     showCity();
   },
   exit() {
@@ -1747,17 +1750,52 @@ const storyStage = {
     city.population = back.population;
     showCity();
   },
+  // The roof comes back first; the window lights only when the pair
+  // are in through the door (#198 check).
   mend() {
-    const home = storyHome();
+    const home = storyHomeAt(STORY_TOWN.brokenHome);
     if (!home?.fire) return;
     delete home.fire;
+    sceneView?.showHome(home);
+  },
+  arrive() {
+    const home = storyHomeAt(STORY_TOWN.brokenHome);
+    if (!home || home.residents) return;
     home.residents = 2;
     city.population = populationOf(city);
     sceneView?.showHome(home);
   },
+  digWell() {
+    if (city.buildings.some((building) => building.kind === 'well')) return;
+    const well = { kind: 'well', x: STORY_TOWN.wellPlot[0], y: STORY_TOWN.wellPlot[1] };
+    city.buildings.push(well);
+    sceneView?.showBuilding(well);
+  },
+  // The kept family moves in; the mason mends the neighbour roof too.
+  settle(choice) {
+    const home = storyHomeAt(STORY_TOWN.thirdHome);
+    if (home && !home.residents) {
+      delete home.fire;
+      home.residents = STORY_FAMILY_SIZE[choice];
+      sceneView?.showHome(home);
+    }
+    if (choice === 'mason') {
+      const neighbour = storyHomeAt(STORY_TOWN.masonMended);
+      if (neighbour?.fire) {
+        delete neighbour.fire;
+        sceneView?.showHome(neighbour);
+      }
+    }
+    city.population = populationOf(city);
+  },
+  // Morning or evening, as the step says; the scene holds it there.
+  setTime(step) {
+    storyStep = step;
+    sceneView?.storyStage(storyTimeOfDay(step));
+  },
   project: (tile) => sceneView?.screenOf(tile) ?? null,
-  homeFrame: () => {
-    const home = storyHome();
+  homeFrame: (tile) => {
+    const home = storyHomeAt(tile);
     return home ? sceneView?.homeFrame(home) ?? null : null;
   },
   look: ([x, y]) => sceneView?.storyLook(x, y),
@@ -2817,7 +2855,7 @@ const game = new Phaser.Game({
       const refreshSimulation = () => {
         facilities.forEach((facility) => {
           const view = facilityViews.get(facility);
-          view.needsStaff.setVisible(facility.workersAssigned < facility.workersRequired);
+          view.needsStaff.setVisible(!storyView?.isOpen && facility.workersAssigned < facility.workersRequired); // no free-city marks in the story (#202)
           view.label.setText(describe(facility));
         });
         recruiters.forEach((recruiter) => recruiter.marker.setText(t('recruiter')));
@@ -3683,15 +3721,19 @@ const game = new Phaser.Game({
           targetZoom = camera.width < 760 ? 2 : 3;
         },
         showHome: (home) => { showHouse(home); repaintAround([[home.x, home.y]]); },
-        // The story town at dusk: nobody in the streets but the actors,
-        // no labels, the evening held where the lamps are lit.
-        storyStage: () => {
+        showBuilding: (building) => { showBuilding(building); repaintAround([[building.x, building.y]]); },
+        // The story town: nobody in the streets but the actors, no
+        // labels, and the sky held where the step says — dusk for the
+        // lamps, morning for the third act (#202). The street torches
+        // stay out: one lamp means one lamp.
+        storyStage: (time = storyTimeOfDay(storyStep)) => {
           peopleOut().forEach((person) => {
             (person.sprite ?? person).setVisible(false);
             person.shadow?.setVisible(false);
           });
           critters?.show(false);
-          sky.skipTo(SKY.day + SKY.dusk + 2); // full evening: every lived-in lamp lit
+          sky.setTorches(false);
+          sky.skipTo(time === 'morning' ? 30 : SKY.day + SKY.dusk + 2);
           applyLabelVisibility();
         },
         screenOf: ([x, y]) => { const p = cityIso(x, y); const view = camera.worldView; return { x: (p.x - view.x) * camera.zoom, y: (p.y - view.y) * camera.zoom, zoom: camera.zoom }; },
