@@ -309,8 +309,10 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     const thirdFrame = smokeShown ? stage.homeFrame(STORY_TOWN.thirdHome) : null;
     smoke.hidden = !thirdFrame;
     if (thirdFrame) {
-      smoke.style.left = `${thirdFrame.left + thirdFrame.width * 0.62}px`;
-      smoke.style.top = `${thirdFrame.top + thirdFrame.height * 0.08}px`;
+      // From the ridge by the peak of the little tent roof, not off
+      // its east side over the road.
+      smoke.style.left = `${thirdFrame.left + thirdFrame.width * 0.4}px`;
+      smoke.style.top = `${thirdFrame.top + thirdFrame.height * 0.18}px`;
     }
     // The broken house's press target over its picture on the map, and
     // the empty plot's over its tile.
