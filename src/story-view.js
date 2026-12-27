@@ -1,22 +1,33 @@
-// The story stage (#198): one lit protagonist at a time, everything else
-// dimmed, words at the bottom centre. Plain DOM over the free city, whose
-// time stands still while this is open. The rules are in src/story.js;
-// this file only draws them and reports presses.
+// The story layer (#198): a transparent stage over the real town. The
+// map, roads, gate, houses and lit windows are the game's own, drawn by
+// the usual scene; this file only puts the actors on their tiles, dims
+// everything but the one protagonist, and reports presses. The rules
+// are in src/story.js; `stage` (src/main.js) swaps the player's city
+// for the story town and back, projects tiles to the screen, and moves
+// the camera.
 import { STORY_REPAIR_COST, advanceStory, newStory, protagonistOf, storyShowsCounts } from './story.js';
+import { STORY_TOWN } from './scenarios.js';
 import { pictureUrl } from './picture-url.js';
 
 const REPAIR_MS = 8000; // workers mend the roof, inside ten seconds
 const WALK_MS = 6000;
 const GATE_MS = 3000; // grandmother and granddaughter walk in, then wait
 const LAMPS_MS = 2000; // population 1 -> 3, held so the player sees it
+// A person on the map: a 17x22 frame, feet 20px below its top.
+const PERSON = { width: 17, height: 22, anchorX: 8, anchorY: 20 };
+const VETERAN_AT = [6.6, 6.1]; // in the road, in front of his door
+const PAIR_WAIT = [15.6, 6]; // just inside the east gate, on the road
+const PAIR_HOME = [8.2, 5.8]; // at the mended house's door
+const WORKERS_AT = [[7.2, 6], [9, 6]]; // on the road beside the house
 
-export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle, onFree, onSettings }) {
+export function createStoryView({ app, screen, t, fill, kept, stage, onChange, onTitle, onFree, onSettings }) {
   let story = kept ?? newStory();
   let open = false;
   let paused = false;
   let activeMs = 0; // time in this step, not counting pauses
   let lastTick = null;
   let frame = null;
+  let lookedFor = null; // step + scene generation the camera was sent for
 
   const element = (tag, parent, className) => {
     const made = document.createElement(tag);
@@ -25,61 +36,31 @@ export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle,
     parent.append(made);
     return made;
   };
-  const world = element('div', screen, 'story-world');
-  const road = element('div', world, 'story-road');
-  road.setAttribute('aria-hidden', 'true');
-  const house = (className, src) => {
-    const box = element('div', world, `story-house ${className}`);
-    const img = element('img', box);
-    img.src = src;
-    img.alt = '';
+  const dim = element('div', screen, 'story-dim');
+  dim.setAttribute('aria-hidden', 'true');
+  // The broken house is a real house on the map; this is only its press
+  // target, laid over its picture.
+  const brokenHouse = element('button', screen, 'story-house-target');
+  const person = (className, look, parent = screen, tag = 'div') => {
+    const box = element(tag, parent, `story-person ${className}`);
+    box.style.backgroundImage = `url("${pictureUrl(`assets/people/${look}.png`)}")`;
     return box;
   };
-  const gate = house('story-gate', pictureUrl('assets/buildings/wall-gate-y.png'));
-  const farHouse = house('story-far-house', pictureUrl('assets/buildings/house-2-damaged.png'));
-  const sideHouse = house('story-side-house', pictureUrl('assets/buildings/house-0-damaged.png'));
-  const veteranHouse = house('story-veteran-house', pictureUrl('assets/buildings/house-1.png'));
-  const veteranLit = element('img', veteranHouse, 'story-lit');
-  veteranLit.src = pictureUrl('assets/sky/lit-house-1.png');
-  veteranLit.alt = '';
-  // The broken house is the protagonist of its step, so it is a button;
-  // the mended, lit house fades in over the broken one as work goes on.
-  const brokenHouse = element('button', world, 'story-house story-broken-house');
-  const brokenImg = element('img', brokenHouse);
-  brokenImg.src = pictureUrl('assets/buildings/house-1-damaged.png');
-  brokenImg.alt = '';
-  const mendedImg = element('img', brokenHouse, 'story-mended');
-  mendedImg.src = pictureUrl('assets/buildings/house-1.png');
-  mendedImg.alt = '';
-  const brokenLit = element('img', brokenHouse, 'story-lit');
-  brokenLit.src = pictureUrl('assets/sky/lit-house-1.png');
-  brokenLit.alt = '';
-
-  const person = (className, look) => {
-    const box = element('div', world, `story-person ${className}`);
-    box.style.backgroundImage = `url("${look}")`;
-    box.setAttribute('aria-hidden', 'true');
-    return box;
-  };
-  const veteran = element('button', world, 'story-person story-veteran');
-  veteran.style.backgroundImage = `url("${pictureUrl('assets/people/veteran.png')}")`;
-  const grandmother = element('button', world, 'story-pair');
-  const grandma = element('span', grandmother, 'story-person story-grandma');
-  grandma.style.backgroundImage = `url("${pictureUrl('assets/people/elder-woman.png')}")`;
-  const child = element('span', grandmother, 'story-person story-child');
-  child.style.backgroundImage = `url("${pictureUrl('assets/people/child-green.png')}")`;
-  const workerA = person('story-worker-a', pictureUrl('assets/people/builder.png'));
-  const workerB = person('story-worker-b', pictureUrl('assets/people/builder.png'));
-  const arrow = element('span', world, 'story-arrow');
+  const veteran = person('story-veteran', 'veteran', screen, 'button');
+  const grandmother = element('button', screen, 'story-pair');
+  const grandma = person('story-grandma', 'elder-woman', grandmother, 'span');
+  const child = person('story-child', 'child-green', grandmother, 'span');
+  const workers = [person('story-worker', 'builder'), person('story-worker', 'builder')];
+  const arrow = element('span', screen, 'story-arrow');
   arrow.textContent = '▼';
   arrow.setAttribute('aria-hidden', 'true');
-
   const black = element('button', screen, 'story-black');
   const counts = element('div', screen, 'story-counts');
   const tools = element('div', screen, 'story-tools');
   const pauseButton = element('button', tools);
   const settingsButton = element('button', tools);
   const words = element('div', screen, 'story-words');
+  const speaker = element('b', words, 'story-speaker');
   const line = element('p', words);
   const yesButton = element('button', words, 'story-yes');
   const repairButton = element('button', screen, 'story-repair');
@@ -94,6 +75,7 @@ export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle,
     story = next;
     activeMs = 0;
     onChange(story);
+    if (story.step === 'walking') stage.mend(); // the roof is whole again
     render();
   };
   black.addEventListener('click', press('next'));
@@ -110,51 +92,140 @@ export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle,
   titleButton.addEventListener('click', () => { close(); onTitle(); });
   freeButton.addEventListener('click', () => { close(); onFree(); });
 
-  const at = (box, x, y) => { box.style.left = `${x}%`; box.style.top = `${y}%`; };
   const between = (from, to, part) => from + (to - from) * Math.min(1, Math.max(0, part));
+  const along = (from, to, part) => [between(from[0], to[0], part), between(from[1], to[1], part)];
+
+  // Where the pair stands in this step, in tiles.
+  function pairAt() {
+    const { step } = story;
+    if (step === 'gate') return along([20.5, 6], PAIR_WAIT, activeMs / GATE_MS);
+    if (step === 'walking') return along(PAIR_WAIT, PAIR_HOME, activeMs / WALK_MS);
+    // They wait at the gate while the house is chosen and mended.
+    if (['house', 'repair', 'repairing'].includes(step)) return PAIR_WAIT;
+    return PAIR_HOME;
+  }
+  // Where the camera looks, in tiles.
+  function focusAt() {
+    const { step } = story;
+    if (step === 'gate') return [16.2, 6];
+    if (step === 'walking') return pairAt();
+    if (['house', 'repair', 'repairing', 'lit', 'lamps'].includes(step)) return [8, 5.4];
+    if (['twoLamps', 'done'].includes(step)) return [7, 5.4]; // both lamps
+    return [6, 5.4]; // the veteran's house
+  }
+
+  // Lay one actor over its tile, at the map's own size for people.
+  function placePerson(box, tile, { walking = false, working = false, flip = false } = {}) {
+    const at = stage.project(tile);
+    if (!at) { box.hidden = true; return null; }
+    const z = at.zoom;
+    box.hidden = false;
+    box.style.width = `${PERSON.width * z}px`;
+    box.style.height = `${PERSON.height * z}px`;
+    box.style.backgroundSize = `${PERSON.width * 4 * z}px ${PERSON.height * 2 * z}px`;
+    box.style.backgroundPositionX = walking ? '' : `${-PERSON.width * z}px`; // standing frame
+    box.style.setProperty('--story-frame', `${PERSON.width * z}px`);
+    box.style.left = `${at.x - PERSON.anchorX * z}px`;
+    box.style.top = `${at.y - PERSON.anchorY * z}px`;
+    box.classList.toggle('walking', walking);
+    box.classList.toggle('working', working);
+    box.classList.toggle('flip', flip);
+    return at;
+  }
 
   function place() {
     const { step } = story;
-    // The pair: in through the gate, waiting there, then home along the road.
-    let pair = [16, 62];
-    if (step === 'gate') pair = [between(-6, 16, activeMs / GATE_MS), 62];
-    if (step === 'walking') {
-      const part = activeMs / WALK_MS;
-      pair = [between(16, 63, part), between(62, 58, part)];
-    }
-    if (['lit', 'lamps', 'twoLamps', 'done'].includes(step)) pair = [63, 58];
-    at(grandmother, pair[0], pair[1]);
-    grandmother.classList.toggle('walking',
-      (step === 'gate' && activeMs < GATE_MS) || (step === 'walking' && activeMs < WALK_MS));
-    grandmother.hidden = ['black', 'empty', 'veteran', 'lit', 'lamps', 'twoLamps', 'done'].includes(step);
-    // The workers come over, then mend: the roof comes back over the work.
-    const workPart = step === 'repairing' ? activeMs / REPAIR_MS : 0;
-    const come = between(0, 1, workPart * 4);
-    at(workerA, between(42, 60, come), between(60, 52, come));
-    at(workerB, between(45, 70, come), between(63, 55, come));
-    workerA.hidden = workerB.hidden = step !== 'repairing';
-    workerA.classList.toggle('walking', step === 'repairing' && come < 1);
-    workerB.classList.toggle('walking', step === 'repairing' && come < 1);
-    workerA.classList.toggle('working', step === 'repairing' && come >= 1);
-    workerB.classList.toggle('working', step === 'repairing' && come >= 1);
-    const mended = ['walking', 'lit', 'lamps', 'twoLamps', 'done'].includes(step)
-      ? 1 : step === 'repairing' ? Math.min(1, Math.max(0, (workPart - 0.25) / 0.75)) : 0;
-    mendedImg.style.opacity = String(mended);
-    brokenLit.style.opacity = ['lit', 'lamps', 'twoLamps', 'done'].includes(step) ? '1' : '0';
-    // The arrow sits over the one protagonist.
     const hero = protagonistOf(step);
-    const spots = {
-      veteran: [47, 52], grandmother: [pair[0] + 2, pair[1] - 20],
-      brokenHouse: [66, 38], repairButton: [66, 38]
+    // The camera goes to the scene once per step (and again after the
+    // scene is rebuilt under us); while the pair walks it follows them.
+    const lookKey = `${step}:${stage.generation()}`;
+    if (step !== 'black' && (lookedFor !== lookKey || step === 'walking')) {
+      lookedFor = lookKey;
+      stage.look(focusAt());
+    }
+    const veteranAt = placePerson(veteran, VETERAN_AT);
+    veteran.hidden = step === 'black';
+    // The pair: in through the gate, waiting there, then home. They walk
+    // west, so their pictures are mirrored, as on the map.
+    const pair = pairAt();
+    const pairWalking = (step === 'gate' && activeMs < GATE_MS)
+      || (step === 'walking' && activeMs < WALK_MS);
+    const pairAtScreen = stage.project(pair);
+    grandmother.hidden = !['gate', 'house', 'repair', 'repairing', 'walking'].includes(step) || !pairAtScreen;
+    if (!grandmother.hidden) {
+      const z = pairAtScreen.zoom;
+      grandmother.style.left = `${pairAtScreen.x - 30 * z}px`;
+      grandmother.style.top = `${pairAtScreen.y - PERSON.anchorY * z - 6}px`;
+      grandmother.style.width = `${60 * z}px`;
+      grandmother.style.height = `${PERSON.height * z + 6}px`;
+      placePerson(grandma, pair, { walking: pairWalking, flip: true });
+      placePerson(child, [pair[0] + 0.55, pair[1] + 0.18], { walking: pairWalking, flip: true });
+      // placePerson positions in screen pixels; inside the pair's button
+      // they are offsets from its corner instead.
+      for (const box of [grandma, child]) {
+        box.style.left = `${parseFloat(box.style.left) - parseFloat(grandmother.style.left)}px`;
+        box.style.top = `${parseFloat(box.style.top) - parseFloat(grandmother.style.top)}px`;
+      }
+    }
+    // The workers come along the road, then mend from the road beside
+    // the house — never up on the roof or in the air.
+    const workPart = step === 'repairing' ? activeMs / REPAIR_MS : 0;
+    const come = Math.min(1, workPart * 4);
+    workers.forEach((worker, index) => {
+      worker.hidden = step !== 'repairing';
+      if (worker.hidden) return;
+      placePerson(worker, along([6.4, 6], WORKERS_AT[index], come),
+        { walking: come < 1, working: come >= 1 });
+    });
+    // The broken house's press target over its picture on the map.
+    const houseFrame = stage.homeFrame(STORY_TOWN.brokenHome);
+    brokenHouse.hidden = step === 'black' || !houseFrame;
+    if (houseFrame) {
+      brokenHouse.style.left = `${houseFrame.left}px`;
+      brokenHouse.style.top = `${houseFrame.top}px`;
+      brokenHouse.style.width = `${houseFrame.width}px`;
+      brokenHouse.style.height = `${houseFrame.height}px`;
+      repairButton.style.left = `${houseFrame.left + houseFrame.width / 2}px`;
+      repairButton.style.top = `${houseFrame.top - 14}px`;
+    }
+    // Dim everything but the protagonist: a pool of light on them, the
+    // rest of the town under a dusk veil. At the end both lamps shine.
+    const spots = [];
+    const spot = (tile, radius) => {
+      const at = stage.project(tile);
+      if (at) spots.push({ x: at.x, y: at.y - 10 * at.zoom, radius: radius * at.zoom });
     };
-    arrow.hidden = !spots[hero];
-    if (spots[hero]) at(arrow, spots[hero][0], spots[hero][1]);
+    if (hero === 'veteran') spot(VETERAN_AT, 62);
+    if (hero === 'grandmother') spot(pair, 62);
+    if (hero === 'brokenHouse') spot(STORY_TOWN.brokenHome, 74);
+    // One pool of light only: two layered veils would double-darken
+    // everything outside them. The other lamp still shines through.
+    if (step === 'done') spot(STORY_TOWN.brokenHome, 74);
+    dim.hidden = step === 'black' || !spots.length;
+    if (spots.length) {
+      dim.style.background = spots.map(({ x, y, radius }) =>
+        `radial-gradient(circle ${radius}px at ${x}px ${y}px, transparent 0, transparent 58%, rgba(16,12,28,0.52) 100%)`
+      ).join(', ');
+    }
+    // The arrow sits over the protagonist's head — the person's head,
+    // or the house's roof.
+    const arrowAt = hero === 'veteran' && veteranAt
+      ? { x: veteranAt.x, y: veteranAt.y - PERSON.anchorY * veteranAt.zoom }
+      : hero === 'grandmother' && pairAtScreen
+        ? { x: pairAtScreen.x, y: pairAtScreen.y - PERSON.anchorY * pairAtScreen.zoom }
+        : hero === 'brokenHouse' && houseFrame
+          ? { x: houseFrame.left + houseFrame.width / 2, y: houseFrame.top }
+          : null;
+    arrow.hidden = !arrowAt || ['veteran', 'repairing', 'walking', 'lit', 'lamps', 'twoLamps', 'done'].includes(step);
+    if (arrowAt) {
+      arrow.style.left = `${arrowAt.x}px`;
+      arrow.style.top = `${arrowAt.y - 4}px`;
+    }
   }
 
   function render() {
     if (!open) return;
     const { step } = story;
-    const hero = protagonistOf(step);
     screen.dataset.step = step;
     screen.classList.toggle('paused', paused);
     pauseButton.textContent = t(paused ? 'resume' : 'pause');
@@ -163,30 +234,27 @@ export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle,
     counts.textContent = `${t('denarii')} ${story.denarii} · ${t('population')} ${story.population}`;
     black.hidden = step !== 'black';
     black.textContent = t('storyBlack');
-    world.classList.toggle('shown', step !== 'black');
-    // Camera: the gate when they arrive, the broken house after.
-    world.dataset.camera = step === 'gate' ? 'gate' : ['house', 'repair', 'repairing', 'walking'].includes(step) ? 'house' : 'town';
-    // At the end the two lit houses stay bright together; the rest dim.
-    const lamps = ['lit', 'lamps', 'twoLamps', 'done'].includes(step);
-    const dim = (box, name) => box.classList.toggle('dim', hero !== name && !(lamps && name === 'lamp'));
-    dim(gate, 'grandmother'); dim(farHouse, ''); dim(sideHouse, '');
-    dim(veteranHouse, lamps ? 'lamp' : 'veteran'); dim(brokenHouse, lamps ? 'lamp' : 'brokenHouse');
-    dim(veteran, 'veteran'); dim(grandmother, 'grandmother');
-    veteran.disabled = hero !== 'veteran';
+    veteran.disabled = step !== 'empty';
     veteran.setAttribute('aria-label', t('storyTapVeteran'));
-    grandmother.disabled = hero !== 'grandmother';
+    grandmother.disabled = step !== 'gate';
     grandmother.setAttribute('aria-label', t('storyTapGrandmother'));
-    brokenHouse.disabled = hero !== 'brokenHouse';
+    brokenHouse.disabled = step !== 'house';
     brokenHouse.setAttribute('aria-label', t('storyTapHouse'));
     repairButton.hidden = step !== 'repair';
     repairButton.textContent = fill('storyRepair', { cost: STORY_REPAIR_COST });
     const lines = {
-      veteran: t('storyVeteran'), gate: t('storyGrandmother'),
-      lit: t('storyChild'), twoLamps: t('storyTwoLamps'), done: t('storyMore')
+      veteran: ['storySpeakerVeteran', t('storyVeteran')],
+      gate: ['storySpeakerGrandmother', t('storyGrandmother')],
+      lit: ['storySpeakerChild', t('storyChild')],
+      twoLamps: ['storySpeakerVeteran', t('storyTwoLamps')],
+      done: [null, t('storyMore')]
     };
-    line.textContent = lines[step] ?? '';
-    words.hidden = !lines[step];
-    words.classList.toggle('pressable', hero === 'words');
+    const [who, said] = lines[step] ?? [null, ''];
+    speaker.textContent = who ? t(who) : '';
+    speaker.hidden = !who;
+    line.textContent = said;
+    words.hidden = !said;
+    words.classList.toggle('pressable', ['lit', 'twoLamps'].includes(step));
     yesButton.hidden = step !== 'veteran';
     yesButton.textContent = t('storyYes');
     ending.hidden = step !== 'done';
@@ -201,6 +269,7 @@ export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle,
     if (!open) return;
     if (lastTick !== null && !paused) {
       activeMs += now - lastTick;
+      if (story.step === 'repairing' && activeMs >= REPAIR_MS * 0.6) stage.mend(); // the roof comes back over the work
       if (story.step === 'repairing' && activeMs >= REPAIR_MS) press('repaired')();
       else if (story.step === 'walking' && activeMs >= WALK_MS) press('arrived')();
       else if (story.step === 'lamps' && activeMs >= LAMPS_MS) press('next')();
@@ -217,6 +286,7 @@ export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle,
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
     lastTick = null;
+    stage.exit(); // the player's own city comes back
   }
 
   return {
@@ -229,10 +299,12 @@ export function createStoryView({ app, screen, t, fill, kept, onChange, onTitle,
         story = newStory();
         onChange(story);
       }
+      stage.enter(story.step);
       open = true;
       paused = false;
       activeMs = 0;
       lastTick = null;
+      lookedFor = null;
       screen.hidden = false;
       app.classList.add('story');
       render();

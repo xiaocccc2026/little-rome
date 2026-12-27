@@ -80,3 +80,29 @@ export const scenarioOf = (city) => SCENARIOS[city.scenario ?? 'road'];
 export const hasWall = (city) => scenarioOf(city).walls || city.built['city-wall'] > 0;
 // Has the city reached the last goal of its start?
 export const hasWon = (city) => (scenarioOf(city).last === 'arch' ? city.built.arch > 0 : city.goalsMet.includes(scenarioOf(city).last));
+
+// The story town (#198): the same map, roads and walls as a new city, but
+// almost everybody has gone. Not one of the starts above: it is never
+// offered as a new city and never saved, so it stays out of SCENARIOS.
+// Homes are [x, y, level, residents, broken]; the veteran's is the one
+// with somebody in it, and `brokenHome` is the one the player mends.
+export const STORY_TOWN = Object.freeze({
+  veteranHome: Object.freeze([6, 5]),
+  brokenHome: Object.freeze([8, 5]),
+  gate: Object.freeze([18, 6]), // the east gate, on the road to Rome
+  homes: Object.freeze([
+    [6, 5, 1, 1, false], // the veteran, one lamp lit
+    [8, 5, 1, 0, true], // the house that gets mended
+    [3, 5, 2, 0, true], [4, 4, 1, 0, true], [10, 5, 0, 0, true],
+    [3, 7, 1, 0, true], [6, 8, 2, 0, true], [7, 7, 0, 0, true],
+    [4, 8, 1, 0, true], [10, 8, 1, 0, true], [12, 7, 0, 0, true]
+  ].map((home) => Object.freeze(home))),
+  // No theater, nobody to staff anything: the stone temple, the
+  // granary, the warehouse and the market they never finished.
+  buildings: Object.freeze([
+    Object.freeze({ kind: 'temple', x: 2, y: 2, public: true, workersRequired: 2, workersAssigned: 0, monthlyMaintenance: 1 }),
+    Object.freeze({ kind: 'granary', x: 7, y: 2 }),
+    Object.freeze({ kind: 'warehouse', x: 3, y: 9 }),
+    Object.freeze({ kind: 'market', x: 15, y: 5, complete: false, progress: 0, access: Object.freeze([14, 6]) })
+  ])
+});
