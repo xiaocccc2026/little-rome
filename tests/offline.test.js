@@ -63,8 +63,10 @@ test('one visit keeps the page, every script, every picture and Phaser', async (
   const { boxes } = await installed();
   const kept = [...boxes.get(`little-rome-${VERSION}`).keys()];
   const scripts = Object.values(JSON.parse(index.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports).map((path) => path.slice(2));
-  const phaser = index.match(/src="(https:[^"]+phaser[^"]+)"/)[1];
-  const wanted = [HOME, phaser, ...[`src/main.js?v=${VERSION}`, ...scripts, `assets/atlas/atlas.json?v=${VERSION}`, ...pictures().map((path) => `${path}?v=${VERSION}`)].map((path) => HOME + path)];
+  // Phaser is in the project, not on a CDN (#202).
+  const phaser = index.match(/src="(vendor\/phaser[^"]+)"/)[1];
+  assert.ok(!index.includes('cdn.jsdelivr.net'));
+  const wanted = [HOME, ...[`src/main.js?v=${VERSION}`, phaser, ...scripts, `assets/atlas/atlas.json?v=${VERSION}`, ...pictures().map((path) => `${path}?v=${VERSION}`)].map((path) => HOME + path)];
   assert.deepEqual(kept.sort(), wanted.sort());
 });
 

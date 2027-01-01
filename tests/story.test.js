@@ -139,7 +139,13 @@ test('keeping a family is remembered and cannot be changed', () => {
   assert.equal(mason.foodMonths, 2); // winter means buying from the ship
   assert.equal(advanceStory(mason, 'keepBaker'), mason);
   for (const kept of [baker, mason]) {
-    const end = playTo(['settled', 'next'], kept);
+    // The lamps come on and are seen before the veteran speaks, then
+    // the camera rests on the scarf before the ending (#202 check).
+    const lit = playTo(['settled'], kept);
+    assert.equal(lit.step, 'lampsLit');
+    assert.equal(protagonistOf('lampsLit'), 'lamps');
+    assert.equal(protagonistOf('threeLamps'), 'lamps');
+    const end = playTo(['next', 'next', 'next'], lit);
     assert.equal(end.step, 'done');
     assert.equal(end.choice, kept.choice);
     assert.equal(advanceStory(end, 'keepBaker'), end);
@@ -161,7 +167,7 @@ test('grain and daylight only in the third act', () => {
   assert.equal(protagonistOf('morning'), 'grandmother');
   assert.equal(protagonistOf('wellPlot'), 'wellPlot');
   assert.equal(protagonistOf('families'), 'families');
-  assert.equal(protagonistOf('threeLamps'), 'veteran');
+  assert.equal(protagonistOf('scarf'), 'scarf');
   assert.ok(STORY_STEPS.indexOf('morning') > STORY_STEPS.indexOf('twoLamps'));
 });
 
@@ -190,7 +196,7 @@ test('a v0.3.9 story carries on into the third act', () => {
   assert.equal(fresh.denarii, 70);
   assert.deepEqual(normalizeStory(fresh), fresh);
   // A finished third act stays finished, and reopening continues it.
-  const end = playTo([...TO_FAMILIES, 'keepMason', 'settled', 'next']);
+  const end = playTo([...TO_FAMILIES, 'keepMason', 'settled', 'next', 'next', 'next']);
   assert.equal(storyBegun(end), true);
   assert.deepEqual(normalizeStory(end), end);
   // Nonsense choices are not a story.

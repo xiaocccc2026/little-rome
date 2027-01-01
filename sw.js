@@ -453,7 +453,8 @@ const PICTURES = [
 // The scripts come from the page: its import map names them all (#77).
 const scriptsIn = (html) => [...new Set(
   [...html.matchAll(/"(?:\.\/)?(src\/[\w-]+\.js\?v=[\d.]+)"/g)].map(([, path]) => path))];
-const phaserIn = (html) => html.match(/src="(https?:\/\/[^"]+\/phaser[^"]*\.js)"/)?.[1];
+// Phaser is in the project now (#202): the page names its local file.
+const phaserIn = (html) => html.match(/src="(vendor\/phaser[^"]*\.js\?v=[\d.]+)"/)?.[1];
 
 async function get(address, options) {
   const response = await fetch(address, options);
@@ -473,8 +474,7 @@ async function keepAll() {
   const cache = await caches.open(CACHE);
   const todo = [
     // The atlas index (#195) is the one kept file that is not a picture.
-    ...[...scriptsIn(html), `assets/atlas/atlas.json?v=${VERSION}`, ...PICTURES.map((path) => `${path}?v=${VERSION}`)].map((path) => new URL(path, HOME).href),
-    phaserIn(html)
+    ...[...scriptsIn(html), phaserIn(html), `assets/atlas/atlas.json?v=${VERSION}`, ...PICTURES.map((path) => `${path}?v=${VERSION}`)].map((path) => new URL(path, HOME).href)
   ];
   // The page has just loaded most of these, so they come from the
   // browser's own cache. Each is stored as it arrives: an answer nobody
@@ -535,7 +535,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   const ours = url.href.startsWith(HOME) && url.searchParams.get('v') === VERSION;
-  if (ours || /\/phaser@[\d.]+\//.test(url.pathname)) {
+  if (ours) {
     event.respondWith(kept(request.url).then((file) => file ?? fetch(request)));
   }
 });

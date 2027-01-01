@@ -26,7 +26,9 @@ export const STORY_STEPS = Object.freeze([
   'gateNews', // the veteran: two families at the gate, grain for one
   'families', // both families wait; press either to hear them out
   'chosen', // one family walks in, the other leaves for Rome
-  'threeLamps', // dusk again; the veteran's line
+  'lampsLit', // dusk again; the three lamps come on, and are seen first
+  'threeLamps', // the veteran's line, only once the lamps are lit
+  'scarf', // the camera rests on the red scarf at the gate
   'done' // the rest of the story is still being written
 ]);
 
@@ -72,8 +74,10 @@ const NEXT = Object.freeze({
   fetching: { fetched: 'gateNews' },
   gateNews: { next: 'families' },
   families: { keepBaker: 'chosen', keepMason: 'chosen' },
-  chosen: { settled: 'threeLamps' },
-  threeLamps: { next: 'done' },
+  chosen: { settled: 'lampsLit' },
+  lampsLit: { next: 'threeLamps' },
+  threeLamps: { next: 'scarf' },
+  scarf: { next: 'done' },
   done: {}
 });
 
@@ -117,7 +121,9 @@ export const protagonistOf = (step) => ({
   gateNews: 'veteran',
   families: 'families',
   chosen: 'families',
-  threeLamps: 'veteran',
+  lampsLit: 'lamps', // all three windows, not only the veteran
+  threeLamps: 'lamps',
+  scarf: 'scarf',
   done: 'ending'
 }[step] ?? null);
 
@@ -184,7 +190,7 @@ export function storyTown(city, step, choice = null) {
   const at = STORY_STEPS.indexOf(step);
   const mended = at >= STORY_STEPS.indexOf('walking');
   const pairIn = at >= STORY_STEPS.indexOf('lit');
-  const settled = at >= STORY_STEPS.indexOf('threeLamps') && choice;
+  const settled = at >= STORY_STEPS.indexOf('lampsLit') && choice;
   const same = (home, [x, y]) => home.x === x && home.y === y;
   city.opening = null;
   city.denarii = STORY_START_DENARII;

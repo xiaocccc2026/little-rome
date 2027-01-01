@@ -2,7 +2,7 @@
 
 在瀏覽器裡蓋一座像素風的羅馬小城。手機、電腦都能玩，不用安裝。
 
-**開始玩：https://xiaocccc2026.github.io/little-rome/?v=0.4.0**
+**開始玩：https://xiaocccc2026.github.io/little-rome/?v=0.4.1**
 
 ![秋天的小城](docs/screenshots/season-autumn.jpg)
 
@@ -30,7 +30,7 @@
 - 圖像素材：CC BY 4.0（見 [LICENSE-ASSETS.md](LICENSE-ASSETS.md)），使用時請標示來源
 
 ## Tech Stack
-- Phaser 3.90 (jsDelivr CDN,不打包)
+- Phaser 3.90（放專案 `vendor/`，不用 CDN、不打包）
 - JavaScript ES modules（src/main.js 載入）, Node test
 - GitHub Actions CI, GitHub Pages CD
 - IndexedDB 存檔(schema v3), i18n zh-TW/en/ja

@@ -107,7 +107,7 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
   // Has a house, a tree or a road changed? Then all lights are cut again,
   // a few in each frame; until then the old ones stay.
   let looked = 0;
-  function prepare(now) {
+  function prepare(now, force = false) {
     if (!waiting.length && now - looked > 700) {
       const list = hiders();
       // Reading a picture for the first time is slow on a phone: a few at a
@@ -115,8 +115,8 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
       const unread = [...new Set([...list.map(({ texture }) => texture.key), ...wanted().map(({ key }) => key)])]
         .filter((key) => !solids.has(key));
       if (unread.length) {
-        unread.slice(0, 2).forEach(solid);
-        return;
+        (force ? unread : unread.slice(0, 2)).forEach(solid);
+        if (!force) return;
       }
       looked = now;
       const signature = `${city.roads.length} ${list.map(({ x, y, texture }) => `${x},${y},${texture.key}`).join(' ')}`
@@ -139,7 +139,7 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
     }
     if (!waiting.length) return;
     const list = hiders();
-    waiting.splice(0, AT_ONCE).forEach((light) => cut(light, list));
+    waiting.splice(0, force ? waiting.length : AT_ONCE).forEach((light) => cut(light, list));
     if (!waiting.length) finish();
   }
   const cuts = [];
@@ -306,7 +306,11 @@ export function createSkyView({ scene, city, cityIso, world, depth, hiders, peop
       }));
     },
     // For looking at a night without waiting for it.
-    skipTo(seconds) { at = seconds; },
+    skipTo(seconds) { at = seconds; looked = 0; },
+    // The story holds the sky at dusk: cut the lamps now, in one go,
+    // so a window that should be lit is lit before anyone speaks of
+    // it (#202). Two passes: one to notice, one to cut.
+    refreshLights(now) { looked = 0; prepare(now, true); prepare(now, true); show(now); },
     setTorches(on) { torchesOn = on; }
   };
 }
