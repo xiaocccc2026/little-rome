@@ -19,6 +19,8 @@ const LAMPS_MS = 2000; // population 1 -> 3, held so the player sees it
 const DIG_MS = 5000; // workers dig the well
 const FETCH_MS = 6000; // the granddaughter runs for water and back
 const CHOSEN_MS = 8000; // one family walks in, the other leaves for Rome
+const LAMPS_LIT_MS = 2400; // the three lamps are lit and seen before the line
+const SCARF_MS = 2000; // the camera rests on the scarf at the gate
 // A person on the map: a 17x22 frame, feet 20px below its top.
 const PERSON = { width: 17, height: 22, anchorX: 8, anchorY: 20 };
 const VETERAN_AT = [6.6, 6.1]; // in the road, in front of his door
@@ -79,7 +81,7 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
   scarf.setAttribute('aria-hidden', 'true');
   const smoke = element('div', screen, 'story-smoke');
   smoke.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 3; i += 1) element('span', smoke);
+  for (let i = 0; i < 5; i += 1) element('span', smoke); // a steady column, not two dots
   const arrow = element('span', screen, 'story-arrow');
   arrow.textContent = '▼';
   arrow.setAttribute('aria-hidden', 'true');
@@ -101,8 +103,10 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
   const repairButton = element('button', screen, 'story-repair');
   const wellButton = element('button', screen, 'story-repair story-dig');
   const ending = element('div', words, 'story-ending');
+  const againButton = element('button', ending, 'story-again');
   const titleButton = element('button', ending);
   const freeButton = element('button', ending);
+  let againSure = false; // playing again asks once first (#202)
 
   const press = (action) => () => {
     if (!open || paused) return;
@@ -115,7 +119,7 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     if (story.step === 'walking') stage.mend(); // the roof is whole again
     if (story.step === 'lit') stage.arrive(); // in through the door: the window lights
     if (story.step === 'fetching') stage.digWell(); // the well stands where they dug
-    if (story.step === 'threeLamps') stage.settle(story.choice);
+    if (story.step === 'lampsLit') stage.settle(story.choice);
     stage.setTime(story.step);
     render();
   };
@@ -143,6 +147,11 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
   });
   pauseButton.addEventListener('click', () => { paused = !paused; render(); });
   settingsButton.addEventListener('click', () => onSettings());
+  againButton.addEventListener('click', () => {
+    if (!againSure) { againSure = true; render(); return; }
+    againSure = false;
+    restart();
+  });
   titleButton.addEventListener('click', () => { close(); onTitle(); });
   freeButton.addEventListener('click', () => { close(); onFree(); });
 
@@ -183,7 +192,8 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     if (['morning', 'wellPlot', 'well', 'digging', 'fetching'].includes(step)) return [7.6, 5.4];
     if (step === 'families') return [15.6, 6];
     if (step === 'chosen') return familyAt(story.choice);
-    if (['twoLamps', 'threeLamps', 'done'].includes(step)) return [8, 5.4]; // the lamps
+    if (['twoLamps', 'lampsLit', 'threeLamps'].includes(step)) return [8, 5.4]; // the lamps
+    if (['scarf', 'done'].includes(step)) return STORY_TOWN.gate; // the red scarf
     return [6, 5.4]; // the veteran's house
   }
 
@@ -293,7 +303,7 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     }
     // The red scarf the leaving child hangs on the gate; it stays.
     const scarfShown = Boolean(story.choice)
-      && ['chosen', 'threeLamps', 'done'].includes(step);
+      && ['chosen', 'lampsLit', 'threeLamps', 'scarf', 'done'].includes(step);
     const gateAt = scarfShown ? stage.project(STORY_TOWN.gate) : null;
     scarf.hidden = !gateAt;
     if (gateAt) {
@@ -304,7 +314,7 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     }
     // The baker's chimney smoke, once they are in.
     const smokeShown = story.choice === 'baker'
-      && (['threeLamps', 'done'].includes(step)
+      && (['lampsLit', 'threeLamps', 'scarf', 'done'].includes(step)
         || (step === 'chosen' && activeMs > CHOSEN_MS * 0.85));
     const thirdFrame = smokeShown ? stage.homeFrame(STORY_TOWN.thirdHome) : null;
     smoke.hidden = !thirdFrame;
@@ -352,7 +362,8 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     if (hero === 'wellPlot') spot(STORY_TOWN.wellPlot, 66);
     if (hero === 'families' && step === 'families') spot([15.6, 6], 96);
     if (hero === 'families' && step === 'chosen') spot(familyAt(story.choice), 74);
-    if (step === 'done') spot([8, 5], 132);
+    if (hero === 'lamps') spot([8, 5], 132); // all three lit windows together
+    if (hero === 'scarf' || step === 'done') spot(STORY_TOWN.gate, 96);
     dim.hidden = step === 'black' || !spots.length;
     if (spots.length) {
       const veil = storyTimeOfDay(step) === 'morning' ? 0.3 : 0.52;
@@ -375,7 +386,7 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
               ? (() => { const at = stage.project([15.6, 6]); return at && { x: at.x, y: at.y - PERSON.anchorY * at.zoom }; })()
               : null;
     arrow.hidden = !arrowAt || ['veteran', 'repairing', 'walking', 'lit', 'lamps',
-      'twoLamps', 'digging', 'fetching', 'gateNews', 'chosen', 'threeLamps', 'done'].includes(step);
+      'twoLamps', 'digging', 'fetching', 'gateNews', 'chosen', 'lampsLit', 'threeLamps', 'scarf', 'done'].includes(step);
     if (arrowAt) {
       arrow.style.left = `${arrowAt.x}px`;
       arrow.style.top = `${arrowAt.y - 4}px`;
@@ -443,6 +454,7 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     keepButton.hidden = !hearing;
     keepButton.textContent = t('storyKeep');
     ending.hidden = step !== 'done';
+    againButton.textContent = t(againSure ? 'storyAgainSure' : 'storyAgain');
     titleButton.textContent = t('storyBackTitle');
     freeButton.textContent = t('openFree');
     place();
@@ -462,10 +474,29 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
       else if (story.step === 'digging' && activeMs >= DIG_MS) press('dug')();
       else if (story.step === 'fetching' && activeMs >= FETCH_MS) press('fetched')();
       else if (story.step === 'chosen' && activeMs >= CHOSEN_MS) press('settled')();
+      else if (story.step === 'lampsLit' && activeMs >= LAMPS_LIT_MS) press('next')();
+      else if (story.step === 'scarf' && activeMs >= SCARF_MS) press('next')();
       else place();
     }
     lastTick = now;
     frame = requestAnimationFrame(tick);
+  }
+
+  // From the start again (#202): the kept progress is replaced, the
+  // town goes back to the empty evening, and the other family can be
+  // kept this time. From the title the story is not open yet, so this
+  // only clears the progress and start() opens it.
+  function restart() {
+    story = newStory();
+    looking = null;
+    againSure = false;
+    activeMs = 0;
+    lookedFor = null;
+    onChange(story);
+    if (!open) return;
+    stage.again();
+    stage.setTime(story.step);
+    render();
   }
 
   function close() {
@@ -482,6 +513,7 @@ export function createStoryView({ app, screen, t, fill, kept, stage, onChange, o
     get isOpen() { return open; },
     render,
     close,
+    again() { restart(); if (!open) this.start(); },
     start() {
       // The story carries on from where it stands — a finished third
       // act included, so the kept family and the scarf are still

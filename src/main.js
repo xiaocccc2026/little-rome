@@ -109,7 +109,7 @@ import { createGround, groundScreen, paletteNumbers, readPixels } from './ground
 
 const paletteColor = (key) => parseInt(PALETTE[key].slice(1), 16);
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 const LABEL_DEPTH = 100000;
 const SKY_DEPTH = LABEL_DEPTH - 100; // the night (#70), over the map and under the words
 const LABEL_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Hiragino Sans", sans-serif';
@@ -1742,6 +1742,13 @@ const storyStage = {
     Object.assign(city, storyTown(newCity(), step, choice));
     showCity();
   },
+  // Playing the story again: the empty town stands where the settled
+  // one was; the player's city stays put aside (#202).
+  again() {
+    storyStep = 'black';
+    Object.assign(city, storyTown(newCity(), 'black', null));
+    showCity();
+  },
   exit() {
     if (!playerCity) return;
     const back = playerCity;
@@ -1835,6 +1842,7 @@ titleView = createTitleView({
     return false; // goTo closes the title once the city is there
   },
   onStory: async () => { storyView.start(); return true; },
+  onStoryAgain: async () => { storyView.again(); return true; },
   onPlaces: async () => {
     await placesSheet.open();
     return false;
@@ -3734,6 +3742,7 @@ const game = new Phaser.Game({
           critters?.show(false);
           sky.setTorches(false);
           sky.skipTo(time === 'morning' ? 30 : SKY.day + SKY.dusk + 2);
+          if (time !== 'morning') sky.refreshLights(performance.now());
           applyLabelVisibility();
         },
         screenOf: ([x, y]) => { const p = cityIso(x, y); const view = camera.worldView; return { x: (p.x - view.x) * camera.zoom, y: (p.y - view.y) * camera.zoom, zoom: camera.zoom }; },

@@ -10,7 +10,7 @@ export const freePlace = (records, playing) => PLACES.find((place) => place !== 
 // `facts()` is the line about the city that waits, or null when there is none
 // yet. `onBegin` and `onNew` say whether a city was begun. `music` is a
 // button for the tune: { name(), toggle() } (#118).
-export function createTitleView({ app, screen, t, facts, storyBegun, music, onBegin, onNew, onPlaces, onStory, onClose }) {
+export function createTitleView({ app, screen, t, facts, storyBegun, music, onBegin, onNew, onPlaces, onStory, onStoryAgain, onClose }) {
   const element = (tag, parent, className) => {
     const made = document.createElement(tag);
     if (tag === 'button') made.type = 'button';
@@ -28,7 +28,9 @@ export function createTitleView({ app, screen, t, facts, storyBegun, music, onBe
   const others = element('div', box);
   const fresh = element('button', others);
   const cities = element('button', others);
+  const again = element('button', box, 'title-again');
   const tune = element('button', box, 'title-music');
+  let againSure = false; // playing again asks once first (#202)
   let open = !screen.hidden;
   let ready = false;
   let busy = false;
@@ -46,13 +48,17 @@ export function createTitleView({ app, screen, t, facts, storyBegun, music, onBe
     story.textContent = line ? storyWords : t('openFree');
     go.dataset.action = line ? 'continue' : 'story';
     story.dataset.action = line ? 'story' : 'free';
+    // Once the story is begun (or finished), it can be played again
+    // from the start, to keep the other family (#202).
+    again.hidden = !storyBegun?.();
+    again.textContent = t(againSure ? 'storyAgainSure' : 'storyAgain');
     fresh.textContent = t('openNew');
     fresh.hidden = !line;
     cities.textContent = t('places');
     tune.textContent = `♪ ${music.name()}`;
     note.textContent = ready ? '' : t('loading');
     // The city they would leave is only there once the game has loaded.
-    fresh.disabled = cities.disabled = story.disabled = !ready || busy;
+    fresh.disabled = cities.disabled = story.disabled = again.disabled = !ready || busy;
     go.disabled = busy;
   }
   function close() {
@@ -76,6 +82,11 @@ export function createTitleView({ app, screen, t, facts, storyBegun, music, onBe
   };
   go.addEventListener('click', press(() => (facts() ? true : onStory())));
   story.addEventListener('click', press(() => (facts() ? onStory() : onBegin())));
+  again.addEventListener('click', () => {
+    if (!againSure) { againSure = true; render(); return; }
+    againSure = false;
+    press(onStoryAgain)();
+  });
   fresh.addEventListener('click', press(onNew));
   cities.addEventListener('click', press(onPlaces));
   tune.addEventListener('click', () => {

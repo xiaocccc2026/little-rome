@@ -6,7 +6,7 @@
 
 遊戲只載入 `buildings/`、`people/`、`pixel/`、`effects/`、`ui/`、`critters/`、`decor/` 的 PNG。
 
-「日期」是放進 repo 的日期。Phaser 3.90 從 jsDelivr 載入，MIT 授權。沒有放字型檔和音檔，環境音由程式即時合成。
+「日期」是放進 repo 的日期。Phaser 3.90.0 放在 `vendor/phaser.min.js`，MIT 授權（`vendor/phaser-LICENSE.md`）。沒有放字型檔和音檔，環境音由程式即時合成。
 
 | 檔案 | 怎麼來的 | 日期 | 可公開和商業使用 |
 | --- | --- | --- | --- |

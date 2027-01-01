@@ -2,11 +2,11 @@
 對象：接手開發的人。內容照 v0.2.92 的程式寫，不照舊文件。第 7 節的測試和「實測」有一部分是在 v0.2.82 做的。
 寫「實測」的，是把程式複製一份、故意漏掉那一步，再跑測試看結果。
 ## 1. 先看這裡
-技術：Phaser 3.90（jsDelivr CDN）、ES modules、沒有打包、沒有 npm 套件。Node 22（CI 用這版）。
+技術：Phaser 3.90（放專案 `vendor/phaser.min.js`，授權檔在旁邊，不用 CDN）、ES modules、沒有打包、沒有 npm 套件。Node 22（CI 用這版）。
 
 | 要做什麼 | 指令 |
 |---|---|
-| 本機開遊戲 | 在 repo 根目錄跑 `python3 -m http.server 8000`，開 `http://localhost:8000/`。不能直接點 `index.html`，模組要走 http。要連得到 CDN |
+| 本機開遊戲 | 在 repo 根目錄跑 `python3 -m http.server 8000`，開 `http://localhost:8000/`。不能直接點 `index.html`，模組要走 http。不用連外網 |
 | 規則測試 | `node --test tests/*.test.js`（或 `npm test`）。四核心約一分鐘，不用網路 |
 | 瀏覽器檢查 | `node tools/browser-check.mjs`。要有 Chrome；找不到就設 `CHROME_BIN`。加 `--url <網址>` 檢查線上版，加 `--shots <資料夾>` 另外存兩張截圖（約 6 分鐘） |
 | 量整局節奏 | `node tools/playthrough.mjs`，看第 7 節 |

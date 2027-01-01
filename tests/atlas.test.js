@@ -29,5 +29,7 @@ test('a first visit fetches the modules side by side, not in a waterfall', () =>
     .map(([, href]) => href);
   assert.deepEqual(preloaded.sort(), [`./src/main.js?v=${version}`, ...imports].sort(),
     'every module in the import map needs a modulepreload line in index.html');
-  assert.match(index, /<link rel="preconnect" href="https:\/\/cdn\.jsdelivr\.net"/);
+  // Phaser comes from the project itself, so no CDN can stop the game (#202).
+  assert.match(index, /<script defer src="vendor\/phaser\.min\.js\?v=[\d.]+"><\/script>/);
+  assert.ok(!index.includes('cdn.jsdelivr.net'));
 });
