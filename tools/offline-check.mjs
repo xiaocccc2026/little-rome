@@ -18,7 +18,6 @@ const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : nul
 const index = readFileSync(join(root, 'index.html'), 'utf8');
 const A = index.match(/src\/main\.js\?v=([\d.]+)"/)[1];
 const B = '99.0.0';
-const PHASER = index.match(/src="(https:[^"]+phaser[^"]+)"/)[1];
 const CHANGED = 'assets/buildings/tree.png'; // B's picture under the same name
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -26,21 +25,19 @@ const check = (ok, words) => { if (!ok) throw new Error(`FAILED: ${words}`); con
 const started = Date.now();
 
 // The site, in either version and with the network on or off. Phaser is
-// served here as well, so "off" really means off. Under a sub-address, as
-// on GitHub Pages, and with the same ten minutes of browser cache.
-const phaser = Buffer.from(await (await fetch(PHASER)).arrayBuffer());
+// in the project (vendor/), so "off" really means off. Under a
+// sub-address, as on GitHub Pages, and with the same ten minutes of
+// browser cache.
 let version = A;
 let online = true;
 const server = createServer((req, res) => {
   if (!online) { req.socket.destroy(); return; }
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const headers = { 'cache-control': 'max-age=600', 'access-control-allow-origin': '*' };
-  if (path.startsWith('/phaser@')) { res.writeHead(200, { ...headers, 'content-type': TYPES['.js'] }).end(phaser); return; }
   const name = path === '/little-rome/' ? 'index.html' : path.replace('/little-rome/', '');
   const file = normalize(join(root, version === B && name === CHANGED ? 'assets/buildings/temple.png' : name));
   if (!path.startsWith('/little-rome/') || !file.startsWith(normalize(root)) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404).end(); return; }
   let body = readFileSync(file);
-  if (name === 'index.html') body = String(body).replace(PHASER, `http://127.0.0.1:${server.address().port}/phaser@3/phaser.min.js`);
   if (version === B && ['.html', '.js'].includes(extname(file))) body = String(body).replaceAll(A, B);
   res.writeHead(200, { ...headers, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
 });
